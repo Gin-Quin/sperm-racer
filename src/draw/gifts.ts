@@ -5,12 +5,31 @@ import { DISPLAY, INK, Pen, sprite, type C2, type P } from './ink';
 import { eyesOn } from './themes';
 
 const WRAP: [string, string][] = [['#ff7aa8', '#ffe45c'], ['#5fd3f3', '#ff5d6c'], ['#ffc93c', '#8b5cf0'], ['#8ee06a', '#ff7aa8'], ['#b78bff', '#ffe45c']];
-/** A little parcel, its ribbon, and a big question. */
-export const parcel = (c: C2, i: number, boil: number) => { const k = ((i % WRAP.length) + WRAP.length) % WRAP.length; sprite(c, 'parcel' + k, 76, 84, boil, (p) => {
-  const [a, b] = WRAP[k]; p.shape([[-23, -17], [0, -20], [23, -17], [24, 3], [22, 22], [0, 25], [-22, 22], [-24, 3]], { f: a, lw: 3.4 }); p.limb([[-22, 13], [0, 16], [22, 13]], 3.4, b, 1.8);
-  for (const s of [-1, 1]) p.shape([[0, -19], [s * 7, -32], [s * 18, -30], [s * 15, -19]], { f: b, lw: 2.8 }); p.blob(0, -20, 5, 4.5, { f: b, lw: 2.4 }); p.blob(-14, -10, 4, 3, { f: '#fff', s: false, a: 0.75 });
+const BOX: P[] = [[-23, -17], [0, -20], [23, -17], [24, 3], [22, 22], [0, 25], [-22, 22], [-24, 3]], bow = (s: number): P[] => [[0, -19], [s * 7, -32], [s * 18, -30], [s * 15, -19]];
+/** A little parcel, its ribbon, and a big question. The white edge of a sticker sets it apart from the scenery. */
+export const parcel = (c: C2, i: number, boil: number) => { const k = ((i % WRAP.length) + WRAP.length) % WRAP.length; sprite(c, 'parcel' + k, 84, 92, boil, (p) => {
+  const [a, b] = WRAP[k]; for (const q of [BOX, bow(-1), bow(1)]) p.shape(q, { f: '#fff', s: '#fff', lw: 13 }); p.shape(BOX, { f: a, lw: 3.4 }); p.limb([[-22, 13], [0, 16], [22, 13]], 3.4, b, 1.8);
+  for (const s of [-1, 1]) p.shape(bow(s), { f: b, lw: 2.8 }); p.blob(0, -20, 5, 4.5, { f: b, lw: 2.4 }); p.blob(-14, -10, 4, 3, { f: '#fff', s: false, a: 0.75 });
   p.c.font = `27px ${DISPLAY}`; p.c.textAlign = 'center'; p.c.textBaseline = 'middle'; p.c.lineJoin = 'round'; p.c.lineWidth = 6; p.c.strokeStyle = INK; p.c.strokeText('?', 0, 1); p.c.fillStyle = '#fff'; p.c.fillText('?', 0, 1);
 }); };
+
+/** Turning beams, for whatever is worth grabbing. */
+const fan = (x: C2, col: string, n: number, w0: number, a0: number, R: number) => { const g = x.createRadialGradient(0, 0, 12, 0, 0, R); g.addColorStop(0, col); g.addColorStop(1, col + '00'); x.fillStyle = g; for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283, w = i % 2 ? w0 * 0.65 : w0; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - w) * R, Math.sin(a - w) * R); x.lineTo(Math.cos(a + w) * R, Math.sin(a + w) * R); x.fill(); } };
+export const beams = (c: C2, col: string) => sprite(c, 'beams' + col, 170, 170, 0, (_, x) => fan(x, col, 9, 0.2, 0, 84), 0.5);
+/** The light around a parcel: a glow and two sets of beams, painted once and for all, since it covers a lot of the screen. */
+const halo = (c: C2) => sprite(c, 'halo', 144, 144, 0, (_, x) => { const g = x.createRadialGradient(0, 0, 8, 0, 0, 70); g.addColorStop(0, '#fff3a0'); g.addColorStop(0.45, '#fff3a099'); g.addColorStop(1, '#fff3a000'); x.fillStyle = g; x.fillRect(-72, -72, 144, 144); fan(x, '#ffffff', 9, 0.2, 0, 72); fan(x, '#ffc93c', 9, 0.15, 0.35, 66); }, 0.6);
+const twinkle = (c: C2, s: number) => { c.scale(s, s); sprite(c, 'twinkle', 30, 30, 0, (_, x) => { x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r = i % 2 ? 3 : 14; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); }); };
+/** A parcel up for grabs. It hovers well above the track, turns like a coin with a new wrapping on each side, and shines. `off`: this player already carries a power, so it is only a ghost. */
+export function prize(c: C2, id: number, ph: number, t: number, boil: number, size: number, near: number, off: boolean) {
+  const lift = 20 + Math.sin(t * 3.4 + ph) * 7, a = t * 2.5 + ph * 0.7, side = Math.floor(a / Math.PI + 0.5), face = Math.cos(a), wide = Math.max(0.36, Math.abs(face));
+  c.save(); c.fillStyle = `rgba(32,18,63,${off ? 0.1 : 0.3})`; c.beginPath(); c.ellipse(0, 24, 21 - lift * 0.22, 7 - lift * 0.08, 0, 0, 7); c.fill(); c.restore();
+  c.save(); c.translate(0, -lift); c.scale(size, size);
+  if (off) { c.globalAlpha *= 0.3; c.scale(0.82, 0.82); parcel(c, id, boil); c.restore(); return; }
+  const beat = 1 + Math.sin(t * 6 + ph) * 0.07 + near * 0.2; c.save(); c.scale(beat, beat); c.rotate(t * 1.3 + id); halo(c); c.restore();
+  c.save(); c.rotate(Math.sin(t * 2.1 + ph) * 0.12); c.scale(wide * (1 + near * 0.12), 1 + near * 0.12); parcel(c, id + side, boil); if (wide < 0.75) { c.globalAlpha *= (0.75 - wide) * 0.9; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-24, -20, 48, 44, 5); c.fill(); } c.restore();
+  for (let i = 0; i < 3; i++) { const f = (t * 1.3 + i / 3 + ph) % 1, n = Math.floor(t * 1.3 + i / 3 + ph) * 2.4 + i * 2.1; c.save(); c.translate(Math.cos(n) * 33, Math.sin(n) * 31); c.rotate(f * 1.5); twinkle(c, Math.sin(f * Math.PI) * 0.85); c.restore(); }
+  c.restore();
+}
 
 const curl = (p: Pen, s: number, k: number) => p.shape(([[0, -2], [s * 9, -7], [s * 19, -4], [s * 27, -11], [s * 26, 0], [s * 15, 6], [s * 4, 4]] as P[]).map(([x, y]): P => [x * k, y * k]), { f: '#5a3320', lw: 2.2 });
 /** Each power as a sticker, about 44 pixels wide. */

@@ -2,7 +2,7 @@
 import { bandX, entX, entY, gateX, WORM, wormAt, type Band, type Ent } from '../level';
 import { RESTOCK, type Race } from '../race';
 import type { Look } from '../world';
-import { parcel } from './gifts';
+import { prize } from './gifts';
 import { BODY, INK, Pen, sprite, type C2, type P } from './ink';
 import { eyesOn } from './themes';
 
@@ -56,8 +56,8 @@ export function thing(c: C2, v: View, b: Look, race: Race, e: Ent, t: number) {
     }); break;
     case 'gift': { // an empty place fills up again, with a little hop
       const age = e.tt ? t - e.tt - RESTOCK : 9; if (age < 0) { c.save(); c.globalAlpha = 0.3; c.strokeStyle = b.dark ? '#fff' : INK; c.lineWidth = 2.5 * v.S; c.setLineDash([5 * v.S, 6 * v.S]); c.beginPath(); c.arc(X(v, x), Y(v, y), 14 * v.S, 0, 7); c.stroke(); c.restore(); break; }
-      const g = Math.min(1, age * 5) * (1 + Math.max(0, 0.4 - age) * Math.sin(age * 22) * 0.5) * (1 + near * 0.16), sway = v.t * 3.2 + e.ph * 0.9;
-      put(c, v, x, y, 1, 0, () => { c.fillStyle = 'rgba(32,18,63,.22)'; c.beginPath(); c.ellipse(0, 26, 19, 6, 0, 0, 7); c.fill(); }); put(c, v, x, y + 5 + Math.sin(sway) * 6, g, Math.sin(sway * 0.7) * 0.13, () => parcel(c, e.id, bo)); break;
+      const g = Math.min(1, age * 5) * (1 + Math.max(0, 0.4 - age) * Math.sin(age * 22) * 0.5);
+      put(c, v, x, y, Math.max(1, v.fat * 0.92), 0, () => prize(c, e.id, e.ph, v.t, bo, (g * e.r) / 20, near, !race.free(me))); break;
     }
     case 'baby': put(c, v, x, y, 1 + Math.sin(v.t * 5 + e.id) * 0.06 + near * 0.15, Math.sin(v.t * 6 + e.id) * 0.25, () => baby(c, bo)); break;
     case 'bumper': {

@@ -21,12 +21,13 @@ interface Save {
   skill: number; runs: number; seed: number;
   /** Parts already met, worlds already won. */
   seen: number[]; homes: number[];
-  tuto: boolean; v3: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string;
+  /** `v3`, `v4`: knows the third version, and the powers one keeps. */
+  tuto: boolean; v3: boolean; v4: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string;
 }
 const KEY = 'sperm-racer-1';
 const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 export const newSeed = () => Math.floor(Math.random() * 1e9);
-const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, nuc: 0, own: [], trail: 0, beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], tuto: false, v3: false, shelf: '' });
+const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, nuc: 0, own: [], trail: 0, beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], tuto: false, v3: false, v4: false, shelf: '' });
 
 export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, given: 0 });
 export const levelOf = (b: Beast) => b.pack.length / 8 - 1;

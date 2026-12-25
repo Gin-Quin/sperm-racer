@@ -151,7 +151,7 @@ function racer(c: C2, v: View, L: Level, r: Racer, me: boolean, dark: boolean) {
   else if (r.ball > 0) {
     c.rotate(v.t * 13); sprite(c, 'tardiball', 84, 84, v.boil, (p) => { p.blob(0, 0, 32, 32, { f: '#d9a08a', dots: '#a8654f', dr: 1.8, lw: 4 }); for (const i of [-1, 0, 1]) p.line([[-30, i * 13], [0, i * 13 + 6], [30, i * 13]], 3); eyesOn(p, 0, -6, 8, 4.4); });
   } else {
-    if (r.spin > 0) { c.rotate((0.78 - r.spin) * 17); }
+    if (r.twirl) c.rotate(r.twirl);
     const flick = r.inv > 0 && r.spin <= 0 && Math.floor(v.t * 14) % 2 === 0 && r.mega <= 0 && r.hits > 0 && !r.pipe;
     if (flick) c.globalAlpha = 0.45;
     if (r.dig > 0 && r.fin === null) c.translate(Math.sin(v.t * 47) * Math.min(2.6, r.rate * 0.3), -Math.abs(Math.sin(r.phase / 2)) * 5); // head first, again and again
@@ -196,7 +196,7 @@ function night(c: C2, v: View, race: Race, vis: Ent[], t: number) {
   c.save(); c.fillStyle = g; c.fillRect(0, 0, v.W, v.H); c.restore();
   for (const e of vis) {
     const ex = X(v, entX(e, t)), ey = Y(v, entY(e, t)), d = Math.hypot(ex - x, ey - y); if (d < r * 0.7) continue; const a = Math.min(1, (d - r * 0.7) / (r * 0.25));
-    if (e.k === 'nuc' || e.k === 'gene' || e.k === 'ring' || e.k === 'shield' || e.k === 'gift') { c.globalAlpha = a * (0.4 + 0.2 * Math.sin(v.t * 5 + e.id)); c.fillStyle = e.k === 'nuc' ? NUC[e.a % 4] : e.k === 'shield' ? '#8fe3ff' : '#ffe45c'; c.beginPath(); c.arc(ex, ey, 17 * S, 0, 7); c.fill(); }
+    if (e.k === 'nuc' || e.k === 'gene' || e.k === 'ring' || e.k === 'shield') { c.globalAlpha = a * (0.4 + 0.2 * Math.sin(v.t * 5 + e.id)); c.fillStyle = e.k === 'nuc' ? NUC[e.a % 4] : e.k === 'shield' ? '#8fe3ff' : '#ffe45c'; c.beginPath(); c.arc(ex, ey, 17 * S, 0, 7); c.fill(); }
     else if ((v.t * 0.7 + e.id * 0.31) % 1 > 0.08 && ['spike', 'bact', 'pillar', 'rotor', 'boulder', 'bubble', 'whirl', 'bumper', 'worm'].includes(e.k)) { c.globalAlpha = a; c.fillStyle = e.k === 'bumper' || e.k === 'bubble' ? '#bff7d0' : '#fff'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(ex + s * 6 * S, ey, 3.6 * S, 4.6 * S, 0, 0, 7); c.fill(); } }
   }
   c.globalAlpha = 1;
@@ -231,8 +231,10 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   for (const m of race.mobs) mob(c, v, b, race, m);
   if (away && L.world.twist === 'wind' && race.t > 0) wind(c, v, b, race.t);
   if (away && L.world.twist === 'night') night(c, v, race, vis, t);
+  // Powers are not part of the scenery: they float in front of everything, even the dark.
+  for (const e of vis) if (e.k === 'gift') thing(c, v, b, race, e, t);
 }
-const LATER = new Set(['acid', 'whirl', 'curtain', 'gate']);
+const LATER = new Set(['acid', 'whirl', 'curtain', 'gate', 'gift']);
 
 /** A boulder on its way down. */
 function mob(c: C2, v: View, b: Look, race: Race, m: Race['mobs'][number]) {

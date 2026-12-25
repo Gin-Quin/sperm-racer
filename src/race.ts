@@ -1,20 +1,22 @@
 // The race simulation. No DOM in here: the balance script runs it headless.
 // Nobody ever dies: what a mistake costs is speed.
-import { statsOf, type Genome, type Stats } from '../shared/genes';
+import { statsOf, type Clade, type Genome, type Stats } from '../shared/genes';
 import { drawGift, GIFT_TIME, type Gift } from '../shared/gifts';
 import { F, type Back, type GameEvent, type Skin, type StateRow } from '../shared/protocol';
 import { at, bandX, entX, entY, gateX, LOOSE, ROLL, SKIN, WORM, wormAt, type Band, type Ent, type Level } from './level';
 
-export type Move = 'spin' | 'dash' | 'slap' | 'power';
+export type Move = 'dash' | 'power';
 export interface Stroke { amp: number; dt: number }
-export interface Input { dx: number; strokes: Stroke[]; moves: Move[]; still: number; /** Dash direction, in radians from straight ahead. */ aim?: number; /** Reach of the thumb: grows when the camera pulls back. */ k?: number }
+export interface Input { dx: number; strokes: Stroke[]; moves: Move[]; /** Seconds spent reversing: thumb pulled back, or at rest. */ still: number; /** Dash direction, in radians from straight ahead. */ aim?: number; /** Reach of the thumb: grows when the camera pulls back. */ k?: number }
 export const NO_INPUT: Input = { dx: 0, strokes: [], moves: [], still: 0 };
 
 export const BOT_KINDS = ['sprinter', 'clever', 'brute', 'sleeper', 'tourist', 'cheat'] as const;
 /** Extra speed per point of rush. */
 export const RUSH = 0.38;
-/** How long the thumb must rest before it counts as braking. */
+/** How long the thumb must rest before it counts as reversing. */
 export const HOLD = 0.22;
+/** Reversing: turns per second, how soon after its start a dodge is perfect, and how long the tail needs between two lashes. */
+const TWIRL = 2.3, SHARP = 0.5, LASH = 3;
 /** Rush needed to burst through the skin of a sealed path. */
 export const BURST = 1.6;
 /** How many little ones can follow at once. */
@@ -67,15 +69,17 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
   drive: number; groove: number; phase: number;
   /** 0 to 3 and beyond: builds up while wiggling, collapses on a shock. */
   rush: number; transe: boolean;
-  /** Seconds spent braking, stored as a spring for the relaunch. */
-  brake: number;
+  /** Seconds spent reversing: the racer spins on the spot, slow but out of reach, and springs forward on release. `twirl` is the angle of the spin. */
+  brake: number; twirl: number;
   energy: number;
-  inv: number; stun: number; dash: number; spin: number; fly: number; ball: number;
-  boost: number; ink: number; panic: number; slapT: number; mega: number;
+  inv: number; stun: number; dash: number; /** Time left out of reach. */ spin: number; fly: number; ball: number;
+  boost: number; ink: number; panic: number; /** Before the tail can lash out again. */ lash: number; mega: number; /** A tap that came at a bad moment, waiting for a better one. */ tap: number;
   /** Seconds left on a wave, the pipe being ridden, the rail underfoot. */
   surf: number; waves: number; whirl: number; pipe: Band | null; rail: Band | null;
-  /** The power that came out of the last parcel, the time left, when its next beat falls, and how long before another parcel. */
-  gift: Gift | null; giftT: number; giftN: number; giftCd: number; lastQuack: number;
+  /** The power carried, waiting for a tap. One at a time. `last` avoids getting the same one twice in a row, `itch` is how long a rival waits before using it. */
+  pocket: Gift | null; last: Gift | null; itch: number;
+  /** The power at work, the time left, and when its next beat falls. */
+  gift: Gift | null; giftT: number; giftN: number; lastQuack: number;
   /** Little ones following in line: each adds a touch of speed. */
   babies: number;
   shield: boolean; shieldT: number; spinHit: boolean; freeHits: number;
@@ -85,7 +89,7 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
   /** Digging: strokes per second, time between two strokes, place around the Egg (wanted, current), how far the Egg blew the racer away. */
   rate: number; beat: number; spot: number; turn: number; slip: number; docked: number;
   lastStroke: number; ema: number; strike: Target | null; strikeT: number;
-  ai: { kind: number; /** Where this rival likes to sit compared with the best human. */ gap: number; base: number; cap: number; pace: number; skill: number; /** Strokes per second against the Egg. */ wrist: number; /** What it is up to there (sprint, cruise or slump, as a share of its usual pace), for how long, and how moody it is, from 0 to 1. */ gear: number; gearT: number; nerve: number; peck: number; goal: number; think: number; wob: number; cd: number };
+  ai: { kind: number; /** Where this rival likes to sit compared with the best human. */ gap: number; base: number; cap: number; pace: number; skill: number; /** Strokes per second against the Egg. */ wrist: number; /** What it is up to there (sprint, cruise or slump, as a share of its usual pace), for how long, and how moody it is, from 0 to 1. */ gear: number; gearT: number; nerve: number; peck: number; goal: number; think: number; wob: number; cd: number; /** Time left reversing. */ back: number };
   net: { y: number; x: number; v: number; t: number; dig: number };
 }
 
@@ -99,13 +103,13 @@ export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: S
   const st = statsOf(genome);
   return {
     id, kind, bot: kind === 'bot', name, skin, genome, st,
-    x: 0, y: 0, v: 0, tx: 0, px: 0, lean: 0, drive: 0, groove: 0, phase: Math.random() * 6, rush: 0, transe: false, brake: 0,
+    x: 0, y: 0, v: 0, tx: 0, px: 0, lean: 0, drive: 0, groove: 0, phase: Math.random() * 6, rush: 0, transe: false, brake: 0, twirl: 0,
     energy: Math.min(st.energy, st.startEnergy),
-    inv: 0, stun: 0, dash: 0, spin: 0, fly: 0, ball: 0, boost: 0, ink: 0, panic: 0, slapT: 0, mega: 0, surf: 0, waves: -1, whirl: 0, pipe: null, rail: null, gift: null, giftT: 0, giftN: 0, giftCd: 0, lastQuack: -9,
+    inv: 0, stun: 0, dash: 0, spin: 0, fly: 0, ball: 0, boost: 0, ink: 0, panic: 0, lash: 0, mega: 0, tap: 0, surf: 0, waves: -1, whirl: 0, pipe: null, rail: null, pocket: null, last: null, itch: 0, gift: null, giftT: 0, giftN: 0, lastQuack: -9,
     babies: 0, shield: st.featherCd > 0, shieldT: 0, spinHit: false, freeHits: st.freeHits,
     powerCd: 2, nuc: 0, letters: 0, goo: 0, rubbing: false,
     dig: 0, fin: null, rank: 1, hits: 0, rate: 0, beat: 0.25, spot: 0, turn: 0, slip: 0, docked: 0, lastStroke: -9, ema: 0.25, strike: null, strikeT: 0,
-    ai: { kind: 0, gap: 0, base: 0.9, cap: 2, pace: 1, skill: 0.6, wrist: 5, gear: 1, gearT: 0.8 + Math.random() * 2, nerve: Math.random(), peck: 0, goal: 0.5, think: Math.random() * 0.2, wob: Math.random() * 6, cd: 5 + Math.random() * 6 },
+    ai: { kind: 0, gap: 0, base: 0.9, cap: 2, pace: 1, skill: 0.6, wrist: 5, gear: 1, gearT: 0.8 + Math.random() * 2, nerve: Math.random(), peck: 0, goal: 0.5, think: Math.random() * 0.2, wob: Math.random() * 6, cd: 5 + Math.random() * 6, back: 0 },
     net: { y: 0, x: 0, v: 0, t: 0, dig: 0 },
   };
 }
@@ -171,7 +175,7 @@ export class Race {
     for (const r of this.racers) {
       if (r.kind === 'net') { this.stepNet(r, dt); continue; }
       if (r.kind === 'me') this.control(r, dt, inp); else this.think(r, dt);
-      this.unwrap(r, dt); this.move(r, dt, r.kind === 'me' ? inp.k ?? 1 : 1);
+      this.unwrap(r, dt); this.twirl(r, dt); this.move(r, dt, r.kind === 'me' ? inp.k ?? 1 : 1);
     }
     this.contacts(dt); this.stepThings(dt); this.rank();
     if (!this.stretch && !this.tuto && this.me.y > this.level.len - 9000) { this.stretch = true; this.ev('stretch', this.me); }
@@ -197,20 +201,38 @@ export class Race {
     if (t < 0) { r.tx += inp.dx * 0.5; return; }
     if (r.dig > 0) return;
     // Rush only fades when the thumb stops, and a well-timed brake protects it for a second.
-    const idle = t - r.lastStroke > 0.45, braking = inp.still > HOLD && r.stun <= 0 && !r.strike;
+    const idle = t - r.lastStroke > 0.45, braking = inp.still > HOLD && r.stun <= 0 && !r.strike && !r.pipe && r.gift !== 'rocket';
     if (idle && (!braking || r.brake > 1) && r.gift !== 'disco') r.rush = Math.max(0, r.rush - r.st.fade * dt);
-    if (braking) { if (r.brake === 0) this.ev('brake', r); r.brake += dt; }
-    else if (r.brake > 0) this.relaunch(r);
+    if (braking) this.reverse(r, dt); else if (r.brake > 0) this.relaunch(r);
     if (!r.transe && r.rush >= 1.5) { r.transe = true; this.ev('transe', r); } else if (r.transe && r.rush < 1.2) { r.transe = false; this.ev('transeOff', r); }
     r.tx += inp.dx * 1.4 * (r.stun > 0 ? 0.25 : 1);
     for (const m of inp.moves) this.doMove(r, m, inp.aim ?? 0);
+    if (r.tap > 0 && (this.usePower(r) || (r.tap -= dt) <= 0)) r.tap = 0;
   }
 
+  /** Backing up: the racer spins like a top, slows down, and nothing can touch it. */
+  private reverse(r: Racer, dt: number) {
+    if (r.brake === 0) {
+      r.spinHit = false; this.ev('reverse', r);
+      if (r.lash <= 0) { // the tail whips round, for whoever sits right behind
+        r.lash = LASH; const reach = r.st.slapRange; let n = 0;
+        if (r.kind === 'me') for (const o of this.racers) { const dy = r.y - o.y; if (o !== r && dy > -40 && dy < reach && Math.abs(o.x - r.x) < reach * 0.7) { this.affect(o, 'stun', 0.95, r); n++; } }
+        if (n) this.ev('slap', r, n);
+        if (r.st.spinZap) { this.ev('zapring', r, r.st.spinZap); this.around(r, r.st.spinZap, (o) => this.affect(o, 'stun', 1, r)); }
+      }
+    }
+    r.brake += dt; r.spin = 0.22;
+  }
+  /** Letting go: a gentle push, just enough not to lose too much time. */
   private relaunch(r: Racer) {
-    const c = clamp(r.brake / 0.7, 0, 1); r.brake = 0;
-    if (c < 0.3) return;
-    r.boost = Math.max(r.boost, 0.3 + 0.7 * c); r.drive = Math.max(r.drive, 0.9); r.v = Math.max(r.v, r.st.vmax * (1 + RUSH * r.rush) * (0.6 + 0.4 * c));
+    const c = clamp(r.brake / 0.6, 0, 1), top = r.st.vmax * (r.bot ? r.ai.base * r.ai.pace : 1) * (1 + RUSH * r.rush); r.brake = 0;
+    r.boost = Math.max(r.boost, 0.25 + 0.4 * c + r.st.slapBoost * c); r.drive = Math.max(r.drive, 0.9); r.v = Math.max(r.v, top * (0.66 + 0.2 * c));
     this.ev('relaunch', r, c);
+  }
+  /** The spin itself, which always ends facing forward. */
+  private twirl(r: Racer, dt: number) {
+    const turn = Math.PI * 2; if (r.brake > 0) r.twirl += turn * TWIRL * dt;
+    else if (r.twirl > 0) { const end = Math.ceil(r.twirl / turn - 0.02) * turn; r.twirl += turn * TWIRL * 1.5 * dt; if (r.twirl >= end) r.twirl = 0; }
   }
 
   private stroke(r: Racer, s: Stroke, t: number) {
@@ -240,7 +262,7 @@ export class Race {
     const L = this.level, n = this.racers.length - 1, gap = Math.min(0.16, 0.66 / Math.ceil(n / 2)), dx = r.x - L.cx(L.len), taken = this.racers.filter((o) => o !== r && o.dig > 0).map((o) => o.spot);
     // The player gets the middle, the others the nearest free place on either side.
     if (r !== this.me) { let cost = 1e9; for (let i = 0; i < n; i++) { const a = (i % 2 ? 1 : -1) * (0.05 + (Math.floor(i / 2) + 1) * gap), c = Math.abs(Math.sin(a) * EGG_OUT - dx); if (c < cost && !taken.includes(a)) { cost = c; r.spot = a; } } }
-    r.dig = r.kind === 'net' ? Math.max(0.001, r.net.dig) : Math.max(r.net.dig, 0.02 + 0.02 * Math.min(3, r.rush)); r.turn = Math.asin(clamp(dx / EGG_OUT, -0.9, 0.9)); r.y = L.len; r.v = r.brake = r.dash = r.spin = r.slip = 0; r.docked = this.t; r.rate = 1 / r.beat; r.strike = null; r.rubbing = false;
+    r.dig = r.kind === 'net' ? Math.max(0.001, r.net.dig) : Math.max(r.net.dig, 0.02 + 0.02 * Math.min(3, r.rush)); r.turn = Math.asin(clamp(dx / EGG_OUT, -0.9, 0.9)); r.y = L.len; r.v = r.brake = r.dash = r.spin = r.slip = 0; r.docked = this.t; r.rate = 1 / r.beat; r.strike = null; r.rubbing = false; r.pocket = null; r.tap = r.twirl = 0;
     this.woke ??= this.t; const [x, y] = standing(L, r); this.ev('egg', r, r.dig, '', x, y);
   }
 
@@ -279,29 +301,24 @@ export class Race {
   }
 
   doMove(r: Racer, m: Move, aim = 0): boolean {
+    if (m === 'power') { if (this.usePower(r)) return true; if (this.ready(r)) r.tap = 0.9; return false; }
     if (r.stun > 0 || r.gift === 'rocket' || r.dig > 0 || r.strike || r.pipe || this.t < 0) return false;
-    if (m === 'power') return this.usePower(r);
     if (r.energy < 1) { if (r.kind === 'me') this.ev('noenergy', r); return false; }
-    if ((m === 'dash' && r.dash > 0) || (m === 'spin' && r.spin > 0) || (m === 'slap' && r.slapT > 0)) return false;
-    r.energy -= 1;
-    if (m === 'dash') {
-      const t = r.kind === 'me' ? this.aimAt(aim) : null;
-      if (t) { r.strike = t; r.strikeT = 0; r.brake = 0; } else r.dash = r.st.dashTime;
-    }
-    if (m === 'spin') {
-      r.spin = 0.78; r.spinHit = false;
-      if (r.st.spinZap) { this.ev('zapring', r, r.st.spinZap); this.around(r, r.st.spinZap, (o) => this.affect(o, 'stun', 1, r)); }
-    }
-    if (m === 'slap') {
-      r.slapT = 0.5; if (r.st.slapBoost) r.boost = Math.max(r.boost, r.st.slapBoost * 1.6);
-      for (const o of this.racers) { const dy = r.y - o.y; if (o !== r && dy > -40 && dy < r.st.slapRange && Math.abs(o.x - r.x) < r.st.slapRange * 0.7) this.affect(o, 'stun', 0.95, r); }
-    }
+    if (r.dash > 0) return false;
+    r.energy -= 1; const t = r.kind === 'me' ? this.aimAt(aim) : null;
+    if (t) { r.strike = t; r.strikeT = 0; r.brake = 0; } else r.dash = r.st.dashTime;
     this.ev(m, r); return true;
   }
 
+  /** What a tap on the creature would set off: the parcel it carries, or else the power of its mutation. Never two at once. */
+  ready(r: Racer): { gift: Gift } | { clade: Clade } | null {
+    if (r.gift || r.dig > 0 || r.fin !== null) return null; if (r.pocket) return { gift: r.pocket };
+    return r.st.power && r.powerCd <= 0 ? { clade: r.st.power } : null;
+  }
   usePower(r: Racer): boolean {
-    const p = r.st.power; if (!p || r.powerCd > 0) return false;
-    r.powerCd = r.st.powerCd; const lv = r.st.powerLv; this.fx(r, p);
+    const w = this.ready(r); if (!w || r.stun > 0 || r.strike || r.pipe || this.t < 0) return false; r.tap = 0;
+    if ('gift' in w) { r.pocket = null; this.give(r, w.gift); if (this.multi) this.send({ k: 'gift', from: r.id, p: w.gift }); return true; }
+    const p = w.clade; r.powerCd = r.st.powerCd; const lv = r.st.powerLv; this.fx(r, p);
     switch (p) {
       case 'octo':
         r.boost = Math.max(r.boost, 0.8);
@@ -354,7 +371,7 @@ export class Race {
     if (r.inv > 0 || r.fly > 0 || r.ball > 0 || r.mega > 0 || r.gift === 'rocket' || r.strike || r.dig > 0) return false;
     if (r.gift === 'duck') { this.quack(r, Math.sign(r.x - fromX || 1)); r.inv = 0.4; return false; }
     if (r.spin > 0) {
-      if (r.kind === 'me' && !r.spinHit) { r.spinHit = true; r.energy = Math.min(r.st.energy, r.energy + 0.6); this.gain(r, 0.3); this.ev('perfect', r); }
+      if (r.kind === 'me' && !r.spinHit && r.brake > 0 && r.brake < SHARP) { r.spinHit = true; r.energy = Math.min(r.st.energy, r.energy + 0.6); this.gain(r, 0.3); this.ev('perfect', r); }
       return false;
     }
     if (r.shield) { r.shield = false; r.shieldT = 0; r.inv = 1; this.ev('shieldpop', r); return false; }
@@ -435,7 +452,7 @@ export class Race {
     if (r.gift === 'mini') v *= 1.12;
     if (r.surf > 0) v = Math.max(v, WAVE);
     if (r.ink > 0 && r.bot) v *= 0.72;
-    if (r.brake > 0) v = Math.min(v, s.vmax * (0.55 + s.stealth * 0.3));
+    if (r.brake > 0) v = Math.min(v, s.vmax * (0.5 + s.stealth * 0.3));
     if (r.gift === 'rocket') return Math.max(v, ROCKET);
     if (r.stun > 0) v *= 0.3;
     return v;
@@ -443,7 +460,8 @@ export class Race {
 
   private move(r: Racer, dt: number, k: number) {
     const L = this.level, s = r.st, twist = L.world.twist, me = r.kind === 'me';
-    for (const q of ['inv', 'stun', 'dash', 'fly', 'ball', 'boost', 'ink', 'panic', 'slapT', 'powerCd', 'spin', 'mega', 'goo', 'surf', 'whirl'] as const) if (r[q] > 0) r[q] -= dt;
+    for (const q of ['inv', 'stun', 'dash', 'fly', 'ball', 'boost', 'ink', 'panic', 'lash', 'spin', 'mega', 'goo', 'surf', 'whirl'] as const) if (r[q] > 0) r[q] -= dt;
+    if (r.powerCd > 0 && !r.pocket && !r.gift) r.powerCd -= dt; // it waits for the parcel to be used up
     if (s.featherCd && !r.shield) { r.shieldT += dt; if (r.shieldT > s.featherCd) { r.shield = true; this.ev('shieldup', r); } }
     r.phase += dt * (this.digging(r) ? 3 + r.rate * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * r.rush + (r.dash > 0 ? 14 : 0));
     if (r.fin !== null) return;
@@ -512,13 +530,16 @@ export class Race {
   }
 
   // ---------------------------------------------------------------- surprises
+  /** Can this racer take a parcel? Not with a power in its pocket, nor with one at work. */
+  free(r: Racer) { return !r.pocket && !r.gift && !r.pipe; }
+  /** A parcel goes into the pocket, until its owner taps the creature. */
   private present(r: Racer) {
-    const n = this.racers.length, g = drawGift(Math.random, n > 1 ? (r.rank - 1) / (n - 1) : 0.5, r.bot, r.gift); this.give(r, g);
-    if (this.multi) this.send({ k: 'gift', from: r.id, p: g });
+    const n = this.racers.length; r.pocket = r.last = drawGift(Math.random, n > 1 ? (r.rank - 1) / (n - 1) : 0.5, r.bot, r.last); r.itch = 0.6 + Math.random() * 3.4;
+    this.ev('pocket', r, 0, r.pocket);
   }
-  /** Opens a parcel. The new power takes the place of the one before. */
+  /** Sets a power off. */
   give(r: Racer, g: Gift) {
-    r.gift = g; r.giftT = GIFT_TIME[g]; r.giftN = 0; r.giftCd = 1; r.brake = 0;
+    r.gift = g; r.giftT = GIFT_TIME[g]; r.giftN = 0; r.brake = 0;
     if (g === 'rocket') { r.dash = 0; r.strike = null; r.stun = r.ink = 0; r.drive = 1; }
     if (g === 'nursery') { if (r.kind === 'me') { const more = Math.min(5, BROOD - r.babies); r.babies += more; this.gain(r, 0.1 + 0.08 * (5 - more)); } r.boost = Math.max(r.boost, 1); }
     if (g === 'mini' || g === 'disco') r.boost = Math.max(r.boost, 0.7);
@@ -526,7 +547,7 @@ export class Race {
   }
   /** What the current power does as time goes by. `giftN` counts its beats. */
   private unwrap(r: Racer, dt: number) {
-    if (r.giftCd > 0) r.giftCd -= dt; const g = r.gift; if (!g) return;
+    const g = r.gift; if (!g) return;
     if (this.t < 0 || r.fin !== null || r.dig > 0 || (r.giftT -= dt) <= 0 || (g === 'rocket' && r.y > this.level.len - 900)) { r.gift = null; if (g === 'rocket') r.inv = Math.max(r.inv, 0.8); this.ev('giftend', r, 0, g); return; }
     const beat = (every: number) => { if (GIFT_TIME[g] - r.giftT < r.giftN * every) return false; r.giftN++; return true; };
     if (g === 'coffee') r.energy = r.st.energy;
@@ -589,7 +610,7 @@ export class Race {
           if (d < e.r + rad + 12) { e.dead = true; const full = r.babies >= BROOD; if (!full) r.babies++; this.gain(r, full ? 0.05 : 0.02); this.ev('baby', r, full ? BROOD + 1 : r.babies, '', ex, ey); } else if (d < Math.max(74, r.gift === 'magnet' ? pull : 0)) { e.x += dx * Math.min(1, 6 * dt); e.y += dy * Math.min(1, 6 * dt); }
           return;
         case 'gift': // everybody may help themselves: a parcel grows back behind whoever takes it
-          if (r.giftCd > 0 || r.gift === 'rocket' || (e.tt && t - e.tt < RESTOCK) || d > e.r + rad + 9) return;
+          if (!this.free(r) || (e.tt && t - e.tt < RESTOCK) || d > e.r + rad + 9) return;
           e.tt = t; this.ev('unwrap', r, 0, '', ex, ey); this.present(r); return;
         case 'ring':
           if (Math.abs(dy) < 18 && Math.abs(dx) < e.r + 6 && !(e.tt && me)) { if (me) { e.tt = 1; this.gain(r, 0.1); this.ev('ring', r, 0, '', ex, ey); } r.boost = Math.max(r.boost, 0.95); }
@@ -703,9 +724,11 @@ export class Race {
     r.drive += (want - r.drive) * Math.min(1, 2.2 * dt); r.groove = 0.6;
     if (r.stun > 0 || r.pipe) return;
     ai.think -= dt; ai.cd -= dt;
-    if (ai.think <= 0) { ai.think = 0.1 + 0.12 * (1 - ai.skill); if (this.steer(r) && Math.random() < ai.skill * 0.45 && r.spin <= 0) { r.energy = 1; this.doMove(r, 'spin'); } }
+    if (ai.think <= 0) { ai.think = 0.1 + 0.12 * (1 - ai.skill); if (this.steer(r) && Math.random() < ai.skill * 0.45 && ai.back <= 0) ai.back = 0.45 + 0.3 * Math.random(); }
+    if (ai.back > 0) { ai.back -= dt; this.reverse(r, dt); } else if (r.brake > 0) this.relaunch(r);
+    if (r.pocket && (r.itch -= dt) <= 0) this.usePower(r);
     const [a, b] = L.span(r.x, r.y + 80); r.tx += clamp(a + (b - a) * ai.goal - r.tx, -330 * dt, 330 * dt);
-    if (ai.cd <= 0) { ai.cd = 7 + Math.random() * 7; if (r.st.power) { r.powerCd = 0; this.usePower(r); } else if (Math.random() < 0.4) { r.energy = 1; this.doMove(r, 'dash'); } }
+    if (ai.cd <= 0) { ai.cd = 7 + Math.random() * 7; if (r.st.power) { r.powerCd = 0; if (!r.pocket) this.usePower(r); } else if (Math.random() < 0.4) { r.energy = 1; this.doMove(r, 'dash'); } }
   }
 
   /** Picks the least dangerous line ahead, inside the path this rival is on. Returns true when nothing looks safe. */
@@ -731,7 +754,7 @@ export class Race {
         else if (e.k === 'curtain') { if (d < e.r) cost[i] += 1.6; }
         else if (e.k === 'gate') { if (d > e.r - 14 && x > e.lo && x < e.hi) cost[i] += 1 + d * 0.012; }
         else if (e.k === 'worm') { for (let j = 0; j < WORM; j += 2) if (Math.abs(x - wormAt(e, eta, j)[0]) < e.r + 20) { cost[i] += 2.5; break; } }
-        else if (e.k === 'gift') { if (d < e.r + 14 && r.giftCd <= 0) cost[i] -= 0.5; }
+        else if (e.k === 'gift') { if (d < e.r + 14 && this.free(r)) cost[i] -= 0.5; }
       }
     });
     for (const m of this.mobs) if (m.y > r.y && m.y < r.y + look * 1.4) for (let i = 0; i < lanes; i++) if (Math.abs(a + us[i] * w - m.x) < m.r + 22) cost[i] += 2.6;
@@ -743,7 +766,7 @@ export class Race {
   // ---------------------------------------------------------------- network
   private stepNet(r: Racer, dt: number) {
     const n = r.net; r.phase += dt * (this.digging(r) ? 3 + r.rate * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * r.rush);
-    if (r.inv > 0) r.inv -= dt; if (r.spin > 0) r.spin -= dt; if (r.gift && (r.giftT -= dt) <= 0) r.gift = null;
+    if (r.inv > 0) r.inv -= dt; if (r.spin > 0) r.spin -= dt; this.twirl(r, dt); if (r.gift && (r.giftT -= dt) <= 0) r.gift = null;
     if (r.fin !== null) return;
     if (n.dig > 0) { if (r.dig <= 0) { r.x = n.x; this.dock(r); } this.siege(r, dt); return; }
     const age = clamp(this.t - n.t, 0, 0.6), ty = Math.min(this.level.len, n.y + n.v * age); r.v = n.v;

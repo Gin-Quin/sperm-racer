@@ -15,7 +15,7 @@ const ready = JSON.parse(readFileSync(new URL('./saves.json', import.meta.url), 
 /** Six creatures, from level 1 to level 91. */
 export const zoo = () => structuredClone(ready.many);
 /** A save of somebody who already plays, with one creature of level 4 (or `beasts`). */
-export const player = (o = {}) => { const b = { ...zoo()[2], name: 'Gustave' }; return { key: hex() + hex(), name: 'Robot', lang: 'fr', music: true, sound: true, haptics: true, nuc: 340, own: [], trail: 0, beasts: [b], cur: (o.beasts ?? [b])[0]?.id ?? '', skill: 0.2, runs: 6, seed: 4242, seen: ready.seen, homes: [0, 2, 5], tuto: true, v3: true, shelf: '', ...o }; };
+export const player = (o = {}) => { const b = { ...zoo()[2], name: 'Gustave' }; return { key: hex() + hex(), name: 'Robot', lang: 'fr', music: true, sound: true, haptics: true, nuc: 340, own: [], trail: 0, beasts: [b], cur: (o.beasts ?? [b])[0]?.id ?? '', skill: 0.2, runs: 6, seed: 4242, seen: ready.seen, homes: [0, 2, 5], tuto: true, v3: true, v4: true, shelf: '', ...o }; };
 /** Safari keeps the sound off until a first touch: the game then opens on its title screen. */
 export const enter = async (p) => { await p.locator('.screen').first().waitFor({ timeout: 15000 }); const t = p.locator('.screen.title'); if (await t.count()) await t.click(); };
 /** Starts a page from a save. It survives reloads. */
@@ -33,7 +33,7 @@ export const evolve = async (p) => {
 export const robot = (p) => p.evaluate(() => {
   const cv = document.getElementById('game'); let on = true, t0 = performance.now(), queue = [], cx = 195, id = 7, down = false;
   const send = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, isPrimary: true }));
-  window.robot = { hz: 2.1, amp: 38, steer: true, do: (g) => queue.push({ g, t: 0 }), stop: () => { on = false; send('pointerup', cx, 660); }, y: 660, stillUntil: 0 };
+  window.robot = { hz: 2.1, amp: 38, steer: true, do: (g) => queue.push({ g, t: 0 }), stop: () => { on = false; send('pointerup', cx, 660); }, y: 660, /** Where the creature is on the screen. */ me: () => { const s = G.stage, v = s.view(), m = s.race.me, b = cv.getBoundingClientRect(); return [b.left + v.W / 2 + (m.x - v.camX) * v.S, b.top + v.H * v.anchor - (m.y - v.camY) * v.S]; } };
   let last = performance.now();
   const loop = (now) => {
     if (!on) return; requestAnimationFrame(loop); const dt = (now - last) / 1000; last = now; const R = window.robot;
@@ -41,11 +41,10 @@ export const robot = (p) => p.evaluate(() => {
     const q = queue[0];
     if (q) {
       q.t += dt; const f = q.t;
-      if (q.g === 'spin') { const a = f * 15; send('pointermove', cx + Math.sin(a) * 40, R.y - 40 + Math.cos(a) * 40); if (f > 0.5) queue.shift(); }
-      else if (q.g === 'dash') { send('pointermove', cx, R.y - Math.min(1, f / 0.12) * 130); if (f > 0.16) queue.shift(); }
-      else if (q.g === 'slap') { send('pointermove', cx, R.y + Math.min(1, f / 0.12) * 130); if (f > 0.16) queue.shift(); }
+      if (q.g === 'dash') { send('pointermove', cx, R.y - Math.min(1, f / 0.12) * 130); if (f > 0.16) queue.shift(); }
+      else if (q.g === 'back') { const y = R.y + Math.min(1, f / 0.12) * 110; if (f < 0.9) send('pointermove', cx, y); else { send('pointerup', cx, y); down = false; queue.shift(); } }
       else if (q.g === 'hold') { if (f > 1.1) queue.shift(); }
-      else if (q.g === 'tap') { send('pointerup', cx, R.y); send('pointerdown', cx, R.y); setTimeout(() => {}, 0); send('pointerup', cx, R.y); send('pointerdown', cx, R.y); queue.shift(); }
+      else if (q.g === 'tap') { const [x, y] = R.me(); send('pointerup', cx, R.y); send('pointerdown', x, y); send('pointerup', x, y); down = false; queue.shift(); }
       return;
     }
     const s = window.G?.stage.race; if (s && R.steer) { const m = s.me, L = s.level, v = Math.max(200, m.v), look = 150 + v * 0.7, X = (y) => m.x + L.flow(m.x, m.y) * Math.min(260, y - m.y), yl = m.y + look * 0.6, [a, b] = L.span(X(yl), yl), w = Math.max(60, b - a), st = Math.min(0.1, 64 / w), u0 = Math.max(0.08 + 4 * st, Math.min(0.92 - 4 * st, (m.x - a) / w)); let best = u0, bc = 1e9;

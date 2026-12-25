@@ -19,7 +19,7 @@ export type Trap = 'bubbles' | 'pillars' | 'acid' | 'bacts' | 'drifters' | 'chic
 export interface World {
   seed: number; theme: number; look: Look; name: Bi;
   len: number; diff: number; /** The Egg at the end is a golden one: thicker shell, luckier cards. */ gold: boolean;
-  shape: Shape; twist: Twist; mix: Trap[]; /** Rows of surprises. */ gifts: number; letters: number; racers: number;
+  shape: Shape; twist: Twist; mix: Trap[]; /** Rows of surprises: rare enough for each of them to matter. */ gifts: number; letters: number; racers: number;
 }
 
 const L = (dark: 0 | 1, ...c: string[]): Look => ({ id: '', dark: !!dark, bg: c[0], bg2: c[1], deco: c[2], deco2: c[3], wall: c[4], wall2: c[5], line: c[6], accent: c[7], danger: c[8], danger2: c[9], soft: c[10] });
@@ -104,7 +104,7 @@ export function makeWorld(o: Order): World {
   const mix = [...home, ...away].slice(0, Math.max(home.length + 1, 4) + (r() < 0.5 ? 1 : 0));
   return {
     seed: o.seed, theme, look, name: [`${place[0]} ${end[0]}`, `${place[1]} ${end[1]}`], len: o.len ?? 74000 + Math.floor(r() * 5) * 5500, diff: o.diff, gold: !!o.gold,
-    shape, twist, mix, gifts: twist === 'party' ? 14 : 7, letters: twist === 'feast' ? 20 : 12, racers: twist === 'crowd' ? 15 : 10,
+    shape, twist, mix, gifts: twist === 'party' ? 6 : 3, letters: twist === 'feast' ? 20 : 12, racers: twist === 'crowd' ? 15 : 10,
   };
 }
 /** A quiet, endless straight for the warm-up. */

@@ -1,4 +1,4 @@
-// Surprises: rows of little parcels across the track. Whoever touches one gets a silly power on the spot.
+// Surprises: a few rows of parcels across the track. Whoever touches one carries a silly power, one at a time, and sets it off with a tap on the creature.
 // They help whoever picks them up. None of them ever stops a rival.
 export const GIFTS = ['beans', 'duck', 'rocket', 'disco', 'coffee', 'hop', 'mini', 'nursery', 'horn', 'magnet'] as const;
 export type Gift = (typeof GIFTS)[number];

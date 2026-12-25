@@ -17,7 +17,7 @@ export const SKILLS: Skill[] = [
 export function play(trip: Trip, sk: Skill, salt = 7) {
   const level = trackOf(trip), rng = mulberry(trip.world.seed + salt), me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {}), count: Record<string, number> = {}, marks: number[] = [];
   const race = new Race({ level, racers: [...soloBots(trip), me], emit: (e) => { if (e.r === me || !e.r) count[e.k] = (count[e.k] ?? 0) + 1; if (e.r === me && STRONG.includes(e.k)) marks.push(race.t); } });
-  let next = -1, think = 0, goal = 0.5, danger = false, still = 0, eye = 0, top = 0, sum = 0, n = 0, wave = 0, off = 0, aimed = 0.5, swaps = 0, rank = 0; const late: [number, number][] = [], dt = 1 / 50;
+  let next = -1, think = 0, goal = 0.5, danger = false, still = 0, eye = 0, top = 0, sum = 0, n = 0, wave = 0, off = 0, aimed = 0.5, swaps = 0, rank = 0, rest = 0, held = 0; const late: [number, number][] = [], dt = 1 / 50;
   while (race.t < 260 && me.fin === null) {
     const inp: Input = { dx: 0, strokes: [], moves: [], still: 0 };
     if ((think -= dt) <= 0) {
@@ -40,7 +40,9 @@ export function play(trip: Trip, sk: Skill, salt = 7) {
         if (c < best) { best = c; goal = u; }
       }
       late.push([race.t + sk.react * 0.7, goal]); danger = best > 2.3;
-      const moves: Move[] = []; if (danger && rng() > sk.blunder * 2) moves.push('spin'); if (me.powerCd <= 0 && me.st.power) moves.push('power'); inp.moves = moves;
+      const moves: Move[] = []; if (danger && race.t > rest && rng() > sk.blunder * 2) { still = 0.4; rest = race.t + 1.6; }
+      // A power is noticed, then used within a second or two.
+      if (race.ready(me)) { if ((held += think) > 0.8 + rng()) { moves.push('power'); held = 0; } } else held = 0; inp.moves = moves;
     }
     if (still > 0) { still -= dt; inp.still = 1; }
     else {
@@ -62,7 +64,7 @@ export function play(trip: Trip, sk: Skill, salt = 7) {
   const place = me.fin !== null ? race.racers.filter((r) => r.fin !== null && r.fin <= me.fin!).length : 99; let lull = 0; marks.sort((a, b) => a - b); for (let i = 1; i < marks.length; i++) lull = Math.max(lull, marks[i] - marks[i - 1]);
   return { place, best: race.best, time: race.t, siege: me.dig > 0 ? race.t - me.docked : 0, came: race.racers.filter((r) => r !== me && r.dig > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, count, swaps, lull, marks: marks.length };
 }
-const STRONG = ['nuc', 'sequence', 'gene', 'ring', 'strike', 'perfect', 'transe', 'gift', 'pipe', 'railend', 'rail', 'burst', 'bumper', 'surf', 'shieldgot', 'power', 'hit', 'relaunch', 'knock', 'whirl', 'near', 'bounce', 'baby'];
+const STRONG = ['nuc', 'sequence', 'gene', 'ring', 'strike', 'perfect', 'transe', 'gift', 'pipe', 'railend', 'rail', 'burst', 'bumper', 'surf', 'shieldgot', 'power', 'hit', 'relaunch', 'pocket', 'knock', 'whirl', 'near', 'bounce', 'baby'];
 
 if (import.meta.main) {
   const N = Number(process.argv[2] ?? 24), M = Number(process.argv[3] ?? 25), shard = process.argv[4], of = 8;
@@ -72,7 +74,7 @@ if (import.meta.main) {
       const all = rows.filter((r) => r.who === sk.name), avg = (l: Row[], f: (r: Row) => number) => l.reduce((a, r) => a + f(r), 0) / Math.max(1, l.length), q = (l: Row[], f: (r: Row) => number, k: number) => l.map(f).sort((a, b) => a - b)[Math.floor(l.length * k)] ?? 0;
       console.log(`\n${sk.name} : podium ${(avg(all, (r) => +(r.place <= PODIUM)) * 100).toFixed(0)}%, premier ${(avg(all, (r) => +(r.place === 1)) * 100).toFixed(0)}%, niveau atteint en ${M} courses ${avg(all.filter((r) => r.i === M - 1), (r) => r.level).toFixed(1)}`);
       for (const [a, b] of [[0, 3], [3, 8], [8, 15], [15, M]]) { const l = all.filter((r) => r.i >= a && r.i < b); if (l.length) console.log(`  courses ${a + 1}-${b} : podium ${(avg(l, (r) => +(r.place <= PODIUM)) * 100).toFixed(0)}%, premier ${(avg(l, (r) => +(r.place === 1)) * 100).toFixed(0)}%, dureté ${avg(l, (r) => r.hard).toFixed(2)}, durée ${avg(l, (r) => r.time).toFixed(0)}s (${q(l, (r) => r.time, 0.05).toFixed(0)}-${q(l, (r) => r.time, 0.95).toFixed(0)}), vitesse ${avg(l, (r) => r.avg).toFixed(0)} max ${avg(l, (r) => r.top).toFixed(0)}, siège ${avg(l.filter((r) => r.siege), (r) => r.siege).toFixed(1)}s (arrivée ${avg(l, (r) => r.came).toFixed(1)}e, soufflé ${avg(l, (r) => r.blown).toFixed(1)}×), chocs ${avg(l, (r) => r.hits).toFixed(1)}, lettres ${avg(l, (r) => r.letters).toFixed(1)}, dépassements ${avg(l, (r) => r.swaps).toFixed(0)}, creux ${q(l, (r) => r.lull, 0.5).toFixed(1)}s (pire ${q(l, (r) => r.lull, 0.95).toFixed(1)})`); }
-      const keys = ['gift', 'rail', 'railend', 'pipe', 'burst', 'skin', 'bumper', 'whirl', 'dizzy', 'shieldgot', 'gene', 'sequence', 'surf', 'splash', 'strike', 'roll', 'bounce', 'rub', 'near', 'baby', 'scatter']; console.log('  par course : ' + keys.map((k) => `${k} ${avg(all, (r) => r.count[k] ?? 0).toFixed(1)}`).join(', '));
+      const keys = ['pocket', 'gift', 'power', 'reverse', 'perfect', 'rail', 'railend', 'pipe', 'burst', 'skin', 'bumper', 'whirl', 'dizzy', 'shieldgot', 'gene', 'sequence', 'surf', 'splash', 'strike', 'roll', 'bounce', 'rub', 'near', 'baby', 'scatter']; console.log('  par course : ' + keys.map((k) => `${k} ${avg(all, (r) => r.count[k] ?? 0).toFixed(1)}`).join(', '));
       const tw: Record<string, Row[]> = {}; for (const r of all) (tw[r.twist] ??= []).push(r); console.log('  podium par règle : ' + Object.entries(tw).map(([k, l]) => `${k} ${(avg(l, (r) => +(r.place <= PODIUM)) * 100).toFixed(0)}% (${l.length})`).join(', '));
     }
     process.exit(0);

@@ -37,7 +37,9 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 
 - Un podium donne exactement une évolution, en solo comme en ligne. Elle attend dans `beast.todo` tant qu'elle n'est pas posée.
 - Une créature qui atteint le niveau 10, 25 ou 50 (`MILESTONES`) offre une mutation, à elle-même ou à une autre. La mutation est définitive et rangée dans `beast.genes` ; `beast.given` compte celles que la créature a déjà offertes. Les rivaux en reçoivent aux mêmes niveaux (`rivalGenes` dans `src/solo.ts`).
-- Un colis donne tout de suite un pouvoir de quelques secondes à qui le touche (`give` et `unwrap` dans `src/race.ts`). Il repousse après 2,2 s, donc personne n'en prive les autres. Un pouvoir aide celui qui l'a et n'arrête jamais un rival. En ligne, l'événement `gift` prévient les autres téléphones.
+- Un colis se garde en poche (`pocket`) jusqu'à ce que le joueur tape sur sa créature : `ready` dit ce qu'une tape déclencherait, `give` et `unwrap` le font agir (`src/race.ts`). Un seul pouvoir à la fois : tant qu'on en porte un, ou qu'il agit, les autres colis sont fantômes et la mutation de pouvoir ne se recharge pas. Le bandeau tout en haut (`powerCard` dans `src/stage.ts`) pousse le reste de l'affichage vers le bas.
+- Trois rangées de colis par piste, six le jour d'anniversaire, jamais juste avant une fourche : ses panneaux les cacheraient. Un colis repousse après 2,2 s, donc personne n'en prive les autres. Un pouvoir aide celui qui l'a et n'arrête jamais un rival. En ligne, l'événement `gift` prévient les autres téléphones quand le pouvoir part.
+- Marche arrière (`reverse`, `relaunch`) : pouce tiré vers le bas ou immobile. La créature tourne sur elle-même, ralentit et devient intouchable. Pouce levé, ou frétillement repris, elle repart avec une petite poussée. Son flagelle freine au passage les rivaux juste derrière, au plus toutes les 3 s. Elle remplace la vrille en cercle, le coup de flagelle et l'ancien frein. Reculer ne doit jamais faire gagner de vitesse.
 - Contre l'Ovule, seule compte la vitesse de frétillement (`siege` et `headbutt` dans `src/race.ts`). Les couches percées le restent. Chaque rival y alterne au hasard sprints, allure normale et coups de mou (`shift`), sans jamais dépasser de plus de 5 % le maximum du joueur (`BOT_TOP`). Une course sur cinq, et la dernière d'une coupe, a un Ovule en or : plus épais, cartes plus chanceuses.
 - La sauvegarde reste dans le navigateur. Une vitrine n'est publiée que si son propriétaire partage un lien, et il peut la refermer.
 - Chaque morceau a son numéro, de 0 à 255, et ce numéro est enregistré dans les créatures : ne jamais en réutiliser un.
@@ -61,7 +63,7 @@ Mesures sans navigateur :
 Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 
 - `pnpm test:net` : trois téléphones dont on coupe, gèle ou ralentit le réseau, dans toutes les phases du jeu (`node scripts/net.mjs http://localhost:8787/ muet,gel` pour choisir)
-- `pnpm test:gifts` : chaque surprise en course, et les mutations des niveaux 10, 25 et 50, avec deux planches dans `shots/`
+- `pnpm test:gifts` : chaque surprise en course, la tape qui la déclenche, la marche arrière, et les mutations des niveaux 10, 25 et 50, avec deux planches dans `shots/`
 - `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:fullscreen`, `pnpm test:back`
 - `pnpm test:safari [solo|multi|net|prod]` : la même chose dans le moteur de Safari, avec Docker
 - `pnpm perf` : temps de calcul et de dessin par image

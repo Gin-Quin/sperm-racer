@@ -142,6 +142,10 @@ export const fx = {
   shuffle() { noise(0.12, 1500, { to: 3800, g: 0.32, q: 0.8 }); tone(260, 0.09, { type: 'square', to: 520, g: 0.13 }); buzz(12); },
   /** Paper torn off, then a little fanfare. */
   gift() { const T = ac ? ac.currentTime : 0; noise(0.14, 2400, { to: 5200, g: 0.3 }); [72, 76, 79, 84].forEach((m, i) => tone(hz(m), i === 3 ? 0.3 : 0.08, { type: 'square', g: 0.12, at: T + 0.04 + i * 0.05 })); buzz([14, 12, 26]); },
+  /** A power set free. */
+  unleash() { const T = ac ? ac.currentTime : 0; noise(0.4, 600, { to: 5200, g: 0.4, q: 0.7 }); tone(110, 0.3, { to: 44, g: 0.5 }); [67, 74, 79, 86].forEach((m, i) => tone(hz(m), 0.2, { type: 'sawtooth', g: 0.1, at: T + i * 0.035 })); buzz([30, 15, 45]); },
+  /** Letting go of the spring: lighter than a dash. */
+  relaunch() { noise(0.24, 700, { to: 2800, g: 0.22, q: 0.9 }); tone(260, 0.2, { type: 'triangle', to: 620, g: 0.13 }); buzz(14); },
   toot(n: number, me: boolean) { const g = me ? 0.3 : 0.08; tone(118 - n * 12, 0.34 + n * 0.05, { type: 'sawtooth', to: 62 + n * 9, g }); noise(0.3, 240, { to: 130, g: g * 1.1, q: 5 }); if (me) buzz([18, 8, 18, 8, 30]); },
   quack(me: boolean) { const T = ac ? ac.currentTime : 0, g = me ? 0.2 : 0.05; for (const d of [0, 0.11]) tone(520, 0.09, { type: 'sawtooth', to: 330, g, at: T + d }); if (me) buzz(16); },
   boing(n: number, me: boolean) { const g = me ? 0.28 : 0.07; tone(150 + n * 40, 0.42, { type: 'triangle', to: 720 + n * 120, g }); tone(90, 0.12, { to: 50, g }); if (me) buzz(22); },
