@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><canvas id="c"></canvas><script type="module">
+// Development page: the picture shown when somebody shares the address of the game. scripts/art.mjs saves it as public/og.jpg.
+import '@fontsource/shrikhand/latin-400.css';
+import { drawBeast } from '/src/beast/draw.ts'; import { frameOf } from '/src/beast/view.ts'; import { wild } from '/src/beast/wild.ts';
+import { habitat } from '/src/draw/habitat.ts'; import { INK } from '/src/draw/ink.ts'; import { drawSwimmer, NAKED } from '/src/draw/swimmer.ts';
+const W = 1200, H = 630, FLOOR = 566, cv = document.getElementById('c'), c = cv.getContext('2d'); cv.width = W; cv.height = H; await document.fonts.load('40px Shrikhand');
+habitat(c, W, H, 0, FLOOR - 22);
+const shade = (x, r) => { c.fillStyle = 'rgba(32,18,63,.22)'; c.beginPath(); c.ellipse(x, FLOOR, r, r * 0.13, 0, 0, 7); c.fill(); };
+// From nobody to masterpiece, one race at a time.
+for (const [x, w, h, seed, level] of [[982, 560, 610, 302, 91], [668, 300, 380, 202, 34], [452, 230, 262, 106, 14], [270, 186, 176, 20, 4]]) {
+  const b = wild(seed, level), g = h * 0.9, f = frameOf(b, w, h, 2, g); shade(x, w * 0.3); c.save(); c.translate(x - w / 2 + f.x, FLOOR - g + f.y); c.scale(f.s, f.s); drawBeast(c, b, { t: 1.3, boil: 0 }); c.restore();
+}
+c.save(); c.translate(106, 446); c.rotate(0.42); c.scale(1.9, 1.9); drawSwimmer(c, { skin: { pack: NAKED, trail: 0 }, genome: {}, phase: 1.2, drive: 1, t: 1, boil: 0, star: true }); c.restore();
+c.textAlign = 'left'; c.lineJoin = 'round';
+for (const [t, x, y, fill] of [['Sperm', 34, 172, '#ffc93c'], ['Racer', 86, 300, '#ff7aa8']]) { c.save(); c.translate(x, y); c.rotate(-0.07); c.font = '146px Shrikhand'; c.lineWidth = 34; c.strokeStyle = INK; c.strokeText(t, 4, 8); c.strokeText(t, 0, 0); c.fillStyle = fill; c.fillText(t, 0, 0); c.restore(); }
+document.title = 'ok';
+</script>

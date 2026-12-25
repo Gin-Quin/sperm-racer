@@ -1,0 +1,98 @@
+// The showcase: shelves of creatures, the card of each one, and the atlas of everything that can grow.
+import { packBody, unpackBody, type Exhibit, type Shelf } from '../../shared/beast';
+import * as audio from '../audio';
+import { ask, close, dialog, head, nav, screen, show, stage, toast, ui } from '../app';
+import { address } from '../back';
+import { CATS, type Cat, type Part } from '../beast/kit';
+import { CAT_TXT, ofCat, PARTS } from '../beast/parts';
+import { beastView, catView, drawPart } from '../beast/view';
+import { habits, NAME_MAX, nextTitle, species, stars, title } from '../beast/words';
+import { btn, h, live } from '../dom';
+import { habitat } from '../draw/habitat';
+import { bi, de, getLang, tr } from '../i18n';
+import { current, levelOf, persist, save, type Beast } from '../store';
+import { LOOKS, PLACES } from '../world';
+import { shareBeast, shareShelf, syncShelf } from './share';
+import { create, evolve, replay, retouch, starsOf } from './workshop';
+
+const many = (n: number, one: string, more: string) => `${n} ${n > 1 ? more : one}`;
+/** A glass case with its nameplate. */
+function showcaseOf(b: { name: string; pack: string }, tap: () => void, tag?: string) {
+  const w = Math.min(200, (ui.clientWidth - 48) / 2);
+  return h('button', { type: 'button', class: 'case', onclick: () => { audio.unlock(); audio.fx.ui(); tap(); } }, h('div', { class: 'window' }, beastView(w, w * 1.02, () => b.pack, { home: true, still: true, pad: 8 }), tag && h('span', { class: 'tag y' }, tag)), h('div', { class: 'plate' }, h('b', null, b.name), h('small', null, tr(`niveau ${levelOf(b as Beast)}`, `level ${levelOf(b as Beast)}`))));
+}
+
+let tab: 'beasts' | 'atlas' = 'beasts', drawer: Cat = 'eyes';
+export function showcase() {
+  audio.play(-1); const seen = save.seen.length, go = (t: typeof tab) => () => { tab = t; showcase(); };
+  const list = [...save.beasts].sort((a, b) => Number(b.id === save.cur) - Number(a.id === save.cur) || b.pack.length - a.pack.length);
+  show(screen('solid', head(tr('La vitrine', 'The showcase'), nav.home), h('div', { class: 'tabs t2' }, btn(many(list.length, tr('créature', 'creature'), tr('créatures', 'creatures')), go('beasts'), 's' + (tab === 'beasts' ? ' pink' : '')), btn(`Atlas ${seen}/${PARTS.length}`, go('atlas'), 's' + (tab === 'atlas' ? ' pink' : ''))),
+    tab === 'atlas' ? atlas() : [
+      list.length ? h('div', { class: 'cases' }, list.map((b) => showcaseOf(b, () => sheet(b), b.todo.length ? `+${b.todo.length}` : b.id === save.cur && list.length > 1 ? tr('en course', 'racing') : undefined))) : h('p', { class: 'center' }, tr('Les étagères sont vides. Il leur faut un premier œuf.', 'The shelves are empty. They need a first egg.')),
+      h('div', { class: 'grow' }), h('div', { class: 'foot' }, h('div', { class: 'row' }, btn(tr('Nouvel œuf', 'New egg'), () => create(showcase, showcase), 'go'), list.length > 0 && btn(tr('Montrer', 'Share'), () => shareShelf(showcase), 'teal')))]));
+}
+
+// ------------------------------------------------------------------ one creature
+const facts = (l: [string, string][]) => h('dl', { class: 'facts' }, l.map(([a, b]) => [h('dt', null, a), h('dd', null, b)]));
+function plaque(b: Exhibit & { races?: number }) {
+  const body = unpackBody(b.pack), n = body.layers.length, next = nextTitle(n), k = habits(b.id), big = stars(body).slice(0, 3), day = new Date(b.born).toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
+  return h('div', { class: 'paper' }, h('div', { class: 'row between' }, h('div', { class: 'grow' }, h('h2', null, b.name), h('p', { class: 'latin' }, species(body))), h('div', { class: 'badge' }, h('small', null, tr('niveau', 'level')), n)),
+    h('p', { class: 'sm' }, h('b', null, title(n)), next ? tr(` · ${next.n} au niveau ${next.at}`, ` · ${next.n} at level ${next.at}`) : ''),
+    next && h('div', { class: 'meter' }, h('i', { style: `width:${Math.max(4, Math.round((n / next.at) * 100))}%` })),
+    h('p', { class: 'sm' }, [b.races !== undefined && many(b.races, tr('course', 'race'), tr('courses', 'races')), many(b.wins, tr('podium', 'podium'), 'podiums'), many(b.firsts, tr('victoire', 'win'), tr('victoires', 'wins'))].filter(Boolean).join(', ') + '.'),
+    big.length > 0 && h('ul', { class: 'traits' }, big.map((p) => h('li', null, h('b', null, bi(p.n)), ' ', starsOf(p), h('br', null), bi(p.d)))),
+    facts([[tr('Cri', 'Call'), k.cry], [tr('Régime', 'Diet'), k.diet], [tr('Peur', 'Fear'), k.fear], [tr('Éclosion', 'Hatched'), day]]));
+}
+const portraitOf = (b: { pack: string }, k = 0.46) => { const w = ui.clientWidth; return beastView(w, Math.max(230, Math.min(460, ui.clientHeight * k)) + stage.safeTop * 0.7, () => b.pack, { home: true, pad: 16, top: stage.safeTop }); };
+
+/** The card of one of the player's own creatures. */
+export function sheet(b: Beast) {
+  audio.play(-1); const racing = b.id === current()?.id, back = () => sheet(b);
+  show(screen('solid sheet', h('div', { class: 'stand' }, portraitOf(b), h('div', { class: 'row between over-bench' }, h('span', { class: 'grow' }), close(showcase))), h('div', { class: 'inner' },
+    b.todo.length > 0 && btn(tr(`Poser l’évolution n° ${levelOf(b) + 1}`, `Place evolution no. ${levelOf(b) + 1}`), () => { save.cur = b.id; persist(); evolve(back); }, 'go'),
+    racing ? btn(tr('Courir', 'Race'), () => nav.play(), b.todo.length ? '' : 'go') : btn(tr(`Courir avec ${b.name}`, `Race with ${b.name}`), () => { save.cur = b.id; persist(); nav.play(); }, b.todo.length ? '' : 'go'),
+    h('div', { class: 'grid2' }, btn(tr('Retoucher', 'Touch up'), () => retouch(b, back), 's'), btn(tr('Son évolution', 'Its evolution'), () => replay(b, back), 's', { disabled: !levelOf(b) }), btn(tr('Montrer', 'Share'), () => shareBeast(b), 's teal'), btn(tr('Décor', 'Habitat'), () => homes(b, back), 's')),
+    plaque(b), h('div', { class: 'grid2' }, btn(tr('Renommer', 'Rename'), () => rename(b, back), 's'), btn(tr('Relâcher', 'Set free'), () => ask(tr(`Relâcher ${b.name} ?`, `Set ${b.name} free?`), tr(`${b.name} quittera la vitrine pour toujours, avec ${many(levelOf(b), 'évolution', 'évolutions')}.`, `${b.name} will leave the showcase for good, along with ${many(levelOf(b), 'evolution', 'evolutions')}.`), tr('Adieu', 'Farewell'), () => { save.beasts = save.beasts.filter((x) => x !== b); if (save.cur === b.id) save.cur = save.beasts[0]?.id ?? ''; persist(); syncShelf(); showcase(); }), 's')))));
+}
+function rename(b: Beast, back: () => void) {
+  const i = h('input', { value: b.name, maxLength: NAME_MAX, 'aria-label': tr('Nom de la créature', 'Creature’s name'), autocomplete: 'off', spellcheck: false });
+  const shut = dialog(h('h2', null, tr('Nouveau nom', 'New name')), i, btn(tr('Baptiser', 'Name it'), () => { const n = i.value.trim(); if (n) { b.name = n; persist(); syncShelf(); } shut(); back(); }, 'go'), btn(tr('Annuler', 'Cancel'), () => shut(), 's')); i.focus();
+}
+/** Habitats are unlocked by finishing on the podium there. */
+function homes(b: Beast, back: () => void) {
+  const body = unpackBody(b.pack), box = h('div', { class: 'homes' });
+  LOOKS.forEach((_, i) => { const own = i === 0 || save.homes.includes(i); for (const k of [0, 1]) { const id = i * 2 + k, on = body.home === id, cv = live(88, 66, (c) => { c.translate(-44, -33); habitat(c, 88, 66, id, 50); if (!own) { c.fillStyle = 'rgba(32,18,63,.72)'; c.fillRect(0, 0, 88, 66); } }, true); box.append(h('button', { type: 'button', class: 'spot' + (on ? ' on' : '') + (own ? '' : ' lock'), 'aria-label': bi(PLACES[i][0]), 'aria-pressed': String(on), onclick: () => { if (!own) { audio.fx.bump(); return toast(tr(`À gagner : un podium dans « ${bi(PLACES[i][0])} » ou son voisinage`, `To win it, reach the podium in “${bi(PLACES[i][0])}” or its neighbourhood`)); } audio.fx.ui(); b.pack = setHome(b.pack, id); persist(); syncShelf(); shut(); back(); } }, cv, !own && h('b', null, '?'))); } });
+  const shut = dialog(h('h2', null, tr('Changer de décor', 'Change habitat')), h('p', { class: 'sm' }, tr('Chaque lieu où tu montes sur un podium entre dans la collection.', 'Every place where you reach the podium joins the collection.')), box, btn(tr('Fermer', 'Close'), () => shut(), 's'));
+}
+const setHome = (pack: string, home: number) => packBody({ ...unpackBody(pack), home });
+
+// ------------------------------------------------------------------ atlas
+const shade = (p: Part, size: number) => live(size, size, (c) => { drawPart(c, p, { v: 0, c: p.tints[0] ?? 2 }, size, 1.3, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = 'rgba(32,18,63,.26)'; c.fillRect(-size, -size, size * 2, size * 2); c.globalCompositeOperation = 'source-over'; }, true);
+function atlas() {
+  const seen = new Set(save.seen), list = ofCat(drawer), n = list.filter((p) => seen.has(p.id)).length;
+  return [h('div', { class: 'strip' }, CATS.map((k) => h('button', { type: 'button', class: 'chip' + (k === drawer ? ' on' : ''), 'aria-label': bi(CAT_TXT[k].n), 'aria-pressed': String(k === drawer), onclick: () => { audio.fx.ui(); drawer = k; showcase(); } }, catView(46, k)))),
+    h('div', { class: 'row between' }, h('h3', null, bi(CAT_TXT[drawer].n)), h('span', { class: 'tag' }, `${n} / ${list.length}`)),
+    h('div', { class: 'atlas' }, list.map((p) => { const ok = seen.has(p.id); return h('button', { type: 'button', class: ok ? '' : 'lock', 'aria-label': ok ? bi(p.n) : '?', onclick: () => { audio.fx.ui(); if (!ok) return toast(tr('Encore inconnu. Gagne des évolutions !', 'Still unknown. Win some evolutions!')); const shut = dialog(live(170, 170, (c, t, boil) => drawPart(c, p, { v: Math.floor(t / 1.2) % 8, c: p.tints[0] ?? Math.floor(t / 1.2) % 12 }, 170, t, boil)), h('h2', null, bi(p.n)), h('p', null, starsOf(p)), h('p', null, bi(p.d)), btn('OK', () => shut(), 's')); } }, ok ? live(76, 76, (c) => drawPart(c, p, { v: 0, c: p.tints[0] ?? (p.id * 5) % 12 }, 76, 1.3, 0), true) : shade(p, 76), h('small', null, ok ? bi(p.n) : '?')); })),
+    h('p', { class: 'sm dim center' }, tr('Les pièces rencontrées à l’atelier s’affichent ici.', 'Parts you have met in the workshop show up here.'))];
+}
+
+// ------------------------------------------------------------------ somebody else's
+/** Opened from a link: look around, then challenge them or start your own. */
+export async function visit(id: string, beast?: string) {
+  show(screen('solid center', h('div', { class: 'mid' }, h('h2', null, tr('On allume la vitrine…', 'Switching the lights on…')))));
+  let s: Shelf | null = null, gone = false; try { const r = await fetch('/api/shelf/' + id); if (r.ok) s = (await r.json()) as Shelf; else gone = r.status === 404; } catch { /* offline */ }
+  if (!s || !s.beasts.length) return show(screen('solid center', h('div', { class: 'mid paper' }, h('h2', null, gone || s ? tr('Vitrine vide', 'Empty showcase') : tr('Pas de réseau', 'No connection')), h('p', null, gone || s ? tr('Quelqu’un l’a refermée, ou ses créatures se sont échappées.', 'Somebody closed it, or the creatures have escaped.') : tr('La vitrine n’a pas répondu.', 'The showcase did not answer.')), !gone && !s && btn(tr('Réessayer', 'Try again'), () => void visit(id, beast), 'go'), btn(tr('Accueil', 'Home'), nav.home, gone || s ? 'go' : 's'))));
+  const shelf = s, one = beast && shelf.beasts.find((b) => b.id === beast); if (one) guest(shelf, one); else shelves(shelf);
+}
+const duel = (s: Shelf, first?: Exhibit) => { const l = [...s.beasts].sort((a, b) => Number(b === first) - Number(a === first) || b.pack.length - a.pack.length).slice(0, 9); nav.play(l.map((b) => ({ name: b.name, pack: b.pack }))); };
+const mine = () => btn(save.beasts.length ? tr('Mes créatures', 'My creatures') : tr('Créer la mienne', 'Make my own'), () => { address('/'); if (save.beasts.length) showcase(); else nav.play(); }, 'teal');
+function shelves(s: Shelf) {
+  const lv = s.beasts.reduce((a, b) => a + levelOf(b as Beast), 0);
+  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr(`La vitrine ${de(s.owner)}`, `${s.owner}’s showcase`)), close(nav.home)), h('p', null, `${many(s.beasts.length, tr('créature', 'creature'), tr('créatures', 'creatures'))}, ${many(lv, tr('évolution', 'evolution'), tr('évolutions', 'evolutions'))}.`),
+    h('div', { class: 'cases' }, s.beasts.map((b) => showcaseOf(b, () => guest(s, b)))), h('div', { class: 'grow' }), h('div', { class: 'foot' }, h('div', { class: 'row' }, btn(tr('Les défier', 'Challenge them'), () => duel(s), 'go'), mine()))));
+}
+function guest(s: Shelf, b: Exhibit) {
+  show(screen('solid sheet', h('div', { class: 'stand' }, portraitOf(b), h('div', { class: 'row between over-bench' }, h('span', { class: 'grow' }), close(nav.home))), h('div', { class: 'inner' },
+    h('p', { class: 'center sm' }, tr(`Une créature ${de(s.owner)}`, `One of ${s.owner}’s creatures`)), btn(tr(`Défier ${b.name}`, `Challenge ${b.name}`), () => duel(s, b), 'go'),
+    h('div', { class: 'grid2' }, btn(tr('Son évolution', 'Its evolution'), () => replay(b, () => guest(s, b)), 's', { disabled: b.pack.length <= 8 }), btn(tr('Toute la vitrine', 'Whole showcase'), () => shelves(s), 's')), plaque(b), mine())));
+}

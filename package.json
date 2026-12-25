@@ -1,0 +1,48 @@
+{
+  "name": "sperm-racer",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build && wrangler dev --port 8787",
+    "build": "pnpm run check && vite build",
+    "check": "tsc --noEmit && tsc -p worker --noEmit",
+    "deploy": "pnpm run build && wrangler deploy",
+    "build:test": "vite build --mode test --outDir dist-test",
+    "dev:test": "pnpm build:test && wrangler dev --port 8787 --assets dist-test",
+    "open": "bun scripts/open.ts",
+    "density": "bun scripts/density.ts",
+    "balance": "bun scripts/balance.ts",
+    "rivals": "bun scripts/rivals.ts",
+    "field": "bun scripts/field.ts",
+    "gestures": "bun scripts/gestures.ts",
+    "test:solo": "node scripts/solo.mjs",
+    "test:multi": "node scripts/multi.mjs",
+    "test:net": "node scripts/net.mjs",
+    "test:tuto": "node scripts/tuto.mjs http://localhost:8787/",
+    "test:siege": "node scripts/siege.mjs",
+    "test:music": "node scripts/music.mjs",
+    "test:sound": "node scripts/sound.mjs",
+    "test:fullscreen": "node scripts/fullscreen.mjs",
+    "test:back": "node scripts/back.mjs",
+    "test:prod": "node scripts/prod.mjs",
+    "test:safari": "sh scripts/safari.sh",
+    "perf": "node scripts/perf.mjs",
+    "shots": "node scripts/shots.mjs",
+    "art": "node scripts/art.mjs",
+    "variants": "node scripts/variants.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/grandstander": "^5.3.1",
+    "@fontsource/shrikhand": "^5.3.1",
+    "qrcode-generator": "^2.0.4"
+  }
+}

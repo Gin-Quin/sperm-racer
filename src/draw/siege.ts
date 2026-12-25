@@ -1,0 +1,54 @@
+// What is written on screen while racers dig into the Egg: the alarm, how far everybody is, and the pace of the thumb.
+import { tr } from '../i18n';
+import { LAYERS, layerOf, TOP_RATE, type Race } from '../race';
+import { LAYER_COL } from './egg';
+import { BODY, INK, sprite, type C2 } from './ink';
+import { beastSprite } from './swimmer';
+
+type Text = (s: string, x: number, y: number, size: number, o?: { f?: string; a?: CanvasTextAlign; font?: string; lw?: number; w?: number }) => void;
+/** `k`: size of a unit when the screen is 400 wide. */
+export interface Board { c: C2; W: number; H: number; k: number; top: number; t: number; boil: number; text: Text }
+
+/** Something enormous is ahead. */
+export function alarm(b: Board, age: number, gold: boolean, line: string) {
+  const { c, W, H, k } = b, a = Math.min(1, age * 5, (2.5 - age) * 4); if (a <= 0) return; const y = H * 0.27, h = 122 * k * a;
+  c.fillStyle = '#ff4f6d'; c.globalAlpha = 0.16 * a * (0.5 + 0.5 * Math.sin(age * 12)); c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.save(); c.translate(W / 2, y); c.rotate(-0.045); c.fillStyle = INK; c.globalAlpha = 0.9; c.fillRect(-W, -h / 2, W * 2, h); c.globalAlpha = 1;
+  for (const s of [-1, 1]) { c.save(); c.beginPath(); c.rect(-W, s * (h / 2) - 8 * k, W * 2, 16 * k); c.clip(); c.fillStyle = '#ffe45c'; c.fillRect(-W, s * (h / 2) - 8 * k, W * 2, 16 * k); c.fillStyle = INK; for (let x = -W - 40 * k + ((age * 90 * s * k) % (36 * k)); x < W; x += 36 * k) { c.beginPath(); c.moveTo(x, s * (h / 2) + 8 * k); c.lineTo(x + 18 * k, s * (h / 2) + 8 * k); c.lineTo(x + 34 * k, s * (h / 2) - 8 * k); c.lineTo(x + 16 * k, s * (h / 2) - 8 * k); c.fill(); } c.restore(); }
+  if (a > 0.8) { const z = 1 + Math.max(0, 0.4 - age) * 2.5; b.text(gold ? tr('L’OVULE EN OR', 'THE GOLDEN EGG') : tr('L’OVULE', 'THE EGG'), 0, -9 * k, 50 * k * z, { f: gold ? '#ffd23e' : '#ff7aa8', w: W - 40 * k }); b.text(line, 0, 33 * k, 16 * k, { font: BODY, w: W - 40 * k }); }
+  c.restore();
+}
+
+/** Red edges, beating faster and faster. */
+export function pulse(b: Board, race: Race) {
+  const heat = layerOf(race.me.dig), beat = Math.pow(0.5 + 0.5 * Math.sin(b.t * (5 + heat * 4)), 3), c = b.c; c.save(); c.globalAlpha = 0.35 + heat * 0.12 + beat * (0.12 + heat * 0.12); c.scale(b.W / 100, b.H / 200); c.translate(50, 100);
+  sprite(c, 'edge' + heat, 100, 200, 0, (_p, x) => { x.scale(1, 2); const g = x.createRadialGradient(0, 0, 34, 0, 0, 72), col = ['32,18,63', '120,20,70', '200,20,60'][heat]; g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},.95)`); x.fillStyle = g; x.fillRect(-50, -50, 100, 100); }); c.restore();
+}
+
+/** Everybody's way through the three layers, on one line. */
+export function standings(b: Board, race: Race) {
+  const { c, W, k, t } = b, me = race.me, x0 = 24 * k, w = W - 74 * k, y = b.top + 104 * k, h = 15 * k, X = (d: number) => x0 + w * Math.min(1, d);
+  c.fillStyle = INK; c.beginPath(); c.roundRect(x0 - 4 * k, y - 4 * k, w + 8 * k, h + 8 * k, 12 * k); c.fill();
+  for (let i = 0; i < LAYERS; i++) { const a = X(i / LAYERS) + (i ? 2 * k : 0), z = X((i + 1) / LAYERS) - (i < LAYERS - 1 ? 2 * k : 0), f = Math.max(0, Math.min(1, me.dig * LAYERS - i)); c.fillStyle = LAYER_COL[i]; c.globalAlpha = 0.28; c.beginPath(); c.roundRect(a, y, z - a, h, 6 * k); c.fill(); c.globalAlpha = 1; if (f > 0.01) { c.beginPath(); c.roundRect(a, y, Math.max(6 * k, (z - a) * f), h, 6 * k); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(a + 4 * k, y + 3 * k, Math.max(0, (z - a) * f - 8 * k), 3 * k); } }
+  c.save(); c.translate(X(1) + 24 * k, y + h / 2); const z = k * (1 + 0.08 * Math.sin(t * 7)); c.scale(z, z); sprite(c, 'hudegg', 40, 40, b.boil, (p) => { p.blob(0, 0, 14, 14, { f: '#ffe08a', lw: 3 }); p.dot(-4, -1, 2); p.dot(4, -1, 2); p.line([[-3, 6], [0, 5], [3, 6]], 1.8); }); c.restore();
+  // Rivals above the line: a face for friends and for the three most dangerous, a dot for the rest.
+  const rivals = race.order.filter((r) => r !== me && r.dig > 0 && r.fin === null); for (let i = rivals.length - 1; i >= 0; i--) {
+    const r = rivals[i], x = X(r.dig), hot = r.dig > 0.85; if (i > 2 && r.bot) { c.fillStyle = INK; c.beginPath(); c.arc(x, y - 7 * k, 5 * k, 0, 7); c.fill(); c.fillStyle = '#ff8a3c'; c.beginPath(); c.arc(x, y - 7 * k, 3 * k, 0, 7); c.fill(); continue; }
+    c.save(); c.translate(x + (hot ? Math.sin(t * 50) * 1.6 * k : 0), y - 17 * k - Math.abs(Math.sin(r.phase / 2)) * 4 * k); const q = 0.62 * k * (hot ? 1.18 : 1); c.scale(q, q); c.rotate(Math.sin(r.phase / 2) * 0.16); beastSprite(c, r.skin.pack, b.boil); c.restore();
+  }
+  if (me.fin !== null) return; const x = X(me.dig), hot = me.dig > 0.85; c.save(); c.translate(x, y + h + 15 * k + Math.abs(Math.sin(me.phase / 2)) * 3 * k); c.scale(0.82 * k, 0.82 * k); beastSprite(c, me.skin.pack, b.boil, true); c.restore();
+  const left = me.dig > 0.72; b.text(`${Math.floor(me.dig * 100)} %`, x + (left ? -22 : 22) * k, y + h + 17 * k, (hot ? 26 : 22) * k, { a: left ? 'right' : 'left', f: hot ? '#ff7aa8' : '#ffe45c' });
+}
+
+const WORDS = () => [tr('Mollo…', 'Barely…'), tr('Ça chatouille', 'It tickles'), tr('Ça gratte !', 'It scratches!'), tr('Ça perce !', 'Drilling!'), tr('TURBO-FRÉTILLE !', 'TURBO WIGGLE!')], WORD_AT = [3, 5, 7, 9], TINT = ['#ffffff', '#ffe45c', '#ffb03c', '#ff7a4f', '#ff4fa0'];
+/** The one thing that matters: a dial under the player's tail, for the pace of the thumb. */
+export function dial(b: Board, race: Race, x: number, y0: number) {
+  const { c, k, t } = b, y = y0 - 38 * k, me = race.me, f = Math.min(1, me.rate / TOP_RATE), n = WORD_AT.filter((q) => me.rate >= q).length, col = TINT[n], air = race.air, R = 150 * k, A = (q: number) => Math.PI * (0.74 - 0.48 * q), arc = (p: number, q: number, w: number, s: string, r = R) => { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, A(q), A(p)); c.stroke(); };
+  c.lineCap = 'round'; arc(0, 1, 24 * k, INK); c.globalAlpha = 0.25; arc(0, 1, 14 * k, '#fff'); c.globalAlpha = 1; if (f > 0.02) arc(0, f, 14 * k, col);
+  c.lineCap = 'butt'; for (const q of WORD_AT) arc(q / TOP_RATE - 0.003, q / TOP_RATE + 0.003, 14 * k, INK);
+  // When it blows, the needle has to stay in the green.
+  if (air) { const q = race.hold / TOP_RATE; c.globalAlpha = air > 0 ? 0.55 + 0.45 * Math.sin(t * 16) : 1; arc(q, 1, 6 * k, '#8ee06a', R + 16 * k); c.globalAlpha = 1; const a = A(q); c.save(); c.translate(x + Math.cos(a) * (R + 19 * k), y + Math.sin(a) * (R + 19 * k)); c.rotate(a + Math.PI / 2); c.fillStyle = '#8ee06a'; c.strokeStyle = INK; c.lineWidth = 3 * k; c.beginPath(); c.moveTo(0, 13 * k); c.lineTo(9 * k, -5 * k); c.lineTo(-9 * k, -5 * k); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+  const a = A(f) + (n > 2 ? Math.sin(t * 55) * 0.02 * n : 0); c.fillStyle = INK; c.beginPath(); c.arc(x + Math.cos(a) * R, y + Math.sin(a) * R, 14 * k, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + Math.cos(a) * R, y + Math.sin(a) * R, 9 * k, 0, 7); c.fill();
+  const word = air < 0 ? (me.rate >= race.hold ? tr('Tu tiens bon !', 'Holding on!') : tr('PLUS VITE !', 'FASTER!')) : air > 0 ? tr('Accroche-toi…', 'Hold tight…') : WORDS()[n], j = n > 3 || (air < 0 && me.rate < race.hold) ? 2.5 * k : 0;
+  b.text(word, x + (Math.random() - 0.5) * j, y + R + 34 * k + (Math.random() - 0.5) * j, (21 + n * 2.5) * k, { f: air < 0 ? (me.rate >= race.hold ? '#8ee06a' : '#ff8fa3') : col, w: b.W - 40 * k });
+  b.text(tr(`${me.rate.toFixed(1).replace('.', ',')} frétillements par seconde`, `${me.rate.toFixed(1)} wiggles per second`), x, y + R + 58 * k, 13 * k, { font: BODY });
+}

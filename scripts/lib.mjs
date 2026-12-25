@@ -1,0 +1,56 @@
+// Shared helpers for the browser checks: a phone-sized browser and a robot thumb.
+import { chromium, webkit } from 'playwright-core';
+import { readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+const chrome = () => { const root = homedir() + '/.cache/ms-playwright/', dir = readdirSync(root).filter((d) => d.startsWith('chromium_headless_shell')).sort().pop(); return `${root}${dir}/chrome-headless-shell-linux64/chrome-headless-shell`; };
+/** Sound is allowed from the start, except with `strict`, which behaves like a visitor's first visit. ENGINE=webkit is Safari's engine (see safari.sh). */
+export const launch = (strict = false) => process.env.ENGINE === 'webkit' ? webkit.launch() : chromium.launch({ args: [`--autoplay-policy=${strict ? 'document-user-activation-required' : 'no-user-gesture-required'}`], executablePath: chrome() });
+export async function phone(b, o = {}) {
+  const c = await b.newContext({ viewport: { width: o.w ?? 390, height: o.h ?? 844 }, deviceScaleFactor: o.dpr ?? 2, hasTouch: true, isMobile: true, locale: o.lang ?? 'fr-FR' });
+  const p = await c.newPage(); p.errs = [];
+  p.on('pageerror', (e) => p.errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
+  return p;
+}
+const ready = JSON.parse(readFileSync(new URL('./saves.json', import.meta.url), 'utf8')), hex = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0');
+/** Six creatures, from level 1 to level 91. */
+export const zoo = () => structuredClone(ready.many);
+/** A save of somebody who already plays, with one creature of level 4 (or `beasts`). */
+export const player = (o = {}) => { const b = { ...zoo()[2], name: 'Gustave' }; return { key: hex() + hex(), name: 'Robot', lang: 'fr', music: true, sound: true, haptics: true, nuc: 340, own: [], trail: 0, beasts: [b], cur: (o.beasts ?? [b])[0]?.id ?? '', skill: 0.2, runs: 6, seed: 4242, seen: ready.seen, homes: [0, 2, 5], tuto: true, v3: true, shelf: '', ...o }; };
+/** Safari keeps the sound off until a first touch: the game then opens on its title screen. */
+export const enter = async (p) => { await p.locator('.screen').first().waitFor({ timeout: 15000 }); const t = p.locator('.screen.title'); if (await t.count()) await t.click(); };
+/** Starts a page from a save. It survives reloads. */
+export const boot = async (p, save, url, ready = true) => { await p.addInitScript((j) => { if (!localStorage.getItem('sperm-racer-1')) localStorage.setItem('sperm-racer-1', JSON.stringify(j)); }, save); await p.goto(url); if (ready) await p.waitForFunction(() => !!window.G); await enter(p); };
+/** Everybody else stays at the start while the player lands close to the finish, or the other way round. */
+export const finish = (p, win = true) => p.evaluate((win) => { const r = G.stage.race, L = r.level.len; for (const x of r.racers) if (x !== r.me) x.y = win ? Math.min(x.y, 300) : L - 40 - x.y * 0.1; if (win) { r.me.y = L - 150; r.me.x = r.level.cx(L - 150); r.me.inv = 20; }
+  // The siege is cut short: whoever is close enough only has the last blow to give.
+  const t = setInterval(() => { if (G.stage.race !== r || r.me.fin !== null) return clearInterval(t); for (const x of r.racers) if (x.dig > 0 && x.fin === null && (x === r.me) === win) { x.dig = Math.max(x.dig, 0.995); if (win) r.headbutt(x); } }, 60); }, win);
+/** Installs window.robot(): a thumb sending real pointer events at `hz` full wiggles per second. */
+export const robot = (p) => p.evaluate(() => {
+  const cv = document.getElementById('game'); let on = true, t0 = performance.now(), queue = [], cx = 195, id = 7, down = false;
+  const send = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, isPrimary: true }));
+  window.robot = { hz: 2.1, amp: 38, steer: true, do: (g) => queue.push({ g, t: 0 }), stop: () => { on = false; send('pointerup', cx, 660); }, y: 660, stillUntil: 0 };
+  let last = performance.now();
+  const loop = (now) => {
+    if (!on) return; requestAnimationFrame(loop); const dt = (now - last) / 1000; last = now; const R = window.robot;
+    if (!down) { send('pointerdown', cx, R.y); down = true; }
+    const q = queue[0];
+    if (q) {
+      q.t += dt; const f = q.t;
+      if (q.g === 'spin') { const a = f * 15; send('pointermove', cx + Math.sin(a) * 40, R.y - 40 + Math.cos(a) * 40); if (f > 0.5) queue.shift(); }
+      else if (q.g === 'dash') { send('pointermove', cx, R.y - Math.min(1, f / 0.12) * 130); if (f > 0.16) queue.shift(); }
+      else if (q.g === 'slap') { send('pointermove', cx, R.y + Math.min(1, f / 0.12) * 130); if (f > 0.16) queue.shift(); }
+      else if (q.g === 'hold') { if (f > 1.1) queue.shift(); }
+      else if (q.g === 'tap') { send('pointerup', cx, R.y); send('pointerdown', cx, R.y); setTimeout(() => {}, 0); send('pointerup', cx, R.y); send('pointerdown', cx, R.y); queue.shift(); }
+      return;
+    }
+    const s = window.G?.stage.race; if (s && R.steer) { const m = s.me, L = s.level, v = Math.max(200, m.v), look = 150 + v * 0.7, X = (y) => m.x + L.flow(m.x, m.y) * Math.min(260, y - m.y), yl = m.y + look * 0.6, [a, b] = L.span(X(yl), yl), w = Math.max(60, b - a), st = Math.min(0.1, 64 / w), u0 = Math.max(0.08 + 4 * st, Math.min(0.92 - 4 * st, (m.x - a) / w)); let best = u0, bc = 1e9;
+      for (let i = 0; i < 9; i++) { const u = u0 + (i - 4) * st; let c = Math.abs(a + u * w - m.x) * 0.006;
+        L.near(m.y + 5, m.y + look, (e) => { const eta = s.t + (e.y - m.y) / v, [p, q] = L.span(X(e.y), e.y), lx = p + u * (q - p), ex = e.a && ['spike', 'bact'].includes(e.k) ? e.x + e.a * Math.sin(eta * e.b + e.ph) : e.k === 'gate' ? e.x + e.a * Math.sin(eta * e.b + e.ph) : e.x, d = Math.abs(lx - ex);
+          if (['spike', 'bact', 'bubble', 'pillar', 'macro', 'rotor', 'acid', 'curtain'].includes(e.k) && d < e.r + 24) c += 3; if (['nuc', 'gene', 'shield'].includes(e.k)) c += d < 34 ? -1.6 : Math.min(0.8, d / 900); if (e.k === 'gate' && d > e.r - 14 && lx > e.lo && lx < e.hi) c += 1 + d * 0.012; if (e.k === 'whirl' && d < 50) c += 2; });
+        for (const o of s.mobs) if (o.mode === 'roll' && o.y > m.y && o.y < m.y + look * 1.4 && Math.abs(a + u * w - o.x) < o.r + 26) c += 3;
+        if (c < bc) { bc = c; best = u; } }
+      const [p, q] = L.span(m.x, m.y + 60); cx += Math.max(-420 * dt, Math.min(420 * dt, (p + best * (q - p) - m.x) * 0.09)); cx = Math.max(50, Math.min(innerWidth - 50, cx)); }
+    send('pointermove', cx + Math.sin((now - t0) / 1000 * R.hz * 6.283) * R.amp, R.y + Math.sin((now - t0) / 500 * R.hz * 6.283) * 4);
+  };
+  requestAnimationFrame(loop);
+});

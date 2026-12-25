@@ -1,0 +1,113 @@
+// Invents worlds: every seed gives a place, its colours, its name, its traps and its own rule.
+import { mulberry, pick, shuffle, type Rng } from '../shared/rng';
+import { toHex, toLch, turnHue } from './draw/colour';
+import type { Bi } from './i18n';
+
+export interface Look {
+  /** Unique per world: drawings are cached under this name. */
+  id: string; dark: boolean;
+  bg: string; bg2: string; deco: string; deco2: string;
+  wall: string; wall2: string; line: string; accent: string;
+  danger: string; danger2: string; soft: string;
+}
+export const SHAPES = ['mixed', 'maze', 'open', 'gut'] as const;
+export type Shape = (typeof SHAPES)[number];
+export const TWISTS = ['none', 'night', 'tide', 'spring', 'wind', 'feast', 'mutant', 'crowd', 'soap'] as const;
+export type Twist = (typeof TWISTS)[number];
+export type Trap = 'bubbles' | 'pillars' | 'acid' | 'geysers' | 'bacts' | 'drifters' | 'chicane' | 'curtains' | 'gates' | 'rotors' | 'macros' | 'lights' | 'against' | 'boulders' | 'whirls' | 'worm';
+
+export interface World {
+  seed: number; theme: number; look: Look; name: Bi;
+  len: number; diff: number; /** The Egg at the end is a golden one: thicker shell, luckier cards. */ gold: boolean;
+  shape: Shape; twist: Twist; mix: Trap[]; gates: number; letters: number; racers: number;
+}
+
+const L = (dark: 0 | 1, ...c: string[]): Look => ({ id: '', dark: !!dark, bg: c[0], bg2: c[1], deco: c[2], deco2: c[3], wall: c[4], wall2: c[5], line: c[6], accent: c[7], danger: c[8], danger2: c[9], soft: c[10] });
+/** Hand-picked sets for each theme; seeds then turn them around the colour wheel. */
+export const LOOKS: Look[][] = [
+  [L(0, '#ffe3c9', '#ffcfa8', '#ffbd9b', '#ffd98a', '#ff6b5e', '#e8463f', '#20123f', '#ffc93c', '#7a3ff2', '#c3a4ff', '#7fd8d4'), L(0, '#d8f0ff', '#bfe2fb', '#a6d2f3', '#ffe08a', '#ff7a9c', '#e8577e', '#20123f', '#ffc93c', '#5a3fd8', '#cabfff', '#ffd0a8')],
+  [L(0, '#e6f27c', '#d1e34f', '#b9d13b', '#f6ffb0', '#7a43c9', '#5c2ba6', '#20123f', '#ff8a3c', '#ff4f79', '#ffc0cd', '#8fe3ff'), L(0, '#ffe9a0', '#ffdb70', '#f7c94e', '#fff6cf', '#2f8f5a', '#1f7044', '#20123f', '#ff7a3c', '#c8328c', '#ffc0e4', '#a8e8ff')],
+  [L(1, '#0f5d6e', '#0a4a5b', '#17778a', '#2796a0', '#8ff0cf', '#4fcfae', '#0a2540', '#ffd166', '#ff6f91', '#ffd0dc', '#d6fff2'), L(1, '#3a2a6b', '#2f2059', '#4d3a88', '#6a52b0', '#9ae66e', '#6cc246', '#170f38', '#ffd166', '#ff6f91', '#ffd0dc', '#d9c8ff')],
+  [L(1, '#231b52', '#1a1340', '#31266e', '#46388f', '#ff9fb8', '#e8718f', '#140c33', '#ffe45c', '#ff5d5d', '#ffd2c2', '#a8c8ff'), L(1, '#10403c', '#0b322f', '#185650', '#247a70', '#ffb38a', '#e88d5e', '#062220', '#ffe45c', '#ff5d7a', '#ffd2dc', '#a8f0e0')],
+  [L(1, '#7a1f6b', '#5a1560', '#99307c', '#c44a86', '#341052', '#4d1a70', '#1a0630', '#ffce3a', '#3fe0d0', '#c9fff6', '#ffb3d9'), L(1, '#2b2f8f', '#22257a', '#3a41ad', '#5a63d0', '#120c3a', '#241a5c', '#0a0628', '#ffce3a', '#ff7a5c', '#ffd8cc', '#a8d8ff')],
+  [L(0, '#d9f1fb', '#bfe4f5', '#a6d6ee', '#ffffff', '#3f7fd9', '#2a5fb8', '#20123f', '#ff9a3c', '#e8447a', '#ffc4d8', '#b9f0e4'), L(1, '#1d3f73', '#173462', '#2a5490', '#4a7ab8', '#d7f3ff', '#9fd4f0', '#0f2147', '#ffce3a', '#ff6f91', '#ffd0dc', '#8fe3ff')],
+  [L(0, '#fff0d0', '#ffe0aa', '#f7cf90', '#ffd9c0', '#b8652e', '#96491c', '#20123f', '#ffd23c', '#e0413a', '#ffc2b0', '#ffb8d0'), L(0, '#ffe0ee', '#ffc8e0', '#ffb3d3', '#fff0b8', '#7b3f9e', '#5f2b80', '#20123f', '#ffd23c', '#e0413a', '#ffc8b8', '#b8f0e0')],
+  [L(1, '#0b2a4a', '#08213c', '#123a62', '#1d5a86', '#ff8f6b', '#e06a48', '#051428', '#ffe45c', '#ff4f9a', '#ffc8e2', '#7ff0e0'), L(1, '#123f52', '#0c3142', '#1a5468', '#287a8c', '#c9a0ff', '#a274e8', '#061e2a', '#ffe45c', '#ff6a4f', '#ffd4c8', '#8ff0c8')],
+  [L(0, '#ffcf7a', '#ffbb52', '#ffa83c', '#ffe3a0', '#8f1f3a', '#6e1230', '#20123f', '#fff06a', '#3a5cff', '#c2ceff', '#ff9f8a'), L(1, '#5a1220', '#470c1a', '#781c2c', '#a83030', '#ff8a2c', '#e0661a', '#2a0610', '#ffe45c', '#5fd3f3', '#d8f6ff', '#ffb38a')],
+  [L(1, '#3b2a7a', '#30216a', '#4d3a98', '#6d55c0', '#ffd166', '#e8b03c', '#1c1244', '#6ff0c8', '#ff5f7a', '#ffd0d8', '#b9a8ff'), L(0, '#f0e4ff', '#e0ccff', '#d2b8fb', '#fff2b8', '#5b47c9', '#4432a8', '#20123f', '#ffb52e', '#e83e6a', '#ffc4d4', '#9fe8d8')],
+  [L(0, '#dff5c0', '#c9ec9f', '#b5e085', '#ffe8a0', '#e0559a', '#be3a7e', '#20123f', '#ffcf3a', '#6a3fd8', '#d4c4ff', '#9fe0ff'), L(0, '#ffeef5', '#ffdcea', '#ffcadf', '#d6f5b0', '#4aa860', '#338548', '#20123f', '#ffb52e', '#d8344a', '#ffc4c4', '#c0e8ff')],
+  [L(1, '#1f2a6b', '#18205a', '#2c3a88', '#4a58b0', '#ff5f5f', '#e03f48', '#0d1238', '#ffd93c', '#3fe0c0', '#ccfff2', '#ffb0dc'), L(0, '#fff2b0', '#ffe680', '#ffdb5c', '#ffc0d8', '#2f7fd0', '#1f62ae', '#20123f', '#ff6f91', '#7a2fd0', '#dcc4ff', '#ffd0b0')],
+];
+export const THEMES = LOOKS.length;
+/** Tune played in each theme: five recorded worlds for twelve places. */
+export const TUNE_OF = [0, 1, 2, 3, 4, 4, 0, 2, 1, 3, 2, 0];
+
+/** The same place once the lights are out. */
+function dusk(l: Look): Look {
+  if (l.dark) return l; const dim = (h: string, k: number) => { const c = toLch(h); c[0] = 0.12 + c[0] * k; c[1] *= 0.9; return toHex(c); };
+  return { ...l, dark: true, bg: dim(l.bg, 0.24), bg2: dim(l.bg2, 0.19), deco: dim(l.deco, 0.32), deco2: dim(l.deco2, 0.4), line: '#120a2c' };
+}
+function lookOf(r: Rng, theme: number, seed: number): Look {
+  const base = pick(r, LOOKS[theme]), q = r(), deg = q < 0.3 ? 0 : q < 0.75 ? (r() - 0.5) * 70 : r() * 360, trap = q > 0.75 ? deg : 0, out = { ...base, id: `${theme}.${(seed >>> 0).toString(36)}` };
+  if (deg) for (const k of ['bg', 'bg2', 'deco', 'deco2', 'wall', 'wall2', 'line', 'soft'] as const) out[k] = k === 'line' && !base.dark ? base[k] : turnHue(base[k], deg);
+  if (trap) for (const k of ['danger', 'danger2'] as const) out[k] = turnHue(base[k], trap);
+  return out;
+}
+
+// ------------------------------------------------------------------ names
+export const PLACES: Bi[][] = [
+  [['La Grande Bousculade', 'The Great Stampede'], ['La Cohue', 'The Crush'], ['La Ruée', 'The Rush'], ['L’Avenue', 'The Avenue'], ['Le Troupeau', 'The Herd']],
+  [['Le Marais', 'The Marsh'], ['La Mare', 'The Pond'], ['Le Bouillon', 'The Broth'], ['La Vinaigrette', 'The Vinaigrette'], ['Le Bain Acide', 'The Acid Bath']],
+  [['La Forêt', 'The Forest'], ['La Jungle', 'The Jungle'], ['Le Sous-bois', 'The Undergrowth'], ['Les Lianes', 'The Creepers'], ['Le Maquis', 'The Thicket']],
+  [['Le Commissariat', 'The Police Station'], ['La Ruelle', 'The Back Alley'], ['Le Péage', 'The Toll Gate'], ['Le Quartier', 'The District'], ['La Patrouille', 'The Patrol']],
+  [['Les Trompes', 'The Tubes'], ['La Galaxie', 'The Galaxy'], ['Le Trou Noir', 'The Black Hole'], ['La Nébuleuse', 'The Nebula'], ['L’Orbite', 'The Orbit']],
+  [['La Chambre Froide', 'The Cold Room'], ['La Banquise', 'The Ice Floe'], ['Le Congélateur', 'The Freezer'], ['Le Glacier', 'The Glacier'], ['L’Igloo', 'The Igloo']],
+  [['Le Fournil', 'The Bakehouse'], ['Le Buffet', 'The Buffet'], ['La Cantine', 'The Canteen'], ['La Pâtisserie', 'The Pastry Shop'], ['Le Goûter', 'The Afternoon Snack']],
+  [['Les Abysses', 'The Abyss'], ['La Fosse', 'The Deep'], ['L’Aquarium', 'The Aquarium'], ['Le Récif', 'The Reef'], ['Le Grand Fond', 'The Seabed']],
+  [['La Grosse Fièvre', 'The High Fever'], ['Le Volcan', 'The Volcano'], ['Le Sauna', 'The Sauna'], ['La Fournaise', 'The Furnace'], ['Le Barbecue', 'The Barbecue']],
+  [['Le Centre Nerveux', 'The Nerve Centre'], ['La Migraine', 'The Migraine'], ['Le Cerveau', 'The Brain'], ['Le Court-circuit', 'The Short Circuit'], ['Le Standard', 'The Switchboard']],
+  [['La Flore Intestinale', 'The Gut Flora'], ['Le Potager', 'The Vegetable Patch'], ['La Serre', 'The Greenhouse'], ['Le Jardin', 'The Garden'], ['Les Plates-bandes', 'The Flowerbeds']],
+  [['La Fête Foraine', 'The Funfair'], ['La Kermesse', 'The Village Fair'], ['Le Manège', 'The Carousel'], ['Le Carnaval', 'The Carnival'], ['Le Grand Huit', 'The Roller Coaster']],
+];
+/** Endings that fit any place, whatever its gender or number. */
+export const ENDINGS: Bi[] = [
+  ['des Soupirs', 'of Sighs'], ['sans Retour', 'of No Return'], ['du Lundi Matin', 'of Monday Morning'], ['de Tonton Gérard', 'of Uncle Gerald'], ['à Ressorts', 'on Springs'], ['des Coudes Mous', 'of Soft Elbows'],
+  ['de la Dernière Chance', 'of Last Resort'], ['en Pente', 'on a Slope'], ['du Genou Gauche', 'of the Left Knee'], ['à Moustaches', 'with Moustaches'], ['de la Grosse Flemme', 'of Utter Laziness'], ['sans Chaussettes', 'without Socks'],
+  ['des Voisins', 'of the Neighbours'], ['du Petit Doigt', 'of the Little Finger'], ['des Gens Pressés', 'of People in a Hurry'], ['en Travaux', 'under Construction'], ['à Volonté', 'at Will'], ['de Minuit Moins Dix', 'of Ten to Midnight'],
+  ['du Hoquet', 'of Hiccups'], ['des Mille Bidules', 'of a Thousand Gizmos'], ['de Tante Odile', 'of Aunt Odile'], ['à Roulettes', 'on Wheels'], ['du Fou Rire', 'of the Giggles'], ['sans Mode d’Emploi', 'without Instructions'],
+  ['des Courants d’Air', 'of Draughts'], ['du Troisième Sous-sol', 'of the Third Basement'], ['des Oreilles Sales', 'of Dirty Ears'], ['du Grand Frisson', 'of the Big Thrill'], ['des Objets Perdus', 'of Lost Property'], ['en Solde', 'on Sale'],
+  ['du Colonel Panique', 'of Colonel Panic'], ['des Siestes Ratées', 'of Failed Naps'], ['sans Frein', 'without Brakes'], ['du Dimanche Soir', 'of Sunday Evening'], ['des Chatouilles', 'of Tickles'], ['à l’Envers', 'Upside Down'],
+  ['de la Raclette', 'of Melted Cheese'], ['des Six Orteils', 'of Six Toes'], ['en Pyjama', 'in Pyjamas'], ['du Nombril', 'of the Belly Button'], ['des Idées Floues', 'of Blurry Ideas'], ['sous Pression', 'under Pressure'],
+  ['des Grands Timides', 'of the Very Shy'], ['à Moitié Prix', 'at Half Price'], ['du Vieux Slip', 'of the Old Underpants'], ['du Fromage Oublié', 'of the Forgotten Cheese'], ['des Klaxons', 'of Honking'], ['à Réaction', 'with Jet Engines'],
+  ['du Bisou Baveux', 'of the Slobbery Kiss'], ['sans Fond', 'without a Bottom'], ['des Promesses', 'of Promises'], ['en Accordéon', 'in Accordion Folds'], ['du Mollet Droit', 'of the Right Calf'], ['des Pas Perdus', 'of Lost Steps'],
+];
+
+// ------------------------------------------------------------------ recipes
+/** Traps at home in each theme. A world mixes a few of them with strangers. */
+const HOME: Trap[][] = [
+  ['bubbles', 'pillars', 'drifters'], ['acid', 'geysers', 'bacts'], ['curtains', 'gates', 'pillars'], ['macros', 'lights', 'chicane'], ['whirls', 'rotors', 'drifters'], ['pillars', 'boulders', 'gates'],
+  ['rotors', 'boulders', 'bubbles'], ['whirls', 'worm', 'lights'], ['geysers', 'boulders', 'acid'], ['chicane', 'rotors', 'geysers'], ['bacts', 'curtains', 'worm'], ['rotors', 'gates', 'bubbles'],
+];
+const ALL: Trap[] = ['bubbles', 'pillars', 'acid', 'geysers', 'bacts', 'drifters', 'chicane', 'curtains', 'gates', 'rotors', 'macros', 'lights', 'against', 'boulders', 'whirls', 'worm'];
+/** Kept away from beginners. */
+const HARD: Trap[] = ['chicane', 'macros', 'lights', 'against', 'worm', 'geysers', 'boulders'];
+
+export interface Order { seed: number; diff: number; theme?: number; gold?: boolean; len?: number; twist?: Twist; shape?: Shape; /** First races: gentle traps, no special rule. */ gentle?: boolean }
+
+export function makeWorld(o: Order): World {
+  const r = mulberry(o.seed ^ 0x3c6ef372), theme = o.theme ?? Math.floor(r() * THEMES); let look = lookOf(r, theme, o.seed);
+  const place = pick(r, PLACES[theme]), end = pick(r, ENDINGS), q = r();
+  const shape: Shape = o.shape ?? (q < 0.34 ? 'mixed' : q < 0.58 ? 'maze' : q < 0.84 ? 'open' : 'gut');
+  const twist: Twist = o.twist ?? (o.gentle || r() < 0.3 ? 'none' : pick(r, TWISTS.slice(1)));
+  if (twist === 'night') look = dusk(look);
+  const ok = (t: Trap) => !o.gentle || !HARD.includes(t), home = shuffle(r, HOME[theme].filter(ok)), away = shuffle(r, ALL.filter((t) => ok(t) && !HOME[theme].includes(t)));
+  const mix = [...home, ...away].slice(0, Math.max(home.length + 1, 4) + (r() < 0.5 ? 1 : 0));
+  return {
+    seed: o.seed, theme, look, name: [`${place[0]} ${end[0]}`, `${place[1]} ${end[1]}`], len: o.len ?? 74000 + Math.floor(r() * 5) * 5500, diff: o.diff, gold: !!o.gold,
+    shape, twist, mix, gates: twist === 'mutant' ? 5 : 3, letters: twist === 'feast' ? 20 : 12, racers: twist === 'crowd' ? 15 : 10,
+  };
+}
+/** A quiet, endless straight for the warm-up. */
+export function blankWorld(theme: number, len: number): World {
+  return { seed: 5, theme, look: { ...LOOKS[theme][0], id: `${theme}.blank` }, name: ['', ''], len, diff: 0, gold: false, shape: 'gut', twist: 'none', mix: [], gates: 0, letters: 0, racers: 1 };
+}

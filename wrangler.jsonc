@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sperm-racer",
+  "account_id": "98507ae09bdfa35f515e6ea6402221e2", // Shiny Lokum
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "sperm-racer.loukoum.digital", "custom_domain": true }],
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*", "/ws/*", "/v/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "SHELF", "class_name": "Showcase" }] },
+  // The free plan only accepts SQLite-backed Durable Objects.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Showcase"] }]
+}
