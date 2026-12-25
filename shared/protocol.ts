@@ -12,7 +12,7 @@ export const podiumOf = (racers: number) => Math.min(PODIUM, Math.ceil(racers / 
 export interface Skin { pack: string; trail: number }
 
 export interface PlayerInfo extends Skin {
-  id: string; name: string; /** Name of the creature. */ beast: string;
+  id: string; name: string; /** Name of the creature, and its mutations. */ beast: string; genes: string;
   points: number; ready: boolean; online: boolean; wins: number;
 }
 
@@ -39,19 +39,19 @@ export interface ResultRow { id: string; time: number | null; points: number; bo
 export type StateRow = [string, number, number, number, number, number, number, number];
 
 export const F = {
-  spin: 1, dash: 2, stun: 4, fly: 8, ball: 16, still: 64, transe: 128, inked: 256, shield: 512, snack: 1024, mega: 2048,
+  spin: 1, dash: 2, stun: 4, fly: 8, ball: 16, still: 64, transe: 128, inked: 256, shield: 512, mega: 2048,
 } as const;
 
 /** Effects one racer causes on another, or that everybody should see. */
 export interface GameEvent {
-  k: 'stun' | 'slow' | 'ink' | 'snack' | 'push' | 'fx' | 'emote' | 'gene';
+  k: 'stun' | 'slow' | 'ink' | 'push' | 'fx' | 'emote' | 'gift';
   to?: string; from: string; p?: string; x?: number; y?: number; a?: number;
 }
 
-/** What somebody who drops back into a race has missed: finish times, mutations, their own last known place, and when the race closes (0: not yet). */
-export interface Back { fins: Record<string, number>; genes: Record<string, string>; row: StateRow | null; close: number }
+/** What somebody who drops back into a race has missed: finish times, their own last known place, and when the race closes (0: not yet). */
+export interface Back { fins: Record<string, number>; row: StateRow | null; close: number }
 
-export interface Me extends Skin { name: string; beast: string }
+export interface Me extends Skin { name: string; beast: string; genes: string }
 export type ClientMsg =
   /** `tab` names the page, `n` counts its connections: a greeting held up by a dead line must not push out a newer one. */
   | ({ t: 'hello'; id: string; tab?: string; n?: number } & Me)

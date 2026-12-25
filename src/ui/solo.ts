@@ -11,24 +11,25 @@ import { bi, ordinal, tr } from '../i18n';
 import { Level } from '../level';
 import { makeRacer, Race } from '../race';
 import { afterRace, PODIUM, rewardOf, soloBots, trackOf, trips, type Guest, type Trip } from '../solo';
-import { current, levelOf, newSeed, persist, save } from '../store';
+import { current, levelOf, mutationsDue, newSeed, persist, save } from '../store';
 import { LATE, SHAPE_TXT, TWIST_TXT } from '../text';
 import { PLACES, TUNE_OF } from '../world';
 import { moves } from './extras';
-import { create, evolve } from './workshop';
+import { create, evolve, mutate } from './workshop';
 import { tutorial } from './tutorial';
+import { unpackGenome } from '../../shared/genes';
 import { pick } from '../../shared/rng';
 
-const mySkin = () => ({ pack: current()!.pack, trail: save.trail });
+const mySkin = () => ({ pack: current()!.pack, trail: save.trail }), myGenes = () => unpackGenome(current()!.genes);
 /** The home screen's moving picture: a real race, on a real track. */
 export function backdropRace(t?: Trip) {
-  const trip = t ?? { ...pick(Math.random, trips({ seed: newSeed(), races: save.runs, skill: save.skill, pack: current()?.pack ?? 'AQAAAAAA' })), level: 14 }, b = current(), bots = soloBots(trip), me = b ? makeRacer('me', 'me', b.name, { pack: b.pack, trail: save.trail }) : Object.assign(makeRacer('me', 'me', '', bots[0].skin), {});
+  const trip = t ?? { ...pick(Math.random, trips({ seed: newSeed(), races: save.runs, skill: save.skill, pack: current()?.pack ?? 'AQAAAAAA' })), level: 14 }, b = current(), bots = soloBots(trip), me = b ? makeRacer('me', 'me', b.name, mySkin(), myGenes()) : Object.assign(makeRacer('me', 'me', '', bots[0].skin), {});
   me.ai.base = 0.9; stage.attract(new Race({ level: trackOf(trip), racers: [...bots.slice(0, 6), me], emit: () => {} }));
 }
 /** What the place really looks like, seen from above, with the creature already in it. */
 function glimpse(w: number, hh: number, t: Trip) {
   return live(w, hh, (c) => {
-    const L = new Level(t.world), y = (L.forks.find((f) => f.lanes[0].k !== 'dna') ?? L.forks[0])?.y ?? 2600, me = makeRacer('me', 'me', '', mySkin()), race = new Race({ level: L, racers: [me] }), old = stage.race?.level.world.look.id;
+    const L = new Level(t.world), y = L.forks[0]?.y ?? 2600, me = makeRacer('me', 'me', '', mySkin(), myGenes()), race = new Race({ level: L, racers: [me] }), old = stage.race?.level.world.look.id;
     me.y = y - 170; me.x = L.cx(me.y); race.t = 0; race.started = true; enterWorld(t.world.look.id); c.translate(-w / 2, -hh / 2); renderRace(c, race, { W: w, H: hh, S: w / 640, camX: L.cx(y), camY: y, boil: 0, t: 1, anchor: 0.66, fat: 1.7 }); if (old) enterWorld(old);
   }, true);
 }
@@ -39,6 +40,7 @@ export function play(guests: Guest[] = []) {
   if (!b) return create(again, nav.home);
   if (!save.tuto) return tutorial(again);
   if (b.todo.length) return evolve(again, nav.home);
+  if (mutationsDue(b)) return mutate(b, again, nav.home);
   destinations(guests);
 }
 const BRAVE = () => [tr('Tranquille', 'Easy-going'), tr('Corsé', 'Spicy'), tr('Déraisonnable', 'Unreasonable')];
@@ -69,11 +71,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 /** Name of the place and its special rule, read during the countdown. */
 export function introOf(tag: string, name: string, rule: string) { return h('div', { class: 'screen center intro' }, h('div', { class: 'paper' }, tag ? h('span', { class: 'tag y' }, tag) : '', h('h2', null, name), h('p', { class: 'sm' }, rule))); }
 export function run(t: Trip, guests: Guest[] = []) {
-  audio.unlock(); void keepAwake(true); const b = current()!, me = makeRacer('me', 'me', b.name, mySkin()), racers = soloBots(t, guests); racers.splice(Math.floor(racers.length * 0.78), 0, me);
+  audio.unlock(); void keepAwake(true); const b = current()!, me = makeRacer('me', 'me', b.name, mySkin(), myGenes()), racers = soloBots(t, guests); racers.splice(Math.floor(racers.length * 0.78), 0, me);
   const race = new Race({ level: trackOf(t), racers, emit: stage.handle }), W = t.world; let end = 0, late = 0; stage.begin(race); stage.podium = PODIUM; audio.play(TUNE_OF[W.theme]);
   const intro = introOf(W.gold ? tr('Ovule en or', 'Golden egg') : '', bi(W.name), bi(TWIST_TXT[W.twist].d)); show(pauseUi(() => over(t, race, guests))); ui.append(intro);
-  let hint = !save.homes.length; const done = () => race.racers.filter((x) => x.fin !== null).length;
-  stage.onEvent = (e) => { if (e.k === 'choice' && hint) { hint = false; stage.say(tr('Passe à gauche ou à droite : tu prends la mutation', 'Steer left or right: you take that mutation'), true); } };
+  const done = () => race.racers.filter((x) => x.fin !== null).length;
   stage.onTick = (_, dt) => {
     if (intro.isConnected && race.t > -0.25) intro.remove();
     if (me.fin === null && done() < PODIUM) return;

@@ -1,8 +1,8 @@
 // Solo rules: which races are on offer, how hard they are, and who shows up.
 import { mulberry, pick, shuffle, type Rng } from '../shared/rng';
-import { BASE, CLADES, SLOTS, type Genome } from '../shared/genes';
+import { BASE, CLADES, mutationsAt, SLOTS, unpackGenome, type Genome } from '../shared/genes';
 import { PODIUM } from '../shared/protocol';
-import { rivalLevel, strength, unpackBody } from '../shared/beast';
+import { levelOfPack, rivalLevel, strength, unpackBody } from '../shared/beast';
 import { prizes, type Todo } from './beast/deal';
 import type { Cat } from './beast/kit';
 import { rivalPack } from './beast/wild';
@@ -25,7 +25,7 @@ export const NAMES: [string, number][] = [
 
 /** One race on offer. `stars`: how brave you have to be, and how good the reward is. `level`: how evolved rivals look. */
 export interface Trip { world: World; hard: number; stars: 1 | 2 | 3; prize: Cat; level: number }
-export interface Guest { name: string; pack: string }
+export interface Guest { name: string; pack: string; genes?: string }
 
 /** Rivals follow the player's own form: `skill` rises with every win and drops with every loss. */
 export const hardness = (skill: number, level: number) => skill * (0.55 + 0.45 * Math.min(1, level / 6));
@@ -41,10 +41,11 @@ export function trips(o: { seed: number; races: number; skill: number; pack: str
 }
 export const rewardOf = (t: Trip, rank: number, gift: boolean): Todo => ({ cat: t.prize, stars: t.stars, seed: t.world.seed, first: rank === 1, gift, egg: t.world.gold });
 
-function botGenome(r: Rng, n: number, power: boolean): Genome {
+/** Rivals mutate at the same levels as the player's creatures. Cheats have a power from the start, of course. */
+export function rivalGenes(r: Rng, level: number, kind: number): Genome {
   const g: Genome = {};
-  for (const s of shuffle(r, SLOTS.filter((x) => x !== 'power')).slice(0, n)) g[s] = { c: pick(r, CLADES), lv: 1 };
-  if (power) g.power = { c: pick(r, CLADES), lv: 1 };
+  for (const s of shuffle(r, SLOTS).slice(0, mutationsAt(level))) g[s] = { c: pick(r, CLADES), lv: 1 };
+  if (BOT_KINDS[kind] === 'cheat') g.power ??= { c: pick(r, CLADES), lv: 1 };
   return g;
 }
 
@@ -62,7 +63,7 @@ export function train(b: Racer, kind: number, hard: number, f: number, r: Rng) {
 export function soloBots(t: { world: World; hard: number; level?: number }, guests: Guest[] = []): Racer[] {
   const { hard, world } = t, r = mulberry(world.seed ^ 0xb075), n = world.racers - 1;
   return shuffle(r, NAMES).slice(0, n).map(([name, kind], i) => {
-    const guest = guests[n - 1 - i], b = makeRacer('b' + i, 'bot', guest?.name ?? name, { pack: guest?.pack ?? rivalPack(name, rivalLevel(t.level ?? 6, strength(i, n))), trail: 0 }, botGenome(r, Math.floor(r() * (1.2 + hard * 2)), BOT_KINDS[kind] === 'cheat' || r() < 0.05 + hard * 0.3)); b.star = !!guest && n - 1 - i < 3;
+    const guest = guests[n - 1 - i], pack = guest?.pack ?? rivalPack(name, rivalLevel(t.level ?? 6, strength(i, n))), genes = rivalGenes(r, levelOfPack(pack), kind), b = makeRacer('b' + i, 'bot', guest?.name ?? name, { pack, trail: 0 }, guest ? unpackGenome(guest.genes ?? '') : genes); b.star = !!guest && n - 1 - i < 3;
     return train(b, kind, hard, strength(i, n), r);
   });
 }

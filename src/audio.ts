@@ -122,7 +122,6 @@ export const fx = {
   perfect() { [84, 91].forEach((m, i) => tone(hz(m), 0.16, { type: 'triangle', g: 0.18, at: ac ? ac.currentTime + i * 0.06 : 0 })); },
   transe() { [60, 67, 72, 79].forEach((m, i) => tone(hz(m), 0.35, { type: 'sawtooth', g: 0.09, at: ac ? ac.currentTime + i * 0.04 : 0 })); buzz([10, 20, 10, 20, 30]); },
   shield() { tone(880, 0.2, { type: 'triangle', to: 440, g: 0.2 }); noise(0.12, 3000, { g: 0.14 }); },
-  alarm() { for (let i = 0; i < 4; i++) tone(i % 2 ? 660 : 880, 0.13, { type: 'square', g: 0.13, at: ac ? ac.currentTime + i * 0.13 : 0 }); buzz([60, 40, 60]); },
   goo() { tone(160, 0.2, { to: 70, g: 0.2, type: 'triangle' }); noise(0.18, 350, { g: 0.2, q: 3 }); },
   count(go: boolean) { tone(go ? 880 : 440, go ? 0.45 : 0.16, { type: 'square', g: 0.16 }); buzz(go ? 40 : 10); },
   /** One blow against the shell: duller on the outside, sharper as it gives way. */
@@ -137,10 +136,16 @@ export const fx = {
   win() { noise(1.2, 700, { to: 6500, g: 0.4, q: 0.5 }); tone(90, 0.9, { to: 34, g: 0.7 }); [59, 63, 66, 71, 66, 71, 75, 83].forEach((m, i) => tone(hz(m), 0.26, { type: 'square', g: 0.12, at: ac ? ac.currentTime + i * 0.09 : 0 })); buzz([30, 30, 30, 30, 80]); },
   lose() { [60, 59, 58, 53].forEach((m, i) => tone(hz(m), 0.4, { type: 'triangle', g: 0.2, at: ac ? ac.currentTime + i * 0.2 : 0 })); },
   ui() { tone(520, 0.07, { type: 'triangle', to: 700, g: 0.14 }); },
-  choice() { [76, 81].forEach((m, i) => tone(hz(m), 0.22, { type: 'triangle', g: 0.16, at: ac ? ac.currentTime + i * 0.1 : 0 })); },
   baby(n: number) { const m = 76 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(9, n - 1)]; tone(hz(m), 0.1, { type: 'triangle', to: hz(m + 3), g: 0.17 }); tone(hz(m + 12), 0.08, { g: 0.07, at: ac ? ac.currentTime + 0.05 : 0 }); buzz(8); },
   scatter() { [88, 83, 79, 74, 71].forEach((m, i) => tone(hz(m), 0.09, { type: 'triangle', to: hz(m + 5), g: 0.12, at: ac ? ac.currentTime + 0.05 + i * 0.05 : 0 })); },
-  crate(ok: boolean) { noise(0.12, ok ? 1500 : 500, { to: ok ? 3800 : 260, g: 0.32, q: 0.8 }); tone(ok ? 260 : 130, 0.09, { type: 'square', to: ok ? 520 : 70, g: 0.13 }); buzz(ok ? 12 : 26); },
+  /** Another hand of cards. */
+  shuffle() { noise(0.12, 1500, { to: 3800, g: 0.32, q: 0.8 }); tone(260, 0.09, { type: 'square', to: 520, g: 0.13 }); buzz(12); },
+  /** Paper torn off, then a little fanfare. */
+  gift() { const T = ac ? ac.currentTime : 0; noise(0.14, 2400, { to: 5200, g: 0.3 }); [72, 76, 79, 84].forEach((m, i) => tone(hz(m), i === 3 ? 0.3 : 0.08, { type: 'square', g: 0.12, at: T + 0.04 + i * 0.05 })); buzz([14, 12, 26]); },
+  toot(n: number, me: boolean) { const g = me ? 0.3 : 0.08; tone(118 - n * 12, 0.34 + n * 0.05, { type: 'sawtooth', to: 62 + n * 9, g }); noise(0.3, 240, { to: 130, g: g * 1.1, q: 5 }); if (me) buzz([18, 8, 18, 8, 30]); },
+  quack(me: boolean) { const T = ac ? ac.currentTime : 0, g = me ? 0.2 : 0.05; for (const d of [0, 0.11]) tone(520, 0.09, { type: 'sawtooth', to: 330, g, at: T + d }); if (me) buzz(16); },
+  boing(n: number, me: boolean) { const g = me ? 0.28 : 0.07; tone(150 + n * 40, 0.42, { type: 'triangle', to: 720 + n * 120, g }); tone(90, 0.12, { to: 50, g }); if (me) buzz(22); },
+  honk() { const T = ac ? ac.currentTime : 0; for (const [d, l] of [[0, 0.12], [0.16, 0.34]]) for (const f of [233, 294, 349]) tone(f, l, { type: 'sawtooth', to: f * 0.985, g: 0.1, at: T + d }); buzz([30, 20, 60]); },
   tick(f: number) { tone(hz(72 + Math.round(f * 19)), 0.07, { type: 'square', g: 0.07 }); },
   pipe() { noise(0.7, 260, { to: 3400, g: 0.42, q: 1.4 }); tone(90, 0.6, { type: 'sawtooth', to: 620, g: 0.14 }); buzz([30, 20, 60]); },
   pipeout() { tone(140, 0.18, { to: 50, g: 0.5 }); noise(0.34, 3200, { to: 500, g: 0.36 }); buzz(40); },

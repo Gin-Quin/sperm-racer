@@ -121,36 +121,29 @@ export function statsOf(g: Genome): Stats {
   return s;
 }
 
-/** Distinct offers, biased towards empty slots so early picks always add something. */
-export function rollOffers(rng: Rng, g: Genome, n: number, luck = 0): Offer[] {
+/** Levels at which a creature earns a mutation, to give to any creature of the collection. */
+export const MILESTONES = [10, 25, 50];
+export const mutationsAt = (level: number) => MILESTONES.filter((m) => level >= m).length;
+
+/** Distinct offers that only ever add something: an empty slot, or a stronger version of what is already there. Empty once a creature has everything. */
+export function rollOffers(rng: Rng, g: Genome, n: number): Offer[] {
   const pool: (Offer & { w: number })[] = [];
-  const empty = SLOTS.filter((s) => !g[s]).length;
   for (const slot of SLOTS) for (const c of CLADES) {
-    const own = g[slot];
-    let lv = 1, w = 1;
-    if (own?.c === c) {
-      if (own.lv >= MAX_LV) continue;
-      lv = own.lv + 1; w = 1.6;
-    } else if (!own) w = 1 + empty * 0.35;
-    else if (luck > 0 && own.lv > 1) lv = Math.min(own.lv, 1 + Math.floor(rng() * (1 + luck)));
-    if (SLOTS.some((s) => s !== slot && g[s]?.c === c)) w *= 1.8;
-    if (lv === 1 && rng() < luck * 0.14) lv = 2;
-    pool.push({ slot, c, lv, w });
+    const own = g[slot]; if (own && (own.c !== c || own.lv >= MAX_LV)) continue;
+    // Families like to stick together: two genes of the same one wake up its instinct.
+    pool.push({ slot, c, lv: own ? own.lv + 1 : 1, w: (own ? 1.6 : 1.5) * (SLOTS.some((s) => s !== slot && g[s]?.c === c) ? 1.8 : 1) });
   }
   const out: Offer[] = [];
-  const usedSlot = new Set<Slot>(), usedClade = new Set<Clade>();
   const draw = (f: (o: Offer) => boolean) => {
     const c = pool.filter((o) => f(o) && !out.some((p) => p.slot === o.slot && p.c === o.c));
     let t = c.reduce((a, o) => a + o.w, 0) * rng();
-    for (const o of c) if ((t -= o.w) <= 0) {
-      out.push({ slot: o.slot, c: o.c, lv: o.lv }); usedSlot.add(o.slot); usedClade.add(o.c); return;
-    }
+    for (const o of c) if ((t -= o.w) <= 0) { out.push({ slot: o.slot, c: o.c, lv: o.lv }); return; }
   };
-  // The active power is the most fun slot, so it shows up early.
-  if (!g.power && SLOTS.some((s) => g[s])) draw((o) => o.slot === 'power');
+  // The active power is the most fun slot, so one is always on offer until it is taken.
+  if (!g.power) draw((o) => o.slot === 'power');
   while (out.length < n) {
     const before = out.length;
-    draw((o) => !usedSlot.has(o.slot) && !usedClade.has(o.c));
+    draw((o) => !out.some((p) => p.slot === o.slot || p.c === o.c));
     if (out.length === before) draw(() => true);
     if (out.length === before) break;
   }
@@ -161,6 +154,9 @@ export function applyOffer(g: Genome, o: Offer): Genome {
   return { ...g, [o.slot]: { c: o.c, lv: o.lv } };
 }
 
+/** Mutations travel as ten characters, two per slot. */
+export const BARE = '----------';
+export const goodGenes = (s: unknown): s is string => typeof s === 'string' && /^(--|[0-6][1-3]){5}$/.test(s);
 export function packGenome(g: Genome): string {
   return SLOTS.map((s) => (g[s] ? `${CLADES.indexOf(g[s]!.c)}${g[s]!.lv}` : '--')).join('');
 }

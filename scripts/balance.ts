@@ -2,7 +2,7 @@
 // A synthetic thumb (rhythm + reflexes) raises creatures from zero, choosing its races like a player would.
 import { packBody } from '../shared/beast';
 import { mulberry } from '../shared/rng';
-import { bandX, entX, gateX, geyserState, WORM, wormAt } from '../src/level';
+import { bandX, entX, gateX, WORM, wormAt } from '../src/level';
 import { makeRacer, Race, type Input, type Move } from '../src/race';
 import { afterRace, trackOf, PODIUM, soloBots, trips, type Trip } from '../src/solo';
 
@@ -28,22 +28,20 @@ export function play(trip: Trip, sk: Skill, salt = 7) {
         const u = u0 + (i - 4) * step, x = a + u * w; let c = Math.abs(x - me.x) * 0.006 + rng() * 0.25;
         for (const e of seen) {
           const eta = race.t + (e.y - me.y) / Math.max(150, me.v), [p, q] = level.span(guess(e.y), e.y), lx = p + u * (q - p), d = Math.abs(lx - entX(e, eta));
-          if (['spike', 'bact', 'bubble', 'pillar', 'macro'].includes(e.k)) { if (d < e.r + 22) c += 3; } else if (e.k === 'bumper') { if (d < e.r + 14) c += 0.4; }
+          if (['spike', 'bact', 'bubble', 'pillar'].includes(e.k)) { if (d < e.r + 22) c += 3; } else if (e.k === 'bumper') { if (d < e.r + 14) c += 0.4; }
           else if (e.k === 'acid') { if (d < e.r) c += 3; } else if (e.k === 'rotor') { if (d < e.r) c += 2; } else if (e.k === 'whirl') { if (d < 45) c += 2; else if (d < e.r * 0.8) c -= 0.3; }
           else if (e.k === 'curtain') { if (d < e.r) c += 1.5; } else if (e.k === 'gate') { const g = Math.abs(lx - gateX(e, eta)); if (g > e.r - 14 && lx > e.lo && lx < e.hi) c += 1 + g * 0.012; }
           else if (e.k === 'worm') { for (let j = 0; j < WORM; j += 2) if (Math.abs(lx - wormAt(e, eta, j)[0]) < e.r + 22) { c += 3; break; } }
           else if (e.k === 'baby') { if (d < 30) c -= 0.5; } else if (e.k === 'nuc' || e.k === 'gene' || e.k === 'shield') { if (d < 34) c -= 1.6; else c += Math.min(1, d / 900) * 0.8; } else if (e.k === 'ring' && d < e.r) c -= 0.6;
-          else if (e.k === 'geyser' && geyserState(e, eta) === 2 && d < e.r + 12) c += 3;
+          else if (e.k === 'gift') { if (d < e.r + 18) c -= 1.4; else c += Math.min(1, d / 300) * 0.25; }
         }
         for (const q of level.bandsNear(yl)) { if (q.k === 'pipe') { if (q.y0 > me.y && q.y0 < me.y + look && Math.abs(x - q.xs[0]) < 40) c -= 1.5; } else if (yl > q.y0 && yl < q.y1) { const d = Math.abs(x - bandX(q, yl)); if (d < q.r + 12) c += q.k === 'against' ? 1.2 : -0.9; else if (q.k !== 'against') c += Math.min(1, d / 400) * 0.4; } }
-        for (const m of race.mobs) if (m.mode === 'roll' && m.y > me.y && m.y < me.y + look * 1.3 && Math.abs(x - m.x) < m.r + 24) c += 3;
+        for (const m of race.mobs) if (m.y > me.y && m.y < me.y + look * 1.3 && Math.abs(x - m.x) < m.r + 24) c += 3;
         if (c < best) { best = c; goal = u; }
       }
       late.push([race.t + sk.react * 0.7, goal]); danger = best > 2.3;
       const moves: Move[] = []; if (danger && rng() > sk.blunder * 2) moves.push('spin'); if (me.powerCd <= 0 && me.st.power) moves.push('power'); inp.moves = moves;
     }
-    const chased = race.mobs.some((m) => m.mode === 'chase' && m.t > 0.3 + sk.react);
-    if (chased && rng() < 0.06 / sk.react) still = 0.7;
     if (still > 0) { still -= dt; inp.still = 1; }
     else {
       while (late.length && late[0][0] <= race.t) aimed = late.shift()![1];
@@ -64,7 +62,7 @@ export function play(trip: Trip, sk: Skill, salt = 7) {
   const place = me.fin !== null ? race.racers.filter((r) => r.fin !== null && r.fin <= me.fin!).length : 99; let lull = 0; marks.sort((a, b) => a - b); for (let i = 1; i < marks.length; i++) lull = Math.max(lull, marks[i] - marks[i - 1]);
   return { place, best: race.best, time: race.t, siege: me.dig > 0 ? race.t - me.docked : 0, came: race.racers.filter((r) => r !== me && r.dig > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, count, swaps, lull, marks: marks.length };
 }
-const STRONG = ['nuc', 'sequence', 'gene', 'ring', 'strike', 'perfect', 'transe', 'graft', 'pipe', 'railend', 'rail', 'burst', 'bumper', 'surf', 'shieldgot', 'power', 'hit', 'relaunch', 'knock', 'whirl', 'near', 'bounce', 'baby', 'crate'];
+const STRONG = ['nuc', 'sequence', 'gene', 'ring', 'strike', 'perfect', 'transe', 'gift', 'pipe', 'railend', 'rail', 'burst', 'bumper', 'surf', 'shieldgot', 'power', 'hit', 'relaunch', 'knock', 'whirl', 'near', 'bounce', 'baby'];
 
 if (import.meta.main) {
   const N = Number(process.argv[2] ?? 24), M = Number(process.argv[3] ?? 25), shard = process.argv[4], of = 8;
@@ -74,7 +72,7 @@ if (import.meta.main) {
       const all = rows.filter((r) => r.who === sk.name), avg = (l: Row[], f: (r: Row) => number) => l.reduce((a, r) => a + f(r), 0) / Math.max(1, l.length), q = (l: Row[], f: (r: Row) => number, k: number) => l.map(f).sort((a, b) => a - b)[Math.floor(l.length * k)] ?? 0;
       console.log(`\n${sk.name} : podium ${(avg(all, (r) => +(r.place <= PODIUM)) * 100).toFixed(0)}%, premier ${(avg(all, (r) => +(r.place === 1)) * 100).toFixed(0)}%, niveau atteint en ${M} courses ${avg(all.filter((r) => r.i === M - 1), (r) => r.level).toFixed(1)}`);
       for (const [a, b] of [[0, 3], [3, 8], [8, 15], [15, M]]) { const l = all.filter((r) => r.i >= a && r.i < b); if (l.length) console.log(`  courses ${a + 1}-${b} : podium ${(avg(l, (r) => +(r.place <= PODIUM)) * 100).toFixed(0)}%, premier ${(avg(l, (r) => +(r.place === 1)) * 100).toFixed(0)}%, dureté ${avg(l, (r) => r.hard).toFixed(2)}, durée ${avg(l, (r) => r.time).toFixed(0)}s (${q(l, (r) => r.time, 0.05).toFixed(0)}-${q(l, (r) => r.time, 0.95).toFixed(0)}), vitesse ${avg(l, (r) => r.avg).toFixed(0)} max ${avg(l, (r) => r.top).toFixed(0)}, siège ${avg(l.filter((r) => r.siege), (r) => r.siege).toFixed(1)}s (arrivée ${avg(l, (r) => r.came).toFixed(1)}e, soufflé ${avg(l, (r) => r.blown).toFixed(1)}×), chocs ${avg(l, (r) => r.hits).toFixed(1)}, lettres ${avg(l, (r) => r.letters).toFixed(1)}, dépassements ${avg(l, (r) => r.swaps).toFixed(0)}, creux ${q(l, (r) => r.lull, 0.5).toFixed(1)}s (pire ${q(l, (r) => r.lull, 0.95).toFixed(1)})`); }
-      const keys = ['graft', 'rail', 'railend', 'pipe', 'burst', 'skin', 'bumper', 'whirl', 'dizzy', 'shieldgot', 'gene', 'sequence', 'surf', 'splash', 'strike', 'roll', 'bounce', 'rub', 'near', 'baby', 'crate', 'scatter']; console.log('  par course : ' + keys.map((k) => `${k} ${avg(all, (r) => r.count[k] ?? 0).toFixed(1)}`).join(', '));
+      const keys = ['gift', 'rail', 'railend', 'pipe', 'burst', 'skin', 'bumper', 'whirl', 'dizzy', 'shieldgot', 'gene', 'sequence', 'surf', 'splash', 'strike', 'roll', 'bounce', 'rub', 'near', 'baby', 'scatter']; console.log('  par course : ' + keys.map((k) => `${k} ${avg(all, (r) => r.count[k] ?? 0).toFixed(1)}`).join(', '));
       const tw: Record<string, Row[]> = {}; for (const r of all) (tw[r.twist] ??= []).push(r); console.log('  podium par règle : ' + Object.entries(tw).map(([k, l]) => `${k} ${(avg(l, (r) => +(r.place <= PODIUM)) * 100).toFixed(0)}% (${l.length})`).join(', '));
     }
     process.exit(0);

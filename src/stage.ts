@@ -7,14 +7,15 @@ import { INK, Pen, setSpriteRes, sprite, type C2 } from './draw/ink';
 import { enterWorld, newFrame } from './draw/ink';
 import { BODY, DISPLAY, helix, NUC, nucSprite, project, renderRace, rushColor, type View } from './draw/world';
 import { LAYER_COL } from './draw/egg';
+import { giftIcon, parcel } from './draw/gifts';
 import { alarm, dial, pulse, standings, type Board } from './draw/siege';
 import { baby, shieldIcon } from './draw/things';
 import { bi, ordinal, tr, type Bi } from './i18n';
 import { Thumb } from './input';
 import { at, type Fork } from './level';
 import { BROOD, gust, layerOf, Race, standing, waveY, wavesPast, type Ev, type Input, type Racer } from './race';
-import { BOSS_CARD, geneName, geneShort, LANE_TXT, LEAD, PASS, PASSED } from './text';
-import type { Clade, Slot } from '../shared/genes';
+import { BOSS_CARD, GIFT_TXT, LANE_TXT, LEAD, PASS, PASSED } from './text';
+import { GIFT_TIME, type Gift } from '../shared/gifts';
 
 interface Part { x: number; y: number; vx: number; vy: number; g: number; t: number; life: number; r: number; k: number; c: string; rot: number; world: boolean }
 interface Pop { s: string; t: number; c: string; big: boolean }
@@ -22,7 +23,7 @@ export type Guide = 'wiggle' | 'steer' | 'dash' | 'spin' | 'slap' | 'hold' | 'ta
 
 export const EMOTES = ['😂', '😱', '😭', '👋', '💀'];
 const OUCH: Record<string, Bi> = {
-  spike: ['Aïe, ça pique !', 'Ouch, prickly!'], bact: ['Bactérie vexée', 'Offended germ'], worm: ['Ver 1, toi 0', 'Worm 1, you 0'], boulder: ['Strike !', 'Strike!'], geyser: ['Douche surprise', 'Surprise shower'], gate: ['La porte !', 'Mind the gate!'], rotor: ['Tour de mixeur', 'Through the blender'], macro: ['Au poste !', 'Busted!'],
+  spike: ['Aïe, ça pique !', 'Ouch, prickly!'], bact: ['Bactérie vexée', 'Offended germ'], worm: ['Ver 1, toi 0', 'Worm 1, you 0'], boulder: ['Strike !', 'Strike!'], gate: ['La porte !', 'Mind the gate!'], rotor: ['Tour de mixeur', 'Through the blender'],
 };
 const HEARTS = ['#ff7aa8', '#ff4f6d'], CONF = ['#ff5d6c', '#4aa8ff', '#ffc93c', '#4fd08a', '#b78bff'];
 
@@ -86,13 +87,17 @@ export class Stage {
       case 'sequence': f.sequence(); this.shake = 12; this.flashIt('#ffe45c', 0.65); this.burst(e.x, e.y, 40, CONF, 480, 8, 1); this.pop(tr('GÉANT !', 'GIANT!'), '#ffe45c', true); break;
       case 'gene': f.gene(); this.shake = 6; this.burst(e.x, e.y, 30, CONF, 330, 6, 1); this.pop(tr('Capsule rare !', 'Rare capsule!'), '#ffc93c', true); break;
       case 'shieldgot': f.shield(); this.burst(e.x, e.y, 14, ['#8fe3ff', '#fff'], 260, 5, 1); this.pop(tr('Bouclier !', 'Shield!'), '#8fe3ff'); break;
-      case 'choice': f.choice(); break;
-      case 'graft': { const [slot, cl] = (e.s ?? '').split(':') as [Slot, Clade], c = CLADE_COLOR[cl]; f.graft(); this.shake = 9; this.flashIt(c.a, 0.45); this.burst(e.x, e.y, 34, [c.a, c.b, c.c, '#fff'], 430, 7, 1); this.pop(geneName(cl, slot), c.c, true); break; }
-      case 'botgraft': if (on) this.burst(e.x, e.y, 6, CONF, 170, 4); break;
+      case 'unwrap': if (on) this.burst(e.x, e.y, me ? 16 : 5, CONF, me ? 360 : 200, 6, 3); break;
+      case 'gift': { const g = e.s as Gift; if (!me) break; f.gift(); this.shake = Math.max(this.shake, 4); this.flashIt('#ffe45c', 0.22); this.hot('gift'); this.pop(bi(GIFT_TXT[g].n), '#ffe45c', true); this.say(bi(GIFT_TXT[g].d), true); if (g === 'rocket') { f.pipe(); this.shake = 12; } break; }
+      case 'giftend': if (me && e.s === 'rocket') { f.pipeout(); this.burst(e.x, e.y, 16, ['#fff6f8', '#ffb3d0'], 340, 6); } break;
+      case 'toot': if (on) { f.toot(e.a ?? 1, me); for (let i = 0; i < (me ? 9 : 4); i++) this.parts.push({ x: e.x + (Math.random() - 0.5) * 26, y: e.y - 40, vx: (Math.random() - 0.5) * 120, vy: -90 - Math.random() * 160, g: 60, t: 0, life: 0.7 + Math.random() * 0.4, r: 9 + Math.random() * 10, k: 0, c: ['#b9d94a', '#d8ee8a', '#8fae2e'][i % 3], rot: 0, world: true }); if (me) this.shake = Math.max(this.shake, 6); } break;
+      case 'quack': if (on) { f.quack(me); this.burst(e.x, e.y, 6, ['#ffd23c', '#fff'], 220, 5); } break;
+      case 'boing': if (on) { f.boing(e.a ?? 1, me); this.burst(e.x, e.y - 30, 6, ['#fff', '#dfe6f5'], 200, 5); } break;
+      case 'honk': if (on) { f.honk(); if (me) this.shake = Math.max(this.shake, 6); } break;
+      case 'missed': if (me) this.pop(tr('Raté !', 'Missed!'), '#d0b8ff'); break;
       case 'rail': f.ring(); break;
       case 'baby': f.baby(e.a ?? 1); this.burst(e.x, e.y, 5, ['#fff6e6', '#ff9eb5'], 170, 4); if ((e.a ?? 0) === BROOD) this.pop(tr('Famille au complet !', 'Whole family aboard!'), '#ff9eb5', true); break;
       case 'scatter': f.scatter(); for (let i = 0; i < Math.min(10, e.a ?? 0); i++) this.burst(e.x, e.y - 30 - i * 14, 2, ['#fff6e6', '#ff9eb5'], 420, 6); break;
-      case 'crate': if (on) { if (me) { f.crate(!!e.a); this.shake = Math.max(this.shake, e.a ? 4 : 6); } this.burst(e.x, e.y, me ? 7 : 3, [accent.soft, accent.deco2, '#fff'], 340, 6, 3); } break;
       case 'railend': f.perfect(); this.burst(e.x, e.y, 16, NUC, 330, 5, 1); this.pop(tr('Rail complet !', 'Full rail!'), '#ffe45c'); break;
       case 'pipe': if (me) { f.pipe(); this.shake = 8; } break;
       case 'pipeout': if (me) { f.pipeout(); this.shake = 9; this.burst(e.x, e.y, 20, [accent.accent, '#fff'], 380, 6, 1); } break;
@@ -129,15 +134,10 @@ export class Stage {
       case 'shieldup': if (me) f.near(); break;
       case 'stunned': if (me) { f.bump(); this.shake = 8; this.pop(e.s ? tr(`Coup d’épaule de ${e.s} !`, `Shoved by ${e.s}!`) : tr('Aïe !', 'Ouch!'), '#ff8a3c'); } break;
       case 'inked': if (me) { f.goo(); this.pop(e.s ? tr(`${e.s} t’a encré !`, `${e.s} inked you!`) : tr('Plein d’encre !', 'Inked!'), '#b78bff'); } break;
-      case 'snack': if (me) { f.near(); this.pop(tr('Oh, un goûter…', 'Ooh, a snack…'), '#f0b04f', true); } break;
       case 'knock': f.pop(); this.burst(e.x, e.y, 12, ['#fff', '#ffe45c'], 330, 6, 1); break;
       case 'splat': if (on) { f.goo(); this.burst(e.x, e.y, 14, ['#fffaf0', '#ffc338'], 200, 6); } break;
       case 'goo': f.goo(); break;
       case 'bounce': f.ring(); this.burst(e.x, e.y, 8, ['#7ed957'], 160, 4); break;
-      case 'fooled': this.pop(tr('Il n’y a plus personne…', 'Nobody here…'), '#a8c8ff', true); f.perfect(); break;
-      case 'outrun': this.pop(tr('Semé !', 'Lost them!'), '#a8c8ff', true); f.perfect(); break;
-      case 'wake': f.alarm(); break;
-      case 'alarm': f.alarm(); this.flashIt('#ff5d5d', 0.4); this.pop(tr('Alerte !', 'Spotted!'), '#ff5d5d', true); break;
       case 'noenergy': this.hot('noenergy'); f.bump(); break;
       case 'warn': f.siren(); audio.boss(); this.warned = this.t; break;
       case 'egg': if (me) { f.impact(); audio.boss(); audio.bossCrash(); this.shake = 20; this.flashIt('#fff', 0.7); this.burst(e.x, e.y + 20, 44, ['#ff9ec4', '#ffb3d0', '#fff'], 520, 9); this.pop(tr('FRÉTILLE À FOND !', 'WIGGLE LIKE MAD!'), '#ffe45c', true); } else { f.touch(); this.burst(e.x, e.y + 20, 10, ['#ff9ec4', '#fff'], 280, 6); } break;
@@ -194,7 +194,7 @@ export class Stage {
   }
   private autopilot(r: Race, dt: number): Input {
     const m = r.me, L = r.level; m.inv = 1; m.rush = Math.min(m.rush, 0.8); this.auto -= dt;
-    if (m.y > L.len - 1500) { for (const o of r.racers) { o.y -= L.len - 3000; o.x = o.tx = o.px = L.cx(o.y); o.gate = 1e9; } this.cam.y = m.y; this.cam.x = m.x; }
+    if (m.y > L.len - 1500) { for (const o of r.racers) { o.y -= L.len - 3000; o.x = o.tx = o.px = L.cx(o.y); } this.cam.y = m.y; this.cam.x = m.x; }
     const strokes = this.auto <= 0 ? [{ amp: 60, dt: 0.27 }] : []; if (this.auto <= 0) this.auto = 0.27;
     const [a, b] = L.span(m.x, m.y + 140);
     return { dx: (a + (b - a) * (0.5 + 0.26 * Math.sin(this.t * 0.7)) - m.tx) * dt * 2, strokes, moves: Math.random() < dt * 0.12 ? ['spin'] : [], still: 0 };
@@ -224,7 +224,7 @@ export class Stage {
   private watchForks(r: Race) {
     const m = r.me, L = r.level; if (this.fork && (m.y > this.fork.f.gate || m.fin !== null)) { this.fork.gone ||= this.t; if (this.t - this.fork.gone > 0.5) this.fork = null; }
     for (const f of L.forks) {
-      if (m.y < f.y - (f.lanes[0].k === 'dna' ? 2500 : 1500) || m.y > f.gate || (f.lanes[0].k === 'dna' && !f.offers)) continue;
+      if (m.y < f.y - 1500 || m.y > f.gate) continue;
       if (this.fork?.f !== f) this.fork = { f, at: this.t, lane: -1, gone: 0 };
       const K = f.lanes.length; let lane = 0; if (m.y < f.y) lane = Math.floor(Math.max(0, Math.min(0.999, (m.x - at(L.lo, m.y)) / Math.max(1, at(L.hi, m.y) - at(L.lo, m.y)))) * K);
       else for (const h of L.holesNear(m.y)) if (h.y0 === f.y && (at(h.lo, m.y - h.y0) + at(h.hi, m.y - h.y0)) / 2 < m.x) lane++;
@@ -370,10 +370,17 @@ export class Stage {
     }
     // The four letters of the current sequence
     if (!siege && (!r.tuto || m.letters > 0)) {
-      const done = m.mega > 0 ? 4 : m.letters % 4;
+      const done = m.mega > 0 && m.letters && m.letters % 4 === 0 ? 4 : m.letters % 4;
       for (let i = 0; i < 4; i++) { const x = W - (122 - i * 34) * k, y = top + 24 * k, age = this.t - (this.hudHot['letter' + i] ?? -9), full = i < done; c.fillStyle = INK; c.globalAlpha = full ? 1 : 0.4; c.beginPath(); c.arc(x, y, 16 * k, 0, 7); c.fill(); c.globalAlpha = 1; if (!full) { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2 * k; c.stroke(); }
         if (full) { c.save(); c.translate(x, y + (m.mega > 0 ? Math.sin(this.t * 14 + i) * 4 * k : 0)); const q = k * (1.12 + Math.max(0, 0.4 - age) * 2.4); c.scale(q, q); nucSprite(c, this.letters[i], boil); c.restore(); } }
       if (m.mega > 0) { const w = 134 * k * Math.min(1, m.mega / 3.4); c.fillStyle = INK; c.beginPath(); c.roundRect(W - 141 * k, top + 45 * k, 138 * k, 9 * k, 5 * k); c.fill(); c.fillStyle = '#ffe45c'; c.beginPath(); c.roundRect(W - 139 * k, top + 47 * k, Math.max(5 * k, w), 5 * k, 3 * k); c.fill(); }
+    }
+    // The surprise at work, and the time it has left
+    if (m.gift && !siege) {
+      const g = m.gift, x = W - 27 * k, y = top + 76 * k, f = Math.max(0, m.giftT / GIFT_TIME[g]), z = k * (0.82 + Math.max(0, 0.4 - (this.t - (this.hudHot.gift ?? -9))) * 1.6), R = 21 * k;
+      c.fillStyle = INK; c.beginPath(); c.arc(x, y, R + 4 * k, 0, 7); c.fill(); c.fillStyle = '#fff3df'; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill();
+      c.lineCap = 'round'; c.strokeStyle = f < 0.25 && Math.floor(this.t * 8) % 2 ? '#ff5d6c' : '#ffe45c'; c.lineWidth = 4.5 * k; c.beginPath(); c.arc(x, y, R + 0.5 * k, -Math.PI / 2, -Math.PI / 2 + f * 6.283); c.stroke();
+      c.save(); c.translate(x, y); c.scale(z, z); sprite(c, 'gift' + g, 60, 66, boil, (p) => giftIcon(p, g)); c.restore();
     }
     // Speed, growing with the rush
     if (r.t > 0 && !siege) { const q = Math.min(1, m.rush / 3), v = Math.round(m.v / 4); this.speedSeen += (v - this.speedSeen) * 0.2; const j = q > 0.6 ? (q - 0.6) * 6 : 0; this.text(`${Math.round(this.speedSeen)} km/h`, (r.tuto ? 18 * k : W / 2) + (Math.random() - 0.5) * j, (r.tuto ? bot - 24 * k : top + 84 * k) + (Math.random() - 0.5) * j, (21 + 19 * q) * k, { a: r.tuto ? 'left' : 'center', f: m.brake > 0 ? '#a8c8ff' : rushColor(m.rush + 0.25) }); }
@@ -407,23 +414,21 @@ export class Stage {
 
   /** Signs above a fork: what each path has to give. The one ahead of the player lights up. */
   private choices(q: { f: Fork; at: number; lane: number; gone: number }, k: number, top: number, boil: number) {
-    const c = this.c, W = this.W, K = q.f.lanes.length, dna = q.f.lanes[0].k === 'dna', w = (dna ? (K === 2 ? 158 : 118) : K === 2 ? 118 : 104) * k, h = (dna ? 88 : 62) * k, gap = (W - 16 * k) / K, age = this.t - q.at, out = q.gone ? Math.min(1, (this.t - q.gone) / 0.35) : 0, y = top + (dna ? 156 : 142) * k;
+    const c = this.c, W = this.W, K = q.f.lanes.length, w = (K === 2 ? 118 : 104) * k, h = 62 * k, gap = (W - 16 * k) / K, age = this.t - q.at, out = q.gone ? Math.min(1, (this.t - q.gone) / 0.35) : 0, y = top + 142 * k;
     q.f.lanes.forEach((l, i) => {
-      const on = i === q.lane, x = 8 * k + gap * (i + 0.5), z = Math.min(1, age * 5 - i * 0.35) * (on ? 1.06 + Math.sin(this.t * 9) * 0.015 : 0.95) * (q.gone && on ? 1 + out * 0.3 : 1), o = q.f.offers?.[i]; if (z <= 0) return;
+      const on = i === q.lane, x = 8 * k + gap * (i + 0.5), z = Math.min(1, age * 5 - i * 0.35) * (on ? 1.06 + Math.sin(this.t * 9) * 0.015 : 0.95) * (q.gone && on ? 1 + out * 0.3 : 1); if (z <= 0) return;
       c.save(); c.translate(x, y); c.scale(z, z); c.rotate((i % 2 ? 1 : -1) * 0.012 + (on ? Math.sin(this.t * 7) * 0.012 : 0)); c.globalAlpha = (on ? 1 : 0.82) * (1 - out);
-      const col = o ? CLADE_COLOR[o.c as Clade] : null; c.fillStyle = INK; c.beginPath(); c.roundRect(-w / 2 + 3 * k, -h / 2 + 5 * k, w, h, 15 * k); c.fill(); c.fillStyle = on ? '#ffe45c' : '#fff3df'; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 15 * k); c.fill(); c.strokeStyle = INK; c.lineWidth = 3 * k; c.stroke();
+      c.fillStyle = INK; c.beginPath(); c.roundRect(-w / 2 + 3 * k, -h / 2 + 5 * k, w, h, 15 * k); c.fill(); c.fillStyle = on ? '#ffe45c' : '#fff3df'; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 15 * k); c.fill(); c.strokeStyle = INK; c.lineWidth = 3 * k; c.stroke();
       // Arrow towards the path
       const t = K === 1 ? 0 : i / (K - 1) - 0.5; c.save(); c.translate(t * w * 0.5, h / 2 + 15 * k); c.rotate(t * 1.3); c.fillStyle = on ? '#ffe45c' : '#fff3df'; c.beginPath(); c.moveTo(0, -11 * k); c.lineTo(12 * k, 7 * k); c.lineTo(-12 * k, 7 * k); c.closePath(); c.lineWidth = 6 * k; c.lineJoin = 'round'; c.stroke(); c.fill(); c.restore();
-      if (o && col) {
-        c.save(); c.translate(0, -h / 2 + 4 * k); c.scale(k * 0.98, k * 0.98); c.fillStyle = col.a; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 25, 0, 7); c.fill(); c.stroke(); sprite(c, 'emb' + o.c, 54, 54, boil, (p) => emblem(p, o.c as Clade)); if (o.lv > 1) for (let s = 0; s < o.lv; s++) { c.save(); c.translate((s - (o.lv - 1) / 2) * 15, 27); sprite(c, 'lvstar', 22, 22, boil, (p) => p.star(0, 0, 8, { f: '#ffe45c', lw: 2 })); c.restore(); } c.restore();
-        this.text(geneName(o.c as Clade, o.slot as Slot), 0, 4 * k + (o.lv > 1 ? 4 * k : 0), 17 * k, { lw: 0, f: INK, w: w - 12 * k }); this.text(geneShort(o.c as Clade, o.slot as Slot), 0, 26 * k, 12.5 * k, { font: BODY, lw: 0, f: INK, w: w - 12 * k });
-      } else { c.save(); c.translate(0, -10 * k); c.scale(k, k); this.laneIcon(l.k, boil); c.restore(); this.text(bi(LANE_TXT[l.k]), 0, 19 * k, 14.5 * k, { lw: 0, f: INK, w: w - 12 * k }); }
+      c.save(); c.translate(0, -10 * k); c.scale(k, k); this.laneIcon(l.k, boil); c.restore(); this.text(bi(LANE_TXT[l.k]), 0, 19 * k, 14.5 * k, { lw: 0, f: INK, w: w - 12 * k });
       c.restore();
     });
     c.globalAlpha = 1;
   }
   private laneIcon(id: Fork['lanes'][number]['k'], boil: number) {
     const c = this.c; if (id === 'letters') { for (const i of [-1, 0, 1]) { c.save(); c.translate(i * 21, Math.sin(this.t * 6 + i) * 2); nucSprite(c, i + 1, boil); c.restore(); } return; }
+    if (id === 'gifts') { for (const i of [-1, 1, 0]) { c.save(); c.translate(i * 21, Math.sin(this.t * 6 + i) * 2); c.scale(0.6, 0.6); parcel(c, i + 1, boil); c.restore(); } return; }
     sprite(c, 'lane' + id, 70, 50, boil, (p) => {
       if (id === 'turbo') for (const x of [-13, 0, 13]) p.poly([[x - 9, -12], [x + 1, -12], [x + 10, 0], [x + 1, 12], [x - 9, 12], [x, 0]], { f: '#ff8a3c', lw: 2.6 });
       else if (id === 'capsule') { p.blob(0, 0, 13, 19, { f: '#fff', lw: 2.6 }); helix(p, 0.62); } else if (id === 'shield') shieldIcon(p, 1);
@@ -443,7 +448,6 @@ export class Stage {
     const c = this.c, x = 15 * k, y0 = top + 92 * k, h = this.H * 0.36, f = (y: number) => y0 + h - Math.max(0, Math.min(1, y / r.level.len)) * h;
     c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 9 * k; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 + h); c.stroke(); c.strokeStyle = '#fff6e6'; c.lineWidth = 4 * k; c.stroke();
     c.save(); c.translate(x, y0 - 6 * k); c.scale(k, k); sprite(c, 'progegg', 34, 34, 0, (p: Pen) => p.blob(0, 0, 11, 11, { f: '#ffe08a', lw: 2.6 })); c.restore();
-    for (const q of r.level.forks) if (q.lanes[0].k === 'dna') { const y = f(q.gate); c.fillStyle = INK; c.beginPath(); c.arc(x, y, 5.6 * k, 0, 7); c.fill(); c.fillStyle = q.taken ? '#8a7aa8' : '#ff7aa8'; c.beginPath(); c.arc(x, y, 3.4 * k, 0, 7); c.fill(); }
     for (let i = r.order.length - 1; i >= 0; i--) { const q = r.order[i]; if (q === r.me || (q.bot && i > 0)) continue; c.fillStyle = INK; c.beginPath(); c.arc(x, f(q.y), (q.bot ? 5 : 6) * k, 0, 7); c.fill(); c.fillStyle = q.bot ? '#ff8a3c' : '#5fd3f3'; c.beginPath(); c.arc(x, f(q.y), (q.bot ? 3 : 4) * k, 0, 7); c.fill(); }
     c.fillStyle = INK; c.beginPath(); c.arc(x, f(r.me.y), 8.5 * k, 0, 7); c.fill(); c.fillStyle = '#ffe45c'; c.beginPath(); c.arc(x, f(r.me.y), 5.6 * k, 0, 7); c.fill();
   }

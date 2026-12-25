@@ -1,5 +1,7 @@
 // Where creatures are made: hatching an egg, placing a new evolution, touching it up, watching it grow.
 import { packBody, unpackBody, type Body, type Egg, type Layer } from '../../shared/beast';
+import { applyOffer, CLADES, MILESTONES, mutationsAt, packGenome, rollOffers, SLOTS, unpackGenome, type Genome } from '../../shared/genes';
+import { hash, mulberry } from '../../shared/rng';
 import * as audio from '../audio';
 import { ask, close, coin, party, screen, show, stage, toast, ui } from '../app';
 import { deal, type Card } from '../beast/deal';
@@ -8,11 +10,13 @@ import { TINTS, type Part } from '../beast/kit';
 import { partOf } from '../beast/parts';
 import { beastView, frameOf, partView } from '../beast/view';
 import { diceName, NAME_MAX, nextTitle, title } from '../beast/words';
-import { btn, h, live } from '../dom';
+import { btn, emblemView, h, live } from '../dom';
 import { habitat } from '../draw/habitat';
 import { Pen } from '../draw/ink';
+import { drawSwimmer } from '../draw/swimmer';
 import { bi, tr } from '../i18n';
-import { current, keepSafe, meet, newBeast, newSeed, persist, save, type Beast } from '../store';
+import { current, keepSafe, levelOf, meet, mutationsDue, newBeast, newSeed, persist, save, type Beast } from '../store';
+import { CLADE_NAME, geneDesc, geneName, geneShort, INSTINCT, SLOT_NAME } from '../text';
 import { editor } from './editor';
 import { syncShelf } from './share';
 import { shapes, swatches, tools } from './tools';
@@ -38,7 +42,7 @@ export function evolve(then: () => void, leave = then) {
     const c = cards[sel]; panel.replaceChildren(
       h('div', { class: 'cards' }, cards.map((x, i) => h('button', { type: 'button', class: `mini r${x.part.rare}` + (i === sel ? ' on' : ''), 'aria-pressed': String(i === sel), 'aria-label': bi(x.part.n), onclick: () => { audio.unlock(); audio.fx.ui(); pick(i); choose(); } }, partView(cards.length > 4 ? 50 : 58, x.part, x.layer, true), !fresh.has(x.part.id) && h('i', null, tr('neuf', 'new'))))),
       h('div', { class: 'about' }, h('h3', null, bi(c.part.n), ' ', starsOf(c.part)), h('p', { class: 'sm' }, bi(c.part.d))),
-      h('div', { class: 'row' }, btn([tr('Autres cartes', 'Other cards'), h('small', null, tr(`${REROLL} nucléotides`, `${REROLL} nucleotides`))], () => { save.nuc -= REROLL; meet(cards.map((x) => x.part.id)); todo.roll = (todo.roll ?? 0) + 1; persist(); audio.fx.crate(true); roll(); draw(); }, 's', { disabled: save.nuc < REROLL }), btn(tr('Je la veux', 'I want it'), () => { step = 1; drawers.refresh(); draw(); }, 'go')));
+      h('div', { class: 'row' }, btn([tr('Autres cartes', 'Other cards'), h('small', null, tr(`${REROLL} nucléotides`, `${REROLL} nucleotides`))], () => { save.nuc -= REROLL; meet(cards.map((x) => x.part.id)); todo.roll = (todo.roll ?? 0) + 1; persist(); audio.fx.shuffle(); roll(); draw(); }, 's', { disabled: save.nuc < REROLL }), btn(tr('Je la veux', 'I want it'), () => { step = 1; drawers.refresh(); draw(); }, 'go')));
   };
   const why = todo.egg ? tr('Ovule en or : cartes chanceuses', 'Golden egg: lucky cards') : todo.first && todo.gift ? tr('Victoire et capsule : deux cartes de plus', 'Win and capsule: two more cards') : todo.first ? tr('Victoire : une carte de plus', 'You won: one more card') : todo.gift ? tr('Capsule : une carte rare en plus', 'Capsule: one extra rare card') : tr(`Que va-t-il pousser sur ${b.name} ?`, `What will ${b.name} grow?`);
   const draw = () => {
@@ -49,10 +53,47 @@ export function evolve(then: () => void, leave = then) {
     const c = cards[sel], was = title(level - 1), now = title(level), next = nextTitle(level); b.pack = packBody(body); b.todo.shift(); meet(cards.map((x) => x.part.id)); persist(); syncShelf(); if (level === 3) keepSafe();
     bench.set(unpackBody(b.pack), -1); bench.pop(); audio.fx.graft(); party(level % 10 ? 50 : 110);
     top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, b.name)));
-    panel.replaceChildren(h('div', { class: 'about center' }, h('div', { class: 'big pop' }, tr(`Niveau ${level}`, `Level ${level}`)), h('p', null, h('b', null, bi(c.part.n)), '. ', bi(c.part.d)), now !== was ? h('p', null, h('span', { class: 'tag y' }, tr(`Nouveau rang : ${now}`, `New rank: ${now}`))) : next && h('p', { class: 'sm dim' }, tr(`Prochain rang au niveau ${next.at} : ${next.n}`, `Next rank at level ${next.at}: ${next.n}`))),
-      b.todo.length ? btn([tr('Évolution suivante', 'Next evolution'), h('small', null, tr(`Encore ${b.todo.length} à poser`, `${b.todo.length} more to place`))], () => evolve(then, leave), 'go') : btn(tr('Continuer', 'Continue'), then, 'go'));
+    panel.replaceChildren(h('div', { class: 'about center' }, h('div', { class: 'big pop' }, tr(`Niveau ${level}`, `Level ${level}`)), h('p', null, h('b', null, bi(c.part.n)), '. ', bi(c.part.d)), now !== was ? h('p', null, h('span', { class: 'tag y' }, tr(`Nouveau rang : ${now}`, `New rank: ${now}`))) : next && h('p', { class: 'sm dim' }, tr(`Prochain rang au niveau ${next.at} : ${next.n}`, `Next rank at level ${next.at}: ${next.n}`)), MILESTONES.includes(level) ? h('p', null, h('span', { class: 'tag p' }, tr('Mutation gagnée !', 'You won a mutation!'))) : level < MILESTONES[MILESTONES.length - 1] && h('p', { class: 'sm dim' }, tr(`Prochaine mutation au niveau ${MILESTONES[mutationsAt(level)]}`, `Next mutation at level ${MILESTONES[mutationsAt(level)]}`))),
+      b.todo.length ? btn([tr('Évolution suivante', 'Next evolution'), h('small', null, tr(`Encore ${b.todo.length} à poser`, `${b.todo.length} more to place`))], () => evolve(then, leave), 'go') : mutationsDue(b) ? btn(tr('Choisir une mutation', 'Choose a mutation'), () => mutate(b, then, leave), 'go') : btn(tr('Continuer', 'Continue'), then, 'go'));
   };
   draw(); show(screen('solid workshop', h('div', { class: 'stand' }, bench.cv, top), panel));
+}
+
+// ------------------------------------------------------------------ mutations
+/** Genes that work together: what a family awakens from two of them, and more from three. */
+export const instincts = (g: Genome) => CLADES.map((c) => ({ c, n: SLOTS.filter((s) => g[s]?.c === c).length })).filter((x) => x.n > 1).map((x) => ({ c: x.c, name: bi(CLADE_NAME[x.c]), text: bi(INSTINCT[x.c][x.n > 2 ? 1 : 0]) }));
+export const geneStars = (lv: number) => lv > 1 && h('span', { class: 'stars r2', 'aria-label': tr(`niveau ${lv}`, `level ${lv}`) }, ' ', '★'.repeat(lv));
+/** At levels 10, 25 and 50 a creature hands out a mutation, to itself or to any other creature. This one is for good. */
+export function mutate(from: Beast, then: () => void, leave = then) {
+  if (!mutationsDue(from)) return then(); audio.play(-1);
+  const level = MILESTONES[from.given], many = save.beasts.length > 1, [W, H] = room(many ? 384 : 290); let to = from, sel = 0, done = false, popped = -9;
+  // Same creature, same level, same cards: coming back later changes nothing.
+  const deal3 = () => rollOffers(mulberry(hash(`${from.id}:${level}`)), unpackGenome(to.genes), 3); let offers = deal3();
+  const shown = () => (done || !offers[sel] ? unpackGenome(to.genes) : applyOffer(unpackGenome(to.genes), offers[sel]));
+  let back: HTMLCanvasElement | null = null, home = '';
+  const cv = live(W, H, (c, t, boil) => {
+    if (home !== to.pack) { home = to.pack; back = Object.assign(document.createElement('canvas'), { width: c.canvas.width, height: c.canvas.height }); const x = back.getContext('2d')!; x.scale(c.canvas.width / W, c.canvas.width / W); habitat(x, W, H, unpackBody(to.pack).home, H * 0.94); }
+    c.drawImage(back!, -W / 2, -H / 2, W, H); const e = Math.max(0, 1 - (t - popped) / 0.5), z = Math.min(H / 190, W / 130) * (1 + Math.sin(e * 9) * e * 0.12); if (popped < 0 && popped > -9) popped = t;
+    c.translate(Math.sin(t * 1.3) * 10, -H * 0.05 + stand); c.scale(z, z); c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.arc(0, 4, 34, 0, 7); c.fill();
+    drawSwimmer(c, { skin: { pack: to.pack, trail: 0 }, genome: shown(), phase: t * 9, drive: 0.9, lean: Math.sin(t * 1.3 + 1.2) * 0.35, rush: 1, t, boil, big: true });
+  }), stand = stage.safeTop / 2 + 12;
+  const top = h('div', { class: 'row between over-bench' }), panel = h('div', { class: 'panel' }), pop = () => { popped = -1; };
+  const draw = () => {
+    top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, tr(`Mutation du niveau ${level}`, `Level ${level} mutation`)), h('p', { class: 'sm' }, tr('Elle sert à chaque course, pour toujours.', 'It works in every race, for good.'))), close(leave));
+    const o = offers[sel], has = instincts(unpackGenome(to.genes)).length, wakes = o ? instincts(shown()) : [];
+    panel.replaceChildren(
+      many ? h('div', { class: 'strip' }, [from, ...save.beasts.filter((b) => b !== from)].map((b) => h('button', { type: 'button', class: 'chip' + (b === to ? ' on' : ''), 'aria-label': b.name, 'aria-pressed': String(b === to), onclick: () => { audio.fx.ui(); to = b; offers = deal3(); sel = 0; pop(); draw(); } }, beastView(44, 44, () => b.pack, { still: true, pad: 2 })))) : '',
+      o ? h('div', { class: 'cards genes' }, offers.map((x, i) => h('button', { type: 'button', class: 'mini' + (i === sel ? ' on' : ''), 'aria-label': geneName(x.c, x.slot), 'aria-pressed': String(i === sel), onclick: () => { audio.unlock(); audio.fx.ui(); sel = i; pop(); draw(); } }, emblemView(48, x.c), h('i', null, bi(SLOT_NAME[x.slot]))))) : '',
+      h('div', { class: 'about' }, o ? [h('h3', null, geneName(o.c, o.slot), geneStars(o.lv)), h('p', { class: 'sm' }, geneDesc(o.c, o.slot)), o.slot === 'power' && h('p', { class: 'sm' }, h('b', null, tr('En course : lève le pouce et tape l’écran.', 'In a race: lift your thumb and tap the screen.'))), wakes.length > has && h('p', { class: 'sm' }, h('b', null, tr(`Famille ${wakes[wakes.length - 1].name} : `, `${wakes[wakes.length - 1].name} family: `)), wakes[wakes.length - 1].text, '.')] : h('p', null, tr(`${to.name} a déjà toutes les mutations possibles.`, `${to.name} already has every possible mutation.`))),
+      btn([tr('Greffer', 'Graft it'), many && h('small', null, tr(`à ${to.name}, niveau ${levelOf(to)}`, `onto ${to.name}, level ${levelOf(to)}`))], graft, 'go', { disabled: !o }));
+  };
+  const graft = () => {
+    const o = offers[sel]; if (!o || done) return; to.genes = packGenome(applyOffer(unpackGenome(to.genes), o)); from.given++; done = true; persist(); syncShelf(); pop(); audio.fx.graft(); party(80); const left = mutationsDue(from);
+    top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, to.name)));
+    panel.replaceChildren(h('div', { class: 'about center' }, h('div', { class: 'big pop' }, geneName(o.c, o.slot)), h('p', null, h('b', null, geneShort(o.c, o.slot)), tr(', dès la prochaine course.', ', from the next race on.')), !left && from.given < MILESTONES.length && h('p', { class: 'sm dim' }, tr(`${from.name} en gagnera une autre au niveau ${MILESTONES[from.given]}`, `${from.name} will win another one at level ${MILESTONES[from.given]}`))),
+      left ? btn([tr('Mutation suivante', 'Next mutation'), h('small', null, tr(`Encore ${left} à choisir`, `${left} more to choose`))], () => mutate(from, then, leave), 'go') : btn(tr('Continuer', 'Continue'), then, 'go'));
+  };
+  draw(); show(screen('solid workshop splice', h('div', { class: 'stand' }, cv, top), panel));
 }
 
 // ------------------------------------------------------------------ hatching

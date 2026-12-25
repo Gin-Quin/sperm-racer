@@ -40,14 +40,15 @@ class Gen {
 
   // ---------------------------------------------------------------- outline
   run() {
-    const { w, r } = this, plan = PLAN[w.shape], due = Array.from({ length: w.gates }, (_, i) => this.l.len * (0.075 + (i * 0.72) / Math.max(1, w.gates - 0.35)));
+    const { w, r } = this, plan = PLAN[w.shape], due = [0.075, 0.35, 0.62].map((f) => this.l.len * f), rows = Array.from({ length: w.gifts }, (_, i) => this.l.len * (0.045 + (i * 0.85) / w.gifts));
     let last = 'fork'; this.tube(1500);
     while (this.y < this.end - 2600) {
-      if (due.length && this.y > due[0] && last !== 'fork' && last !== 'delta') { due.shift(); this.fork(r() < 0.24 ? 3 : 2, true); last = 'fork'; continue; }
+      if (rows.length && this.y > rows[0]) { rows.shift(); this.parcels(); if (last !== 'fork') last = 'row'; }
+      if (due.length && this.y > due[0] && last !== 'fork' && last !== 'delta') { due.shift(); this.fork(r() < 0.27 ? 3 : 2); last = 'fork'; continue; }
       const free = Object.entries(plan).filter(([k]) => k !== last && !(last === 'fork' && k === 'delta') && !(last === 'delta' && k === 'fork'));
       let t = free.reduce((a, [, v]) => a + v, 0) * r(), name = free[0][0]; for (const [k, v] of free) if ((t -= v) <= 0) { name = k; break; }
       const room = this.end - this.y;
-      if (name === 'fork' && room > 6500) this.fork(r() < 0.3 ? 3 : 2, false); else if (name === 'lake') this.lake(Math.min(room - 1500, this.rr(3200, 5600))); else if (name === 'rapids') this.rapids(Math.min(room - 900, this.rr(2200, 3400)));
+      if (name === 'fork' && room > 6500) this.fork(r() < 0.3 ? 3 : 2); else if (name === 'lake') this.lake(Math.min(room - 1500, this.rr(3200, 5600))); else if (name === 'rapids') this.rapids(Math.min(room - 900, this.rr(2200, 3400)));
       else if (name === 'narrows') this.narrows(Math.min(room - 900, this.rr(1700, 2800))); else if (name === 'delta' && room > 6000) this.delta(); else { this.tube(Math.min(room - 600, this.rr(2400, 4200))); name = 'tube'; }
       last = name;
     }
@@ -89,10 +90,17 @@ class Gen {
     this.go(len);
   }
 
+  /** A row of surprises right across calm water: everybody gets one, provided they aim for it. */
+  private parcels() {
+    this.grow(this.rr(190, 240)); const g = new G(this, this.trunk, this.y, 460, 0), h = this.h, n = clamp(Math.floor((h * 1.78) / 74), 3, 7), shape = Math.floor(this.r() * 3), s = this.side();
+    for (let i = 0; i < n; i++) { const q = i - (n - 1) / 2; g.at('gift', (q * 74) / h, 200 + (shape === 0 ? 0 : shape === 1 ? Math.abs(q) * 34 * s : (i % 2) * 62), 23, 0, 0, i); }
+    this.go(430);
+  }
+
   /** Two or three paths far apart. The one you do not take stays out of sight. */
-  private fork(K: number, dna: boolean) {
+  private fork(K: number) {
     const r = this.r, H = this.rr(225, 255); this.grow(H); this.go(260);
-    const far = K === 2 ? this.rr(330, 560) : this.rr(520, 640), D = 900 + far * 1.15, core = dna ? this.rr(1300, 2500) : this.rr(2000, 4000), y0 = Math.ceil(this.y / DS) * DS, y1 = y0 + Math.ceil((2 * D + core) / DS) * DS;
+    const far = K === 2 ? this.rr(330, 560) : this.rr(520, 640), D = 900 + far * 1.15, core = this.rr(1800, 3800), y0 = Math.ceil(this.y / DS) * DS, y1 = y0 + Math.ceil((2 * D + core) / DS) * DS;
     if (r() < 0.75) this.turns.push({ y0: y0 + D, len: Math.max(900, core * 0.8), d: (this.off() > 0 ? -1 : 1) * this.rr(90, 260) });
     const p = (y: number) => ease((y - y0) / D) * ease((y1 - y) / D), shift = this.rr(-90, 90);
     const lanes = Array.from({ length: K }, (_, k): Frame => {
@@ -101,12 +109,12 @@ class Gen {
     });
     this.split(y0, y1, lanes);
     const yA = y0 + D * 0.62, yB = y1 - D * 0.62, gate = Math.round(y0 + D * 0.84), id = this.l.forks.length;
-    let kinds: LaneKind[] = dna ? Array(K).fill('dna') : shuffle(r, this.capsule ? ['letters', 'turbo', 'pinball', 'pipe', 'shield', 'calm'] : ['capsule', 'turbo', 'letters', 'pinball', 'pipe']).slice(0, K) as LaneKind[];
+    let kinds = shuffle<LaneKind>(r, this.capsule ? ['letters', 'turbo', 'pinball', 'pipe', 'shield', 'gifts', 'calm'] : ['capsule', 'turbo', 'letters', 'pinball', 'pipe', 'gifts']).slice(0, K);
     // Now and then one outer path hides behind a skin that only speed can break.
-    const seal = !dna && this.w.diff > 0.05 && r() < 0.42 ? this.side() : 0; if (seal) kinds = kinds.map((k, i) => (i === (seal < 0 ? 0 : K - 1) ? 'sealed' : k));
+    const seal = this.w.diff > 0.05 && r() < 0.42 ? this.side() : 0; if (seal) kinds = kinds.map((k, i) => (i === (seal < 0 ? 0 : K - 1) ? 'sealed' : k));
     if (seal) { const h = this.l.holes[this.l.holes.length - (seal < 0 ? K - 1 : 1)]; h.seal = seal as -1 | 1; }
     this.l.forks.push({ id, y: y0, end: y1, gate, lanes: kinds.map((k, i) => ({ k, x: lanes[i].c(gate) })) });
-    lanes.forEach((f, i) => { if (dna) { const h = f.h(gate); this.l.add('dna', f.c(gate), gate, h, id, i, 0, f.c(gate) - h, f.c(gate) + h); this.fill(f, gate + 420, yB, this.w.diff, false); } else this.lane(f, yA, yB, y1, kinds[i]); });
+    lanes.forEach((f, i) => this.lane(f, yA, yB, y1, kinds[i]));
     this.y = y1; this.keys.push([y1, this.h]);
   }
 
@@ -142,9 +150,9 @@ class Gen {
   private sprinkle() {
     const l = this.l, end = l.len - 260, roads: [Frame, number, number][] = []; let y = 760; const cuts = [...this.splits].sort((a, b) => a.y0 - b.y0);
     for (const q of cuts) { roads.push([this.trunk, y, q.y0]); for (const f of q.lanes) roads.push([f, q.y0, q.y1]); y = q.y1; } roads.push([this.trunk, y, end]);
-    const gates = l.forks.filter((f) => f.lanes[0].k === 'dna').map((f) => f.gate), before = l.ents.length; let last = '';
+    const before = l.ents.length; let last = '';
     for (const [f, a, b] of roads) {
-      const busy: [number, number][] = gates.filter((g) => g > a && g < b).map((g) => [g - 150, g + 150]);
+      const busy: [number, number][] = [];
       for (let i = 0; i < before; i++) { const e = l.ents[i]; if (e.y > a - 100 && e.y < b + 100 && Math.abs(e.x - f.c(e.y)) < f.h(e.y) + 30) busy.push([e.y - e.r - 70, e.y + e.r + 70]); }
       for (const q of l.bands) { if (q.y1 < a || q.y0 > b) continue; const m = Math.max(a, q.y0), x = q.xs[Math.min(q.xs.length - 1, Math.floor((m - q.y0) / DS))]; if (Math.abs(x - f.c(m)) < f.h(m) + 20) busy.push(q.k === 'pipe' ? [q.y0 - 60, q.y0 + 120] : [q.y0 - 30, q.y1 + 30]); }
       busy.sort((p, q) => p[0] - q[0]); busy.push([b, b]); let from = a;
@@ -169,7 +177,7 @@ class Gen {
     let y = y0, last = '', n = 0;
     while (y < y1 - 260) {
       const wide = f.h(y + 200) > 175, pool = this.w.mix.filter((t) => CHUNKS[t] && (wide || !BROAD.includes(t))) as string[];
-      if (bends) pool.push('turn', 'turn', 'esses'); pool.push('blocks');
+      if (bends) pool.push('turn', 'turn', 'esses'); pool.push('garland');
       let name: string, k = 0; if (++n % 3 === 0) name = this.r() < 0.45 ? 'rail' : this.r() < 0.6 ? 'toboggan' : 'bumpers'; else do { name = pool[Math.floor(this.r() * pool.length)] ?? 'bubbles'; } while (name === last && ++k < 9);
       last = name; const g = new G(this, f, y, y1 - y, d), h = CHUNKS[name](g);
       if (h) { const t = treat?.(); if (t) g.give(t, g.spot[0], g.spot[1]); else if (!treat) g.prize(g.spot[0], g.spot[1]); }
@@ -182,6 +190,7 @@ class Gen {
     switch (kind) {
       case 'letters': { let n = 0; this.fill(f, y0, y1, d, false, () => (n++ < 3 ? 'nuc' : null)); break; }
       case 'capsule': { let n = 0; this.capsule = true; this.fill(f, y0, y1, d + 0.15, false, () => (n++ === 1 ? 'gene' : null)); if (n < 2) g.give('gene', 0, len * 0.8); break; }
+      case 'gifts': { const n = clamp(Math.floor(len / 620), 2, 4); for (let i = 0; i < n; i++) for (const u of [-0.5, 0, 0.5]) g.at('gift', u, 160 + (i * (len - 260)) / n + Math.abs(u) * 60, 23, 0, 0, i); g.prize(0, len - 60); break; }
       case 'shield': { let n = 0; this.shields++; this.fill(f, y0, y1, Math.max(0, d - 0.15), false, () => (n++ === 0 ? 'shield' : null)); break; }
       case 'turbo': g.band('rail', 60, len - 100, 24, (q) => 0.5 * Math.sin(ph + (q * len) / 230)); for (let i = 0; i < 3; i++) g.at('ring', 0, len * (0.25 + i * 0.25), 40); break;
       case 'pinball': for (let y = y0, i = 0; y < y1 - 500 && i < 4; i++) { const q = new G(this, f, y, y1 - y, d); y += CHUNKS.bumpers(q) + 260; if (i < 2) q.give('nuc', q.spot[0], q.spot[1]); } break;
@@ -204,7 +213,7 @@ class Gen {
 /** How much the banks draw back around the Egg. */
 const CAVE = 260;
 /** Traps that need some width around them. */
-const BROAD: Trap[] = ['rotors', 'boulders', 'whirls', 'acid', 'macros'];
+const BROAD: Trap[] = ['rotors', 'boulders', 'whirls', 'acid'];
 
 /** Helper handed to every arrangement: positions are given across the path, from -1 to 1. */
 class G {
@@ -250,7 +259,6 @@ class G {
 const TOYS: Record<string, (g: G) => boolean> = {
   babies(g) { const s = g.side(), a = g.rr(0.15, 0.5) * s, b = g.rr(-0.25, 0.25); for (let i = 0; i < 3; i++) g.at('baby', a + b * Math.sin(i * 0.9), 60 + i * 84, 15); return true; },
   hoops(g) { const s = g.side(), u = g.w > 170 ? 0.46 : 0.3; g.at('ring', s * u, 90, 38); if (g.room > 300) g.at('ring', -s * u, 290, 38); return true; },
-  wall(g) { crates(g, 170); return true; },
   bumps(g) { if (g.w < 125) return false; const s = g.side(); g.at('bumper', s * 0.5, 80, 33); if (g.room > 330) g.at('bumper', -s * 0.5, 290, 33); return true; },
   guard(g) { if (g.d < 0.05) return false; g.at(g.gen.w.mix.includes('bacts') ? 'bact' : 'spike', 0, 170, 20, g.w * 0.5, 0.8 + g.d * 0.4); return true; },
   suds(g) { const s = g.side(); g.at('bubble', s * 0.45, 120, 36); g.at('baby', s * 0.45, 225, 15); g.at('bubble', -s * 0.5, 300, 32); return true; },
@@ -258,15 +266,12 @@ const TOYS: Record<string, (g: G) => boolean> = {
   drift(g) { const len = Math.min(g.room - 30, 400); if (len < 260 || g.w < 140) return false; const u = g.side() * g.rr(0.35, 0.5); g.band('flow', 0, len, 52, () => u); g.at('ring', u, len * 0.6, 38); return true; },
   eddy(g) { if (g.w < 200) return false; const s = g.side(); g.at('whirl', s * 0.42, 180, 96, 0, 0); g.gen.l.ents[g.gen.l.ents.length - 1].a = s; return true; },
 };
-/** A row of soft blocks right across: fast racers burst through, slow ones stumble but still get by. */
-function crates(g: G, dy: number, gap = -9) {
-  const h = g.f.h(g.y + dy), n = Math.max(3, Math.floor((h * 1.84) / 47)); for (let i = 0; i < n; i++) if (i !== gap) g.at('crate', ((i - (n - 1) / 2) * 47) / h, dy + (i % 2) * 7, 21);
-}
 
 /** Arrangements for a single path. Each returns the length it takes, or 0 when it does not fit. */
 const CHUNKS: Record<string, (g: G) => number> = {
   turn(g) { if (g.room < 640) return 0; const s = g.turn(0, 620 - g.d * 90, 140 + g.d * 60 + g.r() * 60); if (g.r() < 0.7) g.at('bumper', -s * 0.62, 330, 33); else for (let i = 0; i < 3; i++) g.at('baby', s * 0.62, 180 + i * 80, 15); g.spot = [s * 0.66, 460]; return 640; },
-  blocks(g) { const n = g.fit(3, 330); for (let i = 0; i < n; i++) crates(g, 60 + i * 300); g.spot = [g.side() * 0.5, 210]; return (n - 1) * 300 + 120; },
+  /** Little ones and hoops along a winding line: a rhythm to follow. */
+  garland(g) { const n = g.fit(6, 130), s = g.side(), u = (i: number) => s * 0.48 * Math.sin(i * 1.05); for (let i = 0; i < n; i++) if (i % 3 === 2) g.at('ring', u(i), 40 + i * 125, 38); else g.at('baby', u(i), 40 + i * 125, 15); g.spot = [-s * 0.6, 40 + (n - 1) * 62]; return (n - 1) * 125 + 60; },
   esses(g) { if (g.room < 1080) return 0; const s = g.turn(0, 500, 140 + g.d * 40); g.turn(560, 500, 140 + g.d * 40, -s); g.spot = [-s * 0.66, 830]; return 1080; },
   bubbles(g) {
     const s = g.side(), n = g.fit(3 + Math.floor(g.r() * 2), 400); for (let i = 0; i < n; i++) g.at('bubble', (i % 2 ? -s : s) * g.rr(0.36, 0.52), i * 390, g.rr(34, 45));
@@ -279,10 +284,6 @@ const CHUNKS: Record<string, (g: G) => number> = {
   acid(g) {
     const s = g.side(), n = g.fit(3, 480), r = clamp(g.w * 0.48, 70, 104); for (let i = 0; i < n; i++) g.at('acid', (i % 2 ? -s : s) * 0.52, i * 480, r, r * 0.78);
     g.spot = [s * 0.86, n > 1 ? 480 : 0]; return (n - 1) * 480;
-  },
-  geysers(g) {
-    const s = g.side(), n = g.fit(3, 440); for (let i = 0; i < n; i++) { const q = i % 2 ? -s : s; g.at('geyser', q, i * 440, g.w * 0.94, q, 2.6 - g.d * 0.4, i * 0.8); }
-    g.spot = [-s * 0.45, n > 1 ? 440 : 0]; return (n - 1) * 440;
   },
   bacts(g) {
     const n = g.fit(2 + Math.round(g.d * 1.4), 440); for (let i = 0; i < n; i++) g.at('bact', 0, i * 430, 22, g.w * 0.48, 0.9 + g.d * 0.4, i * 2.2);
@@ -297,8 +298,8 @@ const CHUNKS: Record<string, (g: G) => number> = {
     g.spot = [s * 0.2, n > 1 ? 430 : -130]; return (n - 1) * 560;
   },
   curtains(g) {
-    let s = g.side(); const n = g.fit(2 + Math.round(g.r()), 560); for (let i = 0; i < n; i++) { const w = 0.52; g.at('curtain', s * (1 - w), i * 560, w * g.f.h(g.y + i * 560), 17); s = -s; }
-    g.spot = [s * 0.2, 130]; return (n - 1) * 560 + 60;
+    let s = g.side(); const n = g.fit(2 + Math.round(g.r()), 560); for (let i = 0; i < n; i++) { const w = 0.52, y = 80 + i * 560; g.at('curtain', s * (1 - w), y, w * g.f.h(g.y + y), 17); s = -s; }
+    g.spot = [s * 0.2, 210]; return (n - 1) * 560 + 140;
   },
   gates(g) {
     const n = g.fit(2 + Math.round(g.d), 600); for (let i = 0; i < n; i++) g.at('gate', 0, i * 590, 76 - g.d * 8, g.w * 0.38, 0.7 + g.d * 0.28, i * 2.1);
@@ -307,14 +308,6 @@ const CHUNKS: Record<string, (g: G) => number> = {
   rotors(g) {
     const n = g.fit(g.d > 0.4 ? 2 : 1, 640); for (let i = 0; i < n; i++) g.at('rotor', i % 2 ? -0.1 : 0.1, 90 + i * 640, 72, 0, g.side() * (1 + g.d * 0.5));
     g.spot = [g.side() * 0.82, 90]; return (n - 1) * 640 + 200;
-  },
-  macros(g) {
-    const s = g.side(), n = g.fit(g.d > 0.5 ? 2 : 1, 760); for (let i = 0; i < n; i++) g.at('macro', (i % 2 ? -s : s) * 0.45, 200 + i * 760, 32);
-    g.spot = [s * 0.45, 330]; return (n - 1) * 760 + 400;
-  },
-  lights(g) {
-    const n = g.fit(2, 520); for (let i = 0; i < n; i++) g.at('light', 0, i * 520 + 60, 52, g.w * 0.5, 0.8 + g.d * 0.3, i * 2.4);
-    g.spot = [0, 320]; return (n - 1) * 520 + 120;
   },
   against(g) {
     let s = g.side(); const n = g.fit(2, 640); for (let i = 0; i < n; i++) { const q = s; g.band('against', i * 640, i * 640 + 470, g.w * 0.5, () => q * 0.5); s = -s; }
@@ -345,7 +338,7 @@ const CHUNKS: Record<string, (g: G) => number> = {
 
 /** Arrangements for wide water, with something worth a detour on both sides. */
 const FIELD_OF: Record<Trap, string> = {
-  bubbles: 'crowdB', pillars: 'crowdP', acid: 'pools', geysers: 'pools', bacts: 'drift', drifters: 'drift', chicane: 'pens', curtains: 'isles', gates: 'isles', rotors: 'mills', macros: 'herd', lights: 'spots', against: 'rivers', boulders: 'slide', whirls: 'whirl', worm: 'worm',
+  bubbles: 'crowdB', pillars: 'crowdP', acid: 'pools', bacts: 'drift', drifters: 'drift', chicane: 'pens', curtains: 'isles', gates: 'isles', rotors: 'mills', against: 'rivers', boulders: 'slide', whirls: 'whirl', worm: 'worm',
 };
 /** A crowd in open water: staggered rows, arrowheads, a winding lane, or rings with a heart. */
 const crowd = (g: G, k: Kind, r: number, dx: number, dy: number, rows: number) => {
@@ -377,8 +370,6 @@ const FIELDS: Record<string, (g: G) => number> = {
     const n = g.fit(3, 420), s = g.side(); for (let i = 0; i < n; i++) g.at('rotor', (i % 2 ? -s : s) * 0.4, 90 + i * 420, 74, 0, g.side() * (1 + g.d * 0.5));
     g.prize(-s * 0.45, 90); g.prize(s * 0.88, 90 + (n - 1) * 420); return (n - 1) * 420 + 220;
   },
-  herd(g) { const s = g.side(); g.at('macro', s * 0.45 - 0.3, 260, 32); g.at('macro', s * 0.45 + 0.3, 300, 32); g.prize(s * 0.45, 420); g.at('ring', -s * 0.6, 200, 42); g.prize(-s * 0.85, 620); return 700; },
-  spots(g) { const n = g.fit(3, 420); for (let i = 0; i < n; i++) g.at('light', (i % 2 ? -1 : 1) * 0.42, i * 400 + 60, 60, g.w * 0.4, 0.8 + g.d * 0.3, i * 2.1); g.prize(0, 260); g.prize(g.side() * 0.88, (n - 1) * 400 + 180); return (n - 1) * 400 + 200; },
   whirl(g) { const n = g.fit(3, 520), s = g.side(); for (let i = 0; i < n; i++) g.at('whirl', (i % 2 ? -s : s) * 0.4, 100 + i * 480, 135, i % 2 ? -1 : 1); g.prize(-s * 0.82, 100); g.prize(s * 0.82, 100 + 480 * (n - 1)); return (n - 1) * 480 + 240; },
   worm(g) { const n = g.fit(2, 760); for (let i = 0; i < n; i++) g.at('worm', 0, 220 + i * 700, 27, g.w * 0.62, (i % 2 ? -1 : 1) * (0.75 + g.d * 0.25), i * 2); g.prize(g.side() * 0.8, 520); g.prize(g.side() * 0.6, 60); return (n - 1) * 700 + 460; },
   slide(g) { const s = g.side(), n = g.fit(3, 520); for (let i = 0; i < n; i++) { g.at('boulder', (i % 2 ? -s : s) * g.rr(0.25, 0.5), 200 + i * 480, 58); if (g.d > 0.3) g.at('boulder', (i % 2 ? s : -s) * g.rr(0.55, 0.8), 420 + i * 480, 42); } g.prize(s * 0.86, 100); g.prize(-s * 0.86, n * 480); return n * 480 + 60; },

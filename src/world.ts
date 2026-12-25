@@ -12,14 +12,14 @@ export interface Look {
 }
 export const SHAPES = ['mixed', 'maze', 'open', 'gut'] as const;
 export type Shape = (typeof SHAPES)[number];
-export const TWISTS = ['none', 'night', 'tide', 'spring', 'wind', 'feast', 'mutant', 'crowd', 'soap'] as const;
+export const TWISTS = ['none', 'night', 'tide', 'spring', 'wind', 'feast', 'party', 'crowd', 'soap'] as const;
 export type Twist = (typeof TWISTS)[number];
-export type Trap = 'bubbles' | 'pillars' | 'acid' | 'geysers' | 'bacts' | 'drifters' | 'chicane' | 'curtains' | 'gates' | 'rotors' | 'macros' | 'lights' | 'against' | 'boulders' | 'whirls' | 'worm';
+export type Trap = 'bubbles' | 'pillars' | 'acid' | 'bacts' | 'drifters' | 'chicane' | 'curtains' | 'gates' | 'rotors' | 'against' | 'boulders' | 'whirls' | 'worm';
 
 export interface World {
   seed: number; theme: number; look: Look; name: Bi;
   len: number; diff: number; /** The Egg at the end is a golden one: thicker shell, luckier cards. */ gold: boolean;
-  shape: Shape; twist: Twist; mix: Trap[]; gates: number; letters: number; racers: number;
+  shape: Shape; twist: Twist; mix: Trap[]; /** Rows of surprises. */ gifts: number; letters: number; racers: number;
 }
 
 const L = (dark: 0 | 1, ...c: string[]): Look => ({ id: '', dark: !!dark, bg: c[0], bg2: c[1], deco: c[2], deco2: c[3], wall: c[4], wall2: c[5], line: c[6], accent: c[7], danger: c[8], danger2: c[9], soft: c[10] });
@@ -85,12 +85,12 @@ export const ENDINGS: Bi[] = [
 // ------------------------------------------------------------------ recipes
 /** Traps at home in each theme. A world mixes a few of them with strangers. */
 const HOME: Trap[][] = [
-  ['bubbles', 'pillars', 'drifters'], ['acid', 'geysers', 'bacts'], ['curtains', 'gates', 'pillars'], ['macros', 'lights', 'chicane'], ['whirls', 'rotors', 'drifters'], ['pillars', 'boulders', 'gates'],
-  ['rotors', 'boulders', 'bubbles'], ['whirls', 'worm', 'lights'], ['geysers', 'boulders', 'acid'], ['chicane', 'rotors', 'geysers'], ['bacts', 'curtains', 'worm'], ['rotors', 'gates', 'bubbles'],
+  ['bubbles', 'pillars', 'drifters'], ['acid', 'bubbles', 'bacts'], ['curtains', 'gates', 'pillars'], ['drifters', 'gates', 'chicane'], ['whirls', 'rotors', 'drifters'], ['pillars', 'boulders', 'gates'],
+  ['rotors', 'boulders', 'bubbles'], ['whirls', 'worm', 'drifters'], ['against', 'boulders', 'acid'], ['chicane', 'rotors', 'bacts'], ['bacts', 'curtains', 'worm'], ['rotors', 'gates', 'bubbles'],
 ];
-const ALL: Trap[] = ['bubbles', 'pillars', 'acid', 'geysers', 'bacts', 'drifters', 'chicane', 'curtains', 'gates', 'rotors', 'macros', 'lights', 'against', 'boulders', 'whirls', 'worm'];
+const ALL: Trap[] = ['bubbles', 'pillars', 'acid', 'bacts', 'drifters', 'chicane', 'curtains', 'gates', 'rotors', 'against', 'boulders', 'whirls', 'worm'];
 /** Kept away from beginners. */
-const HARD: Trap[] = ['chicane', 'macros', 'lights', 'against', 'worm', 'geysers', 'boulders'];
+const HARD: Trap[] = ['chicane', 'against', 'worm', 'boulders'];
 
 export interface Order { seed: number; diff: number; theme?: number; gold?: boolean; len?: number; twist?: Twist; shape?: Shape; /** First races: gentle traps, no special rule. */ gentle?: boolean }
 
@@ -104,10 +104,10 @@ export function makeWorld(o: Order): World {
   const mix = [...home, ...away].slice(0, Math.max(home.length + 1, 4) + (r() < 0.5 ? 1 : 0));
   return {
     seed: o.seed, theme, look, name: [`${place[0]} ${end[0]}`, `${place[1]} ${end[1]}`], len: o.len ?? 74000 + Math.floor(r() * 5) * 5500, diff: o.diff, gold: !!o.gold,
-    shape, twist, mix, gates: twist === 'mutant' ? 5 : 3, letters: twist === 'feast' ? 20 : 12, racers: twist === 'crowd' ? 15 : 10,
+    shape, twist, mix, gifts: twist === 'party' ? 14 : 7, letters: twist === 'feast' ? 20 : 12, racers: twist === 'crowd' ? 15 : 10,
   };
 }
 /** A quiet, endless straight for the warm-up. */
 export function blankWorld(theme: number, len: number): World {
-  return { seed: 5, theme, look: { ...LOOKS[theme][0], id: `${theme}.blank` }, name: ['', ''], len, diff: 0, gold: false, shape: 'gut', twist: 'none', mix: [], gates: 0, letters: 0, racers: 1 };
+  return { seed: 5, theme, look: { ...LOOKS[theme][0], id: `${theme}.blank` }, name: ['', ''], len, diff: 0, gold: false, shape: 'gut', twist: 'none', mix: [], gifts: 0, letters: 0, racers: 1 };
 }

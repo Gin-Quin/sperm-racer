@@ -17,6 +17,7 @@
     "field": "bun scripts/field.ts",
     "gestures": "bun scripts/gestures.ts",
     "test:solo": "node scripts/solo.mjs",
+    "test:gifts": "node scripts/gifts.mjs",
     "test:multi": "node scripts/multi.mjs",
     "test:net": "node scripts/net.mjs",
     "test:tuto": "node scripts/tuto.mjs http://localhost:8787/",

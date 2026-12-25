@@ -12,7 +12,7 @@ import { blankWorld } from '../world';
 
 export function tutorial(then: () => void) {
   audio.unlock(); void keepAwake(true); audio.play(0);
-  const b = current(), level = new Level(blankWorld(0, 400_000), true), me = makeRacer('me', 'me', b?.name ?? '', { pack: b?.pack ?? rivalPack('?', 3), trail: save.trail }, { power: { c: 'frog', lv: 1 } }), pal = makeRacer('b1', 'bot', 'Jean-Michel', { pack: rivalPack('Jean-Michel', 6), trail: 0 });
+  const b = current(), level = new Level(blankWorld(0, 400_000), true), me = makeRacer('me', 'me', b?.name ?? '', { pack: b?.pack ?? rivalPack('?', 3), trail: save.trail }), pal = makeRacer('b1', 'bot', 'Jean-Michel', { pack: rivalPack('Jean-Michel', 6), trail: 0 });
   me.st.rushGain = 0.075; pal.st.vmax = 1; pal.ai.base = 0.001;
   const race = new Race({ level, racers: [me, pal], tuto: true, emit: stage.handle }); stage.begin(race); race.t = 0.7; race.started = true; pal.y = me.y - 5000; me.energy = 0;
   const seen: Record<string, number> = {}; stage.onEvent = (e: Ev) => { if (e.r === me || !e.r) seen[e.k] = (seen[e.k] ?? 0) + 1; };
@@ -24,7 +24,7 @@ export function tutorial(then: () => void) {
     { g: 'dash', s: tr('Ricoche !', 'Ricochet!'), d: tr('Un cercle tourne autour d’une bulle : coup sec vers elle.', 'A ring spins around a bubble: flick towards it.'), tick: () => { me.energy = Math.max(me.energy, 1.2); let near = false; level.near(me.y + 40, me.y + 900, (e) => { near ||= e.k === 'bubble'; }); if (!near) { const y = me.y + 780; level.addLive('bubble', level.cx(y) + (Math.random() < 0.5 ? -70 : 70), y, 38); } }, ok: () => !!seen.strike },
     { g: 'hold', s: tr('Freine, puis relance', 'Brake, then relaunch'), d: tr('Pouce posé mais immobile une seconde, puis frétille : effet ressort.', 'Keep your thumb down and still for a second, then wiggle: you spring forward.'), go: () => { seen.relaunch = 0; }, ok: () => !!seen.relaunch },
     { g: 'spin', s: tr('Vrille : dessine un cercle', 'Spin: draw a circle'), d: tr('Rien ne peut te toucher un court instant.', 'Nothing can touch you for a moment.'), go: () => { seen.spin = 0; }, tick: () => { me.energy = Math.max(me.energy, 1.2); }, ok: () => !!seen.spin },
-    { g: 'tap', s: tr('Pouvoir : tape l’écran', 'Power: tap the screen'), d: tr('On te prête des cuisses de grenouille. Saute !', 'We are lending you frog thighs. Jump!'), tick: () => { if (!seen.power) me.powerCd = Math.min(me.powerCd, 0); }, ok: () => !!seen.power },
+    { g: 'steer', s: tr('Attrape un colis', 'Grab a parcel'), d: tr('Chaque colis cache un pouvoir. Lequel ? Surprise.', 'Every parcel hides a power. Which one? Surprise.'), go: () => { seen.gift = 0; for (let i = 0; i < 20; i++) for (const u of [-1, 0, 1]) { const y = me.y + 850 + i * 620; level.addLive('gift', level.cx(y) + u * 86, y, 23, 0, 0, i + u); } }, ok: () => !!seen.gift },
   ];
   let i = -1, wait = 0.4, t = 0; const box = h('div', { class: 'paper center' }), finish = () => { stage.onTick = stage.onEvent = null; stage.guide = null; save.tuto = save.v3 = true; persist(); then(); };
   show(h('div', { class: 'screen', style: 'pointer-events:none;height:auto;bottom:auto' }, box, h('div', { class: 'row', style: 'justify-content:center' }, btn(tr('Passer', 'Skip'), finish, 's', { style: 'pointer-events:auto;flex:none' }))));

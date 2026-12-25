@@ -24,6 +24,11 @@ export const boot = async (p, save, url, ready = true) => { await p.addInitScrip
 export const finish = (p, win = true) => p.evaluate((win) => { const r = G.stage.race, L = r.level.len; for (const x of r.racers) if (x !== r.me) x.y = win ? Math.min(x.y, 300) : L - 40 - x.y * 0.1; if (win) { r.me.y = L - 150; r.me.x = r.level.cx(L - 150); r.me.inv = 20; }
   // The siege is cut short: whoever is close enough only has the last blow to give.
   const t = setInterval(() => { if (G.stage.race !== r || r.me.fin !== null) return clearInterval(t); for (const x of r.racers) if (x.dig > 0 && x.fin === null && (x === r.me) === win) { x.dig = Math.max(x.dig, 0.995); if (win) r.headbutt(x); } }, 60); }, win);
+/** Places the evolution that was won, then the mutations that come with its level. False when nothing was won. */
+export const evolve = async (p) => {
+  const tap = (n) => p.getByRole('button', { name: n }).first().click(); await tap('Continuer'); if (!await p.evaluate(() => G.current().todo.length)) return 0;
+  await tap('Je la veux'); await tap('parfait'); while (await p.getByRole('button', { name: /Choisir une mutation|Mutation suivante/ }).count()) { await tap(/Choisir une mutation|Mutation suivante/); await tap('Greffer'); } await tap('Continuer'); return 1;
+};
 /** Installs window.robot(): a thumb sending real pointer events at `hz` full wiggles per second. */
 export const robot = (p) => p.evaluate(() => {
   const cv = document.getElementById('game'); let on = true, t0 = performance.now(), queue = [], cx = 195, id = 7, down = false;
@@ -46,8 +51,8 @@ export const robot = (p) => p.evaluate(() => {
     const s = window.G?.stage.race; if (s && R.steer) { const m = s.me, L = s.level, v = Math.max(200, m.v), look = 150 + v * 0.7, X = (y) => m.x + L.flow(m.x, m.y) * Math.min(260, y - m.y), yl = m.y + look * 0.6, [a, b] = L.span(X(yl), yl), w = Math.max(60, b - a), st = Math.min(0.1, 64 / w), u0 = Math.max(0.08 + 4 * st, Math.min(0.92 - 4 * st, (m.x - a) / w)); let best = u0, bc = 1e9;
       for (let i = 0; i < 9; i++) { const u = u0 + (i - 4) * st; let c = Math.abs(a + u * w - m.x) * 0.006;
         L.near(m.y + 5, m.y + look, (e) => { const eta = s.t + (e.y - m.y) / v, [p, q] = L.span(X(e.y), e.y), lx = p + u * (q - p), ex = e.a && ['spike', 'bact'].includes(e.k) ? e.x + e.a * Math.sin(eta * e.b + e.ph) : e.k === 'gate' ? e.x + e.a * Math.sin(eta * e.b + e.ph) : e.x, d = Math.abs(lx - ex);
-          if (['spike', 'bact', 'bubble', 'pillar', 'macro', 'rotor', 'acid', 'curtain'].includes(e.k) && d < e.r + 24) c += 3; if (['nuc', 'gene', 'shield'].includes(e.k)) c += d < 34 ? -1.6 : Math.min(0.8, d / 900); if (e.k === 'gate' && d > e.r - 14 && lx > e.lo && lx < e.hi) c += 1 + d * 0.012; if (e.k === 'whirl' && d < 50) c += 2; });
-        for (const o of s.mobs) if (o.mode === 'roll' && o.y > m.y && o.y < m.y + look * 1.4 && Math.abs(a + u * w - o.x) < o.r + 26) c += 3;
+          if (['spike', 'bact', 'bubble', 'pillar', 'rotor', 'acid', 'curtain'].includes(e.k) && d < e.r + 24) c += 3; if (['nuc', 'gene', 'shield', 'gift'].includes(e.k)) c += d < 34 ? -1.6 : Math.min(0.8, d / 900); if (e.k === 'gate' && d > e.r - 14 && lx > e.lo && lx < e.hi) c += 1 + d * 0.012; if (e.k === 'whirl' && d < 50) c += 2; });
+        for (const o of s.mobs) if (o.y > m.y && o.y < m.y + look * 1.4 && Math.abs(a + u * w - o.x) < o.r + 26) c += 3;
         if (c < bc) { bc = c; best = u; } }
       const [p, q] = L.span(m.x, m.y + 60); cx += Math.max(-420 * dt, Math.min(420 * dt, (p + best * (q - p) - m.x) * 0.09)); cx = Math.max(50, Math.min(innerWidth - 50, cx)); }
     send('pointermove', cx + Math.sin((now - t0) / 1000 * R.hz * 6.283) * R.amp, R.y + Math.sin((now - t0) / 500 * R.hz * 6.283) * 4);

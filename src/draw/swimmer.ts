@@ -7,7 +7,7 @@ import { TINTS } from '../beast/kit';
 import { CLADE_COLOR } from './clades';
 import { INK, Pen, sprite, type C2, type P } from './ink';
 
-export type Mood = 'go' | 'hurt' | 'sleep' | 'happy' | 'snack';
+export type Mood = 'go' | 'hurt' | 'sleep' | 'happy';
 /** What is left behind while wiggling. */
 export const TRAILS = 6;
 /** Body radius on the track, against 62 in the workshop. */
@@ -17,11 +17,11 @@ const bodies = new Map<string, Body>();
 /** Unpacked creatures, kept for as long as they race. */
 export function bodyOf(pack: string): Body { let b = bodies.get(pack); if (!b) { if (bodies.size > 60) bodies.clear(); b = unpackBody(pack); bodies.set(pack, b); } return b; }
 /** The creature itself, without its aura: three drawings made once. */
-export const beastSprite = (c: C2, pack: string, boil: number, star = false) => sprite(c, (star ? 'beast*' : 'beast|') + pack, BOX, BOX + 10, boil, (p, x) => { x.scale(K, K); drawBeast(x, bodyOf(pack), { t: 1 + p.boil * 0.3, boil: p.boil, float: true, bare: true, noTail: true }); }, star ? 1.6 : 1.1, !star);
+export const beastSprite = (c: C2, pack: string, boil: number, star = false, big = false) => sprite(c, (big ? 'beast+' : star ? 'beast*' : 'beast|') + pack, BOX, BOX + 10, boil, (p, x) => { x.scale(K, K); drawBeast(x, bodyOf(pack), { t: 1 + p.boil * 0.3, boil: p.boil, float: true, bare: true, noTail: true }); }, big ? 4 : star ? 1.6 : 1.1, !star && !big);
 /** The plainest creature there is. */
 export const NAKED = packBody({ shape: 0, col: 11, seed: 1, home: 0, layers: [] });
 
-export interface SwimOpts { skin: Skin; genome: Genome; phase: number; drive: number; lean?: number; rush?: number; mood?: Mood; t: number; boil: number; ghost?: boolean; /** The player's own: drawn finer. */ star?: boolean }
+export interface SwimOpts { skin: Skin; genome: Genome; phase: number; drive: number; lean?: number; rush?: number; mood?: Mood; t: number; boil: number; ghost?: boolean; /** The player's own: drawn finer. */ star?: boolean; /** Seen from very close, in the workshop. */ big?: boolean }
 
 export function drawSwimmer(c: C2, o: SwimOpts) {
   const p = new Pen(c, 3, o.boil, INK, 0.5), q = TINTS[bodyOf(o.skin.pack).col], lean = o.lean ?? 0, mood = o.mood ?? 'go', g = o.genome;
@@ -31,9 +31,8 @@ export function drawSwimmer(c: C2, o: SwimOpts) {
   // Stretched by speed, squashed by surprise.
   const s = mood === 'hurt' ? -0.12 : Math.min(3, o.rush ?? 0) * 0.03 + Math.sin(o.phase) * 0.025 * Math.min(1, o.drive); c.save(); c.scale(1 - s, 1 + s);
   if (mood === 'hurt') c.rotate(Math.sin(o.t * 30) * 0.12); if (mood === 'happy') c.rotate(Math.sin(o.t * 9) * 0.1);
-  beastSprite(c, o.skin.pack, o.boil, o.star); c.restore();
+  beastSprite(c, o.skin.pack, o.boil, o.star, o.big); c.restore();
   if (mood === 'sleep') { p.line([[14, -22], [22, -22], [14, -14], [22, -14]], 2.4); }
-  if (mood === 'snack') p.shape([[-2, 12], [8, 5], [18, 9], [20, 16], [13, 13], [5, 16]], { f: '#f0b04f', lw: 2.2, dots: '#b8702a', dr: 0.8 });
   c.restore();
 }
 
@@ -43,7 +42,7 @@ function tailPts(o: SwimOpts, len: number, amp: number, x0: number, ph: number, 
   return pts;
 }
 
-/** The flagellum changes with the mutations picked up during the race. */
+/** The flagellum changes with the mutations of the creature. */
 function tail(p: Pen, o: SwimOpts, col: string, lean: number) {
   const amp = 4 + 9 * Math.min(1.1, o.drive), g = o.genome.tail, k = g ? CLADE_COLOR[g.c] : null;
   const taper = (w: number) => (f: number) => w * Math.pow(1 - f, 0.8) + 1.6;

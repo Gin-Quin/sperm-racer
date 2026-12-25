@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { goodPack, levelOfPack, MAX_EXHIBITS, rivalLevel, strength, type Exhibit, type Shelf } from '../shared/beast';
-import { CLADES } from '../shared/genes';
+import { BARE, CLADES, goodGenes } from '../shared/genes';
+import { GIFTS } from '../shared/gifts';
 import { mulberry, shuffle } from '../shared/rng';
 import {
   MAX_PLAYERS, POINTS,
@@ -62,7 +63,7 @@ async function shelfApi(req: Request, env: Env): Promise<Response> {
   const beasts: Exhibit[] = [];
   for (const x of (Array.isArray(j.beasts) ? j.beasts.slice(0, MAX_EXHIBITS) : []) as Partial<Exhibit>[]) {
     if (!x || typeof x !== 'object' || !goodPack(x.pack) || typeof x.id !== 'string' || !/^[a-z0-9]{4,24}$/.test(x.id)) continue;
-    beasts.push({ id: x.id, name: clean(x.name, 22, '?'), born: Math.floor(num(x.born, 0, 4e12)), wins: Math.floor(num(x.wins, 0, 99999)), firsts: Math.floor(num(x.firsts, 0, 99999)), pack: x.pack });
+    beasts.push({ id: x.id, name: clean(x.name, 22, '?'), born: Math.floor(num(x.born, 0, 4e12)), wins: Math.floor(num(x.wins, 0, 99999)), firsts: Math.floor(num(x.firsts, 0, 99999)), pack: x.pack, genes: goodGenes(x.genes) ? x.genes : BARE });
   }
   if (!beasts.length) return none('empty', 400);
   return (await shelf.write({ owner: clean(j.name, 14, '?'), at: Date.now(), beasts })) ? Response.json({ id }) : none('slow down', 429);
@@ -94,12 +95,12 @@ interface State {
   owner?: string; last?: number; empty?: number;
 }
 const THEMES = 12, NAKED = 'AQALAAEA';
-const look = (m: Partial<Me>) => ({ name: clean(m.name, 14, 'Anonyme'), beast: clean(m.beast, 22, '?'), pack: goodPack(m.pack) ? m.pack : NAKED, trail: Math.floor(num(m.trail, 0, 12)) });
+const look = (m: Partial<Me>) => ({ name: clean(m.name, 14, 'Anonyme'), beast: clean(m.beast, 22, '?'), pack: goodPack(m.pack) ? m.pack : NAKED, genes: goodGenes(m.genes) ? m.genes : BARE, trail: Math.floor(num(m.trail, 0, 12)) });
 
 export class Room extends DurableObject<Env> {
   private s: State | null = null;
   // Live positions stay in memory only: they are worthless after a restart.
-  private rows = new Map<string, StateRow>(); private genes = new Map<string, string>();
+  private rows = new Map<string, StateRow>();
   private lastCast = 0;
   // Also by player: last word heard, last position sent, last silence of more than a second.
   private heard = new Map<string, number>(); private drives = new Map<string, number>(); private gaps = new Map<string, { from: number; to: number }>();
@@ -178,9 +179,9 @@ export class Room extends DurableObject<Env> {
         if (e.from !== id && !(host && isBot(e.from))) return;
         const out: GameEvent = { k: e.k, from: e.from, a: num(e.a, -80, 40, 0), x: num(e.x, -4000, 4000), y: num(e.y, 0, 200_000) };
         if (e.k === 'fx') { if (!(CLADES as readonly string[]).includes(String(e.p))) return; out.p = e.p; this.cast({ t: 'ev', e: out }, id); return; }
-        if (e.k === 'gene') { if (typeof e.p !== 'string' || !/^[0-9-]{10}$/.test(e.p)) return; out.p = e.p; this.genes.set(e.from, e.p); this.cast({ t: 'ev', e: out }, id); return; }
+        if (e.k === 'gift') { if (!(GIFTS as readonly string[]).includes(String(e.p))) return; out.p = e.p; this.cast({ t: 'ev', e: out }, id); return; }
         if (e.k === 'emote') { this.cast({ t: 'ev', e: out }, id); return; }
-        if (!['stun', 'slow', 'ink', 'snack', 'push'].includes(e.k) || typeof e.to !== 'string') return;
+        if (!['stun', 'slow', 'ink', 'push'].includes(e.k) || typeof e.to !== 'string') return;
         out.to = e.to; this.to(isBot(e.to) ? s.host : e.to, { t: 'ev', e: out }); return;
       }
       case 'fin': {
@@ -225,7 +226,8 @@ export class Room extends DurableObject<Env> {
     s.owner ||= key; s.empty = 0; if (s.phase === 'lobby') s.due = now + IDLE_MS * 3; else if (s.phase === 'end') s.due = Math.max(s.due, now + IDLE_MS);
     s.host = this.leader(s.players.filter((x) => x.online));
     await this.save(); await this.arm(); this.castRoom();
-    if (s.phase === 'race' && s.race) this.tell(ws, { t: 'race', race: s.race, now: Date.now(), back: { fins: s.fins, genes: Object.fromEntries(this.genes), row: this.rows.get(p.id) ?? null, close: s.race.racers.some((id) => s.fins[id] !== undefined) ? s.due : 0 } });
+    // `genes`: pages opened before 26 December 2026 still look for it when they come back.
+    if (s.phase === 'race' && s.race) this.tell(ws, { t: 'race', race: s.race, now: Date.now(), back: { ...{ genes: {} }, fins: s.fins, row: this.rows.get(p.id) ?? null, close: s.race.racers.some((id) => s.fins[id] !== undefined) ? s.due : 0 } });
     else if (s.phase !== 'lobby' && s.results) this.tell(ws, { t: 'res', rows: s.results, seed: s.last ?? 0, again: true });
   }
 
@@ -263,7 +265,7 @@ export class Room extends DurableObject<Env> {
     await this.startRace();
   }
   private async startRace() {
-    const s = this.s!, now = Date.now(); if (s.phase === 'race') return; s.index++; s.phase = 'race'; s.fins = {}; for (const m of [this.rows, this.genes, this.drives, this.gaps]) m.clear();
+    const s = this.s!, now = Date.now(); if (s.phase === 'race') return; s.index++; s.phase = 'race'; s.fins = {}; for (const m of [this.rows, this.drives, this.gaps]) m.clear();
     const r = mulberry(s.seed + s.index * 977), on = s.players.filter((p) => !this.gone(p, LATE)), want = s.bots ? Math.min(MAX_PLAYERS, Math.max(6, on.length + 1)) - on.length : 0, level = on.reduce((a, p) => a + levelOfPack(p.pack), 0) / Math.max(1, on.length);
     const names = shuffle(r, [['Jean-Michel', 0], ['Gros Robert', 2], ['Mamie Sieste', 3], ['Kévin Triche', 5], ['Tata Valise', 4], ['Turbo Dédé', 0], ['Bob Tongs', 4], ['Maître Filou', 5]] as [string, number][]);
     const bots: BotInfo[] = Array.from({ length: Math.max(0, want) }, (_, i) => ({ id: 'b' + i, name: names[i][0], kind: names[i][1], level: rivalLevel(level, strength(i, want)) }));

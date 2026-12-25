@@ -1,5 +1,5 @@
 // End-to-end multiplayer check with three phones, two rooms at once: node scripts/multi.mjs [baseUrl]
-import { boot, launch, phone, player, robot, zoo } from './lib.mjs';
+import { boot, evolve, launch, phone, player, robot, zoo } from './lib.mjs';
 const url = process.argv[2] ?? 'http://localhost:8787/', t0 = Date.now(), names = ['Alice', 'Bob', 'Chloé']; let bad = 0;
 const b = await launch();
 const room = async (label, fn) => {
@@ -19,7 +19,7 @@ const room = async (label, fn) => {
       // Against the Egg, every phone has to see the others get deeper. The siege is then cut short.
       await all((p) => p.waitForFunction(() => G.stage.race.racers.filter((x) => x.dig > 0.08).length >= G.stage.race.racers.filter((x) => x.kind !== 'bot' && x.id[0] === 'p').length, null, { timeout: 15000 })); const look = await all((p) => p.evaluate(() => { const r = G.stage.race; return { you: r.me.id, d: Object.fromEntries(r.racers.map((x) => [x.id, x.dig])) }; })); let gap = 0; for (const a of look) for (const o of look) gap = Math.max(gap, Math.abs(o.d[a.you] - a.d[a.you])); log(gap < 0.09, `phones agree on who is how deep, worst gap ${(gap * 100).toFixed(1)} %`); await all((p) => p.evaluate(() => { const m = G.stage.race.me; if (m.fin === null) m.dig = Math.max(m.dig, 0.8); })); await all((p) => p.waitForSelector('.big.pop', { timeout: 45000 })); };
     /** Whoever reached the podium has an evolution to place. */
-    const mutate = async () => (await all(async (p) => { await btn(p, 'Continuer').click(); const n = await p.evaluate(() => G.current().todo.length); if (n) { await btn(p, 'Je la veux').click(); await btn(p, 'parfait').click(); await btn(p, 'Continuer').click(); } return n; })).reduce((a, n) => a + n, 0);
+    const mutate = async () => (await all(evolve)).reduce((a, n) => a + n, 0);
     await fn({ P, all, btn, log, go, end, mutate });
   } catch (e) { log(false, e.message.split('\n')[0]); await Promise.all(P.map((p, i) => p.isClosed() ? 0 : p.screenshot({ path: `shots/fail-${label}${i}.png` }).catch(() => 0))); }
   const errs = [...new Set(P.flatMap((p) => p.errs))]; log(!errs.length, 'no page errors ' + errs.slice(0, 4).join(' | ')); await Promise.all(P.map((p) => p.isClosed() ? 0 : p.context().close()));
@@ -29,6 +29,7 @@ await Promise.all([
     await btn(P[0], '1 course', true).click(); await P[0].screenshot({ path: 'shots/mp-lobby.png' }); await go(true); await P[0].waitForTimeout(3500);
     const s = await all((p) => p.evaluate(() => { const r = G.stage.race; return { t: r.t, you: r.me.id, r: Object.fromEntries(r.racers.map((x) => [x.id, [x.y, x.x, x.kind, x.v]])) }; })); let worst = 0; for (const a of s) for (const o of s) if (a !== o) { const seen = o.r[a.you], real = a.r[a.you]; worst = Math.max(worst, Math.abs(seen[0] - real[0] - seen[3] * (o.t - a.t))); } log(worst < 170, `phones agree on positions, worst gap ${Math.round(worst)} units (one body = 60)`);
     const bots = Object.entries(s[0].r).filter(([k]) => k[0] === 'b'); log(bots.length === 3 && bots.every(([k, v]) => v[2] === 'bot' && s[1].r[k][2] === 'net'), 'bots run on the host only');
+    await P[0].evaluate(() => { const r = G.stage.race; r.present(r.me); window.mine = r.me.gift; }); const box = [s[0].you, await P[0].evaluate(() => window.mine)]; await P[1].waitForFunction(([id, g]) => G.stage.race.racers.find((x) => x.id === id).gift === g, box, { timeout: 2000 }).then(() => log(true, 'the others see what was in a parcel: ' + box[1]), () => log(false, 'the others see what was in a parcel: ' + box[1]));
     await P[0].evaluate(() => { const r = G.stage.race; r.me.st.power = 'octo'; r.me.st.powerLv = 3; r.me.powerCd = 0; r.me.y = Math.max(...r.racers.map((x) => x.y)) + 120; r.usePower(r.me); }); await P[1].waitForFunction(() => G.stage.race.me.ink > 0 || G.stage.race.me.shield, null, { timeout: 3000 }).then(() => log(true, 'ink reaches a rival on another phone'), () => log(false, 'ink reaches a rival on another phone')); await P[1].screenshot({ path: 'shots/mp-race.png' });
     await end(); log(true, 'results on every phone'); await P[2].screenshot({ path: 'shots/mp-results.png' }); const n = await mutate(); log(n === 3, `${n} creatures evolved`); await all((p) => p.waitForSelector('[data-podium]', { timeout: 12000 })); await P[0].waitForTimeout(500); log(true, 'podium on every phone'); await P[2].screenshot({ path: 'shots/mp-podium.png' });
     await btn(P[0], 'Revanche').click(); await all((p) => p.waitForSelector('.qr')); log(true, 'rematch returns to the lobby');

@@ -1,5 +1,6 @@
 // The showcase: shelves of creatures, the card of each one, and the atlas of everything that can grow.
 import { packBody, unpackBody, type Exhibit, type Shelf } from '../../shared/beast';
+import { MILESTONES, SLOTS, unpackGenome } from '../../shared/genes';
 import * as audio from '../audio';
 import { ask, close, dialog, head, nav, screen, show, stage, toast, ui } from '../app';
 import { address } from '../back';
@@ -7,13 +8,14 @@ import { CATS, type Cat, type Part } from '../beast/kit';
 import { CAT_TXT, ofCat, PARTS } from '../beast/parts';
 import { beastView, catView, drawPart } from '../beast/view';
 import { habits, NAME_MAX, nextTitle, species, stars, title } from '../beast/words';
-import { btn, h, live } from '../dom';
+import { btn, emblemView, h, live } from '../dom';
 import { habitat } from '../draw/habitat';
 import { bi, de, getLang, tr } from '../i18n';
-import { current, levelOf, persist, save, type Beast } from '../store';
+import { current, levelOf, mutationsDue, persist, save, type Beast } from '../store';
+import { geneDesc, geneName } from '../text';
 import { LOOKS, PLACES } from '../world';
 import { shareBeast, shareShelf, syncShelf } from './share';
-import { create, evolve, replay, retouch, starsOf } from './workshop';
+import { create, evolve, geneStars, instincts, mutate, replay, retouch, starsOf } from './workshop';
 
 const many = (n: number, one: string, more: string) => `${n} ${n > 1 ? more : one}`;
 /** A glass case with its nameplate. */
@@ -28,29 +30,31 @@ export function showcase() {
   const list = [...save.beasts].sort((a, b) => Number(b.id === save.cur) - Number(a.id === save.cur) || b.pack.length - a.pack.length);
   show(screen('solid', head(tr('La vitrine', 'The showcase'), nav.home), h('div', { class: 'tabs t2' }, btn(many(list.length, tr('créature', 'creature'), tr('créatures', 'creatures')), go('beasts'), 's' + (tab === 'beasts' ? ' pink' : '')), btn(`Atlas ${seen}/${PARTS.length}`, go('atlas'), 's' + (tab === 'atlas' ? ' pink' : ''))),
     tab === 'atlas' ? atlas() : [
-      list.length ? h('div', { class: 'cases' }, list.map((b) => showcaseOf(b, () => sheet(b), b.todo.length ? `+${b.todo.length}` : b.id === save.cur && list.length > 1 ? tr('en course', 'racing') : undefined))) : h('p', { class: 'center' }, tr('Les étagères sont vides. Il leur faut un premier œuf.', 'The shelves are empty. They need a first egg.')),
+      list.length ? h('div', { class: 'cases' }, list.map((b) => showcaseOf(b, () => sheet(b), b.todo.length ? `+${b.todo.length}` : mutationsDue(b) ? tr('mutation !', 'mutation!') : b.id === save.cur && list.length > 1 ? tr('en course', 'racing') : undefined))) : h('p', { class: 'center' }, tr('Les étagères sont vides. Il leur faut un premier œuf.', 'The shelves are empty. They need a first egg.')),
       h('div', { class: 'grow' }), h('div', { class: 'foot' }, h('div', { class: 'row' }, btn(tr('Nouvel œuf', 'New egg'), () => create(showcase, showcase), 'go'), list.length > 0 && btn(tr('Montrer', 'Share'), () => shareShelf(showcase), 'teal')))]));
 }
 
 // ------------------------------------------------------------------ one creature
 const facts = (l: [string, string][]) => h('dl', { class: 'facts' }, l.map(([a, b]) => [h('dt', null, a), h('dd', null, b)]));
 function plaque(b: Exhibit & { races?: number }) {
-  const body = unpackBody(b.pack), n = body.layers.length, next = nextTitle(n), k = habits(b.id), big = stars(body).slice(0, 3), day = new Date(b.born).toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const body = unpackBody(b.pack), n = body.layers.length, next = nextTitle(n), k = habits(b.id), big = stars(body).slice(0, 3), genes = unpackGenome(b.genes ?? ''), own = SLOTS.filter((s) => genes[s]), soon = b.races !== undefined && MILESTONES.find((m) => m > n), day = new Date(b.born).toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
   return h('div', { class: 'paper' }, h('div', { class: 'row between' }, h('div', { class: 'grow' }, h('h2', null, b.name), h('p', { class: 'latin' }, species(body))), h('div', { class: 'badge' }, h('small', null, tr('niveau', 'level')), n)),
     h('p', { class: 'sm' }, h('b', null, title(n)), next ? tr(` · ${next.n} au niveau ${next.at}`, ` · ${next.n} at level ${next.at}`) : ''),
     next && h('div', { class: 'meter' }, h('i', { style: `width:${Math.max(4, Math.round((n / next.at) * 100))}%` })),
     h('p', { class: 'sm' }, [b.races !== undefined && many(b.races, tr('course', 'race'), tr('courses', 'races')), many(b.wins, tr('podium', 'podium'), 'podiums'), many(b.firsts, tr('victoire', 'win'), tr('victoires', 'wins'))].filter(Boolean).join(', ') + '.'),
     big.length > 0 && h('ul', { class: 'traits' }, big.map((p) => h('li', null, h('b', null, bi(p.n)), ' ', starsOf(p), h('br', null), bi(p.d)))),
+    (own.length > 0 || soon) && h('div', { class: 'genome' }, h('h3', null, tr('Mutations', 'Mutations')), own.map((s) => { const g = genes[s]!; return h('div', { class: 'gene' }, emblemView(42, g.c), h('p', { class: 'sm' }, h('b', null, geneName(g.c, s)), geneStars(g.lv), h('br', null), geneDesc(g.c, s))); }), instincts(genes).map((x) => h('p', { class: 'sm' }, h('b', null, tr(`Famille ${x.name} : `, `${x.name} family: `)), x.text, '.')), soon && h('p', { class: 'sm dim' }, tr(`Une mutation à choisir au niveau ${soon}.`, `A mutation to choose at level ${soon}.`))),
     facts([[tr('Cri', 'Call'), k.cry], [tr('Régime', 'Diet'), k.diet], [tr('Peur', 'Fear'), k.fear], [tr('Éclosion', 'Hatched'), day]]));
 }
 const portraitOf = (b: { pack: string }, k = 0.46) => { const w = ui.clientWidth; return beastView(w, Math.max(230, Math.min(460, ui.clientHeight * k)) + stage.safeTop * 0.7, () => b.pack, { home: true, pad: 16, top: stage.safeTop }); };
 
 /** The card of one of the player's own creatures. */
 export function sheet(b: Beast) {
-  audio.play(-1); const racing = b.id === current()?.id, back = () => sheet(b);
+  audio.play(-1); const racing = b.id === current()?.id, back = () => sheet(b), busy = b.todo.length > 0 || mutationsDue(b) > 0;
   show(screen('solid sheet', h('div', { class: 'stand' }, portraitOf(b), h('div', { class: 'row between over-bench' }, h('span', { class: 'grow' }), close(showcase))), h('div', { class: 'inner' },
     b.todo.length > 0 && btn(tr(`Poser l’évolution n° ${levelOf(b) + 1}`, `Place evolution no. ${levelOf(b) + 1}`), () => { save.cur = b.id; persist(); evolve(back); }, 'go'),
-    racing ? btn(tr('Courir', 'Race'), () => nav.play(), b.todo.length ? '' : 'go') : btn(tr(`Courir avec ${b.name}`, `Race with ${b.name}`), () => { save.cur = b.id; persist(); nav.play(); }, b.todo.length ? '' : 'go'),
+    !b.todo.length && mutationsDue(b) > 0 && btn(tr('Choisir une mutation', 'Choose a mutation'), () => mutate(b, back), 'go'),
+    racing ? btn(tr('Courir', 'Race'), () => nav.play(), busy ? '' : 'go') : btn(tr(`Courir avec ${b.name}`, `Race with ${b.name}`), () => { save.cur = b.id; persist(); nav.play(); }, busy ? '' : 'go'),
     h('div', { class: 'grid2' }, btn(tr('Retoucher', 'Touch up'), () => retouch(b, back), 's'), btn(tr('Son évolution', 'Its evolution'), () => replay(b, back), 's', { disabled: !levelOf(b) }), btn(tr('Montrer', 'Share'), () => shareBeast(b), 's teal'), btn(tr('Décor', 'Habitat'), () => homes(b, back), 's')),
     plaque(b), h('div', { class: 'grid2' }, btn(tr('Renommer', 'Rename'), () => rename(b, back), 's'), btn(tr('Relâcher', 'Set free'), () => ask(tr(`Relâcher ${b.name} ?`, `Set ${b.name} free?`), tr(`${b.name} quittera la vitrine pour toujours, avec ${many(levelOf(b), 'évolution', 'évolutions')}.`, `${b.name} will leave the showcase for good, along with ${many(levelOf(b), 'evolution', 'evolutions')}.`), tr('Adieu', 'Farewell'), () => { save.beasts = save.beasts.filter((x) => x !== b); if (save.cur === b.id) save.cur = save.beasts[0]?.id ?? ''; persist(); syncShelf(); showcase(); }), 's')))));
 }
@@ -84,7 +88,7 @@ export async function visit(id: string, beast?: string) {
   if (!s || !s.beasts.length) return show(screen('solid center', h('div', { class: 'mid paper' }, h('h2', null, gone || s ? tr('Vitrine vide', 'Empty showcase') : tr('Pas de réseau', 'No connection')), h('p', null, gone || s ? tr('Quelqu’un l’a refermée, ou ses créatures se sont échappées.', 'Somebody closed it, or the creatures have escaped.') : tr('La vitrine n’a pas répondu.', 'The showcase did not answer.')), !gone && !s && btn(tr('Réessayer', 'Try again'), () => void visit(id, beast), 'go'), btn(tr('Accueil', 'Home'), nav.home, gone || s ? 'go' : 's'))));
   const shelf = s, one = beast && shelf.beasts.find((b) => b.id === beast); if (one) guest(shelf, one); else shelves(shelf);
 }
-const duel = (s: Shelf, first?: Exhibit) => { const l = [...s.beasts].sort((a, b) => Number(b === first) - Number(a === first) || b.pack.length - a.pack.length).slice(0, 9); nav.play(l.map((b) => ({ name: b.name, pack: b.pack }))); };
+const duel = (s: Shelf, first?: Exhibit) => { const l = [...s.beasts].sort((a, b) => Number(b === first) - Number(a === first) || b.pack.length - a.pack.length).slice(0, 9); nav.play(l.map((b) => ({ name: b.name, pack: b.pack, genes: b.genes }))); };
 const mine = () => btn(save.beasts.length ? tr('Mes créatures', 'My creatures') : tr('Créer la mienne', 'Make my own'), () => { address('/'); if (save.beasts.length) showcase(); else nav.play(); }, 'teal');
 function shelves(s: Shelf) {
   const lv = s.beasts.reduce((a, b) => a + levelOf(b as Beast), 0);

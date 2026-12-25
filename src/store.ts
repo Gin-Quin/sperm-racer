@@ -1,5 +1,5 @@
 import { packBody, unpackBody, type Body } from '../shared/beast';
-import type { Clade, Genome, Slot } from '../shared/genes';
+import { BARE, goodGenes, mutationsAt, type Clade, type Genome, type Slot } from '../shared/genes';
 import { hash } from '../shared/rng';
 import { prefs } from './audio';
 import type { Todo } from './beast/deal';
@@ -10,7 +10,7 @@ import { diceName } from './beast/words';
 import { getLang, setLang, type Lang } from './i18n';
 
 /** One creature of the collection. Its level is the number of layers in `pack`: one per race won. */
-export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[] }
+export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** Mutations its own levels have already handed out, to itself or to another creature. */ given: number }
 interface OldBirth { g: Genome; gen: number; at: number; by: string }
 interface OldRun { gen: number; stage: number; genome: Genome; firsts: number }
 interface Save {
@@ -28,8 +28,10 @@ const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 
 export const newSeed = () => Math.floor(Math.random() * 1e9);
 const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, nuc: 0, own: [], trail: 0, beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], tuto: false, v3: false, shelf: '' });
 
-export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [] });
+export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, given: 0 });
 export const levelOf = (b: Beast) => b.pack.length / 8 - 1;
+/** Mutations earned by the levels of a creature and not handed out yet. */
+export const mutationsDue = (b: Beast) => Math.max(0, mutationsAt(levelOf(b)) - b.given);
 
 /** Saves from the first two versions: every species becomes a creature, with the evolutions it had already earned. */
 const HERITAGE: Record<Slot, Record<Clade, number>> = {
@@ -50,6 +52,7 @@ function upgrade(j: Partial<Save> & { album?: OldBirth[]; run?: OldRun | null; s
     s.cur = s.beasts[0]?.id ?? ''; s.seen = [...new Set(s.beasts.flatMap((b) => unpackBody(b.pack).layers.map((l) => l.p)))]; s.trail = j.style?.[3] ?? 0; s.own = (j.own ?? []).filter((x) => x.startsWith('3:')); s.runs = 0; if (r) s.skill = Math.min(0.9, 0.15 + r.gen * 0.12);
     for (const k of ['album', 'run', 'heir', 'style', 'v2', 'best'] as const) delete (s as unknown as Record<string, unknown>)[k];
   }
+  for (const b of s.beasts) { if (!goodGenes(b.genes)) b.genes = BARE; b.given ??= 0; }
   return s;
 }
 function load(): Save { try { const j = localStorage.getItem(KEY); return j ? upgrade(JSON.parse(j) as Partial<Save>) : fresh(); } catch { return fresh(); } }

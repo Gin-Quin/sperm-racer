@@ -1,15 +1,15 @@
 // Contact sheets of the whole game, in shots/: node scripts/shots.mjs [menus|races] [baseUrl] [fr|en] (needs `vite --port 5199`)
 import { boot, launch, phone, player, robot, zoo } from './lib.mjs';
 const part = process.argv[2] ?? 'all', url = process.argv[3] ?? 'http://127.0.0.1:5199/', lang = process.argv[4] ?? 'fr', b = await launch(), errs = [];
-const all = zoo(), due = { ...all[0], todo: [{ cat: 'hat', stars: 2, seed: 5, first: true, gift: true, egg: false }] }, one = { beasts: [due] }, many = { beasts: all };
+const all = zoo(), due = { ...all[0], todo: [{ cat: 'hat', stars: 2, seed: 5, first: true, gift: true, egg: false }] }, one = { beasts: [due] }, many = { beasts: all }, set = { beasts: all.map((x) => ({ ...x, given: 3 })) };
 const menus = [
-  ['home', many], ['home, level 0', { beasts: [], cur: '' }], ['egg', { beasts: [], cur: '' }, () => G.create(() => {})], ['workshop', one, () => G.play()], ['touch-up', many, () => G.retouch(G.save.beasts[2], () => {})], ['destinations', many, () => G.play()],
+  ['home', many], ['home, level 0', { beasts: [], cur: '' }], ['egg', { beasts: [], cur: '' }, () => G.create(() => {})], ['workshop', one, () => G.play()], ['touch-up', many, () => G.retouch(G.save.beasts[2], () => {})], ['mutation', many, () => G.play()], ['destinations', set, () => G.play()],
   ['showcase', many, () => G.showcase()], ['sheet', many, () => G.sheet(G.save.beasts[1])], ['its evolution', many, () => G.replay(G.save.beasts[3], () => {})], ['trails', many, () => G.trails(() => {})], ['settings', many, () => G.settings(() => {})], ['with friends', many, () => G.multi()],
-  ['tutorial', many, () => G.tutorial(() => {})], ['small phone', many, null, 360, 620], ['small workshop', one, () => G.play(), 360, 620], ['small destinations', many, () => G.play(), 360, 620],
+  ['tutorial', many, () => G.tutorial(() => {})], ['small phone', many, null, 360, 620], ['small workshop', one, () => G.play(), 360, 620], ['small mutation', many, () => G.play(), 360, 620], ['small destinations', set, () => G.play(), 360, 620],
 ].map(([name, save, fn, w, h]) => ({ name, w, h, run: async (p) => { await boot(p, player({ lang, ...save }), url); await p.waitForTimeout(400); if (fn) await p.evaluate(fn); await p.waitForTimeout(1300); } }));
-const twists = ['none', 'night', 'tide', 'spring', 'wind', 'feast', 'mutant', 'crowd', 'soap', 'none', 'night', 'none'], shapes = ['mixed', 'maze', 'open', 'gut'];
+const twists = ['none', 'night', 'tide', 'spring', 'wind', 'feast', 'party', 'crowd', 'soap', 'none', 'night', 'none'], shapes = ['mixed', 'maze', 'open', 'gut'];
 const races = twists.map((twist, theme) => ({ name: `world ${theme}, ${twist}, ${shapes[theme % 4]}`, run: async (p) => {
-  await boot(p, player({ lang, ...many }), url); await p.evaluate((o) => G.run(G.trip(o)), { theme, twist, shape: shapes[theme % 4], seed: 40 + theme, gold: theme === 11 }); await p.waitForFunction(() => G.stage.race.t > 0, null, { timeout: 9000 }); await robot(p);
+  await boot(p, player({ lang, ...many }), url); await p.evaluate((o) => G.run(G.trip(o)), { theme, twist, shape: shapes[theme % 4], seed: 40 + theme, gold: theme === 11 }); await p.waitForFunction(() => G.stage.race.t > 0, null, { timeout: 25000 }); await robot(p);
   // Drop everybody somewhere in the middle, at racing speed.
   await p.evaluate((q) => { const r = G.stage.race, L = r.level, y = L.len * q; r.racers.forEach((x, i) => { x.y = y + 260 - i * 80; const [a, c] = L.span(L.cx(x.y), x.y); x.x = x.tx = x.px = a + (c - a) * (0.2 + 0.6 * ((i * 0.618) % 1)); x.v = 480; x.gate = -1; }); r.me.rush = 1.6; G.stage.cam.y = r.me.y; G.stage.cam.x = r.me.x; }, theme === 11 ? 0.975 : 0.12 + theme * 0.06); await p.waitForTimeout(theme === 11 ? 1200 : 4200);
 } }));

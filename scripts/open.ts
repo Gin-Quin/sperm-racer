@@ -1,6 +1,6 @@
 // Proves that every path of every track always leaves a clean way through: bun scripts/open.ts [tracks per speed]
 // Follows, at a given speed, every position a player could hold while touching nothing at all.
-import { at, DS, entX, entY, gateX, geyserState, Level, LOOSE, ROLL, SKIN, WORM, wormAt, type Ent } from '../src/level';
+import { at, DS, entX, entY, gateX, Level, LOOSE, ROLL, SKIN, WORM, wormAt, type Ent } from '../src/level';
 import { RUSH } from '../src/race';
 import { BASE } from '../shared/genes';
 import { makeWorld } from '../src/world';
@@ -30,13 +30,12 @@ export function faults(l: Level, v: number, t0: number) {
       if (e.k === 'boulder') { const tt = (y - e.y + LOOSE) / v; if (tt < 0) return; const yb = e.y - ROLL * tt; if (Math.abs(yb - y) < e.r + R + 4) disc(e, rollX(l, e, yb), yb, e.r + R); return; }
       if (Math.abs(e.y - y) > 200) return;
       const x = entX(e, t), ey = entY(e, t);
-      if (['spike', 'bact', 'bubble', 'pillar', 'macro', 'bumper', 'rotor'].includes(e.k)) disc(e, x, ey, e.r + R);
+      if (['spike', 'bact', 'bubble', 'pillar', 'bumper', 'rotor'].includes(e.k)) disc(e, x, ey, e.r + R);
       else if (e.k === 'whirl') disc(e, x, ey, 26 + R);
       else if (e.k === 'worm') for (let i = 0; i < WORM; i++) { const [wx, wy] = wormAt(e, t, i); disc(e, wx, wy, e.r + R); }
       else if (e.k === 'acid') { const d = Math.abs(y - ey), q = 1 - (d / (e.a + R)) ** 2; if (q > 0) ban(x - (e.r + R) * Math.sqrt(q), x + (e.r + R) * Math.sqrt(q), e.k); }
       else if (e.k === 'curtain') { if (Math.abs(y - ey) < e.a + R) ban(x - e.r - R, x + e.r + R, e.k); }
       else if (e.k === 'gate') { if (Math.abs(y - ey) < 20) { const g = gateX(e, t); ban(e.lo - 40, g - e.r + R, e.k); ban(g + e.r - R, e.hi + 40, e.k); } }
-      else if (e.k === 'geyser') { if (Math.abs(y - ey) < 22 && geyserState(e, t) === 2) { if (e.a < 0) ban(e.x - 60, e.x + e.r + R, e.k); else ban(e.x - e.r - R, e.x + 60, e.k); } }
     });
     // Each path keeps its own way through, from the split to the merge.
     cuts.sort((a, b) => a.p - b.p); let left = lo, name = 'L'; const now = new Set<string>();

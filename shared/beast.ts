@@ -43,7 +43,7 @@ export const levelOfPack = (s: string) => Math.max(0, Math.floor(s.length / 8) -
 export const goodPack = (s: unknown): s is string => typeof s === 'string' && s.length >= 8 && s.length <= MAX_PACK && s.length % 8 === 0 && /^AQ[A-Za-z0-9_-]+$/.test(s);
 
 /** A creature as it is shown to other people. */
-export interface Exhibit { id: string; name: string; born: number; wins: number; firsts: number; pack: string }
+export interface Exhibit { id: string; name: string; born: number; wins: number; firsts: number; pack: string; /** Mutations (see genes.ts). Missing from showcases published before they became permanent. */ genes?: string }
 export interface Shelf { owner: string; at: number; beasts: Exhibit[] }
 export const MAX_EXHIBITS = 60;
 /** Place of rival `i` out of `n` in the pecking order, from 0 (hopeless) to 1 (fearsome). One alone is a decent opponent. */

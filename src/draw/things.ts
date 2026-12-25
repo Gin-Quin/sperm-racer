@@ -1,11 +1,10 @@
 // Everything a racer can meet on the track: prizes, toys, traps and long bands.
-import type { Clade } from '../../shared/genes';
-import { bandX, entX, entY, gateX, geyserState, WORM, wormAt, type Band, type Ent } from '../level';
-import type { Race } from '../race';
+import { bandX, entX, entY, gateX, WORM, wormAt, type Band, type Ent } from '../level';
+import { RESTOCK, type Race } from '../race';
 import type { Look } from '../world';
-import { CLADE_COLOR, emblem } from './clades';
-import { BODY, DISPLAY, INK, Pen, sprite, type C2, type P } from './ink';
-import { eyesOn, SCENERY } from './themes';
+import { parcel } from './gifts';
+import { BODY, INK, Pen, sprite, type C2, type P } from './ink';
+import { eyesOn } from './themes';
 
 export interface View { W: number; H: number; S: number; camX: number; camY: number; boil: number; t: number; anchor: number; /** Racers are drawn a little bigger when the camera pulls back. */ fat: number; /** Something is being announced: nobody else talks. */ hush?: boolean }
 export const NUC = ['#ff5d6c', '#4aa8ff', '#ffc93c', '#4fd08a'];
@@ -55,12 +54,12 @@ export function thing(c: C2, v: View, b: Look, race: Race, e: Ent, t: number) {
       p.blob(0, 0, e.r + 6, 13, { s: INK, lw: 10 }); p.blob(0, 0, e.r + 6, 13, { s: b.accent, lw: 5 });
       for (let i = 0; i < 2; i++) { const yy = 20 - ((z + i * 0.5) % 1) * 44; p.line([[-11, yy + 7], [0, yy - 4], [11, yy + 7]], 5, b.accent); }
     }); break;
-    case 'dna': dna(c, v, race, e); break;
+    case 'gift': { // an empty place fills up again, with a little hop
+      const age = e.tt ? t - e.tt - RESTOCK : 9; if (age < 0) { c.save(); c.globalAlpha = 0.3; c.strokeStyle = b.dark ? '#fff' : INK; c.lineWidth = 2.5 * v.S; c.setLineDash([5 * v.S, 6 * v.S]); c.beginPath(); c.arc(X(v, x), Y(v, y), 14 * v.S, 0, 7); c.stroke(); c.restore(); break; }
+      const g = Math.min(1, age * 5) * (1 + Math.max(0, 0.4 - age) * Math.sin(age * 22) * 0.5) * (1 + near * 0.16), sway = v.t * 3.2 + e.ph * 0.9;
+      put(c, v, x, y, 1, 0, () => { c.fillStyle = 'rgba(32,18,63,.22)'; c.beginPath(); c.ellipse(0, 26, 19, 6, 0, 0, 7); c.fill(); }); put(c, v, x, y + 5 + Math.sin(sway) * 6, g, Math.sin(sway * 0.7) * 0.13, () => parcel(c, e.id, bo)); break;
+    }
     case 'baby': put(c, v, x, y, 1 + Math.sin(v.t * 5 + e.id) * 0.06 + near * 0.15, Math.sin(v.t * 6 + e.id) * 0.25, () => baby(c, bo)); break;
-    case 'crate': put(c, v, x, y, 1, Math.sin(e.id * 7) * 0.09, () => sprite(c, `@cra.${e.id % 3}`, 58, 58, bo, (p) => {
-      p.shape([[-22, -20], [0, -23], [22, -20], [23, 0], [21, 21], [0, 23], [-22, 20], [-24, 0]], { f: b.soft, dots: b.deco2, dr: 1.3, lw: 3.2 }); p.blob(-11, -13, 5, 3, { f: '#fff', s: false, a: 0.8 });
-      if (e.id % 3 === 0) { p.dot(-6, -1, 2.2); p.dot(6, -1, 2.2); p.blob(0, 8, 3.4, 4, { f: '#fff', lw: 1.8 }); } else if (e.id % 3 === 1) { p.line([[-9, 0], [-6, 2], [-3, 0]], 2.2); p.line([[3, 0], [6, 2], [9, 0]], 2.2); } else { p.line([[-14, 6], [-4, -2], [2, 8], [14, -4]], 2.2, b.line); }
-    })); break;
     case 'bumper': {
       const q = e.tt ? Math.max(0, 1 - (t - e.tt) / 0.4) : 0, s = Math.sin(q * 15) * q * 0.3; put(c, v, x, y, (e.r / 35) * (1 + near * 0.05), 0, () => { c.scale(1 + s, 1 - s); sprite(c, q > 0 ? '@bumhit' : '@bum', 104, 104, bo, (p) => {
         p.blob(0, 5, 41, 41, { f: b.wall2, lw: 3.6 }); p.blob(0, 0, 38, 38, { f: b.accent, lw: 3.6 }); p.blob(0, 0, 27, 27, { f: '#fff', lw: 3 }); p.blob(-24, -22, 5, 8, { f: '#fff', s: false, rot: 0.8 });
@@ -86,7 +85,6 @@ export function thing(c: C2, v: View, b: Look, race: Race, e: Ent, t: number) {
       p.blob(0, 2, 28, 17, { f: b.danger, dots: b.danger2, dr: 1.6, lw: 3 }); eyesOn(p, 12, -1, 5.5, 4); p.line([[8, 9], [14, 12], [20, 8]], 2.4);
       p.shape([[-4, -12], [0, -24], [16, -25], [24, -13], [10, -15]], { f: '#fff6e6', lw: 2.4 }); p.dot(6, -19, 2.4, b.accent); p.dot(14, -20, 2.4, b.accent);
     }); }); break; }
-    case 'geyser': geyser(c, v, b, e, t); break;
     case 'curtain': curtain(c, v, b, e, near); break;
     case 'gate': gate(c, v, b, e, t); break;
     case 'rotor': put(c, v, x, y, 1, -(t * e.b + e.ph), () => sprite(c, '@rot', 230, 230, bo, (p) => {
@@ -98,42 +96,16 @@ export function thing(c: C2, v: View, b: Look, race: Race, e: Ent, t: number) {
       p.blob(0, 0, e.r * w, e.a * w, { f: '#46c93a', dots: '#2a9a2a', dr: 2.2, lw: 3.4, w: 0.08, n: 12 }); p.blob(-6, -5, e.r * 0.66, e.a * 0.58, { f: '#8bf04f', s: false, w: 0.1 });
       for (let i = 0; i < 4; i++) { const f = (v.t * 0.7 + i * 0.27 + e.ph) % 1, a = i * 1.9 + e.ph; p.blob(Math.cos(a) * e.r * 0.55, Math.sin(a) * e.a * 0.5 - f * 12, 3 + f * 6, 3 + f * 6, { f: '#d8ff9a', lw: 2, a: 1 - f * 0.7 }); }
     }); break;
-    case 'light': break; // drawn in a pass of its own
-    case 'macro': put(c, v, x, y, 1 + Math.sin(v.t * 1.6 + e.ph) * 0.04, 0, () => { macro(c, bo, 'sleep'); const f = (v.t * 0.6 + e.ph) % 1; c.globalAlpha = 1 - f; c.fillStyle = '#fff'; c.font = `${12 + f * 12}px ${DISPLAY}`; c.fillText('z', 22 + f * 12, -26 - f * 22); }); break;
   }
 }
 
 /** One of the little ones that tag along. */
 export const baby = (c: C2, boil: number) => sprite(c, 'baby', 34, 50, boil, (p) => { p.line([[0, 4], [3, 11], [-2, 17], [2, 22]], 3); p.blob(0, -5, 10, 11, { f: '#fff6e6', lw: 2.6 }); p.dot(-3.6, -6, 1.8); p.dot(3.6, -6, 1.8); p.dot(-6, -1.6, 1.8, '#ff9eb5'); p.dot(6, -1.6, 1.8, '#ff9eb5'); p.line([[-2, -1], [0, 0.6], [2, -1]], 1.5); });
 
-export function macro(c: C2, boil: number, mode: 'sleep' | 'chase' | 'lost') {
-  sprite(c, 'mac' + mode, 110, 110, boil, (p) => {
-    p.blob(0, 2, 34, 33, { f: '#ffffff', lw: 3.4, n: 9, w: 0.1 }); p.blob(8, 12, 15, 11, { f: '#cdd9ff', s: false });
-    if (mode === 'sleep') { p.line([[-17, 0], [-11, 3], [-5, 0]], 3); p.line([[5, 0], [11, 3], [17, 0]], 3); p.line([[-4, 14], [4, 14]], 2.8); }
-    else if (mode === 'chase') { eyesOn(p, 0, -3, 11, 7); p.line([[-20, -15], [-6, -9]], 3.4); p.line([[20, -15], [6, -9]], 3.4); p.shape([[-17, 9], [17, 9], [12, 25], [0, 28], [-12, 25]], { f: '#7a1f3d', lw: 3 }); p.poly([[-12, 10], [-8, 17], [-4, 10], [0, 17], [4, 10], [8, 17], [12, 10]], { f: '#fff', lw: 1.8 }); }
-    else { eyesOn(p, 0, -2, 11, 6); p.line([[-6, 14], [0, 11], [7, 15]], 2.8); }
-    p.shape([[-25, -18], [-22, -38], [0, -43], [22, -38], [25, -18], [0, -22]], { f: '#3b57c9', lw: 3 }); p.star(0, -31, 7, { f: '#ffe45c', lw: 1.8 }); p.limb([[-27, -17], [0, -21], [27, -17]], 3, '#20306f', 1.8);
-  });
-}
 export function boulder(c: C2, b: Look, boil: number) {
   sprite(c, '@bou', 100, 100, boil, (p) => {
     const q = p.blob(0, 0, 40, 40, { f: b.danger, lw: 4, n: 9, w: 0.07 }); p.clip(q, () => { p.blob(9, 13, 34, 31, { f: b.danger2, s: false, a: 0.4 }); for (const [x, y, r] of [[-22, -20, 7], [20, -24, 5], [26, 10, 6], [-26, 14, 5], [2, 28, 7]]) p.blob(x, y, r, r * 0.8, { f: b.danger2, lw: 2.2 }); });
     eyesOn(p, 0, -4, 11, 7); p.line([[-21, -16], [-6, -11]], 3.6); p.line([[21, -16], [6, -11]], 3.6); p.line([[-10, 14], [-4, 10], [4, 13], [10, 10]], 3.2);
-  });
-}
-
-/** A hoop across the path, with the mutation it grows floating above. */
-function dna(c: C2, v: View, race: Race, e: Ent) {
-  const o = race.level.forks[e.a]?.offers?.[e.b]; if (!o) return;
-  const q = CLADE_COLOR[o.c as Clade], w = e.r - 10, past = race.me.gate >= e.a, pulse = 1 + Math.sin(v.t * 5) * 0.04;
-  put(c, v, e.x, e.y, 1, 0, () => {
-    const p = new Pen(c, e.id, v.boil); c.globalAlpha = past ? 0.3 : 1;
-    c.save(); c.globalAlpha *= 0.28; c.fillStyle = q.a; c.beginPath(); c.ellipse(0, 0, w, 25, 0, 0, 7); c.fill(); c.restore();
-    p.blob(0, 0, w, 24, { s: INK, lw: 14, n: 16, w: 0.01 }); p.blob(0, 0, w, 24, { s: q.a, lw: 8, n: 16, w: 0.01 });
-    c.strokeStyle = q.c; c.lineWidth = 4; c.setLineDash([12, 18]); c.lineDashOffset = -v.t * 60; c.beginPath(); c.ellipse(0, 0, w, 24, 0, 0, 7); c.stroke(); c.setLineDash([]);
-    for (let i = 0; i < 2; i++) { const yy = 26 - ((v.t * 1.6 + i * 0.5) % 1) * 60; p.line([[-16, yy + 10], [0, yy - 5], [16, yy + 10]], 6, q.c); }
-    if (past) return; c.translate(0, -104 + Math.sin(v.t * 3) * 4); c.scale(pulse, pulse); p.star(0, 0, 60, { f: q.a, n: 12, in: 0.78, lw: 3.6, rot: v.t * 0.5 }); p.blob(0, 0, 41, 41, { f: q.c, lw: 3.4 }); emblem(p, o.c as Clade, 1.55);
-    for (let i = 0; i < o.lv && o.lv > 1; i++) p.star((i - (o.lv - 1) / 2) * 20, 50, 10, { f: '#ffe45c', lw: 2.2 });
   });
 }
 
@@ -155,19 +127,6 @@ function worm(c: C2, v: View, b: Look, e: Ent, t: number) {
       c.scale(dir, 1); sprite(c, '@wrmh', 96, 100, v.boil, (p) => { for (const q of [-1, 1]) { p.line([[4 + q * 9, -22], [8 + q * 15, -40]], 3); p.dot(8 + q * 15, -41, 5, b.accent); } p.blob(0, 0, 30, 29, { f: b.danger, lw: 3.8 }); eyesOn(p, 7, -5, 10, 7, 1); p.line([[-13, -18], [0, -13]], 3.4); p.line([[27, -18], [14, -13]], 3.4); p.shape([[-8, 8], [24, 7], [18, 20], [6, 22], [-4, 19]], { f: '#7a1f3d', lw: 3 }); p.poly([[-2, 9], [2, 15], [6, 9]], { f: '#fff', lw: 1.8 }); p.poly([[12, 8], [16, 14], [20, 8]], { f: '#fff', lw: 1.8 }); });
     });
   }
-}
-
-function geyser(c: C2, v: View, b: Look, e: Ent, t: number) {
-  const s = e.a, st = geyserState(e, t), len = st === 2 ? e.r : st * 26, p = new Pen(c, e.id, v.boil, INK, 1.6);
-  put(c, v, e.x, e.y, 1, 0, () => {
-    if (st > 0) {
-      const pts: P[] = []; for (let i = 0; i <= 7; i++) pts.push([-s * (i / 7) * len, Math.sin(i * 1.4 + v.t * 22) * (st === 2 ? 5 : 2)]);
-      p.ribbon(pts, (f) => (st === 2 ? 30 - 6 * f : 12), { f: b.danger, lw: 3 });
-      if (st === 2) { p.ribbon(pts, () => 11, { f: b.danger2, s: false }); for (let i = 0; i < 4; i++) p.blob(-s * len + Math.sin(v.t * 20 + i) * 9, (i - 1.5) * 13, 9, 9, { f: b.danger, lw: 2.4 }); }
-      else { c.globalAlpha = 0.5 + 0.5 * Math.sin(v.t * 26); c.strokeStyle = b.danger; c.lineWidth = 3; c.setLineDash([9, 9]); c.beginPath(); c.moveTo(-s * 30, 0); c.lineTo(-s * e.r, 0); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
-    }
-    p.shape([[s * 24, -27], [-s * 2, -20], [-s * 9, -13], [-s * 9, 13], [-s * 2, 20], [s * 24, 27]], { f: b.accent, lw: 3.2 }); p.blob(-s * 6, 0, 5, 11, { f: '#5a1f2e', lw: 2.4 });
-  });
 }
 
 function curtain(c: C2, v: View, b: Look, e: Ent, near: number) {
@@ -193,15 +152,6 @@ function gate(c: C2, v: View, b: Look, e: Ent, t: number) {
   // Chevrons in the opening say "through here".
   c.save(); c.strokeStyle = '#fff'; c.lineWidth = 6 * S; c.lineCap = c.lineJoin = 'round'; c.globalAlpha = 0.75; const x = X(v, g), q = ((v.t * 1.8) % 1) * 16 * S;
   c.beginPath(); c.moveTo(x - 15 * S, y + 14 * S - q); c.lineTo(x, y - q); c.lineTo(x + 15 * S, y + 14 * S - q); c.stroke(); c.restore();
-}
-
-/** Searchlight held by a guard on the bank. */
-export function spot(c: C2, v: View, e: Ent, t: number, alarm: boolean) {
-  const x = entX(e, t), y = entY(e, t), px = X(v, x), py = Y(v, y), side = e.id % 2 ? 1 : -1, bx = X(v, (side > 0 ? e.hi : e.lo) + side * 12), by = Y(v, e.y + 20), r = e.r * v.S, col = alarm ? '#ff5d5d' : '#ffe45c';
-  c.save(); c.globalAlpha = 0.2; c.fillStyle = col; const a = Math.atan2(py - by, px - bx) + Math.PI / 2;
-  c.beginPath(); c.moveTo(bx, by); c.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); c.lineTo(px - Math.cos(a) * r, py - Math.sin(a) * r); c.closePath(); c.fill();
-  c.globalAlpha = 0.45; c.beginPath(); c.arc(px, py, r, 0, 7); c.fill(); c.globalAlpha = 0.95; c.strokeStyle = col; c.lineWidth = 3 * v.S; c.setLineDash([12 * v.S, 8 * v.S]); c.lineDashOffset = -v.t * 40; c.stroke(); c.restore();
-  c.save(); c.translate(bx, by); c.scale(v.S * 1.1, v.S * 1.1); sprite(c, 'guard', 70, 70, v.boil, SCENERY[3].locals[2]); c.restore();
 }
 
 // ------------------------------------------------------------------ long bands

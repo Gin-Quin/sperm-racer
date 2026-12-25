@@ -1,6 +1,7 @@
 // With friends: the room, the races, and the evolutions placed in between.
 import qrcode from 'qrcode-generator';
 import { levelOfPack, strength, unpackBody } from '../../shared/beast';
+import { unpackGenome } from '../../shared/genes';
 import { podiumOf, type Back, type GameEvent, type PlayerInfo, type RaceInfo, type ResultRow, type RoomInfo, type ServerMsg, type StateRow } from '../../shared/protocol';
 import { mulberry } from '../../shared/rng';
 import * as audio from '../audio';
@@ -16,7 +17,7 @@ import { bi, ordinal, tr } from '../i18n';
 import { Level } from '../level';
 import { createRoom, Net, within, type NetEvent } from '../net';
 import { makeRacer, Race } from '../race';
-import { train } from '../solo';
+import { rivalGenes, train } from '../solo';
 import { EMOTES } from '../stage';
 import { current, levelOf, persist, save } from '../store';
 import { TWIST_TXT } from '../text';
@@ -39,7 +40,7 @@ async function upToDate(code: string) {
   const mine = document.querySelector<HTMLScriptElement>('script[type=module][src*="/assets/"]')?.getAttribute('src'); if (!mine) return;
   try { const page = await (await fetch('/', { cache: 'no-store', signal: within(5000) })).text(); if (page.includes('/assets/') && !page.includes(mine) && net?.code === code && net.room?.phase === 'lobby' && sessionStorage.getItem('reloaded') !== mine) { sessionStorage.setItem('reloaded', mine); location.reload(); } } catch { /* no network, or private mode */ }
 }
-const me = () => { const b = current()!; return { name: save.name || tr('Anonyme', 'Anonymous'), beast: b.name, pack: b.pack, trail: save.trail }; };
+const me = () => { const b = current()!; return { name: save.name || tr('Anonyme', 'Anonymous'), beast: b.name, genes: b.genes, pack: b.pack, trail: save.trail }; };
 
 /** The creature that will race, and a way to send another one. */
 function racer(again: () => void) {
@@ -131,7 +132,7 @@ function waiting(room: RoomInfo) {
 // ------------------------------------------------------------------ race
 function race(info: RaceInfo, back?: Back) {
   if (back && mp.race && mp.info?.seed === info.seed) { // same race, new line: our swimming went on meanwhile
-    mp.acked = new Set(Object.keys(back.fins)); mp.close = back.close; mp.race.catchUp(back, false); mp.race.lead(net!.host, mp.acked); mp.race.repeat(); return;
+    mp.acked = new Set(Object.keys(back.fins)); mp.close = back.close; mp.race.catchUp(back, false); mp.race.lead(net!.host, mp.acked); return;
   }
   const n = net!, room = n.room!, paid = mp.paid; clearTimeout(mp.hold); mp = { ...blank(), info, paid };
   if (!info.racers.includes(n.you)) { // too late for this one
@@ -139,8 +140,8 @@ function race(info: RaceInfo, back?: Back) {
       h('div', { class: 'window' }, beastView(Math.min(ui.clientWidth - 36, 420), Math.min(230, ui.clientHeight * 0.28), () => b.pack, { home: true, pad: 10 })), h('div', { class: 'players' }, room.players.filter((p) => info.racers.includes(p.id)).map((p) => row(p, tr('en piste', 'racing')))), h('div', { class: 'grow' }), btn(tr('Quitter le salon', 'Leave the room'), nav.home, 's'))); return; }
   const world = makeWorld({ seed: info.seed, theme: info.theme, diff: info.hard * 0.85, gold: info.egg, gentle: info.index === 0 }), r = mulberry(info.seed);
   audio.unlock(); void keepAwake(true); audio.play(TUNE_OF[world.theme]);
-  const players = info.racers.map((id) => { const p = room.players.find((x) => x.id === id); return makeRacer(id, id === n.you ? 'me' : 'net', p?.name ?? '?', { pack: p?.pack ?? 'AQALAAEA', trail: p?.trail ?? 0 }); });
-  const bots = info.bots.map((b, i) => { const x = train(makeRacer(b.id, 'bot', b.name, { pack: rivalPack(b.name, b.level), trail: 0 }), b.kind, info.hard, strength(i, info.bots.length), r); if (!n.host) x.kind = 'net'; return x; });
+  const players = info.racers.map((id) => { const p = room.players.find((x) => x.id === id); return makeRacer(id, id === n.you ? 'me' : 'net', p?.name ?? '?', { pack: p?.pack ?? 'AQALAAEA', trail: p?.trail ?? 0 }, unpackGenome(p?.genes ?? '')); });
+  const bots = info.bots.map((b, i) => { const x = train(makeRacer(b.id, 'bot', b.name, { pack: rivalPack(b.name, b.level), trail: 0 }, rivalGenes(r, b.level, b.kind)), b.kind, info.hard, strength(i, info.bots.length), r); if (!n.host) x.kind = 'net'; return x; });
   const it = new Race({ level: new Level(world), racers: [...players, ...bots], multi: true, emit: stage.handle, send: (e: GameEvent) => n.send({ t: 'ev', e }) });
   const now = () => (n.now() - info.startAt) / 1000; it.t = now(); if (back) { it.catchUp(back, true); mp.close = back.close; mp.acked = new Set(Object.keys(back.fins)); } stage.begin(it); stage.podium = podiumOf(it.racers.length); stage.clock = now; mp.race = it; const self = it.me, sent = new Map<string, number>(); let acc = 0;
   if (it.t > 1) it.started = true;

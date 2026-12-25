@@ -1,9 +1,9 @@
 // The race simulation. No DOM in here: the balance script runs it headless.
 // Nobody ever dies: what a mistake costs is speed.
-import { applyOffer, CLADES, packGenome, rollOffers, SLOTS, statsOf, unpackGenome, type Clade, type Genome, type Offer, type Slot, type Stats } from '../shared/genes';
+import { statsOf, type Genome, type Stats } from '../shared/genes';
+import { drawGift, GIFT_TIME, type Gift } from '../shared/gifts';
 import { F, type Back, type GameEvent, type Skin, type StateRow } from '../shared/protocol';
-import { mulberry } from '../shared/rng';
-import { at, bandX, entX, entY, gateX, geyserState, LOOSE, ROLL, SKIN, WORM, wormAt, type Band, type Ent, type Level } from './level';
+import { at, bandX, entX, entY, gateX, LOOSE, ROLL, SKIN, WORM, wormAt, type Band, type Ent, type Level } from './level';
 
 export type Move = 'spin' | 'dash' | 'slap' | 'power';
 export interface Stroke { amp: number; dt: number }
@@ -20,6 +20,9 @@ export const BURST = 1.6;
 /** How many little ones can follow at once. */
 export const BROOD = 10;
 const PIPE = 1550, WAVE = 1250, WAVES = 8;
+/** Speed of the rocket. How long a parcel takes to come back once somebody has taken it. */
+const ROCKET = 1280;
+export const RESTOCK = 2.2;
 
 /** Gusts of windy worlds, from -1 to 1. A whisper (0.02) announces each of them. */
 export function gust(t: number): number {
@@ -67,12 +70,12 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
   /** Seconds spent braking, stored as a spring for the relaunch. */
   brake: number;
   energy: number;
-  inv: number; stun: number; dash: number; spin: number; fly: number; ball: number; snack: number;
+  inv: number; stun: number; dash: number; spin: number; fly: number; ball: number;
   boost: number; ink: number; panic: number; slapT: number; mega: number;
-  /** Seconds left on a wave, the pipe being ridden, the rail underfoot, the last mutation gate passed. */
-  surf: number; waves: number; whirl: number; pipe: Band | null; rail: Band | null; gate: number;
-  /** Extra tuning reapplied whenever the genome changes. */
-  tune?: (s: Stats) => void;
+  /** Seconds left on a wave, the pipe being ridden, the rail underfoot. */
+  surf: number; waves: number; whirl: number; pipe: Band | null; rail: Band | null;
+  /** The power that came out of the last parcel, the time left, when its next beat falls, and how long before another parcel. */
+  gift: Gift | null; giftT: number; giftN: number; giftCd: number; lastQuack: number;
   /** Little ones following in line: each adds a touch of speed. */
   babies: number;
   shield: boolean; shieldT: number; spinHit: boolean; freeHits: number;
@@ -88,7 +91,8 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
 
 export interface Mine { x: number; y: number; owner: string; t: number }
 export interface Shot { x: number; y: number; vx: number; vy: number; owner: string; t: number }
-export interface Mob { x: number; y: number; r: number; /** `roll`: a boulder on its way down. */ mode: 'chase' | 'lost' | 'fed' | 'roll'; t: number; ph: number; nap: number }
+/** A boulder on its way down. */
+export interface Mob { x: number; y: number; r: number; t: number; ph: number; gone?: boolean }
 export interface Ev { k: string; x: number; y: number; r?: Racer; a?: number; s?: string }
 
 export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: Skin, genome: Genome = {}): Racer {
@@ -97,7 +101,7 @@ export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: S
     id, kind, bot: kind === 'bot', name, skin, genome, st,
     x: 0, y: 0, v: 0, tx: 0, px: 0, lean: 0, drive: 0, groove: 0, phase: Math.random() * 6, rush: 0, transe: false, brake: 0,
     energy: Math.min(st.energy, st.startEnergy),
-    inv: 0, stun: 0, dash: 0, spin: 0, fly: 0, ball: 0, snack: 0, boost: 0, ink: 0, panic: 0, slapT: 0, mega: 0, surf: 0, waves: -1, whirl: 0, pipe: null, rail: null, gate: -1,
+    inv: 0, stun: 0, dash: 0, spin: 0, fly: 0, ball: 0, boost: 0, ink: 0, panic: 0, slapT: 0, mega: 0, surf: 0, waves: -1, whirl: 0, pipe: null, rail: null, gift: null, giftT: 0, giftN: 0, giftCd: 0, lastQuack: -9,
     babies: 0, shield: st.featherCd > 0, shieldT: 0, spinHit: false, freeHits: st.freeHits,
     powerCd: 2, nuc: 0, letters: 0, goo: 0, rubbing: false,
     dig: 0, fin: null, rank: 1, hits: 0, rate: 0, beat: 0.25, spot: 0, turn: 0, slip: 0, docked: 0, lastStroke: -9, ema: 0.25, strike: null, strikeT: 0,
@@ -119,9 +123,9 @@ export class Race {
   multi: boolean; tuto: boolean;
   mines: Mine[] = []; shots: Shot[] = []; mobs: Mob[] = [];
   order: Racer[] = [];
-  gotGene = false; alarm = 0; drafting = false; stretch = false;
+  gotGene = false; drafting = false; stretch = false;
   /** Ricochets in a row, and the time left to chain another. */
-  chainN = 0; rico = 0; best = 0; downed = 0; wind = 0; grafts = 0;
+  chainN = 0; rico = 0; best = 0; downed = 0; wind = 0;
   /** The siege: when the Egg woke up, what it takes to stand its breath, the player's best pace. */
   woke: number | null = null; hold: number; peak = 0;
   private near = false; private shell: number; private gale = false; private swept = 0;
@@ -163,13 +167,13 @@ export class Race {
     const before = this.t;
     if (!this.multi) this.t += dt;
     if (this.multi ? !this.started && this.t >= 0 : before < 0 && this.t >= 0) { this.started = true; this.launch(); }
-    this.alarm = Math.max(0, this.alarm - dt); this.grace -= dt; this.wind = this.level.world.twist === 'wind' && this.t > 0 ? gust(this.t) : 0;
+    this.grace -= dt; this.wind = this.level.world.twist === 'wind' && this.t > 0 ? gust(this.t) : 0;
     for (const r of this.racers) {
       if (r.kind === 'net') { this.stepNet(r, dt); continue; }
       if (r.kind === 'me') this.control(r, dt, inp); else this.think(r, dt);
-      this.move(r, dt, r.kind === 'me' ? inp.k ?? 1 : 1);
+      this.unwrap(r, dt); this.move(r, dt, r.kind === 'me' ? inp.k ?? 1 : 1);
     }
-    this.gates(); this.contacts(dt); this.stepThings(dt); this.rank();
+    this.contacts(dt); this.stepThings(dt); this.rank();
     if (!this.stretch && !this.tuto && this.me.y > this.level.len - 9000) { this.stretch = true; this.ev('stretch', this.me); }
     if (!this.near && !this.tuto && this.me.y > this.level.len - WARN) { this.near = true; this.ev('warn', this.me); }
   }
@@ -194,11 +198,11 @@ export class Race {
     if (r.dig > 0) return;
     // Rush only fades when the thumb stops, and a well-timed brake protects it for a second.
     const idle = t - r.lastStroke > 0.45, braking = inp.still > HOLD && r.stun <= 0 && !r.strike;
-    if (idle && (!braking || r.brake > 1)) r.rush = Math.max(0, r.rush - r.st.fade * dt);
+    if (idle && (!braking || r.brake > 1) && r.gift !== 'disco') r.rush = Math.max(0, r.rush - r.st.fade * dt);
     if (braking) { if (r.brake === 0) this.ev('brake', r); r.brake += dt; }
     else if (r.brake > 0) this.relaunch(r);
     if (!r.transe && r.rush >= 1.5) { r.transe = true; this.ev('transe', r); } else if (r.transe && r.rush < 1.2) { r.transe = false; this.ev('transeOff', r); }
-    r.tx += inp.dx * 1.4 * (r.stun > 0 || r.snack > 0 ? 0.25 : 1);
+    r.tx += inp.dx * 1.4 * (r.stun > 0 ? 0.25 : 1);
     for (const m of inp.moves) this.doMove(r, m, inp.aim ?? 0);
   }
 
@@ -219,9 +223,9 @@ export class Race {
     } else r.ema += (0.25 - r.ema) * 0.3;
     if (t > 0 && r.fin === null) {
       r.energy = Math.min(r.st.energy, r.energy + r.st.energyGain * (0.5 + r.groove * 0.5));
-      this.gain(r, r.st.rushGain * (0.45 + 0.55 * r.groove) * (1.3 - r.rush / r.st.rushMax));
+      if (r.gift === 'disco') r.groove = 1; // whatever you do, you are on the beat
+      this.gain(r, r.st.rushGain * (r.gift === 'disco' ? 2.6 : 1) * (0.45 + 0.55 * r.groove) * (1.3 - r.rush / r.st.rushMax));
     }
-    if (r.snack > 0) r.snack -= 0.08;
     if (r.stun > 0) r.stun -= 0.05;
     this.ev('stroke', r, r.groove);
   }
@@ -275,7 +279,7 @@ export class Race {
   }
 
   doMove(r: Racer, m: Move, aim = 0): boolean {
-    if (r.stun > 0 || r.snack > 0 || r.dig > 0 || r.strike || r.pipe || this.t < 0) return false;
+    if (r.stun > 0 || r.gift === 'rocket' || r.dig > 0 || r.strike || r.pipe || this.t < 0) return false;
     if (m === 'power') return this.usePower(r);
     if (r.energy < 1) { if (r.kind === 'me') this.ev('noenergy', r); return false; }
     if ((m === 'dash' && r.dash > 0) || (m === 'spin' && r.spin > 0) || (m === 'slap' && r.slapT > 0)) return false;
@@ -291,7 +295,6 @@ export class Race {
     if (m === 'slap') {
       r.slapT = 0.5; if (r.st.slapBoost) r.boost = Math.max(r.boost, r.st.slapBoost * 1.6);
       for (const o of this.racers) { const dy = r.y - o.y; if (o !== r && dy > -40 && dy < r.st.slapRange && Math.abs(o.x - r.x) < r.st.slapRange * 0.7) this.affect(o, 'stun', 0.95, r); }
-      for (const mb of this.mobs) if (Math.hypot(mb.x - r.x, mb.y - r.y) < r.st.slapRange) { mb.mode = 'lost'; mb.t = 0; }
     }
     this.ev(m, r); return true;
   }
@@ -303,7 +306,6 @@ export class Race {
       case 'octo':
         r.boost = Math.max(r.boost, 0.8);
         for (const o of this.racers) if (o !== r && o.y < r.y && r.y - o.y < 420 + lv * 140) this.affect(o, 'ink', 2.2 + lv * 0.5, r);
-        if (r.kind === 'me') for (const m of this.mobs) { m.mode = 'lost'; m.t = 0; }
         break;
       case 'frog': r.fly = 1.1 + lv * 0.2; r.boost = Math.max(r.boost, 1); break;
       case 'eel': {
@@ -312,7 +314,7 @@ export class Race {
         break;
       }
       case 'tardi': r.ball = 2.4 + lv * 0.45; break;
-      case 'bread': this.around(r, 380 + lv * 60, (o) => this.affect(o, 'snack', 1.25 + lv * 0.2, r)); break;
+      case 'bread': r.mega = Math.max(r.mega, 1.6 + lv * 0.4); break;
       default: break; // eggs and spines appear in playFx, on every client
     }
     return true;
@@ -334,22 +336,23 @@ export class Race {
 
   private around(r: Racer, d: number, f: (o: Racer) => void) { for (const o of this.racers) if (o !== r && o.fin === null && Math.hypot(o.x - r.x, o.y - r.y) < d) f(o); }
 
-  affect(o: Racer, k: 'stun' | 'slow' | 'ink' | 'snack' | 'push', a: number, from: Racer | null) {
+  affect(o: Racer, k: 'stun' | 'slow' | 'ink' | 'push', a: number, from: Racer | null) {
     if (o.dig > 0) return;
     if (o.kind === 'net') { this.send({ k, to: o.id, from: from?.id ?? '', a }); return; }
     // Rivals may spoil a run now and then, never in a row.
-    if (o.kind === 'me' && k !== 'push' && (!from || from.bot)) { if (this.grace > 0) return; this.grace = 7; if (k === 'snack') a *= 0.6; }
-    if (k !== 'push' && (o.spin > 0 || o.fly > 0 || o.ball > 0 || o.mega > 0 || (o.inv > 0 && k === 'stun'))) { this.ev('block', o); return; }
+    if (o.kind === 'me' && k !== 'push' && (!from || from.bot)) { if (this.grace > 0) return; this.grace = 7; }
+    if (k !== 'push' && o.st.stealth && Math.random() < o.st.stealth) { this.ev('missed', o); return; }
+    if (k !== 'push' && (o.spin > 0 || o.fly > 0 || o.ball > 0 || o.mega > 0 || o.gift === 'rocket' || o.gift === 'duck' || (o.inv > 0 && k === 'stun'))) { this.ev('block', o); return; }
     if (k !== 'push' && o.shield) { o.shield = false; o.shieldT = 0; this.ev('shieldpop', o); return; }
     if (k === 'stun') { o.stun = Math.max(o.stun, o.bot ? a : a * 0.6); o.v *= 0.45; o.rush *= 0.6; o.inv = Math.max(o.inv, a + 0.8); this.ev('stunned', o, a, from?.name); }
     if (k === 'ink' && o.st.goo < 1) { o.ink = Math.max(o.ink, a * (1 - o.st.goo)); this.ev('inked', o, a, from?.name); }
-    if (k === 'snack') { o.snack = Math.max(o.snack, a); this.ev('snack', o, a, from?.name); }
     if (k === 'push') o.tx += a;
   }
 
   /** A shock: most of the rush is gone, the race goes on. Returns true when it landed. */
   hit(r: Racer, fromX: number, why = ''): boolean {
-    if (r.inv > 0 || r.fly > 0 || r.ball > 0 || r.mega > 0 || r.strike || r.dig > 0) return false;
+    if (r.inv > 0 || r.fly > 0 || r.ball > 0 || r.mega > 0 || r.gift === 'rocket' || r.strike || r.dig > 0) return false;
+    if (r.gift === 'duck') { this.quack(r, Math.sign(r.x - fromX || 1)); r.inv = 0.4; return false; }
     if (r.spin > 0) {
       if (r.kind === 'me' && !r.spinHit) { r.spinHit = true; r.energy = Math.min(r.st.energy, r.energy + 0.6); this.gain(r, 0.3); this.ev('perfect', r); }
       return false;
@@ -379,15 +382,15 @@ export class Race {
       const c = d + a * (aim === null ? 60 : 210) + bias; if (c < cost) { cost = c; top = t; }
     };
     for (const o of this.racers) if (o !== r && o !== skip?.r && o.dig <= 0 && o.stun <= 0 && o.fly <= 0 && !o.pipe) see(o.x, o.y, -90, { r: o });
-    for (const m of this.mobs) if ((m.mode === 'chase' || m.mode === 'roll') && m !== skip?.m) see(m.x, m.y, -30, { m });
-    this.level.near(r.y - 20, r.y + s.reach, (e) => { if (e !== skip?.e && (e.k === 'bact' || e.k === 'macro' || e.k === 'bubble' || (e.k === 'bumper' && !(e.tt && this.t - e.tt < 1.6)) || (e.k === 'spike' && s.hitSpikes))) see(entX(e, this.t), entY(e, this.t), e.k === 'bubble' ? 40 : e.k === 'bumper' ? 30 : 10, { e }); });
+    for (const m of this.mobs) if (m !== skip?.m) see(m.x, m.y, -30, { m });
+    this.level.near(r.y - 20, r.y + s.reach, (e) => { if (e !== skip?.e && (e.k === 'bact' || e.k === 'bubble' || (e.k === 'bumper' && !(e.tt && this.t - e.tt < 1.6)) || (e.k === 'spike' && s.hitSpikes))) see(entX(e, this.t), entY(e, this.t), e.k === 'bubble' ? 40 : e.k === 'bumper' ? 30 : 10, { e }); });
     return top;
   }
 
   /** Homing flight towards the chosen target. */
   private home(r: Racer, dt: number) {
     const t = r.strike!, [x, y] = this.posOf(t), dx = x - r.x, dy = y - r.y, d = Math.hypot(dx, dy) || 1; r.strikeT += dt;
-    if ((t.r ? t.r.dig > 0 : t.m ? t.m.mode !== 'chase' && t.m.mode !== 'roll' : !!t.e!.dead) || r.strikeT > 0.7 || r.y >= this.level.len - 4) { r.strike = null; r.dash = 0.16; r.tx = r.x; return; }
+    if ((t.r ? t.r.dig > 0 : t.m ? !!t.m.gone : !!t.e!.dead) || r.strikeT > 0.7 || r.y >= this.level.len - 4) { r.strike = null; r.dash = 0.16; r.tx = r.x; return; }
     const go = (1050 + (t.r ? t.r.v : t.m ? 380 : 0)) * dt;
     r.lean += (clamp(dx / d, -1, 1) - r.lean) * Math.min(1, 20 * dt);
     const far = d > go + 16, m = far ? go : Math.max(0, d - 14);
@@ -398,7 +401,7 @@ export class Race {
   private topple(t: Target, dx: number) {
     const r = this.me, [x, y] = this.posOf(t);
     if (t.r) { this.downed++; this.affect(t.r, 'push', clamp(dx * 60 + (t.r.x >= r.x ? 40 : -40), -80, 80), r); this.affect(t.r, 'stun', 1.2, r); }
-    else if (t.m) { if (t.m.mode === 'roll') { t.m.mode = 'fed'; t.m.t = 9; this.ev('pop', r, t.m.r, 'boulder', x, y); } else { t.m.mode = 'lost'; t.m.t = 0; } }
+    else if (t.m) { t.m.gone = true; this.ev('pop', r, t.m.r, 'boulder', x, y); }
     else if (t.e!.k === 'bumper') { t.e!.tt = this.t; this.ev('bumper', r, 0, '', x, y); }
     else { t.e!.dead = true; this.ev('pop', r, t.e!.r, t.e!.k, x, y); }
   }
@@ -409,7 +412,7 @@ export class Race {
     this.gain(r, t.r ? 0.18 : 0.1); r.v = Math.max(r.v, s.vmax * (1 + RUSH * r.rush) * 1.2);
     this.freeze = 0.05; this.rico = s.rico;
     this.topple(t, dx); if (lead) this.ev('dethrone', t.r!, 0, t.r!.name);
-    this.ev('strike', r, n, t.r ? 'racer' : t.m ? 'macro' : t.e!.k, x, y);
+    this.ev('strike', r, n, t.r ? 'racer' : t.m ? 'boulder' : t.e!.k, x, y);
     const I = s.inst;
     if (s.blast) { for (const o of this.racers) if (o !== r && o !== t.r && o.fin === null && Math.hypot(o.x - x, o.y - y) < s.blast) this.topple({ r: o }, o.x > x ? 1 : -1); this.ev('zapring', r, s.blast); }
     if (I.hen) this.mines.push({ x: r.x, y: r.y - 40, owner: r.id, t: 0 });
@@ -429,17 +432,18 @@ export class Race {
     if (r.ball > 0) v *= 1.14;
     if (this.stretch) v *= 1.06;
     if (r.whirl > 0) v *= 1.14;
+    if (r.gift === 'mini') v *= 1.12;
     if (r.surf > 0) v = Math.max(v, WAVE);
     if (r.ink > 0 && r.bot) v *= 0.72;
     if (r.brake > 0) v = Math.min(v, s.vmax * (0.55 + s.stealth * 0.3));
+    if (r.gift === 'rocket') return Math.max(v, ROCKET);
     if (r.stun > 0) v *= 0.3;
-    if (r.snack > 0) v *= 0.1;
     return v;
   }
 
   private move(r: Racer, dt: number, k: number) {
     const L = this.level, s = r.st, twist = L.world.twist, me = r.kind === 'me';
-    for (const q of ['inv', 'stun', 'dash', 'fly', 'ball', 'snack', 'boost', 'ink', 'panic', 'slapT', 'powerCd', 'spin', 'mega', 'goo', 'surf', 'whirl'] as const) if (r[q] > 0) r[q] -= dt;
+    for (const q of ['inv', 'stun', 'dash', 'fly', 'ball', 'boost', 'ink', 'panic', 'slapT', 'powerCd', 'spin', 'mega', 'goo', 'surf', 'whirl'] as const) if (r[q] > 0) r[q] -= dt;
     if (s.featherCd && !r.shield) { r.shieldT += dt; if (r.shieldT > s.featherCd) { r.shield = true; this.ev('shieldup', r); } }
     r.phase += dt * (this.digging(r) ? 3 + r.rate * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * r.rush + (r.dash > 0 ? 14 : 0));
     if (r.fin !== null) return;
@@ -454,8 +458,8 @@ export class Race {
     if (me) this.drafting = draft;
     if (twist === 'tide') this.tide(r);
 
-    const was = r.rail; r.rail = null;
-    if (r.fly <= 0) {
+    const was = r.rail, rocket = r.gift === 'rocket'; r.rail = null;
+    if (r.fly <= 0 && !rocket) {
       const free = r.dash > 0 || r.ball > 0 || r.mega > 0;
       for (const b of L.bandsNear(r.y)) {
         if (r.y < b.y0 - 20 || r.y > b.y1) continue; const d = Math.abs(r.x - bandX(b, r.y));
@@ -473,7 +477,7 @@ export class Race {
     if (me && was && !r.rail && r.y >= was.y1 - 30 && was.got > 0.7 && !was.used) { was.used = true; r.energy = Math.min(s.energy, r.energy + 1); r.boost = Math.max(r.boost, 1.1); this.gain(r, 0.22); this.ev('railend', r); }
 
     if (r.dash > 0) r.v = Math.max(r.v, s.vmax * (r.bot ? r.ai.base : 1) * (1.45 + 0.3 * r.rush));
-    else r.v += (target - r.v) * (1 - Math.exp(-(target > r.v ? (r.surf > 0 ? 6 : s.accel) : r.brake > 0 ? 3.6 : r.stun > 0 || r.snack > 0 ? 5 : s.coast * 1.5) * dt));
+    else r.v += (target - r.v) * (1 - Math.exp(-(target > r.v ? (r.surf > 0 || rocket ? 6 : s.accel) : r.brake > 0 ? 3.6 : r.stun > 0 ? 5 : s.coast * 1.5) * dt));
 
     const y0 = r.y;
     r.y += r.v * dt;
@@ -484,7 +488,8 @@ export class Race {
       r.tx += carry; r.x += carry; if (me && r.rail) r.rail.got += dy / (r.rail.y1 - r.rail.y0);
     }
     if (this.wind && r.fly <= 0 && Math.abs(this.wind) > 0.03) r.tx += this.wind * (r.bot ? 60 : 210) * (r.brake > 0 ? 0.3 : 1) * dt;
-    const grip = s.handling * (twist === 'soap' && !r.bot ? 0.5 : 1), side = 640 * dt * k * (grip / 8);
+    if (rocket) { const [a, b] = L.span(r.x, r.y + 130); r.tx += (clamp(r.tx, a + (b - a) * 0.3, b - (b - a) * 0.3) - r.tx) * Math.min(1, 7 * dt); } // it knows the way
+    const grip = s.handling * (twist === 'soap' && !r.bot ? 0.5 : 1) * (r.gift === 'mini' ? 1.4 : 1), side = 640 * dt * k * (grip / 8);
     r.x += clamp((r.tx - r.x) * (1 - Math.exp(-grip * dt)), -side, side);
     this.walls(r, dt);
     r.lean += (clamp((r.x - r.px) / dt / 520, -1, 1) - r.lean) * (1 - Math.exp(-12 * dt)); r.px = r.x;
@@ -506,28 +511,38 @@ export class Race {
     if (r.surf > 0 && r.brake > 0) r.surf = 0;
   }
 
-  /** Mutation gates: the path you take decides what grows on you. */
-  private gates() {
-    const L = this.level, m = this.me; let nth = 0;
-    for (const f of L.forks) {
-      if (f.lanes[0].k !== 'dna') continue; nth++;
-      if (!f.offers && m.y > f.y - 2600) { f.offers = rollOffers(mulberry(L.seed + f.id * 131 + 7), m.genome, f.lanes.length, (nth - 1) * 0.45 + (m.rank - 1) * 0.07); this.ev('choice', m); }
-      for (const r of this.racers) {
-        if (r.kind === 'net' || r.gate >= f.id || r.y < f.gate || r.y > f.gate + 500 || r.fin !== null) continue; r.gate = f.id;
-        let i = 0; f.lanes.forEach((q, j) => { if (Math.abs(q.x - r.x) < Math.abs(f.lanes[i].x - r.x)) i = j; });
-        if (r.bot) { const g = { slot: SLOTS[Math.floor(Math.random() * 4)] as Slot, c: CLADES[Math.floor(Math.random() * CLADES.length)] as Clade, lv: 1 }; r.genome = applyOffer(r.genome, g); this.ev('botgraft', r); continue; }
-        f.taken = true; this.graft(r, f.offers![i] as Offer);
-      }
+  // ---------------------------------------------------------------- surprises
+  private present(r: Racer) {
+    const n = this.racers.length, g = drawGift(Math.random, n > 1 ? (r.rank - 1) / (n - 1) : 0.5, r.bot, r.gift); this.give(r, g);
+    if (this.multi) this.send({ k: 'gift', from: r.id, p: g });
+  }
+  /** Opens a parcel. The new power takes the place of the one before. */
+  give(r: Racer, g: Gift) {
+    r.gift = g; r.giftT = GIFT_TIME[g]; r.giftN = 0; r.giftCd = 1; r.brake = 0;
+    if (g === 'rocket') { r.dash = 0; r.strike = null; r.stun = r.ink = 0; r.drive = 1; }
+    if (g === 'nursery') { if (r.kind === 'me') { const more = Math.min(5, BROOD - r.babies); r.babies += more; this.gain(r, 0.1 + 0.08 * (5 - more)); } r.boost = Math.max(r.boost, 1); }
+    if (g === 'mini' || g === 'disco') r.boost = Math.max(r.boost, 0.7);
+    this.ev('gift', r, 0, g);
+  }
+  /** What the current power does as time goes by. `giftN` counts its beats. */
+  private unwrap(r: Racer, dt: number) {
+    if (r.giftCd > 0) r.giftCd -= dt; const g = r.gift; if (!g) return;
+    if (this.t < 0 || r.fin !== null || r.dig > 0 || (r.giftT -= dt) <= 0 || (g === 'rocket' && r.y > this.level.len - 900)) { r.gift = null; if (g === 'rocket') r.inv = Math.max(r.inv, 0.8); this.ev('giftend', r, 0, g); return; }
+    const beat = (every: number) => { if (GIFT_TIME[g] - r.giftT < r.giftN * every) return false; r.giftN++; return true; };
+    if (g === 'coffee') r.energy = r.st.energy;
+    if (g === 'beans' && beat(0.9)) { r.boost = Math.max(r.boost, 0.85); if (r.stun <= 0) r.v = Math.max(r.v, r.st.vmax * (r.bot ? r.ai.base : 1) * (1 + RUSH * r.rush) * 1.45); this.ev('toot', r, r.giftN); }
+    if (g === 'hop' && !r.pipe && beat(1)) { r.fly = Math.max(r.fly, 0.82); r.boost = Math.max(r.boost, 0.9); this.ev('boing', r, r.giftN); }
+    if (g === 'horn' && beat(0.9)) { // everybody ahead politely steps aside, without slowing down
+      r.boost = Math.max(r.boost, 0.85); this.ev('honk', r, r.giftN);
+      for (const o of this.racers) if (o !== r && o.dig <= 0 && o.fin === null && o.y > r.y - 20 && o.y - r.y < 620 && Math.abs(o.x - r.x) < 110) this.affect(o, 'push', o.x >= r.x ? 75 : -75, r);
     }
   }
-  /** A new gene takes hold in the middle of the race. */
-  graft(r: Racer, o: Offer) {
-    const a = r.st; r.genome = applyOffer(r.genome, o); const b = statsOf(r.genome); r.tune?.(b); r.st = b; this.grafts++;
-    r.freeHits += Math.max(0, b.freeHits - a.freeHits); r.energy = Math.min(b.energy, r.energy + 1 + Math.max(0, b.energy - a.energy)); if (b.featherCd && !a.featherCd) r.shield = true;
-    if (b.startBoost > a.startBoost) { r.boost = Math.max(r.boost, 1.7 * b.startBoost); this.gain(r, 0.5); }
-    r.powerCd = Math.min(r.powerCd, 0.8); r.boost = Math.max(r.boost, 1); this.freeze = 0.07; this.ev('graft', r, o.lv, `${o.slot}:${o.c}`);
-    if (this.multi) this.send({ k: 'gene', from: r.id, p: packGenome(r.genome) });
+  /** The duck ring bounces off everything, and enjoys it. */
+  private quack(r: Racer, side: number) {
+    r.tx = r.x + side * 70; r.boost = Math.max(r.boost, 0.7); if (this.t - r.lastQuack < 0.25) return;
+    r.lastQuack = this.t; if (r.kind === 'me') { r.energy = Math.min(r.st.energy, r.energy + 0.25); this.gain(r, 0.06); } this.ev('quack', r);
   }
+  private girth(r: Racer) { return r.st.radius * (r.gift === 'mini' ? 0.55 : 1); }
 
   private sticky(r: Racer, dt: number, drain: number) {
     r.rush = Math.max(0, r.rush - drain * dt);
@@ -535,31 +550,31 @@ export class Race {
   }
 
   private walls(r: Racer, dt: number) {
-    const L = this.level, m = r.st.radius * 0.8, me = r.kind === 'me', spring = L.world.twist === 'spring' ? 0.5 : 0; let [lo, hi] = L.span(r.x, r.y);
+    const L = this.level, m = this.girth(r) * 0.8, me = r.kind === 'me', spring = L.world.twist === 'spring' ? 0.5 : 0; let [lo, hi] = L.span(r.x, r.y);
     // Leaping clears small islands, never the big ones.
     if (r.fly > 0 && L.holesNear(r.y).every((h) => h.islet || r.y <= h.y0 || r.y >= h.y1)) { lo = at(L.lo, r.y); hi = at(L.hi, r.y); }
     lo += m; hi -= m;
     if (me && (r.x < lo || r.x > hi)) for (const h of L.holesNear(r.y)) { // the thin skin of a sealed path
       if (!h.seal || h.open || r.y <= h.y0 - SKIN || r.y > h.y0 + 30 || (h.seal < 0 ? r.x > lo : r.x < hi)) continue;
-      if (r.rush >= BURST || r.dash > 0 || r.strike || r.mega > 0 || r.ball > 0 || r.surf > 0) { h.open = true; r.boost = Math.max(r.boost, 1.3); r.inv = Math.max(r.inv, 0.5); this.gain(r, 0.12); this.freeze = 0.06; this.ev('burst', r); return; }
+      if (r.rush >= BURST || r.dash > 0 || r.strike || r.mega > 0 || r.ball > 0 || r.surf > 0 || r.gift === 'rocket') { h.open = true; r.boost = Math.max(r.boost, 1.3); r.inv = Math.max(r.inv, 0.5); this.gain(r, 0.12); this.freeze = 0.06; this.ev('burst', r); return; }
       if (!r.rubbing) this.ev('skin', r);
     }
     r.tx = clamp(r.tx, lo - 16, hi + 16);
     const rub = r.x < lo || r.x > hi;
     if (rub) {
       const side = r.x < lo ? 1 : -1, over = side > 0 ? lo - r.x : r.x - hi; r.x += side * (over > 60 ? Math.min(over, 1500 * dt) : over);
-      const jump = Math.max(r.st.wallBounce, spring); if (me && !r.rubbing) this.ev(jump ? 'bounce' : 'rub', r, side);
+      const jump = Math.max(r.st.wallBounce, spring, r.gift === 'duck' ? 0.6 : 0); if (me && !r.rubbing) this.ev(jump ? 'bounce' : 'rub', r, side);
       if (jump) { if (!r.rubbing) { r.boost = Math.max(r.boost, jump); r.tx = r.x + side * 64; } }
-      else if (r.mega <= 0) { r.v *= Math.exp(-0.7 * dt); r.rush = Math.max(0, r.rush - 0.7 * dt); }
+      else if (r.mega <= 0 && r.gift !== 'rocket') { r.v *= Math.exp(-0.7 * dt); r.rush = Math.max(0, r.rush - 0.7 * dt); }
     }
     r.rubbing = rub;
   }
 
   // ---------------------------------------------------------------- obstacles
   private collide(r: Racer, dt: number) {
-    const L = this.level, t = this.t, me = r.kind === 'me', rad = r.st.radius, solid = r.fly <= 0;
+    const L = this.level, t = this.t, me = r.kind === 'me', rad = this.girth(r), solid = r.fly <= 0 && r.gift !== 'rocket', pull = r.gift === 'magnet' ? 330 : r.st.magnet;
     const smash = r.ball > 0 || r.mega > 0 || (r.dash > 0 && r.st.dashSmash);
-    L.near(r.y - 170, r.y + 170, (e) => {
+    L.near(r.y - 170, r.y + Math.max(170, me ? pull : 0), (e) => {
       const ex = entX(e, t), ey = entY(e, t), dx = r.x - ex, dy = r.y - ey, d = Math.hypot(dx, dy);
       const near = () => { if (me && !e.near && r.inv <= 0 && dy > 0 && d < e.r + rad + 15) { e.near = true; r.energy = Math.min(r.st.energy, r.energy + 0.15); this.gain(r, 0.06); this.ev('near', r); } };
       const pop = () => { e.dead = true; this.ev('pop', r, e.r, e.k, ex, ey); };
@@ -567,23 +582,22 @@ export class Race {
         case 'nuc': case 'gene': case 'shield':
           if (!me) return;
           if (d < e.r + rad + 10) return this.take(r, e);
-          if (d < r.st.magnet + e.r && r.st.magnet > 60) { e.x += dx * Math.min(1, 10 * dt); e.y += dy * Math.min(1, 10 * dt) + r.v * dt * 0.85; }
+          if (d < pull + e.r && pull > 60) { e.x += dx * Math.min(1, 10 * dt); e.y += dy * Math.min(1, 10 * dt) + r.v * dt * 0.85; }
           return;
         case 'baby':
           if (!me) return;
-          if (d < e.r + rad + 12) { e.dead = true; const full = r.babies >= BROOD; if (!full) r.babies++; this.gain(r, full ? 0.05 : 0.02); this.ev('baby', r, full ? BROOD + 1 : r.babies, '', ex, ey); } else if (d < 74) { e.x += dx * Math.min(1, 6 * dt); e.y += dy * Math.min(1, 6 * dt); }
+          if (d < e.r + rad + 12) { e.dead = true; const full = r.babies >= BROOD; if (!full) r.babies++; this.gain(r, full ? 0.05 : 0.02); this.ev('baby', r, full ? BROOD + 1 : r.babies, '', ex, ey); } else if (d < Math.max(74, r.gift === 'magnet' ? pull : 0)) { e.x += dx * Math.min(1, 6 * dt); e.y += dy * Math.min(1, 6 * dt); }
           return;
-        case 'crate': {
-          if (!solid || Math.abs(dx) > e.r + rad * 0.7 || Math.abs(dy) > e.r + 14) return; e.dead = true; const go = smash || r.dash > 0 || r.rush > 0.7 || !me;
-          if (me) { if (go) { this.gain(r, 0.035); r.energy = Math.min(r.st.energy, r.energy + 0.12); } else { r.v *= 0.72; r.rush *= 0.85; } } this.ev('crate', r, go ? 1 : 0, '', ex, ey); return;
-        }
+        case 'gift': // everybody may help themselves: a parcel grows back behind whoever takes it
+          if (r.giftCd > 0 || r.gift === 'rocket' || (e.tt && t - e.tt < RESTOCK) || d > e.r + rad + 9) return;
+          e.tt = t; this.ev('unwrap', r, 0, '', ex, ey); this.present(r); return;
         case 'ring':
           if (Math.abs(dy) < 18 && Math.abs(dx) < e.r + 6 && !(e.tt && me)) { if (me) { e.tt = 1; this.gain(r, 0.1); this.ev('ring', r, 0, '', ex, ey); } r.boost = Math.max(r.boost, 0.95); }
           return;
         case 'bubble': case 'pillar': {
           const m = e.r + rad * 0.85; if (!solid) return; if (d >= m) return near();
           if (smash || (e.k === 'bubble' && (r.dash > 0 || r.spin > 0))) return pop();
-          const side = Math.sign(dx || (r.tx - ex) || 1);
+          const side = Math.sign(dx || (r.tx - ex) || 1); if (r.gift === 'duck') return this.quack(r, side);
           r.x += side * (m - Math.abs(dx)) * Math.min(1, 14 * dt); r.tx = r.x + side * 40;
           if (!e.tt || t - e.tt > 0.6) { e.tt = t; e.near = true; if (!r.st.steady) { r.v *= 0.7; r.rush *= 0.72; } if (me) this.ev('bump', r, e.r, e.k, ex, ey); }
           return;
@@ -602,9 +616,6 @@ export class Race {
           if (d >= e.r * 0.86 + rad * 0.72) return near();
           if (smash || (e.k === 'bact' && (r.dash > 0 || r.spin > 0 || r.st.thorns > 0))) pop(); else this.hit(r, ex, e.k);
           return;
-        case 'geyser':
-          if (solid && geyserState(e, t) === 2 && Math.abs(dy) < 20 && Math.abs(dx) < e.r) this.hit(r, e.x, 'geyser');
-          return;
         case 'gate': {
           if (!solid || smash || Math.abs(dy) > 16 || r.x < e.lo - 20 || r.x > e.hi + 20) return; const g = gateX(e, t);
           if (Math.abs(r.x - g) > e.r - rad * 0.5 && this.hit(r, r.x * 2 - g, 'gate')) r.tx = g; // knocked towards the opening, never stopped
@@ -618,14 +629,6 @@ export class Race {
           }
           return;
         }
-        case 'light':
-          if (!me || !solid || r.brake > 0 || r.inv > 0 || r.mega > 0 || this.alarm > 0 || d > e.r * (1 - r.st.stealth * 0.5)) return;
-          this.alarm = 6; this.ev('alarm', r); this.mobs.push({ x: r.x, y: r.y - 360, r: 32, mode: 'chase', t: 0, ph: 0, nap: 0.3 });
-          return;
-        case 'macro':
-          if (!me) { if (d < e.r + rad && solid) this.affect(r, 'stun', 0.7, null); return; }
-          if (d < 190 * (1 - r.st.stealth * 0.6) && r.brake <= 0 && solid) { e.dead = true; this.mobs.push({ x: e.x, y: e.y, r: e.r, mode: 'chase', t: 0, ph: e.ph, nap: 0.8 }); this.ev('wake', r, 0, '', e.x, e.y); }
-          return;
       }
     });
   }
@@ -669,30 +672,18 @@ export class Race {
     for (const s of this.shots) {
       s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; const [lo, hi] = L.span(s.x, s.y); if (s.x < lo || s.x > hi) s.t = 9;
       const own = this.racers.find((r) => r.id === s.owner);
-      L.near(s.y - 40, s.y + 40, (e) => { if (s.t < 9 && ['spike', 'bact', 'bubble', 'macro', 'pillar', 'boulder'].includes(e.k) && Math.hypot(entX(e, this.t) - s.x, e.y - s.y) < e.r + 8) { s.t = 9; e.dead = true; this.ev('pop', own ?? null, e.r, e.k, e.x, e.y); } });
+      L.near(s.y - 40, s.y + 40, (e) => { if (s.t < 9 && ['spike', 'bact', 'bubble', 'pillar', 'boulder'].includes(e.k) && Math.hypot(entX(e, this.t) - s.x, e.y - s.y) < e.r + 8) { s.t = 9; e.dead = true; this.ev('pop', own ?? null, e.r, e.k, e.x, e.y); } });
       if (own && own.kind !== 'net') for (const r of this.racers) if (r !== own && s.t < 9 && Math.hypot(r.x - s.x, r.y - s.y) < 28) { s.t = 9; this.affect(r, 'stun', 0.95, own); }
-      for (const m of this.mobs) if (s.t < 9 && (m.mode === 'chase' || m.mode === 'roll') && Math.hypot(m.x - s.x, m.y - s.y) < m.r + 8) { s.t = 9; m.t = m.mode === 'roll' ? 9 : 0; m.mode = 'lost'; this.ev('pop', own ?? null, m.r, 'macro', m.x, m.y); }
+      for (const m of this.mobs) if (s.t < 9 && !m.gone && Math.hypot(m.x - s.x, m.y - s.y) < m.r + 8) { s.t = 9; m.gone = true; this.ev('pop', own ?? null, m.r, 'boulder', m.x, m.y); }
     }
     this.shots = this.shots.filter((s) => s.t < 0.9);
     // Boulders break loose as the player comes near, and roll down the stream.
-    if (this.t > 0) L.near(me.y, me.y + LOOSE, (e) => { if (e.k === 'boulder') { e.dead = true; this.mobs.push({ x: e.x, y: e.y, r: e.r, mode: 'roll', t: 0, ph: e.ph, nap: 0 }); this.ev('roll', me, 0, '', e.x, e.y); } });
+    if (this.t > 0) L.near(me.y, me.y + LOOSE, (e) => { if (e.k === 'boulder') { e.dead = true; this.mobs.push({ x: e.x, y: e.y, r: e.r, t: 0, ph: e.ph }); this.ev('roll', me, 0, '', e.x, e.y); } });
     for (const m of this.mobs) {
-      m.t += dt; m.ph += dt * 9;
-      if (m.mode === 'roll') {
-        m.x -= L.flow(m.x, m.y) * ROLL * dt; m.y -= ROLL * dt; if (m.y < me.y - 900) m.t = 99;
-        for (const r of this.racers) if (r.kind !== 'net' && r.fly <= 0 && !r.pipe && r.fin === null && Math.hypot(r.x - m.x, r.y - m.y) < m.r * 0.92 + r.st.radius * 0.72) { if (r.ball > 0 || r.mega > 0 || (r.dash > 0 && r.st.dashSmash)) { m.mode = 'fed'; m.t = 9; this.ev('pop', r, m.r, 'boulder', m.x, m.y); break; } else this.hit(r, m.x, 'boulder'); }
-        continue;
-      }
-      if (m.mode !== 'chase') { m.y += 30 * dt; continue; }
-      if (me.brake > 0.15 || me.fly > 0 || me.dig > 0 || m.t > 5 || me.y - m.y > 620) {
-        m.mode = 'lost'; m.t = 0; this.ev(me.brake > 0 ? 'fooled' : 'outrun', me, 0, '', m.x, m.y); continue;
-      }
-      if (m.t < m.nap) continue;
-      const sp = me.st.vmax * (1.02 + L.diff * 0.12), dx = me.x - m.x, dy = me.y - m.y, d = Math.hypot(dx, dy) || 1;
-      m.y += (dy / d) * sp * dt; m.x += clamp(dx * 2.6 * dt, -300 * dt, 300 * dt);
-      if (d < m.r + me.st.radius * 0.7) { const safe = me.spin > 0 || me.ball > 0 || me.mega > 0; m.mode = this.hit(me, m.x, 'macro') && !safe ? 'fed' : 'lost'; m.t = 0; if (safe) this.ev('pop', me, 30, 'macro', m.x, m.y); }
+      if (m.gone) continue; m.t += dt; m.ph += dt * 9; m.x -= L.flow(m.x, m.y) * ROLL * dt; m.y -= ROLL * dt; if (m.y < me.y - 900) m.gone = true;
+      for (const r of this.racers) if (r.kind !== 'net' && r.fly <= 0 && !r.pipe && r.fin === null && Math.hypot(r.x - m.x, r.y - m.y) < m.r * 0.92 + this.girth(r) * 0.72) { if (r.ball > 0 || r.mega > 0 || r.gift === 'rocket' || (r.dash > 0 && r.st.dashSmash)) { m.gone = true; this.ev('pop', r, m.r, 'boulder', m.x, m.y); break; } else this.hit(r, m.x, 'boulder'); }
     }
-    this.mobs = this.mobs.filter((m) => m.mode === 'chase' || (m.mode === 'roll' ? m.t < 20 : m.t < 2.5));
+    this.mobs = this.mobs.filter((m) => !m.gone && m.t < 20);
   }
 
   // ---------------------------------------------------------------- rivals
@@ -733,17 +724,17 @@ export class Race {
       const eta = this.t + (e.y - r.y) / Math.max(120, r.v), ex = e.k === 'gate' ? gateX(e, eta) : entX(e, eta), [c, d0] = L.span(guess(e.y), e.y);
       for (let i = 0; i < lanes; i++) {
         const x = c + us[i] * (d0 - c), d = Math.abs(x - ex);
-        if (e.k === 'spike' || e.k === 'bact' || e.k === 'bubble' || e.k === 'pillar' || e.k === 'macro' || e.k === 'bumper') { if (d < e.r + 21) cost[i] += e.k === 'bubble' || e.k === 'bumper' ? 1.5 : 3; }
+        if (e.k === 'spike' || e.k === 'bact' || e.k === 'bubble' || e.k === 'pillar' || e.k === 'bumper') { if (d < e.r + 21) cost[i] += e.k === 'bubble' || e.k === 'bumper' ? 1.5 : 3; }
         else if (e.k === 'acid') { if (d < e.r * 0.95) cost[i] += 3; }
         else if (e.k === 'rotor') { if (d < e.r + 8) cost[i] += 2.2; }
         else if (e.k === 'whirl') { if (d < 60) cost[i] += 1.5; }
         else if (e.k === 'curtain') { if (d < e.r) cost[i] += 1.6; }
         else if (e.k === 'gate') { if (d > e.r - 14 && x > e.lo && x < e.hi) cost[i] += 1 + d * 0.012; }
         else if (e.k === 'worm') { for (let j = 0; j < WORM; j += 2) if (Math.abs(x - wormAt(e, eta, j)[0]) < e.r + 20) { cost[i] += 2.5; break; } }
-        else if (e.k === 'geyser' && geyserState(e, eta) > 0 && d < e.r + 14) cost[i] += 2.5;
+        else if (e.k === 'gift') { if (d < e.r + 14 && r.giftCd <= 0) cost[i] -= 0.5; }
       }
     });
-    for (const m of this.mobs) if (m.mode === 'roll' && m.y > r.y && m.y < r.y + look * 1.4) for (let i = 0; i < lanes; i++) if (Math.abs(a + us[i] * w - m.x) < m.r + 22) cost[i] += 2.6;
+    for (const m of this.mobs) if (m.y > r.y && m.y < r.y + look * 1.4) for (let i = 0; i < lanes; i++) if (Math.abs(a + us[i] * w - m.x) < m.r + 22) cost[i] += 2.6;
     for (const m of this.mines) if (m.y > r.y && m.y < r.y + look) for (let i = 0; i < lanes; i++) if (Math.abs(a + us[i] * w - m.x) < 34) cost[i] += 2;
     let best = 4; for (let i = 0; i < lanes; i++) if (cost[i] < cost[best]) best = i;
     ai.goal = us[best]; return cost[best] > 2.4;
@@ -752,7 +743,7 @@ export class Race {
   // ---------------------------------------------------------------- network
   private stepNet(r: Racer, dt: number) {
     const n = r.net; r.phase += dt * (this.digging(r) ? 3 + r.rate * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * r.rush);
-    if (r.inv > 0) r.inv -= dt; if (r.spin > 0) r.spin -= dt;
+    if (r.inv > 0) r.inv -= dt; if (r.spin > 0) r.spin -= dt; if (r.gift && (r.giftT -= dt) <= 0) r.gift = null;
     if (r.fin !== null) return;
     if (n.dig > 0) { if (r.dig <= 0) { r.x = n.x; this.dock(r); } this.siege(r, dt); return; }
     const age = clamp(this.t - n.t, 0, 0.6), ty = Math.min(this.level.len, n.y + n.v * age); r.v = n.v;
@@ -763,7 +754,7 @@ export class Race {
 
   row(r: Racer): StateRow {
     const f = (r.spin > 0 ? F.spin : 0) | (r.dash > 0 || r.strike ? F.dash : 0) | (r.stun > 0 ? F.stun : 0) | (r.fly > 0 ? F.fly : 0) | (r.ball > 0 ? F.ball : 0) | (r.brake > 0 ? F.still : 0)
-      | (r.transe ? F.transe : 0) | (r.ink > 0 ? F.inked : 0) | (r.shield ? F.shield : 0) | (r.snack > 0 ? F.snack : 0) | (r.mega > 0 ? F.mega : 0);
+      | (r.transe ? F.transe : 0) | (r.ink > 0 ? F.inked : 0) | (r.shield ? F.shield : 0) | (r.mega > 0 ? F.mega : 0);
     const dig = this.digging(r);
     return [r.id, Math.round(r.y + (dig ? r.dig * 1000 : 0)), Math.round(r.x), Math.round(dig ? r.rate * 100 : r.v), Math.round(r.drive * 100), f, Math.round(r.rush * 100), Math.round(this.t * 100)];
   }
@@ -772,7 +763,7 @@ export class Race {
     const [, y, x, v, d, f, rush, t] = row; if (t / 100 < r.net.t - 0.02 && t / 100 > r.net.t - 1) return; // older by a lot: that phone has set its clock right
     const dig = y > this.level.len ? Math.min(1, (y - this.level.len) / 1000) : 0; r.net = { y: Math.min(y, this.level.len), x, v: dig ? 0 : v, t: t / 100, dig }; if (dig) r.rate = v / 100; r.drive = d / 100; r.rush = rush / 100;
     r.spin = f & F.spin ? Math.max(r.spin, 0.2) : 0; r.dash = f & F.dash ? 0.2 : 0; r.stun = f & F.stun ? 0.2 : 0; r.fly = f & F.fly ? 0.3 : 0; r.ball = f & F.ball ? 0.2 : 0; r.brake = f & F.still ? 0.3 : 0;
-    r.transe = !!(f & F.transe); r.ink = f & F.inked ? 0.2 : 0; r.shield = !!(f & F.shield); r.snack = f & F.snack ? 0.2 : 0; r.mega = f & F.mega ? 0.2 : 0;
+    r.transe = !!(f & F.transe); r.ink = f & F.inked ? 0.2 : 0; r.shield = !!(f & F.shield); r.mega = f & F.mega ? 0.2 : 0;
   }
   /** The bots run on one phone at a time: this one takes them over, or hands them back. `done`: those whose finish counts. */
   lead(on: boolean, done: Set<string>) {
@@ -781,22 +772,19 @@ export class Race {
       r.kind = 'net'; r.strike = null; if (r.fin !== null && !done.has(r.id)) r.fin = null; r.net = { y: r.y, x: r.x, v: r.v, t: this.t - 1, dig: r.dig };
     }
   }
-  /** Back after a cut: finish times and mutations missed meanwhile. With `lost`, the page itself was gone, and the racer goes back to where it was last seen. */
+  /** Back after a cut: finish times missed meanwhile. With `lost`, the page itself was gone, and the racer goes back to where it was last seen. */
   catchUp(b: Back, lost: boolean) {
     for (const r of this.racers) {
       if (b.fins[r.id] !== undefined) { r.fin = b.fins[r.id]; r.dig = 1; }
-      const g = b.genes[r.id]; if (g && (lost || r.kind === 'net') && g !== packGenome(r.genome)) { r.genome = unpackGenome(g); r.st = statsOf(r.genome); r.tune?.(r.st); }
     }
     const m = this.me, L = this.level.len; if (!lost || !b.row || m.fin !== null) return; const [, y, x, v] = b.row;
     m.y = Math.max(m.y, Math.min(y, L - 5)); m.x = m.tx = m.px = x; m.v = y > L ? 200 : v; m.inv = 1.5; m.net.dig = y > L ? Math.min(0.99, (y - L) / 1000) : 0;
   }
-  /** Mutations of the racers run by this phone, for those who may have missed them. */
-  repeat() { for (const r of this.racers) if (r.kind !== 'net' && Object.keys(r.genome).length) this.send({ k: 'gene', from: r.id, p: packGenome(r.genome) }); }
   applyEvent(e: GameEvent) {
     const from = this.racers.find((r) => r.id === e.from) ?? null;
     if (e.k === 'fx') { if (from) this.playFx(from, e.p ?? '', e.x ?? from.x, e.y ?? from.y, clamp(e.a ?? 1, 1, 3)); return; }
     if (e.k === 'emote') { if (from) this.ev('emote', from, e.a); return; }
-    if (e.k === 'gene') { if (from && from.kind === 'net') { from.genome = unpackGenome(e.p ?? ''); this.ev('botgraft', from); } return; }
+    if (e.k === 'gift') { if (from?.kind === 'net') { from.gift = e.p as Gift; from.giftT = GIFT_TIME[from.gift]; } return; }
     const to = this.racers.find((r) => r.id === e.to); if (to && to.kind !== 'net') this.affect(to, e.k, clamp(e.a ?? 1, -80, 6), from);
   }
 

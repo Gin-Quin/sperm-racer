@@ -3,8 +3,8 @@ import { generate } from './generate';
 import type { World } from './world';
 
 export type Kind =
-  | 'nuc' | 'gene' | 'shield' | 'ring' | 'dna' | 'bumper' | 'whirl' | 'baby' | 'crate'
-  | 'bubble' | 'pillar' | 'spike' | 'geyser' | 'bact' | 'curtain' | 'gate' | 'rotor' | 'acid' | 'light' | 'macro' | 'boulder' | 'worm';
+  | 'nuc' | 'gene' | 'shield' | 'ring' | 'gift' | 'bumper' | 'whirl' | 'baby'
+  | 'bubble' | 'pillar' | 'spike' | 'bact' | 'curtain' | 'gate' | 'rotor' | 'acid' | 'boulder' | 'worm';
 
 export interface Ent {
   id: number; k: Kind; x: number; y: number; r: number;
@@ -20,9 +20,9 @@ export interface Band { id: number; k: 'flow' | 'against' | 'rail' | 'pipe'; y0:
 /** An island. `seal`: one of its two sides is shut by a thin skin until somebody breaks it. */
 export interface Hole { id: number; y0: number; y1: number; lo: Float32Array; hi: Float32Array; seal: -1 | 0 | 1; open: boolean; islet: boolean }
 
-export type LaneKind = 'dna' | 'letters' | 'turbo' | 'capsule' | 'shield' | 'pinball' | 'pipe' | 'calm' | 'sealed';
+export type LaneKind = 'gifts' | 'letters' | 'turbo' | 'capsule' | 'shield' | 'pinball' | 'pipe' | 'calm' | 'sealed';
 /** A fork: where it splits, and what each path has to offer. */
-export interface Fork { id: number; y: number; end: number; /** Where the mutation gates stand. */ gate: number; lanes: { k: LaneKind; x: number }[]; /** Mutations on offer, drawn when the player comes close. */ offers?: { slot: string; c: string; lv: number }[]; taken?: boolean }
+export interface Fork { id: number; y: number; end: number; /** Where the choice is made, and the signs go away. */ gate: number; lanes: { k: LaneKind; x: number }[] }
 
 /** Spacing of the samples that describe banks, islands and bands. */
 export const DS = 20;
@@ -106,18 +106,11 @@ export class Level {
 const NONE: readonly never[] = [];
 
 export function entX(e: Ent, t: number): number {
-  return (e.k === 'spike' || e.k === 'bact' || e.k === 'light') && e.a ? e.x + e.a * Math.sin(t * e.b + e.ph) : e.x;
+  return (e.k === 'spike' || e.k === 'bact') && e.a ? e.x + e.a * Math.sin(t * e.b + e.ph) : e.x;
 }
 export function entY(e: Ent, t: number): number {
-  if (e.k === 'light') return e.y + 60 * Math.cos(t * e.b * 0.7 + e.ph);
   if (e.k === 'bact') return e.y + 9 * Math.sin(t * 2.3 + e.ph);
   return e.y;
-}
-/** 0 idle, 0..1 warning, 2 active. */
-export function geyserState(e: Ent, t: number): number {
-  const c = (((t + e.ph) % e.b) + e.b) % e.b;
-  if (c < 0.75) return 2;
-  return c > e.b - 0.75 ? (c - (e.b - 0.75)) / 0.75 : 0;
 }
 /** Centre of a gate's opening. The jaws slide from side to side but never shut: the opening is always 2r wide. */
 export const gateX = (e: Ent, t: number) => e.x + e.a * Math.sin(t * e.b + e.ph);

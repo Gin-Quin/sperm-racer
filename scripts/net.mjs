@@ -1,6 +1,6 @@
 // Connection check: three phones per room, each on a line of its own that can be cut, frozen or go silent like a mobile network. node scripts/net.mjs [baseUrl] [story,story]
 import { createServer, connect } from 'node:net';
-import { boot, launch, phone, player, robot, zoo } from './lib.mjs';
+import { boot, evolve, launch, phone, player, robot, zoo } from './lib.mjs';
 const url = new URL(process.argv[2] ?? 'http://localhost:8787/'), only = process.argv[3]?.split(','), t0 = Date.now(), names = ['Alice', 'Bob', 'Chloé']; let bad = 0;
 const b = await launch(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** `cut`: closed for good. `frozen`: nothing goes through, everything arrives at once afterwards. `mute`: open connections are dead but nobody is told, new ones work (from wifi to 4G). `slow`: every packet takes that long, more or less, in order. `lines` counts the game's connections. */
@@ -56,7 +56,7 @@ await Promise.all([
     const c = await all(me); log(c[0].y > a.y, `the host did not start over (${Math.round(a.y)}, then ${Math.round(c[0].y)})`); log(c.filter((x) => x.bots).length === 1, 'exactly one phone runs the bots: ' + c.map((x) => x.bots)); const ys = () => P[2].evaluate(() => G.stage.race.racers.filter((r) => r.id[0] === 'b').map((r) => r.y)), y0 = await ys(); await wait(1200); const y1 = await ys(); log(y1.every((y, i) => y > y0[i] + 80), 'the bots are moving');
     await nearEnd(); for (const p of P) { await blow(p); await wait(150); } await all((p) => p.waitForSelector('.big.pop', { timeout: 15000 })); log(true, 'results on every phone');
     // One falls off between two races while the others are ready.
-    const mutate = async (p) => { await btn(p, 'Continuer').click(); if (await p.evaluate(() => G.current().todo.length)) { await btn(p, 'Je la veux').click(); await btn(p, 'parfait').click(); await btn(p, 'Continuer').click(); } }; N[2].cut(); await Promise.all([mutate(P[0]), mutate(P[1])]); await wait(2500); N[2].mend(); await wait(500); await mutate(P[2]); await start(); await together('nobody is left out of the next race');
+    N[2].cut(); await Promise.all([evolve(P[0]), evolve(P[1])]); await wait(2500); N[2].mend(); await wait(500); await evolve(P[2]); await start(); await together('nobody is left out of the next race');
   }),
   story('lent', 1, async ({ P, N, btn, log, start, together }) => {
     await btn(P[0], 'Lancer la course').click(); await start(); const n0 = N.map((n) => n.lines); N[1].slow(350); N[2].slow(700); log(undefined, 'two phones on a poor network, 0.7 s and 1.4 s there and back'); await wait(9000);

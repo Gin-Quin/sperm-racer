@@ -3,12 +3,13 @@ import { n2 } from '../../shared/rng';
 import { at, entX, entY, SKIN, type Ent, type Hole, type Level } from '../level';
 import { BOT_KINDS, gust, resting, standing, waveY, wavesPast, type Race, type Racer } from '../race';
 import { egg, inYolk, siegeTags } from './egg';
-import { bi, tr, type Bi } from '../i18n';
+import { bi, type Bi } from '../i18n';
 import type { Look } from '../world';
 import { drawSwimmer, type Mood } from './swimmer';
 import { DISPLAY, BODY, floorDots, INK, Pen, sprite, type C2, type P } from './ink';
-import { boulder, crest, current, highest, lowest, macro, NUC, pipe, project, put, rail, spot, thing, X, Y, type View } from './things';
+import { boulder, crest, current, highest, lowest, NUC, pipe, project, put, rail, thing, X, Y, type View } from './things';
 import { eyesOn, SCENERY } from './themes';
+import { ride, wearOver, wearUnder } from './gifts';
 
 export { BODY, DISPLAY } from './ink';
 export { helix, heartShape, NUC, nucSprite, project, type View } from './things';
@@ -123,9 +124,8 @@ function skin(c: C2, v: View, race: Race, h: Hole) {
 
 // ------------------------------------------------------------------ racers
 export function moodOf(r: Racer): Mood {
-  if (resting(r)) return BOT_KINDS[r.ai.kind] === 'sleeper' ? 'sleep' : 'snack';
+  if (resting(r)) return BOT_KINDS[r.ai.kind] === 'sleeper' ? 'sleep' : 'happy';
   if (r.slip > 0.35) return 'hurt';
-  if (r.snack > 0) return 'snack';
   if (r.stun > 0 || (r.inv > 0.7 && r.kind !== 'net' && r.hits > 0 && r.v < 330)) return 'hurt';
   if (r.fin !== null || r.mega > 0 || r.surf > 0 || r.pipe) return 'happy';
   return 'go';
@@ -136,7 +136,7 @@ export const rushColor = (rush: number) => RUSHC[Math.max(0, Math.min(3, Math.fl
 
 function racer(c: C2, v: View, L: Level, r: Racer, me: boolean, dark: boolean) {
   const [wx, wy, turn] = r.fin === null ? standing(L, r) : inYolk(L, r, v.t), [x, y] = project(v, wx, wy); if (y < -120 || y > v.H + 130 || x < -90 || x > v.W + 90) return;
-  const S = v.S * v.fat, fly = r.fly > 0 ? Math.min(1, r.fly * 4) : 0, giant = r.mega > 0 ? 1 + 0.75 * Math.min(1, r.mega * 3) : 1, k = S * (r.st.radius < 13 ? 0.82 : 1) * (1 + fly * 0.45) * (me ? 1.2 : 0.98) * giant * (r.pipe ? 0.85 : 1);
+  const S = v.S * v.fat, fly = r.fly > 0 ? Math.min(1, r.fly * 4) : 0, giant = r.mega > 0 ? 1 + 0.75 * Math.min(1, r.mega * 3) : 1, k = S * (r.gift === 'mini' ? 0.55 : r.st.radius < 13 ? 0.82 : 1) * (1 + fly * 0.45) * (me ? 1.2 : 0.98) * giant * (r.pipe ? 0.85 : 1);
   if (fly) { c.fillStyle = 'rgba(32,18,63,.25)'; c.beginPath(); c.ellipse(x + 16 * S, y + 40 * S, 18 * S, 9 * S, 0, 0, 7); c.fill(); }
   c.save(); c.translate(x, y - fly * 18 * S); c.scale(k, k); if (turn) c.rotate(turn);
   if (me) { c.fillStyle = dark ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(0, 4, 31 + Math.sin(v.t * 6) * 1.5, 0, 7); c.fill(); }
@@ -146,7 +146,9 @@ function racer(c: C2, v: View, L: Level, r: Racer, me: boolean, dark: boolean) {
   if (r.rush > 0.8 && r.dig <= 0 && r.brake <= 0) { const w = Math.min(1, (r.rush - 0.8) / 2); c.strokeStyle = rushColor(r.rush); c.lineCap = 'round'; for (let i = 0; i < (r.rush > 2 ? 2 : 1); i++) { c.globalAlpha = 0.9 - i * 0.4; c.lineWidth = 3 + 4 * w; c.beginPath(); c.arc(0, 6, 29 + i * 9 + Math.sin(v.t * 30) * 1.2, -Math.PI / 2 - 0.55 - w * 0.5, -Math.PI / 2 + 0.55 + w * 0.5); c.stroke(); } }
   c.globalAlpha = 1;
   if (r.dig <= 0 && (r.dash > 0 || r.boost > 0 || r.strike)) { const p = new Pen(c, 3, v.boil); for (const s of [-1, 0, 1]) p.poly([[s * 11 - 6, 14], [s * 11 + Math.sin(v.t * 40 + s) * 3, r.dash > 0 || r.strike ? 66 : 42], [s * 11 + 6, 14]], { f: s ? '#ff8a3c' : '#ffe45c', lw: 2.4 }); }
-  if (r.ball > 0) {
+  const swims = r.dig <= 0 && r.fin === null; if (swims) wearUnder(c, r, v.t, v.boil);
+  if (swims && r.gift === 'rocket') { c.rotate(r.lean * 0.3); ride(c, v.t, v.boil); }
+  else if (r.ball > 0) {
     c.rotate(v.t * 13); sprite(c, 'tardiball', 84, 84, v.boil, (p) => { p.blob(0, 0, 32, 32, { f: '#d9a08a', dots: '#a8654f', dr: 1.8, lw: 4 }); for (const i of [-1, 0, 1]) p.line([[-30, i * 13], [0, i * 13 + 6], [30, i * 13]], 3); eyesOn(p, 0, -6, 8, 4.4); });
   } else {
     if (r.spin > 0) { c.rotate((0.78 - r.spin) * 17); }
@@ -154,7 +156,7 @@ function racer(c: C2, v: View, L: Level, r: Racer, me: boolean, dark: boolean) {
     if (flick) c.globalAlpha = 0.45;
     if (r.dig > 0 && r.fin === null) c.translate(Math.sin(v.t * 47) * Math.min(2.6, r.rate * 0.3), -Math.abs(Math.sin(r.phase / 2)) * 5); // head first, again and again
     drawSwimmer(c, { skin: r.skin, genome: r.genome, phase: r.phase, drive: r.dig > 0 ? Math.min(1.1, 0.3 + r.rate / 9) : r.brake > 0 ? 0.1 : r.drive, lean: r.lean, rush: r.rush, mood: moodOf(r), t: v.t, boil: v.boil, ghost: r.fin !== null && r.kind !== 'me', star: me });
-    c.globalAlpha = 1;
+    c.globalAlpha = 1; if (swims) wearOver(c, r, v.t, v.boil);
   }
   c.restore();
   c.save(); c.translate(x, y - fly * 18 * S); c.scale(S, S);
@@ -194,8 +196,8 @@ function night(c: C2, v: View, race: Race, vis: Ent[], t: number) {
   c.save(); c.fillStyle = g; c.fillRect(0, 0, v.W, v.H); c.restore();
   for (const e of vis) {
     const ex = X(v, entX(e, t)), ey = Y(v, entY(e, t)), d = Math.hypot(ex - x, ey - y); if (d < r * 0.7) continue; const a = Math.min(1, (d - r * 0.7) / (r * 0.25));
-    if (e.k === 'nuc' || e.k === 'gene' || e.k === 'ring' || e.k === 'shield' || e.k === 'dna') { c.globalAlpha = a * (0.4 + 0.2 * Math.sin(v.t * 5 + e.id)); c.fillStyle = e.k === 'nuc' ? NUC[e.a % 4] : e.k === 'shield' ? '#8fe3ff' : '#ffe45c'; c.beginPath(); c.arc(ex, ey, 17 * S, 0, 7); c.fill(); }
-    else if ((v.t * 0.7 + e.id * 0.31) % 1 > 0.08 && ['spike', 'bact', 'pillar', 'rotor', 'boulder', 'bubble', 'macro', 'whirl', 'bumper', 'worm'].includes(e.k)) { c.globalAlpha = a; c.fillStyle = e.k === 'bumper' || e.k === 'bubble' ? '#bff7d0' : '#fff'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(ex + s * 6 * S, ey, 3.6 * S, 4.6 * S, 0, 0, 7); c.fill(); } }
+    if (e.k === 'nuc' || e.k === 'gene' || e.k === 'ring' || e.k === 'shield' || e.k === 'gift') { c.globalAlpha = a * (0.4 + 0.2 * Math.sin(v.t * 5 + e.id)); c.fillStyle = e.k === 'nuc' ? NUC[e.a % 4] : e.k === 'shield' ? '#8fe3ff' : '#ffe45c'; c.beginPath(); c.arc(ex, ey, 17 * S, 0, 7); c.fill(); }
+    else if ((v.t * 0.7 + e.id * 0.31) % 1 > 0.08 && ['spike', 'bact', 'pillar', 'rotor', 'boulder', 'bubble', 'whirl', 'bumper', 'worm'].includes(e.k)) { c.globalAlpha = a; c.fillStyle = e.k === 'bumper' || e.k === 'bubble' ? '#bff7d0' : '#fff'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(ex + s * 6 * S, ey, 3.6 * S, 4.6 * S, 0, 0, 7); c.fill(); } }
   }
   c.globalAlpha = 1;
 }
@@ -204,7 +206,7 @@ function night(c: C2, v: View, race: Race, vis: Ent[], t: number) {
 export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   const L = race.level, b = L.world.look, y0 = lowest(v) - 130, y1 = highest(v) + 200, t = Math.max(0, race.t), me = race.me, half = v.W / v.S / 2 + 140;
   backdrop(c, v, L); litter(c, v, L);
-  const vis: Ent[] = []; L.near(y0, y1, (e) => { if (e.k === 'worm' || e.k === 'gate' || e.k === 'geyser' || e.k === 'light' || e.k === 'dna' || Math.abs(e.x - v.camX) < half + e.r + Math.abs(e.k === 'spike' || e.k === 'bact' ? e.a : 0)) vis.push(e); });
+  const vis: Ent[] = []; L.near(y0, y1, (e) => { if (e.k === 'worm' || e.k === 'gate' || Math.abs(e.x - v.camX) < half + e.r + Math.abs(e.k === 'spike' || e.k === 'bact' ? e.a : 0)) vis.push(e); });
   const bands = L.empty ? [] : [...new Set([...L.bandsNear(y0), ...L.bandsNear(me.y), ...L.bandsNear(y1)])].filter((q) => q.y1 > y0 && q.y0 < y1);
   for (const q of bands) if (q.k === 'flow' || q.k === 'against') current(c, v, b, q);
   for (const e of vis) if (e.k === 'acid' || e.k === 'whirl') thing(c, v, b, race, e, t);
@@ -227,19 +229,15 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   names.length = 0; for (const r of race.racers) if ((r.kind === 'net' && !r.bot) || r.star) tag(c, v, r, r === me);
   const lead = race.order[0]; if (lead && lead.fin === null && lead.dig <= 0 && !race.tuto && race.t > 0) put(c, v, lead.x, lead.y + 48 * v.fat + Math.sin(v.t * 5) * 2, v.fat, 0, () => sprite(c, 'crown', 40, 34, v.boil, (p) => { p.poly([[-14, 9], [-16, -8], [-7, 0], [0, -12], [7, 0], [16, -8], [14, 9]], { f: '#ffc93c', lw: 2.8 }); p.dot(0, 3, 2.6, '#ff5d6c'); }));
   for (const m of race.mobs) mob(c, v, b, race, m);
-  for (const e of vis) if (e.k === 'light') spot(c, v, e, t, race.alarm > 0);
   if (away && L.world.twist === 'wind' && race.t > 0) wind(c, v, b, race.t);
   if (away && L.world.twist === 'night') night(c, v, race, vis, t);
 }
-const LATER = new Set(['acid', 'whirl', 'curtain', 'gate', 'light']);
+const LATER = new Set(['acid', 'whirl', 'curtain', 'gate']);
 
+/** A boulder on its way down. */
 function mob(c: C2, v: View, b: Look, race: Race, m: Race['mobs'][number]) {
-  if (m.mode === 'roll') {
-    if (Math.abs(m.y - race.me.y) > 2600) return; const y = Y(v, m.y); if (y < -80) { // still out of sight: warn where it comes from
-      const x = Math.max(30, Math.min(v.W - 30, X(v, m.x))), f = 0.8 + Math.sin(v.t * 16) * 0.2; c.save(); c.translate(x, 128 * (v.W / 400)); c.scale((v.W / 400) * f, (v.W / 400) * f); sprite(c, 'warn', 60, 60, v.boil, (p) => { p.poly([[0, -20], [22, 17], [-22, 17]], { f: '#ffe45c', lw: 4 }); p.c.fillStyle = INK; p.c.font = `26px ${DISPLAY}`; p.c.textAlign = 'center'; p.c.fillText('!', 0, 13); }); c.restore(); return; }
-    put(c, v, m.x, m.y, m.r / 38, m.ph * 0.42, () => boulder(c, b, v.boil)); return;
-  }
-  c.globalAlpha = m.mode === 'chase' ? 1 : Math.max(0, 1 - m.t / 2.5);
-  put(c, v, m.x, m.y, (m.r / 32) * v.fat * (1 + Math.sin(m.ph) * 0.05), Math.sin(m.ph * 0.7) * 0.12, () => { macro(c, v.boil, m.mode === 'chase' ? 'chase' : 'lost'); c.textBaseline = 'alphabetic'; if (m.mode !== 'chase') { c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 4; c.font = `30px ${DISPLAY}`; c.textAlign = 'center'; c.strokeText(m.mode === 'fed' ? '♪' : '?', 34, -30); c.fillText(m.mode === 'fed' ? '♪' : '?', 34, -30); } else if (m.t < m.nap) { c.fillStyle = '#ff5d5d'; c.strokeStyle = INK; c.lineWidth = 5; c.font = `38px ${DISPLAY}`; c.textAlign = 'center'; c.strokeText('!', 0, -50); c.fillText('!', 0, -50); } });
-  c.globalAlpha = 1;
+  if (Math.abs(m.y - race.me.y) > 2600) return; const y = Y(v, m.y);
+  if (y < -80) { // still out of sight: warn where it comes from
+    const x = Math.max(30, Math.min(v.W - 30, X(v, m.x))), f = 0.8 + Math.sin(v.t * 16) * 0.2; c.save(); c.translate(x, 128 * (v.W / 400)); c.scale((v.W / 400) * f, (v.W / 400) * f); sprite(c, 'warn', 60, 60, v.boil, (p) => { p.poly([[0, -20], [22, 17], [-22, 17]], { f: '#ffe45c', lw: 4 }); p.c.fillStyle = INK; p.c.font = `26px ${DISPLAY}`; p.c.textAlign = 'center'; p.c.fillText('!', 0, 13); }); c.restore(); return; }
+  put(c, v, m.x, m.y, m.r / 38, m.ph * 0.42, () => boulder(c, b, v.boil));
 }
