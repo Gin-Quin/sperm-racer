@@ -73,10 +73,10 @@ export class Stage {
   }
 
   // ---------------------------------------------------------------- setup
-  attract(race: Race) { this.begin(race); this.mode = 'attract'; race.t = 0; this.thumb.enabled = false; hold(false); }
+  attract(race: Race) { this.begin(race); audio.egg(null); this.mode = 'attract'; race.t = 0; this.thumb.enabled = false; hold(false); }
   begin(race: Race) {
     this.race = race; this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3 }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
-    this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true);
+    this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true); audio.egg(race.tuto ? null : race.level.world.egg);
   }
   spectate(r: Racer | null) { this.rel = r; }
 
@@ -138,9 +138,9 @@ export class Stage {
       case 'bounce': f.ring(); this.burst(e.x, e.y, 8, ['#7ed957'], 160, 4); break;
       case 'noenergy': this.hot('noenergy'); f.bump(); break;
       case 'warn': f.siren(); audio.boss(); this.warned = this.t; break;
-      case 'egg': if (me) { f.impact(); audio.boss(); audio.bossCrash(); this.shake = 20; this.flashIt('#fff', 0.7); this.burst(e.x, e.y + 20, 44, ['#ff9ec4', '#ffb3d0', '#fff'], 520, 9); this.pop(this.thumb.lazy ? tr('TAPE EN RYTHME !', 'TAP ALONG!') : tr('FRÉTILLE À FOND !', 'WIGGLE LIKE MAD!'), '#ffe45c', true); } else { f.touch(); this.burst(e.x, e.y + 20, 10, ['#ff9ec4', '#fff'], 280, 6); } break;
+      case 'egg': if (me) { f.impact(); audio.boss(); this.shake = 20; this.flashIt('#fff', 0.7); this.burst(e.x, e.y + 20, 44, ['#ff9ec4', '#ffb3d0', '#fff'], 520, 9); this.pop(this.thumb.lazy ? tr('TAPE EN RYTHME !', 'TAP ALONG!') : tr('FRÉTILLE À FOND !', 'WIGGLE LIKE MAD!'), '#ffe45c', true); } else { f.touch(); this.burst(e.x, e.y + 20, 10, ['#ff9ec4', '#fff'], 280, 6); } break;
       case 'dig': { const n = layerOf(e.a ?? 0), rate = e.r!.rate; if (me) { f.dig(e.a ?? 0, rate); this.shake = Math.max(this.shake, 2 + rate * 0.45); this.burst(e.x, e.y + 22, 2 + Math.round(rate / 2.5), [LAYER_COL[n], '#fff'], 170 + rate * 28, 6, n ? 3 : 0); } else if (Math.random() < 0.3) this.burst(e.x, e.y + 16, 1, [LAYER_COL[n]], 170, 5, n ? 3 : 0); break; }
-      case 'layer': { const n = e.a ?? 1; if (!me) { this.burst(e.x, e.y, 9, [LAYER_COL[n - 1], '#fff'], 330, 6, 3); break; } f.layer(n); audio.bossCrash(); this.shake = 22; this.flashIt(LAYER_COL[n - 1], 0.75); this.burst(e.x, e.y, 34, [LAYER_COL[n - 1], '#fff'], 620, 11, 3); this.burst(e.x, e.y, 16, ['#ffe45c', '#fff'], 480, 9, 1); this.pop(n === 1 ? tr('Première couche !', 'First layer down!') : tr('Plus qu’une couche !', 'One layer left!'), LAYER_COL[n], true); break; }
+      case 'layer': { const n = e.a ?? 1; if (!me) { this.burst(e.x, e.y, 9, [LAYER_COL[n - 1], '#fff'], 330, 6, 3); break; } f.layer(n); this.shake = 22; this.flashIt(LAYER_COL[n - 1], 0.75); this.burst(e.x, e.y, 34, [LAYER_COL[n - 1], '#fff'], 620, 11, 3); this.burst(e.x, e.y, 16, ['#ffe45c', '#fff'], 480, 9, 1); this.pop(n === 1 ? tr('Première couche !', 'First layer down!') : tr('Plus qu’une couche !', 'One layer left!'), LAYER_COL[n], true); break; }
       case 'held': f.perfect(); this.pop(tr('Même pas décoiffé !', 'Not a hair out of place!'), '#8ee06a', true); break;
       case 'swept': this.pop(tr('Reviens vite !', 'Hurry back!'), '#ff8fa3'); break;
       case 'bosswarn': if (me && this.race!.duel.on) { f.menace(e.s ?? ''); this.shake = Math.max(this.shake, 6); } break;
@@ -221,7 +221,7 @@ export class Stage {
       if (this.mode === 'race') { inp.dx *= reach; inp.k = reach; if (this.mirror) { inp.dx = -inp.dx; if (inp.aim) inp.aim = -inp.aim; } }
       r.step(this.mode === 'race' ? r.pace(dt) : dt, inp); this.camera(r, dt); this.commentary(r, dt);
       if (this.mode === 'race') { this.listen(r, dt); this.watchForks(r); }
-      if (this.mode === 'race' && r.me.fin === null) audio.siege(r.me.dig > 0 ? r.me.dig * 3 : -1, r.me.rate);
+      if (this.mode === 'race' && r.me.fin === null) audio.siege(r.me.dig > 0 ? layerOf(r.me.dig) : -1, r.me.rate, r.me.stun > 0 || (r.duel.kind === 'guard' && r.duel.asks)); // under the gaze of the Egg, even the band freezes
       if (this.mode === 'race') audio.setGroove(Math.min(1, r.me.groove), r.t > 0 && r.me.fin === null ? r.me.rush : 0, r.t > 0 ? r.me.v : 0);
       this.onTick?.(r, dt); if (this.mode === 'race') audio.beat(r.t, this.part);
     }

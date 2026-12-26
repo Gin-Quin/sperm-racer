@@ -1,5 +1,4 @@
-// One recorded tune per world, speeding up with the player. Every effect is synthesised, and so is the Egg's theme.
-import { anthem, type Anthem } from './anthem';
+// One recorded tune per world, speeding up with the player, and one per Egg, following the fight. Every effect is synthesised.
 import { box, type Box } from './beat';
 import menuTune from './music/cartoon-menu-cue.mp3';
 import stampede from './music/starting-line-stampede.mp3';
@@ -8,8 +7,14 @@ import marshRace from './music/marsh-race-mayhem.mp3';
 import underwood from './music/enchanted-underwood.mp3';
 import midnight from './music/midnight-pursuit.mp3';
 import takeoff from './music/d-lydian-takeoff.mp3';
+import finalBoss from './music/final-boss.mp3';
+import angryChase from './music/angry-egg-chase.mp3';
+import angryChase2 from './music/angry-egg-chase-2.mp3';
+import finalHour from './music/the-final-hour.mp3';
+import finalHour2 from './music/the-final-hour-2.mp3';
+import type { EggKind } from './world';
 
-let ac: AudioContext | null = null, master: GainNode, music: GainNode, sfx: GainNode, noiseBuf: AudioBuffer;
+let ac: AudioContext | null = null, master: GainNode, music: GainNode, veil: BiquadFilterNode, sfx: GainNode, noiseBuf: AudioBuffer;
 let wind: GainNode, windF: BiquadFilterNode;
 export const prefs = { music: true, sound: true, haptics: true };
 
@@ -20,6 +25,7 @@ export function unlock() {
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(ac.destination);
     master = ac.createGain(); master.gain.value = 0.85; master.connect(comp);
     music = ac.createGain(); sfx = ac.createGain(); music.connect(master); sfx.connect(master);
+    veil = ac.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = CLEAR; veil.connect(music);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // Air rushing past: silent at rest, howling at full speed.
     const w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true; windF = ac.createBiquadFilter(); windF.type = 'bandpass'; windF.Q.value = 0.9; windF.frequency.value = 400; wind = ac.createGain(); wind.gain.value = 0; w.connect(windF); windF.connect(wind); wind.connect(sfx); w.start();
@@ -50,8 +56,18 @@ function noise(dur: number, f: number, o: { q?: number; g?: number; to?: number;
 /** Tunes of each world, in stage order. A world with several plays them in turn. */
 const TUNES = [[stampede], [toxicMarsh, marshRace], [underwood], [midnight], [takeoff]];
 let groove = 0, world: number | null = null, wanted = '', turn = Math.floor(Math.random() * 2);
-/** The Egg's own theme, while it is being attacked. */
-let hymn: Anthem | null = null;
+/** The tune of one Egg. Times are seconds in the file: where the music leaps to when the nose hits the shell, then when the first and the second layer give way; the bars that come round again for as long as it takes; the last chords, kept for the finish. `key` is in semitones from B, for the jingles played on top. */
+interface Score { url: string; at: [number, number, number]; loop: [number, number]; end: number; key: number }
+const SCORES: Record<EggKind, Score> = {
+  plain: { url: finalBoss, at: [11.688, 18.09, 24.488], loop: [11.688, 30.888], end: 31.078, key: 5 },
+  spots: { url: angryChase2, at: [5.247, 20.902, 31.331], loop: [20.902, 41.75], end: 41.94, key: 0 },
+  urchin: { url: angryChase, at: [6.18, 21.71, 34.222], loop: [21.74, 37.408], end: 37.598, key: 5 },
+  jar: { url: finalHour, at: [6.364, 18.674, 37.136], loop: [37.136, 55.595], end: 55.785, key: 3 },
+  guard: { url: finalHour2, at: [6.905, 20.294, 26.915], loop: [20.294, 33.555], end: 33.745, key: -4 },
+};
+/** The Egg waiting at the end of this race, and how far the fight has gone: 0 on the way, then one act per layer, and the finish. */
+let score: Score | null = null, act = 0, tempo = 1, won = true, hushed = false;
+const EGG = -9, FINISH = 4, CLEAR = 20000, MUFFLED = 260, FAINT = 0.35;
 /** The one tune that must stay in time with the race. */
 let drum: Box | null = null;
 export const DRUMS = -7;
@@ -60,44 +76,62 @@ const shelf = new Map<string, Promise<AudioBuffer>>();
 
 function load(url: string): Promise<AudioBuffer> {
   let b = shelf.get(url); if (b) return b;
-  // Decoded audio is heavy on phones: 32 kHz is plenty for them, and only the menu and the latest world are kept.
-  for (const k of shelf.keys()) if (k !== menuTune) shelf.delete(k);
+  // Decoded audio is heavy on phones: 32 kHz is plenty for them, and only the menu, the latest world and its Egg are kept.
+  for (const k of shelf.keys()) if (k !== menuTune && k !== wanted && k !== score?.url) shelf.delete(k);
   b = fetch(url).then((r) => { if (!r.ok) throw new Error(`music ${r.status}`); return r.arrayBuffer(); }).then((d) => new OfflineAudioContext(2, 1, 32000).decodeAudioData(d));
   shelf.set(url, b); b.catch(() => shelf.delete(url)); return b;
 }
-/** Puts the wanted tune on, once it is loaded and the browser allows sound. */
-function cue() {
-  const url = prefs.music ? wanted : '';
-  if (ac && deck && deck.url !== url) { const { src, out } = deck, t = ac.currentTime; deck = null; out.gain.setTargetAtTime(0, t, 0.12); src.stop(t + 0.8); }
-  if (!url || deck) return;
-  load(url).then((buffer) => {
-    if (!ac || deck || !prefs.music || wanted !== url) return;
-    const src = ac.createBufferSource(), out = ac.createGain(); src.buffer = buffer; src.loop = true; src.connect(out); out.connect(music); src.start(); deck = { url, src, out };
-  }, () => { /* offline: the race goes on without music */ });
+function lift(fade: number) { if (!ac || !deck) return; const { src, out } = deck, t = ac.currentTime; deck = null; out.gain.setTargetAtTime(0, t, fade); src.stop(t + fade * 7); }
+/** Puts a tune on, from the top. The Egg's starts wherever the fight is, and goes round its own bars. */
+function drop(buffer: AudioBuffer) {
+  if (!ac) return; const S = world === EGG ? score : null, src = ac.createBufferSource(), out = ac.createGain(), t = ac.currentTime; lift(S && act ? 0.015 : 0.12); src.buffer = buffer; src.loop = !S || act < FINISH; src.connect(out); out.connect(S ? veil : music);
+  if (S) { if (hushed) out.gain.value = FAINT; src.loopStart = S.loop[0]; src.loopEnd = S.loop[1]; src.playbackRate.value = tempo; if (act === FINISH) src.playbackRate.setTargetAtTime(won ? 1 : 0.7, t, won ? 0.2 : 0.9); /* the band runs out of breath */ }
+  src.start(t, S ? [0, ...S.at, S.end][act] : 0); deck = { url: wanted, src, out };
+}
+/** Puts the wanted tune on, once it is loaded and the browser allows sound. With `hold`, the one before goes on until then. */
+function cue(hold = false) {
+  const url = prefs.music ? wanted : ''; if (deck && deck.url !== url && !hold) lift(0.12);
+  if (!url || deck?.url === url) return;
+  load(url).then((buffer) => { if (prefs.music && wanted === url && deck?.url !== url) drop(buffer); }, () => { /* offline: the race goes on without music */ });
 }
 /** -1 is the menu tune, null stops the music. */
 export function play(biome: number | null) {
-  if (biome === world) return; world = biome; hymn?.stop(); hymn = null; drum?.stop(); drum = null;
+  if (biome === world) return; world = biome; drum?.stop(); drum = null;
   const l = biome === null || biome === DRUMS ? [] : TUNES[biome] ?? [menuTune]; wanted = l.length > 1 ? l[turn++ % l.length] : l[0] ?? '';
   setGroove(0); cue();
 }
 /** To be called with every picture: `t` is the clock of the race. */
 export function beat(t: number, part: number) { if (world !== DRUMS || !ac || ac.state !== 'running') return; if (!prefs.music) { drum?.stop(); drum = null; return; } drum ??= box(ac, music); drum.tick(t, part); }
-/** The world's tune gives way to the Egg's theme. */
-export function boss() { if (world === EGG) return; world = EGG; drum?.stop(); drum = null; wanted = ''; cue(); if (ac && prefs.music) hymn = anthem(ac, music); }
-const EGG = -9;
-export function siege(level: number, rate: number) { hymn?.set(level, rate); }
-export function bossCrash() { hymn?.crash(); }
-export function bossEnd(won: boolean) { hymn?.end(won); hymn = null; }
+/** Which Egg waits at the finish, if any: its tune is fetched during the race, after that of the world. */
+export function egg(kind: EggKind | null) {
+  const mine = score = kind && SCORES[kind]; if (mine) setTimeout(() => { if (score !== mine || !prefs.music) return; const next = () => { if (score === mine) load(mine.url).catch(() => { /* asked for again at the alarm */ }); }; if (wanted) load(wanted).then(next, next); else next(); });
+}
+/** The alarm: the world's tune gives way to the Egg's. */
+export function boss() { if (world === EGG || !score) return; world = EGG; act = 0; tempo = 1; drum?.stop(); drum = null; hush(false); wanted = score.url; cue(true); }
+/** The fight has moved on: the tune leaps straight to the bars that go with it, on the very blow. */
+function leap(to: number) {
+  act = to; if (!prefs.music || !score) return; noise(1.3, 3600, { type: 'highpass', g: 0.3, out: music }); const { url } = score;
+  load(url).then((buffer) => { if (prefs.music && world === EGG && wanted === url && act === to) drop(buffer); }, () => { /* offline */ });
+}
+function hush(on: boolean) { if (on === hushed || !ac) return; hushed = on; const t = ac.currentTime, k = on ? 0.03 : 0.05; veil.frequency.setTargetAtTime(on ? MUFFLED : CLEAR, t, k); deck?.out.gain.setTargetAtTime(on ? FAINT : 1, t, k); }
+/** To be called with every picture of the fight. `layer`: -1 on the way, then 0 to 2. `rate`: strokes per second. `quiet`: everybody holds their breath. */
+export function siege(layer: number, rate: number, quiet: boolean) {
+  if (world !== EGG || !ac) return; if (layer + 1 > act) leap(layer + 1); hush(quiet);
+  if (act) deck?.src.playbackRate.setTargetAtTime(tempo = 1 + 0.025 * (act - 1) + 0.005 * Math.min(12, rate), ac.currentTime, 0.4);
+}
+/** Through the shell: the last chords, slowing down for whoever comes too late. */
+export function bossEnd(podium: boolean) { if (world !== EGG) return; won = podium; hush(false); leap(FINISH); }
 export function setGroove(g: number, rush = 0, speed = 0) {
   groove = g; if (!ac) return; const t = ac.currentTime, air = Math.max(0, Math.min(1, (speed - 380) / 650));
   wind.gain.setTargetAtTime(air * air * 0.3, t, 0.15); windF.frequency.setTargetAtTime(350 + air * 1700, t, 0.15);
   // The band gets carried away too: up to 12% faster, and back to earth after a crash.
-  deck?.src.playbackRate.setTargetAtTime(1 + 0.035 * Math.min(3.5, rush), t, 0.35);
+  if (world !== EGG) deck?.src.playbackRate.setTargetAtTime(1 + 0.035 * Math.min(3.5, rush), t, 0.35);
 }
 
 // ------------------------------------------------------------------ effects
 let alt = false;
+/** Jingles of the fight are played in the key of its tune. */
+const key = () => (world === EGG && score ? score.key : 0);
 const buzz = (p: number | number[]) => { if (prefs.haptics) try { navigator.vibrate?.(p); } catch { /* not supported */ } };
 export const fx = {
   stroke() { alt = !alt; noise(0.08, alt ? 700 : 950, { to: alt ? 1500 : 500, g: 0.1 + groove * 0.06, q: 1.6 }); },
@@ -127,17 +161,17 @@ export const fx = {
   siren() { for (let i = 0; i < 3; i++) { const at = ac ? ac.currentTime + i * 0.52 : 0; tone(330, 0.46, { type: 'sawtooth', to: 740, g: 0.13, at }); tone(334, 0.46, { type: 'square', to: 748, g: 0.06, at }); } buzz([90, 60, 90, 60, 90]); },
   /** Nose first into the biggest cell of the body. */
   impact() { tone(120, 0.7, { to: 28, g: 0.8 }); noise(0.5, 900, { to: 120, g: 0.6, q: 0.6 }); tone(300, 0.35, { type: 'triangle', to: 90, g: 0.3 }); buzz([80, 30, 40]); },
-  layer(n: number) { noise(0.55, 2600, { to: 300, g: 0.6, q: 0.5 }); tone(140, 0.6, { to: 32, g: 0.8 }); for (let i = 0; i < 7; i++) noise(0.05, 2200 + Math.random() * 4200, { g: 0.24, q: 6, at: ac ? ac.currentTime + 0.05 + i * 0.05 : 0 }); [0, 7, 12].forEach((d, i) => tone(hz(71 + n * 5 + d), 0.4, { type: 'square', g: 0.1, at: ac ? ac.currentTime + 0.06 + i * 0.06 : 0 })); buzz([70, 30, 110]); },
+  layer(n: number) { noise(0.55, 2600, { to: 300, g: 0.6, q: 0.5 }); tone(140, 0.6, { to: 32, g: 0.8 }); for (let i = 0; i < 7; i++) noise(0.05, 2200 + Math.random() * 4200, { g: 0.24, q: 6, at: ac ? ac.currentTime + 0.05 + i * 0.05 : 0 }); [0, 7, 12].forEach((d, i) => tone(hz(71 + key() + n * 5 + d), 0.4, { type: 'square', g: 0.1, at: ac ? ac.currentTime + 0.06 + i * 0.06 : 0 })); buzz([70, 30, 110]); },
   inhale() { noise(1.35, 260, { to: 2600, g: 0.3, q: 2.4 }); tone(110, 1.3, { type: 'triangle', to: 420, g: 0.1, a: 0.4 }); },
   blow() { noise(1.8, 1900, { to: 240, g: 0.62, q: 0.6 }); tone(170, 1.5, { type: 'sawtooth', to: 62, g: 0.13, a: 0.08 }); buzz([20, 10, 20, 10, 20, 10, 60]); },
   /** The Egg is up to something. */
   menace(k: string) { const T = ac ? ac.currentTime : 0; if (k === 'guard') { tone(hz(76), 0.3, { type: 'triangle', g: 0.24 }); return; } if (k === 'jar') { noise(0.4, 900, { to: 3200, g: 0.24, q: 3 }); return; } for (let i = 0; i < (k === 'urchin' ? 7 : 4); i++) tone((k === 'urchin' ? 620 : 210) + i * (k === 'urchin' ? 90 : 60), 0.1, { type: k === 'urchin' ? 'square' : 'triangle', to: 300 + i * 120, g: 0.13, at: T + i * 0.12 }); buzz([20, 40, 20, 40, 20]); },
   attack(k: string) { if (k === 'urchin') { for (const f of [1900, 2500, 3100]) tone(f, 0.24, { type: 'sawtooth', to: f * 0.5, g: 0.08 }); noise(0.25, 5200, { to: 1500, g: 0.45 }); } else if (k === 'jar') { for (const f of [523, 787, 1170]) tone(f, 0.55, { type: 'square', to: f * 0.98, g: 0.08 }); noise(0.12, 3000, { g: 0.5 }); tone(110, 0.3, { to: 50, g: 0.6 }); } else if (k === 'guard') { for (const m of [64, 67, 70, 73]) tone(hz(m), 0.7, { type: 'sawtooth', g: 0.09 }); tone(80, 0.4, { to: 40, g: 0.6 }); } else for (let i = 0; i < 3; i++) tone(180 + i * 70, 0.16, { type: 'sine', to: 420 + i * 90, g: 0.24, at: ac ? ac.currentTime + i * 0.07 : 0 }); buzz([60, 30, 60]); },
   squish(n: number) { tone(260 + n * 70, 0.16, { type: 'triangle', to: 900 + n * 120, g: 0.24 }); noise(0.16, 1100, { to: 320, g: 0.4, q: 1.6 }); buzz(22); },
-  bosswin() { [72, 76, 79, 84, 88].forEach((m, i) => tone(hz(m), 0.22, { type: 'square', g: 0.11, at: ac ? ac.currentTime + i * 0.045 : 0 })); noise(0.4, 900, { to: 5200, g: 0.3 }); buzz([20, 20, 60]); },
+  bosswin() { [71, 75, 78, 83, 87].forEach((m, i) => tone(hz(m + key()), 0.22, { type: 'square', g: 0.11, at: ac ? ac.currentTime + i * 0.045 : 0 })); noise(0.4, 900, { to: 5200, g: 0.3 }); buzz([20, 20, 60]); },
   laugh() { for (let i = 0; i < 4; i++) tone(330 - i * 28, 0.13, { type: 'sawtooth', to: 230 - i * 22, g: 0.13, at: ac ? ac.currentTime + 0.22 + i * 0.15 : 0 }); },
   through() { [71, 66].forEach((m, i) => tone(hz(m), 0.2, { type: 'square', g: 0.1, at: ac ? ac.currentTime + i * 0.1 : 0 })); noise(0.2, 1400, { to: 400, g: 0.2 }); },
-  win() { noise(1.2, 700, { to: 6500, g: 0.4, q: 0.5 }); tone(90, 0.9, { to: 34, g: 0.7 }); [59, 63, 66, 71, 66, 71, 75, 83].forEach((m, i) => tone(hz(m), 0.26, { type: 'square', g: 0.12, at: ac ? ac.currentTime + i * 0.09 : 0 })); buzz([30, 30, 30, 30, 80]); },
+  win() { noise(1.2, 700, { to: 6500, g: 0.4, q: 0.5 }); tone(90, 0.9, { to: 34, g: 0.7 }); [59, 63, 66, 71, 66, 71, 75, 83].forEach((m, i) => tone(hz(m + key()), 0.26, { type: 'square', g: 0.12, at: ac ? ac.currentTime + i * 0.09 : 0 })); buzz([30, 30, 30, 30, 80]); },
   lose() { [60, 59, 58, 53].forEach((m, i) => tone(hz(m), 0.4, { type: 'triangle', g: 0.2, at: ac ? ac.currentTime + i * 0.2 : 0 })); },
   ui() { tone(520, 0.07, { type: 'triangle', to: 700, g: 0.14 }); },
   baby(n: number) { const m = 76 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(9, n - 1)]; tone(hz(m), 0.1, { type: 'triangle', to: hz(m + 3), g: 0.17 }); tone(hz(m + 12), 0.08, { g: 0.07, at: ac ? ac.currentTime + 0.05 : 0 }); buzz(8); },

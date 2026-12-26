@@ -29,9 +29,8 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/input.ts` | Reconnaissance des gestes du pouce |
 | `src/back.ts` | Le « retour » du téléphone, sans effet pendant une course |
 | `src/draw/egg.ts`, `src/draw/siege.ts` | L'Ovule, et l'affichage du combat contre lui |
-| `src/audio.ts`, `src/music/` | Musiques et bruitages |
+| `src/audio.ts`, `src/music/` | Musiques et bruitages : un ou deux thèmes par lieu, un par Ovule |
 | `src/beat.ts` | La musique de la Boîte à Rythme, calée sur l'horloge de la course |
-| `src/anthem.ts` | Thème de l'Ovule (Grieg, domaine public), joué note à note par le jeu |
 | `shared/beast.ts` | Une créature en texte court : 8 caractères par évolution |
 | `shared/genes.ts` | Les mutations, gagnées aux niveaux 10, 25 et 50 |
 | `worker/index.ts` | Salons (`Room`) et vitrines publiques (`Showcase`), un Durable Object chacun |
@@ -55,6 +54,8 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 - Pouce tranquille (`lazy` dans la sauvegarde, `auto` dans `src/race.ts`) : la créature nage seule, le pouce ne fait que la diriger. Face à l'Ovule, une tape par seconde suffit. Se règle dans les réglages, en pause ou pendant l'échauffement.
 - Marche arrière (`reverse`, `relaunch`) : pouce tiré vers le bas ou immobile. La créature tourne sur elle-même, ralentit et devient intouchable. Pouce levé, ou frétillement repris, elle repart avec une petite poussée. Son flagelle freine au passage les rivaux juste derrière, au plus toutes les 3 s. Elle remplace la vrille en cercle, le coup de flagelle et l'ancien frein. Reculer ne doit jamais faire gagner de vitesse.
 - Contre l'Ovule, la vitesse de frétillement perce la coquille entre deux attaques (`siege` et `headbutt` dans `src/race.ts`). Les couches percées le restent. Chaque rival y alterne au hasard sprints, allure normale et coups de mou (`shift`), sans jamais dépasser de plus de 5 % le maximum du joueur (`BOT_TOP`). Une course sur cinq, et la dernière d'une coupe, a un Ovule en or : plus épais, cartes plus chanceuses.
+- Chaque Ovule a son thème (`SCORES` dans `src/audio.ts`), chargé pendant la course et lancé à l'alarme. La musique suit le combat : elle saute à son temps fort au choc contre la coquille, puis à chaque couche percée, accélère avec le pouce, s'étouffe quand l'Ovule surveille ou que la créature est sonnée, et garde ses derniers accords pour l'arrivée. Si elle n'est pas encore chargée, celle de la course continue.
+- Les cinq fichiers de ces thèmes sont préparés pour cela : le raccord de la boucle est fondu dans le mp3 juste avant `loop[1]`, et la fin est rangée après, à `end`. Pour en remplacer un, repérer ses instants, les inscrire dans `scripts/tunes.py` et relancer ce script, puis recopier ce qu'il affiche dans `SCORES` et `scripts/music.mjs`.
 - La sauvegarde reste dans le navigateur. Une vitrine n'est publiée que si son propriétaire partage un lien, et il peut la refermer.
 - Chaque morceau a son numéro, de 0 à 255, et ce numéro est enregistré dans les créatures : ne jamais en réutiliser un.
 - Connexion (`src/net.ts`, `settle` dans `worker/index.ts`) : un téléphone parle toutes les 1,5 s. Sans réponse pendant 4,5 s, il ouvre une nouvelle ligne et reprend sa course là où il en est. Après 8 s de silence, le serveur le note absent. Les autres l'attendent 15 s, sa place reste gardée 60 s au départ d'une course et 3 min dans le salon.
