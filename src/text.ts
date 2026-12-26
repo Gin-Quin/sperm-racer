@@ -2,7 +2,7 @@ import { SLOTS, packGenome, type Clade, type Genome, type Slot } from '../shared
 import { hash, n2 } from '../shared/rng';
 import { bi, tr, type Bi } from './i18n';
 import type { LaneKind } from './level';
-import type { EggKind, Shape, Twist } from './world';
+import { CIRCUITS, type EggKind, type Shape, type Twist, type World } from './world';
 
 export const SLOT_NAME: Record<Slot, Bi> = {
   head: ['Tête', 'Head'], tail: ['Flagelle', 'Tail'], skin: ['Membrane', 'Membrane'], core: ['Noyau', 'Nucleus'],
@@ -70,6 +70,8 @@ export const geneName = (c: Clade, s: Slot) => bi(GENE[c][s].n);
 export const geneDesc = (c: Clade, s: Slot) => bi(GENE[c][s].d);
 
 /** The special rule of a place, and how to make the most of it. */
+/** The one thing to know about a place before the start. */
+export const ruleOf = (w: World) => bi(w.circuit === undefined ? TWIST_TXT[w.twist].d : CIRCUITS[w.circuit].line);
 export const TWIST_TXT: Record<Twist, { n: Bi; d: Bi }> = {
   none: { n: ['Tout est calme', 'All quiet'], d: ['Rien de spécial. C’est louche.', 'Nothing special. Suspicious.'] },
   night: { n: ['Nuit noire', 'Pitch dark'], d: ['On ne voit que toi. Et des yeux. Beaucoup d’yeux.', 'You can only see yourself. And eyes. Lots of eyes.'] },
@@ -82,7 +84,8 @@ export const TWIST_TXT: Record<Twist, { n: Bi; d: Bi }> = {
 };
 export const SHAPE_TXT: Record<Shape, Bi> = { mixed: ['un peu de tout', 'a bit of everything'], maze: ['chemins multiples', 'many paths'], open: ['grands lacs', 'wide lakes'], gut: ['virages serrés', 'tight bends'] };
 /** What waits at the end of each path of a fork. */
-export const LANE_TXT: Record<LaneKind, Bi> = { letters: ['Lettres', 'Letters'], turbo: ['Turbo', 'Turbo'], capsule: ['Capsule', 'Capsule'], shield: ['Bouclier', 'Shield'], pinball: ['Flipper', 'Pinball'], pipe: ['Tuyau', 'Pipe'], calm: ['Tranquille', 'Quiet'], sealed: ['Passage secret', 'Secret passage'] };
+export const LANE_TXT: Record<LaneKind, Bi> = { letters: ['Lettres', 'Letters'], turbo: ['Turbo', 'Turbo'], capsule: ['Capsule', 'Capsule'], shield: ['Bouclier', 'Shield'], pinball: ['Flipper', 'Pinball'], pipe: ['Tuyau', 'Pipe'], calm: ['Tranquille', 'Quiet'], air: ['Par les airs', 'Through the air'], guns: ['Canons', 'Cannons'], wrong: ['Sens interdit', 'No entry'], floor: ['Rebonds', 'Bounces'], glass: ['Miroirs', 'Mirrors'],
+  sealed: ['Passage secret', 'Secret passage'] };
 
 /** The Egg has opinions. */
 export const EGG_LINES: Record<'cross' | 'furious' | 'panic' | 'love' | 'late', Bi[]> = {

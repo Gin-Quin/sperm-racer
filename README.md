@@ -2,7 +2,7 @@
 
 Jeu de course pour mobile, en solo ou de 2 à 8 joueurs en ligne : https://sperm-racer.loukoum.digital
 
-Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. Les pistes sont tirées au sort, il n'y en a jamais deux pareilles, et toutes finissent face à l'un des cinq Ovules, qui se combattent chacun à leur manière.
+Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. On court sur des pistes tirées au sort, jamais deux fois les mêmes, ou sur cinq circuits dessinés à la main. Toutes les courses finissent face à l'un des cinq Ovules, qui se combattent chacun à leur manière.
 
 ## Lancer
 
@@ -16,8 +16,10 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 |---|---|
 | `src/world.ts` | Tirage d'une piste : lieu, forme, règle spéciale, nom |
 | `src/generate.ts` | Construction de la piste : rives, îles, chemins, obstacles, bonus |
+| `src/tracks.ts` | Les cinq circuits, dessinés à la main avec les outils de `generate.ts` |
 | `src/level.ts` | Géométrie de la piste, utilisée par la course et le dessin |
 | `src/race.ts` | Simulation d'une course, sans affichage |
+| `src/stunts.ts` | Ce que seuls les circuits ont : sauts, canons, voitures, Josiane, piste de danse, double, pièces |
 | `src/boss.ts` | Les attaques des cinq Ovules et la bonne réponse à chacune |
 | `src/solo.ts` | Règles du solo : destinations, difficulté, rivaux |
 | `src/stage.ts` | Boucle de jeu, caméra, effets, affichage en course |
@@ -28,6 +30,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/back.ts` | Le « retour » du téléphone, sans effet pendant une course |
 | `src/draw/egg.ts`, `src/draw/siege.ts` | L'Ovule, et l'affichage du combat contre lui |
 | `src/audio.ts`, `src/music/` | Musiques et bruitages |
+| `src/beat.ts` | La musique de la Boîte à Rythme, calée sur l'horloge de la course |
 | `src/anthem.ts` | Thème de l'Ovule (Grieg, domaine public), joué note à note par le jeu |
 | `shared/beast.ts` | Une créature en texte court : 8 caractères par évolution |
 | `shared/genes.ts` | Les mutations, gagnées aux niveaux 10, 25 et 50 |
@@ -39,6 +42,15 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 - Une créature qui atteint le niveau 10, 25 ou 50 (`MILESTONES`) offre une mutation, à elle-même ou à une autre. La mutation est définitive et rangée dans `beast.genes` ; `beast.given` compte celles que la créature a déjà offertes. Les rivaux en reçoivent aux mêmes niveaux (`rivalGenes` dans `src/solo.ts`).
 - Le jeu n'a aucun pouvoir ni colis : en pleine course, personne n'a le temps de les regarder. Les deux derniers caractères de `beast.genes`, l'ancienne place du pouvoir, restent à `--`. Une créature qui avait choisi un pouvoir récupère son choix de mutation (`src/store.ts`).
 - Cinq Ovules (`EGGS` dans `src/world.ts`, `Duel` dans `src/boss.ts`) : `plain` (frétiller à fond), `spots` (taper ses boutons), `urchin` (pouce vers le bas quand il se hérisse), `jar` (dessiner des ronds pour dévisser le couvercle), `guard` (ne plus bouger quand il regarde). Chaque attaque s'annonce avant de frapper. La réussir perce la coquille, la rater coûte un peu d'avance, jamais la course. Les deux premières courses gardent l'Ovule simple. En ligne, tous les téléphones ont le même Ovule, et chacun dirige son propre combat.
+- Cinq circuits (`CIRCUITS` dans `src/world.ts`), toujours les mêmes, avec chacun ses nouveautés :
+  - Le Cirque Volant : trampolines, cibles où atterrir, cerceaux de feu, canons, balles de jonglage ;
+  - Le Périph' : voitures dans les deux sens, tremplins sur les camions, rond-point, péage, radars ;
+  - Josiane a faim : une bête qui poursuit la course et bondit, une plongée dans le noir, puis un passage dans son ventre. Être avalé fait perdre un peu de temps, jamais la course ;
+  - La Boîte à Rythme : enceintes, dalles et murs bougent sur la musique (`BEAT`, 125 à la minute). Rien n'y ralentit l'horloge, pour rester en mesure ;
+  - Le Palais des Glaces : un double qui nage en miroir, des vitres dont il faut trouver la porte, et l'image inversée.
+- Une zone de circuit (`Zone` dans `src/level.ts`) couvre un bout de piste : `mood` y change les couleurs et la partie musicale. Tout ce qui bouge dépend de la seule horloge de la course, donc tous les téléphones voient la même chose. Seule Josiane est propre à chaque joueur.
+- Un podium sur un circuit ouvre son premier décor de vitrine, ses trois pièces ouvrent le second (`ownsHome` dans `src/store.ts`). Une pièce trouvée est gardée même si la course est perdue.
+- En ligne, l'hôte choisit entre pistes au hasard et circuits. Les thèmes 12 à 16 désignent les circuits, et l'Ovule de chacun est recopié dans `HOSTS` (`worker/index.ts`).
 - Pouce tranquille (`lazy` dans la sauvegarde, `auto` dans `src/race.ts`) : la créature nage seule, le pouce ne fait que la diriger. Face à l'Ovule, une tape par seconde suffit. Se règle dans les réglages, en pause ou pendant l'échauffement.
 - Marche arrière (`reverse`, `relaunch`) : pouce tiré vers le bas ou immobile. La créature tourne sur elle-même, ralentit et devient intouchable. Pouce levé, ou frétillement repris, elle repart avec une petite poussée. Son flagelle freine au passage les rivaux juste derrière, au plus toutes les 3 s. Elle remplace la vrille en cercle, le coup de flagelle et l'ancien frein. Reculer ne doit jamais faire gagner de vitesse.
 - Contre l'Ovule, la vitesse de frétillement perce la coquille entre deux attaques (`siege` et `headbutt` dans `src/race.ts`). Les couches percées le restent. Chaque rival y alterne au hasard sprints, allure normale et coups de mou (`shift`), sans jamais dépasser de plus de 5 % le maximum du joueur (`BOT_TOP`). Une course sur cinq, et la dernière d'une coupe, a un Ovule en or : plus épais, cartes plus chanceuses.
@@ -55,6 +67,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 Mesures sans navigateur :
 
 - `pnpm open` : chaque piste laisse toujours un passage, à toutes les vitesses
+- `pnpm circuits` : la même chose sur les cinq circuits, puis des joueurs simulés dessus, à côté des mêmes joueurs sur des pistes au hasard
 - `pnpm density` : objets par piste, et longueur des vides
 - `pnpm balance [créatures] [courses]` : podiums, durée et rythme obtenus par des joueurs simulés
 - `pnpm rivals [frétillements par seconde] [courses] [copie du projet à comparer]` : vitesse des rivaux contre l'Ovule, sprints et coups de mou
@@ -68,12 +81,13 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 - `pnpm test:mutations` : la marche arrière, les mutations des niveaux 10, 25 et 50, et l'absence de pouvoirs
 - `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:fullscreen`, `pnpm test:back`
 - `pnpm test:safari [solo|multi|net|prod]` : la même chose dans le moteur de Safari, avec Docker
-- `pnpm perf` : temps de calcul et de dessin par image
+- `pnpm perf` : temps de calcul et de dessin par image (`node scripts/perf.mjs http://localhost:8787/ glaces` pour choisir)
 - `pnpm test:prod` : contrôle rapide du site en ligne
 
 Dessins, après `pnpm exec vite --port 5199` :
 
 - `/play.html?seed=3&theme=5&twist=night&shape=open` : une piste au choix (`&at=70000` pour partir près de l'Ovule, `&gold=1` pour l'Ovule en or, `&egg=jar` pour choisir l'Ovule, `&lazy=1` pour le pouce tranquille)
+- `/play.html?circuit=0` à `4` : un circuit. Dans la console, `G.at(20000, 2)` y avance un robot de 2 secondes à partir de la hauteur 20000, puis fige l'image
 - `/zoo.html` : des créatures au hasard
 - `pnpm test:siege http://127.0.0.1:5199/ 7` : le combat contre l'Ovule à 7 frétillements par seconde, en images
 - `pnpm shots` : planches de tous les écrans et de tous les mondes, dans `shots/`

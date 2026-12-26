@@ -1,4 +1,4 @@
-// The place a creature poses in: one of the twelve worlds, seen from the side.
+// The place a creature poses in: one of the twelve worlds or the five circuits, seen from the side.
 import { HOMES } from '../../shared/beast';
 import { n2 } from '../../shared/rng';
 import { LOOKS } from '../world';

@@ -24,7 +24,7 @@ await Promise.all([
     await p.evaluate(() => { G.save.cur = G.save.beasts[1].id; }); await race(p, { theme: 1, seed: 3 }); ok(await p.evaluate(() => Object.values(G.stage.race.me.genome).filter(Boolean).length) === 1, 'and works in a race');
   }),
   story('no-powers', {}, async (p) => { // powers are gone: whoever carried one chooses again, whether it was its own or a present
-    const own = grown(12, { id: 'gown000000', genes: '--------31', given: 1 }), got = grown(3, { id: 'ggot000000', genes: '11------42', given: 0 }), s = player({ beasts: [own, got], cur: own.id }); delete s.v5; delete s.lazy; await boot(p, s, url);
+    const own = grown(12, { id: 'gown000000', genes: '--------31', given: 1 }), got = grown(3, { id: 'ggot000000', genes: '11------42', given: 0 }), s = player({ beasts: [own, got], cur: own.id }); delete s.v5; delete s.v6; delete s.lazy; await boot(p, s, url);
     ok(JSON.stringify((await genes(p)).map((x) => x.slice(1))) === JSON.stringify([['----------', 0], ['11--------', -2]]), 'powers are handed back: ' + JSON.stringify(await genes(p)));
     await tap(p, 'Choisir une mutation'); await tap(p, 'Compris'); await tap(p, /Greffer/); await tap(p, 'Continuer'); await p.waitForTimeout(300); await p.evaluate(() => { G.save.cur = 'ggot000000'; G.play(); });
     for (let i = 0; i < 2; i++) { await p.waitForSelector('.genes .mini'); await p.locator('.strip .chip').first().click(); await tap(p, 'Greffer'); if (!i) await tap(p, 'Mutation suivante'); } await tap(p, 'Continuer'); const g = await genes(p); ok(g[0][2] === 1 && g[1][2] === 0 && g.every((x) => x[1].endsWith('--')), 'and chosen again, once each: ' + JSON.stringify(g));

@@ -88,12 +88,13 @@ interface Player extends PlayerInfo { key: string; /** When the connection was l
 /** What a connection remembers while the server sleeps. */
 interface Tag { id: string; tab?: string; n?: number }
 interface State {
-  code: string; host: string; phase: Phase; players: Player[]; races: number; bots: boolean; index: number; n: number;
+  code: string; host: string; phase: Phase; players: Player[]; races: number; bots: boolean; tour?: boolean; index: number; n: number;
   themes: number[]; race: RaceInfo | null; fins: Record<string, number>; due: number; results: ResultRow[] | null; seed: number;
   /** Key of whoever opened the room, seed of the race just finished, since when nobody is there (0: somebody is). */
   owner?: string; last?: number; empty?: number;
 }
-const THEMES = 12, NAKED = 'AQALAAEA';
+/** Places drawn at random, then the five circuits with the Egg of each: `THEMES` and `CIRCUITS` in src/world.ts. */
+const THEMES = 12, HOSTS = [3, 4, 2, 0, 1], NAKED = 'AQALAAEA';
 const look = (m: Partial<Me>) => ({ name: clean(m.name, 14, 'Anonyme'), beast: clean(m.beast, 22, '?'), pack: goodPack(m.pack) ? m.pack : NAKED, genes: goodGenes(m.genes) ? m.genes : BARE, trail: Math.floor(num(m.trail, 0, 12)) });
 
 export class Room extends DurableObject<Env> {
@@ -138,7 +139,7 @@ export class Room extends DurableObject<Env> {
   private to(id: string, m: ServerMsg) { for (const ws of this.ctx.getWebSockets()) if (this.idOf(ws) === id) this.tell(ws, m); }
   private info(): RoomInfo {
     const s = this.s!;
-    return { code: s.code, host: s.host, phase: s.phase, races: s.races, bots: s.bots, index: s.index, until: s.due, players: s.players.map(({ key: _k, away: _a, ...p }) => p) };
+    return { code: s.code, host: s.host, phase: s.phase, races: s.races, bots: s.bots, tour: !!s.tour, index: s.index, until: s.due, players: s.players.map(({ key: _k, away: _a, ...p }) => p) };
   }
   private castRoom() { const room = this.info(); for (const ws of this.ctx.getWebSockets()) { const id = this.idOf(ws); if (id) this.tell(ws, { t: 'room', you: id, room }); } }
 
@@ -196,7 +197,7 @@ export class Room extends DurableObject<Env> {
       }
       case 'me': if (s.phase !== 'race') { Object.assign(p, look(m)); await this.save(); this.castRoom(); } return;
       case 'ready': if (s.phase === 'lobby' || s.phase === 'pause') { p.ready = !!m.v; await this.save(); this.castRoom(); if (s.phase === 'pause' && this.allReady()) return this.startRace(); } return;
-      case 'opts': if (host && s.phase === 'lobby') { s.races = [1, 3, 5].includes(m.races) ? m.races : 3; s.bots = !!m.bots; await this.save(); this.castRoom(); } return;
+      case 'opts': if (host && s.phase === 'lobby') { s.races = [1, 3, 5].includes(m.races) ? m.races : 3; s.bots = !!m.bots; s.tour = !!m.tour; await this.save(); this.castRoom(); } return;
       case 'start': if (host && s.phase === 'lobby') return this.startCup(); return;
       case 'again': if (host && s.phase === 'end') { s.phase = 'lobby'; s.index = -1; s.race = null; s.results = null; for (const q of s.players) { q.ready = false; q.points = 0; } s.due = now + IDLE_MS * 3; await this.save(); await this.arm(); this.castRoom(); } return;
     }
@@ -258,7 +259,8 @@ export class Room extends DurableObject<Env> {
   private async startCup() {
     const s = this.s!; s.seed = crypto.getRandomValues(new Uint32Array(1))[0]; const r = mulberry(s.seed);
     s.players = s.players.filter((p) => !this.gone(p, LATE)); s.index = -1; s.results = null; for (const p of s.players) p.points = 0;
-    s.themes = shuffle(r, Array.from({ length: THEMES }, (_, i) => i)).slice(0, s.races);
+    // A tour takes the circuits in order, from the gentlest to the wildest.
+    s.themes = s.tour ? shuffle(r, HOSTS.map((_, i) => THEMES + i)).slice(0, s.races).sort((a, b) => a - b) : shuffle(r, Array.from({ length: THEMES }, (_, i) => i)).slice(0, s.races);
     await this.startRace();
   }
   private async startRace() {
@@ -267,7 +269,7 @@ export class Room extends DurableObject<Env> {
     const names = shuffle(r, [['Jean-Michel', 0], ['Gros Robert', 2], ['Mamie Sieste', 3], ['Kévin Triche', 5], ['Tata Valise', 4], ['Turbo Dédé', 0], ['Bob Tongs', 4], ['Maître Filou', 5]] as [string, number][]);
     const bots: BotInfo[] = Array.from({ length: Math.max(0, want) }, (_, i) => ({ id: 'b' + i, name: names[i][0], kind: names[i][1], level: rivalLevel(level, strength(i, want)) }));
     // Every race ends at the Egg, the last one of a cup at a golden one. Five in a row are all different.
-    s.race = { index: s.index, of: s.races, theme: s.themes[s.index], seed: Math.floor(r() * 1e9), hard: 0.16 + (0.34 * s.index) / Math.max(1, s.races - 1), egg: s.index === s.races - 1, boss: (s.themes[0] + s.index) % 5, startAt: now + LEAD_IN, racers: shuffle(r, on.map((p) => p.id)), bots };
+    s.race = { index: s.index, of: s.races, theme: s.themes[s.index], seed: Math.floor(r() * 1e9), hard: 0.16 + (0.34 * s.index) / Math.max(1, s.races - 1), egg: s.index === s.races - 1, boss: HOSTS[s.themes[s.index] - THEMES] ?? (s.themes[0] + s.index) % 5, startAt: now + LEAD_IN, racers: shuffle(r, on.map((p) => p.id)), bots };
     for (const p of s.players) p.ready = false; s.host = this.leader(s.players.filter((p) => p.online));
     s.due = now + LEAD_IN + RACE_MAX; await this.save(); await this.arm(); this.castRoom(); this.cast({ t: 'race', race: s.race, now });
   }

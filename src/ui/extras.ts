@@ -7,7 +7,8 @@ import { fsSwitch } from '../fullscreen';
 import { bi, getLang, tr } from '../i18n';
 import { ownsTrail, persist, save, syncPrefs, TRAIL_PRICES } from '../store';
 import { EGG_TXT } from '../text';
-import { EGGS } from '../world';
+import { CIRCUIT_THEME, CIRCUITS, EGGS } from '../world';
+import { habitat } from '../draw/habitat';
 import { eggView } from '../draw/egg';
 import { syncShelf } from './share';
 import { tutorial } from './tutorial';
@@ -25,16 +26,19 @@ export function lazySwitch(again: () => void) {
 /** The five Eggs, and how to deal with each of them. */
 export const eggs = () => h('div', { class: 'players' }, EGGS.map((k) => h('div', { class: 'row', style: 'text-align:left' }, eggView(48, k), h('p', { class: 'sm' }, h('b', null, bi(EGG_TXT[k].n)), h('br', null), bi(EGG_TXT[k].how)))));
 
+/** A postcard from one of the circuits. */
+const placeView = (i: number, w: number, hh: number) => h('span', { class: 'peek' }, live(w, hh, (c) => { c.translate(-w / 2, -hh / 2); habitat(c, w, hh, (CIRCUIT_THEME + i) * 2, hh * 0.76); }, true));
 /** One page for those who knew the game before: what works differently since their last race. */
 export function news(then: () => void) {
-  if (save.v5 || !save.tuto) return then(); const done = () => { save.v3 = save.v4 = save.v5 = true; persist(); then(); };
-  show(screen('veil center', h('div', { class: 'paper mid' }, h('h2', null, tr('La course a encore muté', 'The race has mutated again')), h('div', { class: 'players' },
+  if (save.v6 || !save.tuto) return then(); const was = save.v5, done = () => { save.v3 = save.v4 = save.v5 = save.v6 = true; save.tab = 1; persist(); then(); };
+  show(screen('veil center', h('div', { class: 'paper mid' }, h('h2', null, tr('Cinq circuits sortent de terre', 'Five circuits spring up')), h('div', { class: 'players' },
+    CIRCUITS.map((c, i) => h('div', { class: 'row', style: 'text-align:left' }, placeView(i, 56, 44), h('p', { class: 'sm' }, h('b', null, bi(c.name)), h('br', null), bi(c.news)))),
     !save.v3 && line('wiggle', tr('Une créature à toi', 'A creature of your own'), tr('Chaque podium lui ajoute une évolution, et c’est toi qui la poses. Sans limite.', 'Every podium adds one evolution, and you place it yourself. No limit.')),
-    h('div', { class: 'row', style: 'text-align:left' }, eggView(42, 'spots'), h('p', { class: 'sm' }, h('b', null, tr('Cinq Ovules, cinq combats', 'Five Eggs, five fights')), h('br', null), tr('Crève des boutons, recule devant les piquants, dévisse un couvercle, ou ne bouge plus d’un cil. Chaque piste annonce qui t’attend au bout.', 'Burst pimples, back away from spikes, unscrew a lid, or do not move a hair. Every track says who is waiting at the end.'))),
-    line('steer', tr('Plus aucun pouvoir', 'No more powers'), tr('Les cadeaux et la mutation « Pouvoir » ont disparu. Si une créature en portait une, elle en choisit une autre.', 'Parcels and the “Power” mutation are gone. A creature that carried one gets to choose another.')),
-    h('p', { class: 'sm' }, h('b', null, tr('Mal au pouce ?', 'Sore thumb?')), tr(' Le mode « Pouce tranquille » est dans les réglages.', ' Turn on “Easy thumb” in the settings.')),
-    !save.v4 && line('back', tr('Une marche arrière', 'A reverse gear'), tr('Tire le pouce vers le bas : tu tournes sur toi-même, plus lent mais intouchable. Lâche, et tu repars. Plus besoin de dessiner un cercle.', 'Pull your thumb down: you spin on the spot, slower but untouchable. Let go and off you go. No more circles to draw.')),
-    !save.v3 && save.beasts.length > 0 && line('steer', tr('Une vitrine', 'A showcase'), tr('Tes anciennes espèces t’y attendent, avec des évolutions à poser.', 'Your old species are waiting there, with evolutions to place.'))), btn(tr('Compris', 'Got it'), done, 'go'))));
+    !was && h('div', { class: 'row', style: 'text-align:left' }, eggView(42, 'spots'), h('p', { class: 'sm' }, h('b', null, tr('Cinq Ovules, cinq combats', 'Five Eggs, five fights')), h('br', null), tr('Chaque piste annonce qui t’attend au bout.', 'Every track says who is waiting at the end.'))),
+    !was && line('steer', tr('Plus aucun pouvoir', 'No more powers'), tr('Si une créature en portait un, elle choisit une autre mutation.', 'A creature that carried one gets to choose another mutation.')),
+    !save.v4 && line('back', tr('Une marche arrière', 'A reverse gear'), tr('Tire le pouce vers le bas : tu tournes sur toi-même, plus lent mais intouchable. Lâche, et tu repars.', 'Pull your thumb down: you spin on the spot, slower but untouchable. Let go and off you go.')),
+    !save.v3 && save.beasts.length > 0 && line('steer', tr('Une vitrine', 'A showcase'), tr('Tes anciennes espèces t’y attendent, avec des évolutions à poser.', 'Your old species are waiting there, with evolutions to place.'))),
+    was && h('p', { class: 'sm' }, tr('Trois pièces sont cachées dans chacun. Elles ouvrent un décor de plus pour ta vitrine.', 'Each one hides three coins. They open one more habitat for your showcase.'))), btn(tr('Compris', 'Got it'), done, 'go')));
 }
 export function settings(back: () => void) {
   const sw = (n: string, k: 'music' | 'sound' | 'haptics') => h('button', { type: 'button', class: 'sw' + (save[k] ? ' on' : ''), 'aria-pressed': String(save[k]), onclick: () => { save[k] = !save[k]; persist(); syncPrefs(); audio.unlock(); audio.applyPrefs(); audio.fx.ui(); settings(back); } }, n, h('i', null, save[k] ? tr('oui', 'on') : tr('non', 'off')));

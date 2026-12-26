@@ -1,5 +1,5 @@
 // Where creatures are made: hatching an egg, placing a new evolution, touching it up, watching it grow.
-import { packBody, unpackBody, type Body, type Egg, type Layer } from '../../shared/beast';
+import { HOMES, packBody, unpackBody, type Body, type Egg, type Layer } from '../../shared/beast';
 import { applyOffer, CLADES, MILESTONES, mutationsAt, packGenome, rollOffers, SLOTS, unpackGenome, type Genome } from '../../shared/genes';
 import { hash, mulberry } from '../../shared/rng';
 import * as audio from '../audio';
@@ -15,7 +15,7 @@ import { habitat } from '../draw/habitat';
 import { Pen } from '../draw/ink';
 import { drawSwimmer } from '../draw/swimmer';
 import { bi, tr } from '../i18n';
-import { dueLevel, current, keepSafe, levelOf, meet, mutationsDue, newBeast, newSeed, persist, save, type Beast } from '../store';
+import { dueLevel, current, keepSafe, levelOf, meet, mutationsDue, newBeast, newSeed, ownsHome, persist, save, type Beast } from '../store';
 import { CLADE_NAME, geneDesc, geneName, geneShort, INSTINCT, SLOT_NAME } from '../text';
 import { editor } from './editor';
 import { syncShelf } from './share';
@@ -99,7 +99,7 @@ export function mutate(from: Beast, then: () => void, leave = then) {
 // ------------------------------------------------------------------ hatching
 /** A fresh egg, a silly name: a new creature starts from nothing. */
 export function create(then: () => void, back?: () => void) {
-  const homes = [0, ...save.homes], egg: Egg = { ...plainEgg(newSeed()), home: homes[Math.floor(Math.random() * homes.length)] * 2 + (Math.random() < 0.5 ? 1 : 0) }, tall = ui.clientHeight - stage.safeTop - stage.safeBot, body = (): Body => ({ ...egg, layers: [] });
+  const homes = Array.from({ length: HOMES }, (_, i) => i).filter(ownsHome), egg: Egg = { ...plainEgg(newSeed()), home: homes[Math.floor(Math.random() * homes.length)] }, tall = ui.clientHeight - stage.safeTop - stage.safeBot, body = (): Body => ({ ...egg, layers: [] });
   const name = h('input', { value: diceName(), maxLength: NAME_MAX, 'aria-label': tr('Nom de la créature', 'Creature’s name'), autocomplete: 'off', spellcheck: false }), forms = h('div', { class: 'tools' }), fill = () => forms.replaceChildren(shapes(egg.shape, egg.col, (i) => { egg.shape = i; }), swatches(egg.col, TINTS.length, (i) => { egg.col = i; forms.firstElementChild?.replaceWith(shapes(egg.shape, i, (k) => { egg.shape = k; })); }));
   fill(); const w = Math.min(ui.clientWidth - 36, 420), hh = Math.max(150, Math.min(300, tall - 500));
   show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Un œuf tout neuf', 'A brand new egg')), back && close(back)),

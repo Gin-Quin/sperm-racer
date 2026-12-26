@@ -1,8 +1,9 @@
-// End-to-end multiplayer check with three phones, two rooms at once: node scripts/multi.mjs [baseUrl]
+// End-to-end multiplayer check with three phones, three rooms at once: node scripts/multi.mjs [baseUrl] [room,room]
 import { boot, evolve, launch, phone, player, robot, zoo } from './lib.mjs';
-const url = process.argv[2] ?? 'http://localhost:8787/', t0 = Date.now(), names = ['Alice', 'Bob', 'Chloé']; let bad = 0;
+const url = process.argv[2] ?? 'http://localhost:8787/', t0 = Date.now(), names = ['Alice', 'Bob', 'Chloé'], only = process.argv[3]?.split(','); let bad = 0;
 const b = await launch();
 const room = async (label, fn) => {
+  if (only && !only.includes(label)) return;
   const log = (c, m) => { if (c === false) bad++; console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5) + 's', c === undefined ? '    ' : c ? 'ok  ' : 'FAIL', label + ':', m); };
   const P = await Promise.all([0, 1, 2].map(() => phone(b, { dpr: 1 }))), all = (f) => Promise.all(P.filter((p) => !p.isClosed()).map(f)), btn = (p, n, exact = false) => p.getByRole('button', { name: n, exact }).first();
   try {
@@ -38,6 +39,14 @@ await Promise.all([
     await P[0].waitForTimeout(1500); await P[0].context().close(); log(undefined, 'host left mid-race'); await P[1].waitForTimeout(900); const k = await all((p) => p.evaluate(() => G.stage.race.racers.filter((r) => r.kind === 'bot').length)); log(k.filter((x) => x > 0).length === 1, 'bots adopted by exactly one new host ' + k);
     const ys = () => P[2].evaluate(() => G.stage.race.racers.filter((r) => r.bot).map((r) => r.y)), y0 = await ys(); await P[2].waitForTimeout(1500); const y1 = await ys(); log(y1.every((y, i) => y > y0[i] + 100), 'bots keep racing after the host left'); await end(); log(true, 'second race finishes without its first host');
     await mutate(); await go(false); log(await P[1].evaluate(() => G.stage.race.level.world.gold), 'the last race ends at a golden Egg');
+  }),
+  room('tour', async ({ P, all, btn, log, go, end, mutate }) => {
+    await btn(P[0], 'Les circuits').click(); await btn(P[0], '3 courses', true).click(); await P[0].waitForFunction(() => document.querySelectorAll('.btn.pink').length === 2); await P[0].screenshot({ path: 'shots/mp-tour.png' }); await go(true);
+    const where = () => all((p) => p.evaluate(() => { const r = G.stage.race; return r.level.world.circuit + '/' + r.duel.kind + '/' + r.level.ents.length; })), a = await where(); log(new Set(a).size === 1 && /^[0-4]\//.test(a[0]), 'same circuit, same Egg on every phone: ' + a[0]);
+    // Somebody in the air has to be seen in the air by the others, and somebody eaten vanishes.
+    const you = await P[0].evaluate(() => { const r = G.stage.race; r.me.inv = 9; r.me.hop = { y0: r.me.y, y1: r.me.y + 1900, h: 130, v: 900, vx: 0, k: 'tramp' }; return r.me.id; }), sees = (f) => all((p) => p.waitForFunction(([id, f]) => { const x = G.stage.race.racers.find((r) => r.id === id); return f === 'z' ? x.z > 25 : x.gulp > 0; }, [you, f], { timeout: 4000, polling: 20 }).then(() => true, () => false));
+    log((await sees('z')).every(Boolean), 'a leap is seen on every phone'); await P[0].waitForFunction(() => !G.stage.race.me.hop); await P[0].evaluate(() => { G.stage.race.me.gulp = 1.2; }); log((await sees('g')).every(Boolean), 'and so is somebody eaten');
+    await P[1].evaluate(() => { G.stage.race.stunts.coins = 2; }); await end(); const n = await mutate(), c = await P[1].evaluate(() => G.save.coins); log(n === 3 && c.filter((x) => x === 2).length === 1, `${n} creatures evolved, the coin is kept: ${c}`); await go(false); const d = await where(); log(new Set(d).size === 1 && d[0][0] > a[0][0], 'then a harder circuit: ' + d[0]);
   }),
 ]);
 await b.close(); console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); process.exit(bad ? 1 : 0);

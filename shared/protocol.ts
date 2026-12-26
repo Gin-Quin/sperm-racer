@@ -21,7 +21,7 @@ export type Phase = 'lobby' | 'race' | 'pause' | 'end';
 
 export interface RoomInfo {
   code: string; host: string; phase: Phase; players: PlayerInfo[];
-  races: number; bots: boolean; index: number;
+  races: number; bots: boolean; index: number; /** The cup runs on the circuits, not on tracks drawn at random. */ tour?: boolean;
   /** End of the current phase, on the server's clock. */
   until: number;
 }
@@ -29,7 +29,7 @@ export interface RoomInfo {
 export interface BotInfo { id: string; name: string; kind: number; level: number }
 
 export interface RaceInfo {
-  index: number; of: number; theme: number; seed: number; hard: number; /** The Egg is a golden one. */ egg: boolean; /** Which Egg it is, as a number in `EGGS`. */ boss?: number; startAt: number;
+  index: number; of: number; /** From `THEMES` on, one of the circuits. */ theme: number; seed: number; hard: number; /** The Egg is a golden one. */ egg: boolean; /** Which Egg it is, as a number in `EGGS`. */ boss?: number; startAt: number;
   racers: string[]; bots: BotInfo[];
 }
 
@@ -39,7 +39,7 @@ export interface ResultRow { id: string; time: number | null; points: number; bo
 export type StateRow = [string, number, number, number, number, number, number, number];
 
 export const F = {
-  spin: 1, dash: 2, stun: 4, still: 64, transe: 128, shield: 512, mega: 2048,
+  spin: 1, dash: 2, stun: 4, still: 64, transe: 128, shield: 512, mega: 2048, air: 4096, gulp: 8192,
 } as const;
 
 /** Effects one racer causes on another, or that everybody should see. */
@@ -59,7 +59,7 @@ export type ClientMsg =
   | { t: 'bye' }
   | ({ t: 'me' } & Me)
   | { t: 'ready'; v: boolean }
-  | { t: 'opts'; races: number; bots: boolean }
+  | { t: 'opts'; races: number; bots: boolean; tour?: boolean }
   | { t: 'start' }
   | { t: 's'; r: StateRow[] }
   | { t: 'ev'; e: GameEvent }

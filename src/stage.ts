@@ -6,6 +6,7 @@ import { INK, Pen, setSpriteRes, sprite, type C2 } from './draw/ink';
 import { enterWorld, newFrame } from './draw/ink';
 import { BODY, DISPLAY, helix, NUC, nucSprite, project, renderRace, rushColor, type View } from './draw/world';
 import { LAYER_COL } from './draw/egg';
+import { LIFT } from './draw/circuit';
 import { alarm, dial, lid, pimples, pulse, shout, standings, type Board } from './draw/siege';
 import { baby, shieldIcon } from './draw/things';
 import { bi, ordinal, tr, type Bi } from './i18n';
@@ -20,9 +21,15 @@ export type Guide = 'wiggle' | 'steer' | 'dash' | 'back' | 'turn' | null;
 
 export const EMOTES = ['😂', '😱', '😭', '👋', '💀'];
 const OUCH: Record<string, Bi> = {
-  spike: ['Aïe, ça pique !', 'Ouch, prickly!'], bact: ['Bactérie vexée', 'Offended germ'], worm: ['Ver 1, toi 0', 'Worm 1, you 0'], boulder: ['Strike !', 'Strike!'], gate: ['La porte !', 'Mind the gate!'], rotor: ['Tour de mixeur', 'Through the blender'],
+  spike: ['Aïe, ça pique !', 'Ouch, prickly!'], bact: ['Bactérie vexée', 'Offended germ'], worm: ['Ver 1, toi 0', 'Worm 1, you 0'], boulder: ['Strike !', 'Strike!'], gate: ['La porte !', 'Mind the gate!'], car: ['Priorité à droite !', 'Look both ways!'], amp: ['Trop de basses', 'Too much bass'], juggle: ['Ballon !', 'Ball!'], toll: ['Il fallait la monnaie', 'Exact change only'], rotor: ['Tour de mixeur', 'Through the blender'],
 };
+const HONKS: Bi[] = [['Tuut !', 'Honk!'], ['Et le clignotant ?', 'Ever heard of indicators?'], ['Chauffard !', 'Road hog!'], ['Pardon, pardon…', 'Sorry, sorry…'], ['À droite, d’abord !', 'Give way!']];
+const BROKEN: Bi[] = [['Sept ans de malheur !', 'Seven years’ bad luck!'], ['C’était un miroir.', 'That was a mirror.'], ['Bonjour, moi.', 'Hello, me.'], ['Tu paieras la vitre !', 'You are paying for that!']];
+const ESCAPED: Bi[] = [['Elle boude.', 'She is sulking.'], ['Semée !', 'Lost her!'], ['Elle fait une pause.', 'She is taking a break.']];
+const SPAT: Bi[] = [['Beurk, trop salé !', 'Yuck, too salty!'], ['Ptouh !', 'Ptooey!'], ['Pas assez cuit !', 'Undercooked!']];
 const HEARTS = ['#ff7aa8', '#ff4f6d'], CONF = ['#ff5d6c', '#4aa8ff', '#ffc93c', '#4fd08a', '#b78bff'];
+
+const clampTo = (d: number, m: number) => Math.max(-m, Math.min(m, d));
 
 export class Stage {
   c: C2; thumb: Thumb; W = 400; H = 800;
@@ -46,6 +53,8 @@ export class Stage {
   private zaps: { x0: number; y0: number; x1: number; y1: number; t: number }[] = [];
   /** Room taken by the notch and the home bar. */
   safeTop = 0; safeBot = 0;
+  /** Circuits: how far the picture has turned over, from 0 to 1, which part of the tune is on, and the white of a camera. */
+  private turned = 0; private part = 1; private mirror = false; private heart = 0;
   /** The choice being offered, and which way the player is leaning. */
   private fork: { f: Fork; at: number; lane: number; gone: number } | null = null;
 
@@ -66,7 +75,7 @@ export class Stage {
   // ---------------------------------------------------------------- setup
   attract(race: Race) { this.begin(race); this.mode = 'attract'; race.t = 0; this.thumb.enabled = false; hold(false); }
   begin(race: Race) {
-    this.race = race; this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3 }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0;
+    this.race = race; this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3 }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
     this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true);
   }
   spectate(r: Racer | null) { this.rel = r; }
@@ -75,6 +84,8 @@ export class Stage {
   handle = (e: Ev) => {
     const me = !!e.r && e.r === this.race?.me, live = this.mode === 'race', f = audio.fx;
     this.onEvent?.(e);
+    // Circuits change colours along the way.
+    if (e.k === 'mood') { const L = this.race!.level, z = this.race!.stunts?.moods[e.a ?? 0]; if (z?.n) this.part = z.n; if (z?.look && z.look.id !== L.world.look.id) { L.world.look = z.look; enterWorld(z.look.id); if (live) this.flashIt('#fff', 0.7); } }
     if (!live) return;
     const r = this.race!.me, on = me || (Math.abs(e.y - r.y) < 700 && Math.abs(e.x - r.x) < 420);
     const accent = this.race!.level.world.look;
@@ -139,6 +150,42 @@ export class Stage {
       case 'bosslose': if (!me) { if (on) this.burst(e.x, e.y, 6, ['#ff8fa3', '#fff'], 240, 5); break; } f.hit(1.2); f.laugh(); this.shake = 22; this.flashIt(e.s === 'spots' ? '#e8f06a' : '#ff4f6d', 0.6); this.burst(e.x, e.y, 24, e.s === 'spots' ? ['#fff6c8', '#e8f06a'] : ['#ff4f6d', '#fff'], 440, 8); this.pop({ spots: tr('SPLOTCH !', 'SPLAT!'), urchin: tr('Aïe, ça pique !', 'Ouch, prickly!'), guard: tr('JE T’AI VU !', 'I SAW THAT!') }[e.s ?? ''] ?? '', '#ff8fa3', true); break;
       case 'bossoff': if (me) this.pop(tr('Il s’est ouvert tout seul…', 'It came off by itself…'), '#fff'); break;
       case 'finish': if (me) { f.win(); audio.bossEnd(!this.podium || r.rank <= this.podium); this.shake = 24; this.flashIt('#fff', 0.95); this.burst(e.x, e.y, 60, CONF, 700, 10, 1); for (let i = 0; i < 60; i++) this.confetti(); } else if (r.fin === null) { f.through(); this.burst(e.x, e.y, 20, CONF, 420, 7, 1); const left = this.podium - this.race!.racers.filter((x) => x.fin !== null).length, who = e.r!.name; this.say(left > 0 ? tr(`${who} est passé ! Reste ${left} place${left > 1 ? 's' : ''}.`, `${who} is in! ${left} place${left > 1 ? 's' : ''} left.`) : tr(`${who} est passé !`, `${who} is in!`), true); } break;
+      // ---- circuits
+      case 'zone': if (e.s === 'flip') { this.mirror = true; f.flip(); this.pop(tr('Image inversée !', 'Picture flipped!'), '#ff9ad0', true); } else if (e.s === 'mirror') { f.twin(true); this.pop(tr('Tiens, un double !', 'Hello, double!'), '#7dffe0', true); } else if (e.s === 'dark') { f.gust(1); this.pop(tr('Qui a éteint ?', 'Who turned off the lights?'), '#8fe3ff', true); } else if (e.s === 'belly') { f.gulp(); this.shake = 12; this.pop(tr('Dans la gueule de Josiane', 'Down Josiane’s throat'), '#ff9fb0', true); } break;
+      case 'zoneout': if (e.s === 'flip') { this.mirror = false; f.flip(); } break;
+      case 'boing': if (me) { const n = e.a ?? 1; f.boing(n); this.shake = Math.max(this.shake, 4); this.burst(e.x, e.y, 10, [accent.accent, '#fff'], 300, 5, 1); if (n > 1) this.pop(tr(`Boing ×${n} !`, `Boing ×${n}!`), '#ffe45c', n > 2); } else if (on) this.burst(e.x, e.y, 3, ['#fff'], 160, 4); break;
+      case 'land': if (me) { const n = e.a ?? 0; f.land(n); this.shake = Math.max(this.shake, n ? 9 : 6); this.burst(e.x, e.y, 12 + n * 9, n > 1 ? CONF : ['#fff', accent.accent], 320 + n * 90, 6, n ? 1 : 0); if (n > 1) this.pop(tr('En plein dans le mille !', 'Bullseye!'), '#ffe45c', true); else if (n) this.pop(tr('Joli !', 'Nice landing!'), '#fff'); } else if (on) this.burst(e.x, e.y, 4, ['#fff'], 170, 4); break;
+      case 'load': if (me) f.load(); break;
+      case 'shoot': if (me) { f.shoot(); this.shake = 17; this.flashIt('#ffe45c', 0.35); this.burst(e.x, e.y + 60, 34, ['#fff', '#ffe45c', '#ff8a3c'], 480, 9); } else if (on) { f.pop(); this.burst(e.x, e.y + 50, 10, ['#fff', '#ff8a3c'], 330, 7); } break;
+      case 'hoop': f.hoop(); this.burst(e.x, e.y + 60, 16, ['#ff8a3c', '#ffe45c', '#fff'], 330, 6, 1); break;
+      case 'leap': if (me) { f.leap(); this.shake = 10; this.pop(tr('LE GRAND SAUT !', 'THE GREAT LEAP!'), '#ffe45c', true); } break;
+      case 'coin': { f.coin(); this.shake = 7; this.flashIt('#ffc93c', 0.4); this.burst(e.x, e.y, 30, ['#ffc93c', '#ffe88a', '#fff'], 420, 7, 1); const s = this.race!.stunts!, n = [0, 1, 2].filter((i) => (s.coins | s.had) & (1 << i)).length; this.pop(tr(`Pièce ${n} sur 3 !`, `Coin ${n} of 3!`), '#ffc93c', true); break; }
+      case 'honk': f.honk(e.s ?? ''); this.burst(r.x + (e.a ?? 1) * -16, r.y, 4, ['#fff'], 210, 3); if (Math.random() < 0.3) this.pop(bi(HONKS[Math.floor(Math.random() * HONKS.length)]), '#fff'); break;
+      case 'ramp': if (me) { f.boing(3); f.relaunch(); this.shake = 8; this.pop(tr('Tremplin !', 'Up the ramp!'), '#ffe45c'); } break;
+      case 'crash': if (on) { f.crash(); this.shake = Math.max(this.shake, me ? 14 : 3); this.burst(e.x, e.y, 24, ['#fff', '#ffe45c', '#8fe3ff'], 480, 7, 3); if (me) this.pop(tr('C’est pour l’assurance.', 'One for the insurance.'), '#ffc93c'); } break;
+      case 'flash': f.camera(); this.flashIt('#fff', 0.85); this.shake = 6; this.pop(tr(`Flashé à ${e.a} km/h !`, `Clocked at ${e.a} km/h!`), '#ffe45c', true); break;
+      case 'slow': f.bump(); this.pop(tr(`${e.a} km/h : le radar bâille.`, `${e.a} km/h: the camera yawns.`), '#a8c8ff'); break;
+      case 'pass': f.door(); this.pop(tr('Télépéage !', 'Express lane!'), '#8ee06a'); break;
+      case 'snap': if (on) { f.snap(); this.burst(e.x, e.y, 14, ['#fff', '#ff4f4f'], 380, 6, 3); if (me) this.shake = 9; } break;
+      case 'door': f.door(); this.burst(e.x, e.y, 6, ['#ffd45c', '#fff'], 220, 4, 1); break;
+      case 'glass': if (on) { f.glass(); this.burst(e.x, e.y, me ? 30 : 10, ['#d6f4ff', '#fff', '#8fc8ff'], 460, 8, 3); if (me) { this.shake = 11; this.pop(bi(BROKEN[Math.floor(Math.random() * BROKEN.length)]), '#bfe4ff'); } } break;
+      case 'twinon': f.twin(true); this.burst(e.x, e.y, 14, ['#7dffe0', '#fff'], 260, 6, 1); break;
+      case 'twinoff': f.twin(false); f.glass(); this.burst(e.x, e.y, 26, ['#7dffe0', '#fff', '#c4fff0'], 400, 8, 3); this.pop(tr('Oups, ton double !', 'Oops, your double!'), '#ff9ad0'); break;
+      case 'fusion': f.fusion(); this.shake = 13; this.flashIt('#7dffe0', 0.6); this.burst(e.x, e.y, 40, ['#7dffe0', '#ffe45c', '#fff'], 520, 8, 1); this.pop(tr('FUSION !', 'FUSION!'), '#7dffe0', true); break;
+      case 'tile': f.tile(e.a ?? 1); this.burst(e.x, e.y, 3, ['#fff'], 170, 4, 1); break;
+      case 'disco': f.disco(); this.flashIt('#ff3d8f', 0.35); this.burst(e.x, e.y, 30, ['#ff3d8f', '#3ff0ff', '#ffe14a', '#fff'], 460, 7, 1); this.pop(tr(`DISCO ×${e.a} !`, `DISCO ×${e.a}!`), '#ffe14a', true); break;
+      case 'offbeat': if ((e.a ?? 0) > 5) this.pop(tr('Pas de travers…', 'Two left feet…'), '#d0b8ff'); break;
+      case 'hunt': f.roar(); this.shake = 14; this.pop(tr('JOSIANE ARRIVE !', 'HERE COMES JOSIANE!'), '#ff5f8a', true); break;
+      case 'lost': f.twin(false); this.pop(bi(ESCAPED[Math.floor(Math.random() * ESCAPED.length)]), '#8ee06a', true); break;
+      case 'breath': this.pop(tr('Elle sent le thon…', 'Her breath smells of tuna…'), '#ff9fb0'); break;
+      case 'windup': f.growl(); break;
+      case 'lunge': f.gust(1); this.shake = Math.max(this.shake, 6); break;
+      case 'clack': f.clack(); this.shake = 13; if ((e.a ?? 999) < 330) this.pop(tr('CLAC !', 'SNAP!'), '#fff', true); break;
+      case 'gulp': if (me) { f.gulp(); this.shake = 18; this.flashIt('#6b1230', 0.8); this.pop(tr('Miam ?', 'Yum?'), '#ff9fb0', true); } else if (on) { f.gulp(); this.burst(e.x, e.y, 6, ['#ff9fb0'], 200, 5); } break;
+      case 'spit': if (me) { f.burp(false); this.shake = 14; this.burst(e.x, e.y, 26, ['#c4fff0', '#7dffd0', '#fff'], 460, 8); this.pop(bi(SPAT[Math.floor(Math.random() * SPAT.length)]), '#7dffd0', true); } else if (on) this.burst(e.x, e.y, 10, ['#7dffd0', '#fff'], 330, 6); break;
+      case 'punch': if (me) { f.strike(4); this.shake = 16; this.pop(tr('Dans les dents !', 'Right in the teeth!'), '#ffe45c', true); } break;
+      case 'hiccup': f.hiccup(); this.shake = 13; this.pop('HIPS !', '#ffe45c', true); break;
+      case 'burped': if (me) { f.burp(true); this.shake = 24; this.flashIt('#c4fff0', 0.6); this.burst(e.x, e.y - 40, 40, ['#c4fff0', '#8ee06a', '#fff'], 620, 10); this.pop('BUUURP !', '#8ee06a', true); } break;
       case 'emote': if (e.r) this.bubble(e.r, e.a ?? 0); break;
     }
   };
@@ -171,13 +218,14 @@ export class Stage {
     if (!this.paused) {
       const inp = this.mode === 'attract' ? this.autopilot(r, dt) : this.touch(r, this.thumb.read(dt)), reach = Math.pow(0.95 / this.cam.z, 0.7);
       // Zoomed out, the same flick of the thumb must still cross the same share of the screen.
-      if (this.mode === 'race') { inp.dx *= reach; inp.k = reach; }
+      if (this.mode === 'race') { inp.dx *= reach; inp.k = reach; if (this.mirror) { inp.dx = -inp.dx; if (inp.aim) inp.aim = -inp.aim; } }
       r.step(this.mode === 'race' ? r.pace(dt) : dt, inp); this.camera(r, dt); this.commentary(r, dt);
       if (this.mode === 'race') { this.listen(r, dt); this.watchForks(r); }
       if (this.mode === 'race' && r.me.fin === null) audio.siege(r.me.dig > 0 ? r.me.dig * 3 : -1, r.me.rate);
       if (this.mode === 'race') audio.setGroove(Math.min(1, r.me.groove), r.t > 0 && r.me.fin === null ? r.me.rush : 0, r.t > 0 ? r.me.v : 0);
-      this.onTick?.(r, dt);
+      this.onTick?.(r, dt); if (this.mode === 'race') audio.beat(r.t, this.part);
     }
+    this.turned += clampTo((this.mirror && r.me.dig <= 0 ? 1 : 0) - this.turned, dt / 0.32);
     this.draw(r, dt);
   }
   private autopilot(r: Race, dt: number): Input {
@@ -201,9 +249,10 @@ export class Stage {
       const q = (s: number) => 1 - Math.exp(-s * dt), z = f.fin !== null ? 0.68 : 0.6 + 0.05 * f.dig; this.cam.z += (z - this.cam.z) * q(3.2); this.low += (0.655 - this.low) * q(3.5); this.cam.y += (L.len - this.cam.y) * q(5); this.cam.x += (L.cx(L.len) - this.cam.x) * q(4); return;
     }
     const far = f.y + Math.min(560, 170 + f.v * 0.45); let a = 1e9, b = -1e9;
+    const S = r.stunts, fish = S?.fish, chased = fish && !fish.gone && this.mode === 'race' ? Math.max(0, Math.min(1, 1 - (f.y - fish.y - 420) / 420)) : 0;
     if (f.pipe) { a = f.x - 230; b = f.x + 230; } else for (const y of [f.y - 30, (f.y + far) / 2, far]) { const [p, q] = L.span(f.x, y); a = Math.min(a, p); b = Math.max(b, q); }
-    const need = Math.max(420, Math.min(740, b - a + 90)), want = Math.max(0.54, Math.min(400 / need, 0.96 - Math.min(0.28, Math.max(0, f.v - 380) / 2300)));
-    this.cam.z += (want - this.cam.z) * (1 - Math.exp(-(want < this.cam.z ? 2.4 : 1.3) * dt)); this.low += (0.62 + (this.mode === 'race' ? Math.min(0.1, Math.max(0, f.v - 420) / 5000) : -0.02) - this.low) * (1 - Math.exp(-1.8 * dt));
+    const need = Math.max(420, Math.min(740, b - a + 90)), want = Math.max(0.54, Math.min(400 / need, 0.96 - Math.min(0.28, Math.max(0, f.v - 380) / 2300)) - (f.z / 260) * 0.12 - chased * 0.04);
+    this.cam.z += (want - this.cam.z) * (1 - Math.exp(-(want < this.cam.z ? 2.4 : 1.3) * dt)); this.low += (0.62 - 0.11 * chased + (this.mode === 'race' ? Math.min(0.1, Math.max(0, f.v - 420) / 5000) * (1 - chased) : -0.02) - this.low) * (1 - Math.exp(-1.8 * dt));
     this.cam.y += (f.y + Math.min(60, f.v * 0.09) - this.cam.y) * (1 - Math.exp(-(this.rel ? 4 : 13) * dt)); if (!this.rel) this.cam.y = Math.max(this.cam.y, f.y - 40);
     const free = Math.max(0, (b - a + 90 - 400 / this.cam.z) / 2), mid = (a + b) / 2, off = f.x - mid, cx = mid + Math.max(-free, Math.min(free, off)) + Math.max(-34, Math.min(34, off * 0.18));
     this.cam.x += (cx - this.cam.x) * (1 - Math.exp(-(f.pipe ? 9 : 5.2) * dt));
@@ -213,6 +262,7 @@ export class Stage {
   private listen(r: Race, dt: number) {
     const a = r.me.dig > 0 && r.me.fin === null ? Math.sign(r.air) : 0; if (a !== this.lungs) { this.lungs = a; if (a > 0) { audio.fx.inhale(); this.pop(tr('Il prend son souffle…', 'It takes a deep breath…'), '#8fe3ff'); } if (a < 0) { audio.fx.blow(); this.shake = 14; } } if (a < 0) this.shake = Math.max(this.shake, 6);
     if (r.me.rail && (this.tick -= dt) <= 0) { this.tick = 0.085; audio.fx.tick(Math.min(1, r.me.rail.got)); }
+    const fish = r.stunts?.fish; if (fish && !fish.gone && r.me.gulp <= 0) { const lead = r.me.y - fish.y; if (lead < 620 && (this.heart -= dt) <= 0) { this.heart = 0.34 + (lead / 620) * 0.6; audio.fx.heart(); } }
     if (r.wind && !this.windy) audio.fx.gust(gust(r.t + 1.5)); this.windy = r.wind;
   }
   /** Which fork comes next, and which of its paths the player is heading for. */
@@ -243,6 +293,8 @@ export class Stage {
   private draw(r: Race, dt: number) {
     const c = this.c, W = this.W, H = this.H, boil = Math.floor(this.t * 7) % 3, sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
     c.setTransform(this.dpr, 0, 0, this.dpr, Math.round(sx * this.dpr), Math.round(sy * this.dpr));
+    // Turned over like a page: only the race, never what is written on top.
+    const turn = Math.cos(this.turned * Math.PI), over = this.mode === 'race' && turn < 0.999; if (over) { if (Math.abs(turn) < 0.9) { c.fillStyle = INK; c.fillRect(-40, -40, W + 80, H + 80); } c.translate(W / 2, 0); c.scale(Math.sign(turn || 1) * Math.max(0.05, Math.abs(turn)), 1); c.translate(-W / 2, 0); }
     const v = this.view(boil); v.hush = this.pops.length > 0 || this.toast.t > 0 || !!this.banner;
     renderRace(c, r, v, () => { if (this.mode === 'race') { this.speedFx(r, v); this.brood(r, v); } }); if (this.mode === 'race') this.streaks(r, dt); this.particles(v, dt);
     for (const z of this.zaps) { z.t += dt; const [x0, y0] = project(v, z.x0, z.y0), [x1, y1] = project(v, z.x1, z.y1); for (const [w, col] of [[9, INK], [5, '#ffe94a'], [2, '#fff']] as const) { c.strokeStyle = col; c.lineWidth = w * v.S; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= 6; i++) c.lineTo(x0 + ((x1 - x0) * i) / 6 + (i % 6 ? Math.sin(i * 47 + Math.floor(z.t * 30) * 9) * 13 : 0), y0 + ((y1 - y0) * i) / 6); c.stroke(); } }
@@ -278,7 +330,8 @@ export class Stage {
   /** Rush and energy hug the player, where the eyes already are. */
   private meGauges(r: Race, v: View) {
     const m = r.me; if (m.dig > 0 || (r.t < 0 && !r.tuto)) return;
-    const c = this.c, Z = v.S * v.fat, [x, y] = project(v, m.x, m.y), big = 1 + (m.mega > 0 ? 0.7 : 0), R = 46 * Z * big, no = this.t - (this.hudHot.noenergy ?? -9) < 0.45;
+    if (m.gun || m.gulp > 0) return;
+    const c = this.c, Z = v.S * v.fat, [x, y] = project(v, m.x, m.y + m.z * LIFT), big = 1 + (m.mega > 0 ? 0.7 : 0), R = 46 * Z * big, no = this.t - (this.hudHot.noenergy ?? -9) < 0.45;
     c.lineCap = 'round';
     const arc = (a0: number, a1: number, w: number, col: string) => { c.strokeStyle = col; c.lineWidth = w * Z; c.beginPath(); c.arc(x, y, R, a0, a1); c.stroke(); };
     // Rush on the right
@@ -302,7 +355,7 @@ export class Stage {
   /** Ribbon of light behind the player, longer and hotter with the rush. */
   private speedFx(r: Race, v: View) {
     const m = r.me, c = this.c, f = Math.max(0, Math.min(1, (m.v - 480) / 560)); if (r.t <= 0 || !r.started || m.dig > 0) return; this.topSpeed = Math.max(this.topSpeed, Math.round(m.v / 4));
-    if (!this.paused) { this.path.push([m.x, m.y - 30]); while (this.path.length > 60) this.path.shift(); }
+    if (!this.paused) { this.path.push([m.x, m.y - 30 + m.z * LIFT]); while (this.path.length > 60) this.path.shift(); }
     const n = Math.round(6 + 20 * f), p = this.path.slice(-n);
     if (m.rush > 0.5 && p.length > 3) {
       const col = m.mega > 0 ? CONF[Math.floor(this.t * 10) % 5] : rushColor(m.rush), L: number[][] = [], q: number[][] = [];
@@ -312,7 +365,7 @@ export class Stage {
   }
   /** The little ones follow in the player's wake. */
   private brood(r: Race, v: View) {
-    const m = r.me; if (!m.babies || this.path.length < 2 || m.pipe) return; const c = this.c;
+    const m = r.me; if (!m.babies || this.path.length < 2 || m.pipe || m.gulp > 0) return; const c = this.c;
     if (m.dig > 0) { const [x, y] = project(v, ...this.where(r, m)); for (let i = 0; i < m.babies; i++) { const a = (i - (m.babies - 1) / 2) * 0.3, z = v.S * v.fat * 0.85, d = 74 * v.S * v.fat + Math.abs(Math.sin(this.t * 9 + i)) * 7; c.save(); c.translate(x + Math.sin(a) * d, y + Math.cos(a) * d); c.scale(z, z); c.rotate(-a + Math.sin(this.t * 15 + i) * 0.25); baby(c, Math.floor(this.t * 7) + i); c.restore(); } return; }
     let k = this.path.length - 1, gone = 0, want = 46;
     for (let i = 0; i < m.babies; i++) {
@@ -405,6 +458,11 @@ export class Stage {
       else if (id === 'capsule') { p.blob(0, 0, 13, 19, { f: '#fff', lw: 2.6 }); helix(p, 0.62); } else if (id === 'shield') shieldIcon(p, 1);
       else if (id === 'pinball') { p.blob(0, 0, 18, 18, { f: '#ff7aa8', lw: 2.8 }); p.blob(0, 0, 10, 10, { f: '#fff', lw: 2.4 }); for (const s of [-1, 1]) p.line([[s * 22, -8], [s * 27, 0], [s * 22, 8]], 2.6); }
       else if (id === 'pipe') { p.limb([[-20, 12], [-4, 10], [2, -4], [20, -8]], 13, '#7fd8d4', 2.8); p.blob(22, -8, 5, 9, { f: INK, lw: 2.4 }); }
+      else if (id === 'air') { p.blob(0, 11, 25, 8, { f: '#ffc93c', lw: 2.6 }); p.line([[-16, 11], [0, -18], [16, 11]], 3); p.poly([[0, -21], [9, -8], [-9, -8]], { f: '#fff', lw: 2.4 }); }
+      else if (id === 'guns') { p.poly([[-22, 14], [-15, -4], [16, -16], [24, 0], [-4, 16]], { f: '#e8403c', lw: 2.8 }); p.blob(-12, 12, 9, 9, { f: '#ffc93c', lw: 2.6 }); p.star(25, -14, 8, { f: '#ffe45c', lw: 2 }); }
+      else if (id === 'wrong') { p.blob(0, 0, 19, 19, { f: '#ff4f4f', lw: 2.8 }); p.poly([[-12, -4], [12, -4], [12, 4], [-12, 4]], { f: '#fff', lw: 2 }); }
+      else if (id === 'floor') { for (const [x, y] of [[-14, 8], [0, -8], [14, 8]]) p.poly([[x - 7, y - 7], [x + 7, y - 7], [x + 7, y + 7], [x - 7, y + 7]], { f: y > 0 ? '#ff3d8f' : '#3ff0ff', lw: 2.4 }); }
+      else if (id === 'glass') { p.blob(0, -2, 14, 19, { f: '#ffd45c', lw: 2.8 }); p.blob(0, -2, 9, 14, { f: '#d6f4ff', lw: 2.2 }); p.line([[-4, 3], [4, -9]], 2.4, '#fff'); }
       else if (id === 'sealed') { p.shape([[-24, 14], [-20, -10], [0, -19], [20, -10], [24, 14], [0, 18]], { f: '#b78bff', lw: 2.8 }); p.c.fillStyle = '#fff'; p.c.font = `26px ${DISPLAY}`; p.c.textAlign = 'center'; p.c.textBaseline = 'middle'; p.c.fillText('?', 0, 0); }
       else { p.shape([[-20, 10], [-14, -6], [0, -12], [16, -5], [20, 10], [0, 14]], { f: '#c8f0d8', lw: 2.6 }); p.line([[-9, 1], [-4, 4], [0, 1]], 2.4); p.line([[5, 1], [10, 4], [14, 1]], 2.4); }
     });

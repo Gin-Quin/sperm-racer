@@ -5,14 +5,14 @@ import { DS, type Band, type Hole, type Kind, type LaneKind, type Level } from '
 import type { Trap, World } from './world';
 
 /** Sideways bend of the stream: it shifts by `d` between y0 and y0 + len. */
-interface Turn { y0: number; len: number; d: number }
+export interface Turn { y0: number; len: number; d: number }
 /** A path to furnish: its middle and its half width. */
-interface Frame { c: (y: number) => number; h: (y: number) => number }
+export interface Frame { c: (y: number) => number; h: (y: number) => number }
 interface Split { y0: number; y1: number; lanes: Frame[] }
 
-const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
-const ease = (t: number) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-const mix = (a: number, b: number, f: number) => a + (b - a) * f;
+export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+export const ease = (t: number) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+export const mix = (a: number, b: number, f: number) => a + (b - a) * f;
 
 const PLAN: Record<World['shape'], Record<string, number>> = {
   mixed: { tube: 3, fork: 2.4, lake: 2.4, rapids: 1.2, narrows: 1, delta: 1 },
@@ -23,15 +23,16 @@ const PLAN: Record<World['shape'], Record<string, number>> = {
 
 export function generate(l: Level) { new Gen(l).run(); }
 
-class Gen {
+/** Members are open to the circuits, which are laid out by hand with the same tools: see `tracks.ts`. */
+export class Gen {
   r: Rng; w: World; end: number; h = 225;
-  private y = 1100; private keys: [number, number][] = [[0, 225], [1100, 225]]; private splits: Split[] = []; turns: Turn[] = [];
-  private letter = 0; private capsule = false; private shields = 0;
+  y = 1100; keys: [number, number][] = [[0, 225], [1100, 225]]; splits: Split[] = []; turns: Turn[] = [];
+  letter = 0; capsule = false; shields = 0;
   readonly trunk: Frame = { c: (y) => this.bend(y), h: (y) => this.half(y) };
   constructor(readonly l: Level) { this.w = l.world; this.r = mulberry(l.seed); this.end = l.len - 2600; }
 
   bend(y: number) { let x = 0; for (const t of this.turns) { if (y <= t.y0) break; x += t.d * ease((y - t.y0) / t.len); } return x; }
-  private half(y: number) {
+  half(y: number) {
     const k = this.keys; let i = k.length - 1; while (i > 0 && k[i][0] > y) i--;
     const a = k[i], b = k[i + 1]; return b ? mix(a[1], b[1], ease((y - a[0]) / (b[0] - a[0]))) : a[1];
   }
@@ -55,14 +56,14 @@ class Gen {
   }
 
   /** Eases the trunk to another width and returns where it gets there. */
-  private grow(h: number) {
+  grow(h: number) {
     const y1 = this.y + 300 + Math.abs(h - this.h) * 1.9; this.keys.push([this.y, this.h], [y1, h]); this.h = h; this.y = y1; return y1;
   }
-  private go(len: number) { this.y += len; this.keys.push([this.y, this.h]); }
+  go(len: number) { this.y += len; this.keys.push([this.y, this.h]); }
 
-  private tube(len: number) { const y = this.grow(this.rr(185, 235)); this.fill(this.trunk, y, y + len, this.w.diff, true); this.go(len); }
+  tube(len: number) { const y = this.grow(this.rr(185, 235)); this.fill(this.trunk, y, y + len, this.w.diff, true); this.go(len); }
 
-  private lake(len: number) {
+  lake(len: number) {
     const y0 = this.grow(this.w.shape === 'open' ? this.rr(390, 540) : this.rr(330, 460)); let y = y0 + 80, last = '';
     this.keys.push([y0 + len, this.h]);
     while (y < y0 + len - 500) {
@@ -72,7 +73,7 @@ class Gen {
     this.go(Math.max(len, y - y0));
   }
 
-  private rapids(len: number) {
+  rapids(len: number) {
     const y0 = this.grow(this.rr(215, 265)), g = new G(this, this.trunk, y0, len, 0); this.keys.push([y0 + len, this.h]);
     let d = this.off() > 60 ? -1 : this.off() < -60 ? 1 : this.side(); for (let y = y0 + 150; y < y0 + len - 700; y += 780) { this.turns.push({ y0: y, len: 760, d: d * this.rr(120, 210) }); d = -d; }
     const a = this.rr(0.3, 0.5), ph = this.r() * 6, k = len / 1500, u = (f: number) => a * Math.sin(ph + f * 6.283 * k);
@@ -81,7 +82,7 @@ class Gen {
     this.go(len);
   }
 
-  private narrows(len: number) {
+  narrows(len: number) {
     const y0 = this.grow(this.rr(138, 152)), n = Math.max(2, Math.round(len / 760)); let s = this.off() > 60 ? -1 : this.off() < -60 ? 1 : this.side();
     for (let i = 0; i < n; i++) { this.turns.push({ y0: y0 + (i * len) / n, len: len / n - 60, d: s * this.rr(130, 190) }); s = -s; }
     const g = new G(this, this.trunk, y0, len, 0); this.keys.push([y0 + len, this.h]);
@@ -90,7 +91,7 @@ class Gen {
   }
 
   /** Two or three paths far apart. The one you do not take stays out of sight. */
-  private fork(K: number) {
+  fork(K: number) {
     const r = this.r, H = this.rr(225, 255); this.grow(H); this.go(260);
     const far = K === 2 ? this.rr(330, 560) : this.rr(520, 640), D = 900 + far * 1.15, core = this.rr(1800, 3800), y0 = Math.ceil(this.y / DS) * DS, y1 = y0 + Math.ceil((2 * D + core) / DS) * DS;
     if (r() < 0.75) this.turns.push({ y0: y0 + D, len: Math.max(900, core * 0.8), d: (this.off() > 0 ? -1 : 1) * this.rr(90, 260) });
@@ -111,7 +112,7 @@ class Gen {
   }
 
   /** A string of small islands: a new choice every second. */
-  private delta() {
+  delta() {
     const r = this.r, n = 3 + Math.floor(r() * 2); this.grow(this.rr(255, 290)); this.go(200); let s = this.side();
     for (let i = 0; i < n; i++) {
       const H = this.h, D = 460, y0 = Math.ceil(this.y / DS) * DS, y1 = y0 + Math.ceil((2 * D + this.rr(260, 620)) / DS) * DS, p = (y: number) => ease((y - y0) / D) * ease((y1 - y) / D), big = this.rr(150, 172), thin = this.rr(112, 128), off = s * this.rr(20, 70);
@@ -122,12 +123,12 @@ class Gen {
     }
   }
 
-  private finish() {
+  finish() {
     const h = 235; this.grow(h); this.keys.push([this.l.len + 5000, h]); const g = new G(this, this.trunk, this.y, 900, 0); g.at('ring', this.rr(-0.4, 0.4), 500, 42); g.prize(this.side() * 0.5, 900);
   }
 
   /** Outer banks and islands of a stretch cut into several paths. */
-  private split(y0: number, y1: number, lanes: Frame[]) {
+  split(y0: number, y1: number, lanes: Frame[]) {
     this.splits.push({ y0, y1, lanes }); const n = (y1 - y0) / DS + 1;
     for (let k = 0; k + 1 < lanes.length; k++) {
       const lo = new Float32Array(n), hi = new Float32Array(n), a = lanes[k], b = lanes[k + 1];
@@ -136,26 +137,26 @@ class Gen {
     }
   }
   hole(y0: number, y1: number, lo: Float32Array, hi: Float32Array, islet: boolean): Hole { const h: Hole = { id: this.l.holes.length, y0, y1, lo, hi, seal: 0, open: false, islet }; this.l.holes.push(h); return h; }
-  private off() { return this.bend(1e9); }
+  off() { return this.bend(1e9); }
 
   /** Walks down every path and puts something to do wherever nothing happens for too long. */
-  private sprinkle() {
+  sprinkle(toys = Object.keys(TOYS), taken: [number, number][] = []) {
     const l = this.l, end = l.len - 260, roads: [Frame, number, number][] = []; let y = 760; const cuts = [...this.splits].sort((a, b) => a.y0 - b.y0);
     for (const q of cuts) { roads.push([this.trunk, y, q.y0]); for (const f of q.lanes) roads.push([f, q.y0, q.y1]); y = q.y1; } roads.push([this.trunk, y, end]);
     const before = l.ents.length; let last = '';
     for (const [f, a, b] of roads) {
-      const busy: [number, number][] = [];
+      const busy: [number, number][] = taken.filter((q) => q[1] > a && q[0] < b);
       for (let i = 0; i < before; i++) { const e = l.ents[i]; if (e.y > a - 100 && e.y < b + 100 && Math.abs(e.x - f.c(e.y)) < f.h(e.y) + 30) busy.push([e.y - e.r - 70, e.y + e.r + 70]); }
       for (const q of l.bands) { if (q.y1 < a || q.y0 > b) continue; const m = Math.max(a, q.y0), x = q.xs[Math.min(q.xs.length - 1, Math.floor((m - q.y0) / DS))]; if (Math.abs(x - f.c(m)) < f.h(m) + 20) busy.push(q.k === 'pipe' ? [q.y0 - 60, q.y0 + 120] : [q.y0 - 30, q.y1 + 30]); }
       busy.sort((p, q) => p[0] - q[0]); busy.push([b, b]); let from = a;
       for (const [p, q] of busy) {
-        const room = p - from; if (room > 380) { const n = Math.max(1, Math.round(room / 420)); for (let i = 0; i < n; i++) { const g = new G(this, f, from + (room * i) / n + 40, room / n - 40, this.w.diff), pool = Object.keys(TOYS).filter((k) => k !== last); for (let t = 0; t < 8; t++) { const k = pool[Math.floor(this.r() * pool.length)]; if (TOYS[k](g)) { last = k; break; } } } }
+        const room = p - from; if (room > 380) { const n = Math.max(1, Math.round(room / 420)); for (let i = 0; i < n; i++) { const g = new G(this, f, from + (room * i) / n + 40, room / n - 40, this.w.diff), pool = toys.filter((k) => k !== last); for (let t = 0; t < 8; t++) { const k = pool[Math.floor(this.r() * pool.length)]; if (TOYS[k](g)) { last = k; break; } } } }
         from = Math.max(from, q);
       }
     }
   }
 
-  private bake() {
+  bake() {
     const { l } = this, n = l.mid.length; this.keys.sort((a, b) => a[0] - b[0]);
     for (const t of this.turns) for (let i = Math.max(0, Math.floor(t.y0 / DS)); i < n; i++) l.mid[i] += t.d * ease((i * DS - t.y0) / t.len);
     const ph = this.r() * 6.28;
@@ -165,7 +166,7 @@ class Gen {
 
   // ---------------------------------------------------------------- content
   /** Traps with room to breathe between them, and a stretch of pure speed every so often. */
-  private fill(f: Frame, y0: number, y1: number, d: number, bends: boolean, treat?: () => Kind | null) {
+  fill(f: Frame, y0: number, y1: number, d: number, bends: boolean, treat?: () => Kind | null) {
     let y = y0, last = '', n = 0;
     while (y < y1 - 260) {
       const wide = f.h(y + 200) > 175, pool = this.w.mix.filter((t) => CHUNKS[t] && (wide || !BROAD.includes(t))) as string[];
@@ -177,7 +178,7 @@ class Gen {
     }
   }
 
-  private lane(f: Frame, y0: number, y1: number, out: number, kind: LaneKind) {
+  lane(f: Frame, y0: number, y1: number, out: number, kind: LaneKind) {
     const d = this.w.diff, g = new G(this, f, y0, y1 - y0, d), len = y1 - y0, ph = this.r() * 6;
     switch (kind) {
       case 'letters': { let n = 0; this.fill(f, y0, y1, d, false, () => (n++ < 3 ? 'nuc' : null)); break; }
@@ -207,7 +208,7 @@ const CAVE = 260;
 const BROAD: Trap[] = ['rotors', 'boulders', 'whirls', 'acid'];
 
 /** Helper handed to every arrangement: positions are given across the path, from -1 to 1. */
-class G {
+export class G {
   /** Where a prize would sit: always reachable, never on the lazy line. */
   spot: [number, number] = [0, 0];
   constructor(readonly gen: Gen, readonly f: Frame, readonly y: number, readonly room: number, readonly d: number) {}
@@ -247,7 +248,7 @@ class G {
 }
 
 /** Small surprises that fill the quiet stretches. Each needs about 380 units, and says whether it fits. */
-const TOYS: Record<string, (g: G) => boolean> = {
+export const TOYS: Record<string, (g: G) => boolean> = {
   babies(g) { const s = g.side(), a = g.rr(0.15, 0.5) * s, b = g.rr(-0.25, 0.25); for (let i = 0; i < 3; i++) g.at('baby', a + b * Math.sin(i * 0.9), 60 + i * 84, 15); return true; },
   hoops(g) { const s = g.side(), u = g.w > 170 ? 0.46 : 0.3; g.at('ring', s * u, 90, 38); if (g.room > 300) g.at('ring', -s * u, 290, 38); return true; },
   bumps(g) { if (g.w < 125) return false; const s = g.side(); g.at('bumper', s * 0.5, 80, 33); if (g.room > 330) g.at('bumper', -s * 0.5, 290, 33); return true; },
@@ -259,7 +260,7 @@ const TOYS: Record<string, (g: G) => boolean> = {
 };
 
 /** Arrangements for a single path. Each returns the length it takes, or 0 when it does not fit. */
-const CHUNKS: Record<string, (g: G) => number> = {
+export const CHUNKS: Record<string, (g: G) => number> = {
   turn(g) { if (g.room < 640) return 0; const s = g.turn(0, 620 - g.d * 90, 140 + g.d * 60 + g.r() * 60); if (g.r() < 0.7) g.at('bumper', -s * 0.62, 330, 33); else for (let i = 0; i < 3; i++) g.at('baby', s * 0.62, 180 + i * 80, 15); g.spot = [s * 0.66, 460]; return 640; },
   /** Little ones and hoops along a winding line: a rhythm to follow. */
   garland(g) { const n = g.fit(6, 130), s = g.side(), u = (i: number) => s * 0.48 * Math.sin(i * 1.05); for (let i = 0; i < n; i++) if (i % 3 === 2) g.at('ring', u(i), 40 + i * 125, 38); else g.at('baby', u(i), 40 + i * 125, 15); g.spot = [-s * 0.6, 40 + (n - 1) * 62]; return (n - 1) * 125 + 60; },
@@ -341,7 +342,7 @@ const crowd = (g: G, k: Kind, r: number, dx: number, dy: number, rows: number) =
   for (const [x, y] of spots) if (Math.abs(x) < h - r - 6) g.at(k, x / h, y, r * g.rr(0.9, 1.1));
   g.spot = [soft[0] / h, soft[1]]; g.prize(g.spot[0], g.spot[1]); for (let i = 0; i < 3; i++) g.at('baby', g.spot[0] + (i - 1) * 0.07, g.spot[1] + 62, 15); g.prize(g.side() * 0.9, len + 140); return len + 160;
 };
-const FIELDS: Record<string, (g: G) => number> = {
+export const FIELDS: Record<string, (g: G) => number> = {
   crowdB: (g) => crowd(g, 'bubble', 38, 235, 310, 3 + Math.round(g.r())),
   crowdP: (g) => crowd(g, 'pillar', 44, 250, 340, 3),
   pools(g) {

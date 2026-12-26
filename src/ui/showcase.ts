@@ -11,9 +11,9 @@ import { habits, NAME_MAX, nextTitle, species, stars, title } from '../beast/wor
 import { btn, emblemView, h, live } from '../dom';
 import { habitat } from '../draw/habitat';
 import { bi, de, getLang, tr } from '../i18n';
-import { current, levelOf, mutationsDue, persist, save, type Beast } from '../store';
+import { current, levelOf, mutationsDue, ownsHome, persist, save, type Beast } from '../store';
 import { geneDesc, geneName } from '../text';
-import { LOOKS, PLACES } from '../world';
+import { CIRCUIT_THEME, COINS, LOOKS, PLACES } from '../world';
 import { shareBeast, shareShelf, syncShelf } from './share';
 import { create, evolve, geneStars, instincts, mutate, replay, retouch, starsOf } from './workshop';
 
@@ -65,7 +65,7 @@ function rename(b: Beast, back: () => void) {
 /** Habitats are unlocked by finishing on the podium there. */
 function homes(b: Beast, back: () => void) {
   const body = unpackBody(b.pack), box = h('div', { class: 'homes' });
-  LOOKS.forEach((_, i) => { const own = i === 0 || save.homes.includes(i); for (const k of [0, 1]) { const id = i * 2 + k, on = body.home === id, cv = live(88, 66, (c) => { c.translate(-44, -33); habitat(c, 88, 66, id, 50); if (!own) { c.fillStyle = 'rgba(32,18,63,.72)'; c.fillRect(0, 0, 88, 66); } }, true); box.append(h('button', { type: 'button', class: 'spot' + (on ? ' on' : '') + (own ? '' : ' lock'), 'aria-label': bi(PLACES[i][0]), 'aria-pressed': String(on), onclick: () => { if (!own) { audio.fx.bump(); return toast(tr(`À gagner : un podium dans « ${bi(PLACES[i][0])} » ou son voisinage`, `To win it, reach the podium in “${bi(PLACES[i][0])}” or its neighbourhood`)); } audio.fx.ui(); b.pack = setHome(b.pack, id); persist(); syncShelf(); shut(); back(); } }, cv, !own && h('b', null, '?'))); } });
+  LOOKS.forEach((_, i) => { for (const k of [0, 1]) { const id = i * 2 + k, own = ownsHome(id), on = body.home === id, cv = live(88, 66, (c) => { c.translate(-44, -33); habitat(c, 88, 66, id, 50); if (!own) { c.fillStyle = 'rgba(32,18,63,.72)'; c.fillRect(0, 0, 88, 66); } }, true); box.append(h('button', { type: 'button', class: 'spot' + (on ? ' on' : '') + (own ? '' : ' lock'), 'aria-label': bi(PLACES[i][0]), 'aria-pressed': String(on), onclick: () => { if (!own) { audio.fx.bump(); return toast(i >= CIRCUIT_THEME ? (k ? tr(`À gagner : les ${COINS} pièces cachées dans « ${bi(PLACES[i][0])} »`, `To win it, find the ${COINS} coins hidden in “${bi(PLACES[i][0])}”`) : tr(`À gagner : un podium dans « ${bi(PLACES[i][0])} »`, `To win it, reach the podium in “${bi(PLACES[i][0])}”`)) : tr(`À gagner : un podium dans « ${bi(PLACES[i][0])} » ou son voisinage`, `To win it, reach the podium in “${bi(PLACES[i][0])}” or its neighbourhood`)); } audio.fx.ui(); b.pack = setHome(b.pack, id); persist(); syncShelf(); shut(); back(); } }, cv, !own && h('b', null, '?'))); } });
   const shut = dialog(h('h2', null, tr('Changer de décor', 'Change habitat')), h('p', { class: 'sm' }, tr('Chaque lieu où tu montes sur un podium entre dans la collection.', 'Every place where you reach the podium joins the collection.')), box, btn(tr('Fermer', 'Close'), () => shut(), 's'));
 }
 const setHome = (pack: string, home: number) => packBody({ ...unpackBody(pack), home });

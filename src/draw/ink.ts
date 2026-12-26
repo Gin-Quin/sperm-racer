@@ -22,9 +22,11 @@ export function dots(color: string, r = 1.7, grid = 7): CanvasPattern {
   if (!p) { patterns.set(k, (p = tile(color, r, grid, Math.round(grid * 6)))); p.setTransform(new DOMMatrix().scale(1 / 3)); }
   return p;
 }
+/** Pixels for each unit, even when the picture is turned over. */
+export const scaleOf = (c: C2) => Math.abs(c.getTransform().a) || 1;
 /** The same screen on a solid colour, for the big surfaces of a race, moved by (x, y). One pixel of the tile is one pixel of the phone: it paints ten times faster. */
 export function floorDots(c: C2, color: string, back: string, r: number, grid: number, x = 0, y = 0): CanvasPattern {
-  const q = c.getTransform().a, px = Math.max(4, Math.round(grid * 2 * q)), k = `${color}|${r}|${grid}|${back}|${px}`, at = (v: number) => (Math.round(v * q) % px) / q; let p = patterns.get(k);
+  const q = scaleOf(c), px = Math.max(4, Math.round(grid * 2 * q)), k = `${color}|${r}|${grid}|${back}|${px}`, at = (v: number) => (Math.round(v * q) % px) / q; let p = patterns.get(k);
   if (!p) patterns.set(k, (p = tile(color, r, grid, px, back)));
   p.setTransform(new DOMMatrix([1 / q, 0, 0, 1 / q, at(x), at(y)])); return p;
 }

@@ -25,8 +25,9 @@ export function play(trip: Trip, sk: Skill, salt = 7) {
       think = sk.react; danger = false;
       const look = 100 + me.v * 0.8, guess = (y: number) => me.x + level.flow(me.x, me.y) * Math.min(260, y - me.y), yl = me.y + look * 0.55, [a, b] = level.span(guess(yl), yl), w = Math.max(60, b - a), step = Math.min(0.1, 64 / w), u0 = Math.max(0.08 + 4 * step, Math.min(0.92 - 4 * step, (me.x - a) / w)); let best = 1e9;
       const seen: Parameters<typeof level.near>[2] extends (e: infer E) => void ? E[] : never = []; if (rng() > sk.blunder) level.near(me.y + 5, me.y + look, (e) => { seen.push(e); });
+      const extra = new Array<number>(9).fill(0); if (race.stunts && rng() > sk.blunder) race.stunts.scout(me, look, 9, (i, y) => { const [p, q] = level.span(guess(y), y); return p + (u0 + (i - 4) * step) * (q - p); }, extra);
       for (let i = 0; i < 9; i++) {
-        const u = u0 + (i - 4) * step, x = a + u * w; let c = Math.abs(x - me.x) * 0.006 + rng() * 0.25;
+        const u = u0 + (i - 4) * step, x = a + u * w; let c = Math.abs(x - me.x) * 0.006 + rng() * 0.25 + extra[i];
         for (const e of seen) {
           const eta = race.t + (e.y - me.y) / Math.max(150, me.v), [p, q] = level.span(guess(e.y), e.y), lx = p + u * (q - p), d = Math.abs(lx - entX(e, eta));
           if (['spike', 'bact', 'bubble', 'pillar'].includes(e.k)) { if (d < e.r + 22) c += 3; } else if (e.k === 'bumper') { if (d < e.r + 14) c += 0.4; }
@@ -70,7 +71,7 @@ export function play(trip: Trip, sk: Skill, salt = 7) {
     if (race.racers.filter((r) => r.fin !== null).length >= PODIUM && me.fin === null) break;
   }
   const place = me.fin !== null ? race.racers.filter((r) => r.fin !== null && r.fin <= me.fin!).length : 99; let lull = 0; marks.sort((a, b) => a - b); for (let i = 1; i < marks.length; i++) lull = Math.max(lull, marks[i] - marks[i - 1]);
-  return { place, best: race.best, time: race.t, siege: me.dig > 0 ? race.t - me.docked : 0, came: race.racers.filter((r) => r !== me && r.dig > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, count, swaps, lull, marks: marks.length };
+  return { place, best: race.best, time: race.t, siege: me.dig > 0 ? race.t - me.docked : 0, came: race.racers.filter((r) => r !== me && r.dig > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, coins: race.stunts?.coins ?? 0, count, swaps, lull, marks: marks.length };
 }
 const STRONG = ['nuc', 'sequence', 'gene', 'ring', 'strike', 'perfect', 'transe', 'pipe', 'railend', 'rail', 'burst', 'bumper', 'surf', 'shieldgot', 'hit', 'relaunch', 'knock', 'whirl', 'near', 'bounce', 'baby'];
 

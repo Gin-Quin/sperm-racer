@@ -1,10 +1,14 @@
 // Geometry of a track: a stream between two banks, split by islands into separate paths.
+import { n2 } from '../shared/rng';
 import { generate } from './generate';
-import type { World } from './world';
+import { compose } from './tracks';
+import type { Look, World } from './world';
 
 export type Kind =
   | 'nuc' | 'gene' | 'shield' | 'ring' | 'bumper' | 'whirl' | 'baby'
-  | 'bubble' | 'pillar' | 'spike' | 'bact' | 'curtain' | 'gate' | 'rotor' | 'acid' | 'boulder' | 'worm';
+  | 'bubble' | 'pillar' | 'spike' | 'bact' | 'curtain' | 'gate' | 'rotor' | 'acid' | 'boulder' | 'worm'
+  // Only on the circuits: see `stunts.ts`.
+  | 'tramp' | 'hoop' | 'bull' | 'cannon' | 'juggle' | 'radar' | 'toll' | 'amp' | 'pane' | 'coin';
 
 export interface Ent {
   id: number; k: Kind; x: number; y: number; r: number;
@@ -20,9 +24,26 @@ export interface Band { id: number; k: 'flow' | 'against' | 'rail' | 'pipe'; y0:
 /** An island. `seal`: one of its two sides is shut by a thin skin until somebody breaks it. */
 export interface Hole { id: number; y0: number; y1: number; lo: Float32Array; hi: Float32Array; seal: -1 | 0 | 1; open: boolean; islet: boolean }
 
-export type LaneKind = 'letters' | 'turbo' | 'capsule' | 'shield' | 'pinball' | 'pipe' | 'calm' | 'sealed';
+export type LaneKind = 'letters' | 'turbo' | 'capsule' | 'shield' | 'pinball' | 'pipe' | 'calm' | 'sealed' | 'air' | 'guns' | 'wrong' | 'floor' | 'glass';
 /** A fork: where it splits, and what each path has to offer. */
 export interface Fork { id: number; y: number; end: number; /** Where the choice is made, and the signs go away. */ gate: number; lanes: { k: LaneKind; x: number }[] }
+
+/** A stretch of a circuit with a rule of its own: a flight, a road, a roundabout, a dance floor, dancing walls, a mirror, a picture turned over, a chase, the belly of Josiane, the dark, a change of colours. */
+export type ZoneKind = 'fly' | 'road' | 'circle' | 'dance' | 'eq' | 'mirror' | 'flip' | 'chase' | 'belly' | 'dark' | 'mood';
+export interface Zone {
+  id: number; k: ZoneKind; y0: number; y1: number;
+  /** Height of a flight, share of the width taken by dancing walls, smallest lead over Josiane. */ h: number;
+  /** Speed of a flight, slowest pace of Josiane, turns of a roundabout. */ v: number;
+  /** Pattern or columns of a dance floor, cars of a roundabout, seconds between two hiccups, step of the music. */ n: number;
+  /** Middle and radius of a roundabout. */ x: number; r: number;
+  lanes: Lane[]; look?: Look;
+}
+/** One lane of traffic. `v` below zero: straight at you. `ramps`: share of the lorries you can take off from. */
+export interface Lane { xs: Float32Array; v: number; gap: number; seed: number; ramps: number }
+export const CARS = ['mini', 'taxi', 'van', 'ramp', 'bus', 'ambulance'] as const;
+/** Half width and half length of each vehicle. */
+export const SIZE: Record<(typeof CARS)[number], [number, number]> = { mini: [27, 42], taxi: [27, 48], van: [30, 56], ramp: [33, 88], bus: [33, 96], ambulance: [31, 62] };
+export interface Car { id: number; k: (typeof CARS)[number]; x: number; y: number; w: number; l: number; /** Forward speed, and heading in radians from straight ahead. */ v: number; a: number; /** Below 1 as it comes in or goes away: harmless. */ on: number; round: boolean }
 
 /** Spacing of the samples that describe banks, islands and bands. */
 export const DS = 20;
@@ -38,19 +59,26 @@ export const bandX = (b: Band, y: number) => at(b.xs, y - b.y0);
 export const SKIN = 340;
 
 export class Level {
-  ents: Ent[] = []; bands: Band[] = []; holes: Hole[] = []; forks: Fork[] = [];
+  ents: Ent[] = []; bands: Band[] = []; holes: Hole[] = []; forks: Fork[] = []; zones: Zone[] = [];
+  /** Clock of the race: some walls dance. */
+  now = 0;
+  /** Where a circuit looks its best, for its card. */
+  peek = 0;
   start = 260; len: number; diff: number; seed: number;
   /** Bends of the stream, left bank, right bank. */
   mid: Float32Array; lo: Float32Array; hi: Float32Array;
   private buckets: Ent[][] = []; private holeAt: Hole[][] = []; private bandAt: Band[][] = [];
-  private s = { a: 0, b: 0, da: 0, db: 0 };
+  private s = { a: 0, b: 0, da: 0, db: 0 }; private by: Partial<Record<ZoneKind, Zone[]>> = {};
 
   constructor(public world: World, public empty = false) {
-    this.len = world.len; this.diff = world.diff; this.seed = world.seed;
+    // A circuit is the same for ever: that is how you get to know it by heart. Its colours change along the way, hence the copy.
+    if (world.circuit !== undefined) this.world = { ...world };
+    this.len = world.len; this.diff = world.diff; this.seed = world.circuit === undefined ? world.seed : 4100 + world.circuit;
     const n = Math.ceil((this.len + 5000) / DS);
     this.mid = new Float32Array(n); this.lo = new Float32Array(n); this.hi = new Float32Array(n);
     if (empty) for (let i = 0; i < n; i++) { const m = Math.sin((i * DS) / 900) * 18, h = 168 + Math.sin((i * DS) / 610) * 8; this.mid[i] = m; this.lo[i] = m - h; this.hi[i] = m + h; }
-    else generate(this);
+    else if (world.circuit !== undefined) compose(this); else generate(this);
+    for (const z of this.zones) (this.by[z.k] ??= []).push(z);
     for (const e of this.ents) (this.buckets[Math.floor(e.y / BUCKET)] ??= []).push(e);
     const spread = <T extends { y0: number; y1: number }>(l: T[], out: T[][]) => { for (const o of l) for (let b = Math.floor(o.y0 / WIDE); b <= Math.floor(o.y1 / WIDE); b++) (out[b] ??= []).push(o); };
     spread(this.holes, this.holeAt); spread(this.bands, this.bandAt);
@@ -62,6 +90,25 @@ export class Level {
 
   holesNear(y: number): readonly Hole[] { return this.holeAt[Math.floor(y / WIDE)] ?? NONE; }
   bandsNear(y: number): readonly Band[] { return this.bandAt[Math.floor(y / WIDE)] ?? NONE; }
+
+  zone(k: ZoneKind, y: number): Zone | null { const l = this.by[k]; if (l) for (const z of l) if (y >= z.y0 && y < z.y1) return z; return null; }
+  /** A bank as it is right now, dancing or not. */
+  edge(side: number, y: number) { const x = at(side < 0 ? this.lo : this.hi, y), z = this.by.eq && this.zone('eq', y); return z ? x - side * eqOut(z, side, y, this.now) * 2 * this.hw(y) : x; }
+  /** Every vehicle between two heights, at a given time. */
+  traffic(y0: number, y1: number, t: number, f: (c: Car) => void) {
+    for (const z of this.by.road ?? []) if (z.y1 > y0 && z.y0 < y1) z.lanes.forEach((q, j) => {
+      const len = z.y1 - z.y0, n = Math.max(1, Math.floor(len / q.gap)), gap = len / n, s = q.v * t, a = Math.max(0, y0 - z.y0), b = Math.min(len, y1 - z.y0);
+      for (let i = Math.floor((a - s) / gap) - 1; i <= Math.ceil((b - s) / gap); i++) {
+        const k = ((i % n) + n) % n, o = i * gap + s + (n2(k, q.seed) - 0.5) * gap * 0.3, p = ((o % len) + len) % len; if (p < a || p > b) continue;
+        const u = n2(k, q.seed + 7), kind = q.v > 700 ? 'ambulance' : u < q.ramps ? 'ramp' : u < q.ramps + (1 - q.ramps) * 0.42 ? 'mini' : u < q.ramps + (1 - q.ramps) * 0.68 ? 'taxi' : u < q.ramps + (1 - q.ramps) * 0.88 ? 'van' : 'bus', [w, l] = SIZE[kind];
+        f({ id: z.id * 1e5 + j * 1e3 + k, k: kind, x: at(q.xs, p), y: z.y0 + p, w, l, v: q.v, a: Math.atan(slope(q.xs, p)) + (q.v < 0 ? Math.PI : 0), on: Math.min(1, p / 200, (len - p) / 200), round: false });
+      }
+    });
+    for (const z of this.by.circle ?? []) if (z.y1 > y0 && z.y0 < y1) for (let i = 0; i < z.n; i++) {
+      const a = (i / z.n) * Math.PI * 2 + z.v * t, y = (z.y0 + z.y1) / 2 + z.r * Math.sin(a); if (y < y0 || y > y1) continue; const k = CARS[Math.floor(n2(i, z.id) * 3)], [w, l] = SIZE[k];
+      f({ id: z.id * 1e5 + i, k, x: z.x + z.r * Math.cos(a), y, w, l, v: z.r * z.v * Math.cos(a), a: -a, on: 1, round: true });
+    }
+  }
 
   private banks(x: number, y: number) {
     const s = this.s; s.a = at(this.lo, y); s.b = at(this.hi, y); s.da = slope(this.lo, y); s.db = slope(this.hi, y);
@@ -76,6 +123,7 @@ export class Level {
       const right = h.seal && !h.open ? h.seal < 0 : x > (p + q) / 2;
       if (right) { if (q > s.a) { s.a = q; s.da = slope(h.hi, y - h.y0); } } else if (p < s.b) { s.b = p; s.db = slope(h.lo, y - h.y0); }
     }
+    const z = this.by.eq && this.zone('eq', y); if (z) { const w = s.b - s.a; s.a += eqOut(z, -1, y, this.now) * w; s.b -= eqOut(z, 1, y, this.now) * w; }
     return s;
   }
   /** Banks of the path that contains x, or of the nearest one. */
@@ -121,3 +169,38 @@ export function wormAt(e: Ent, t: number, i: number): [number, number] {
 }
 /** Speed of a boulder rolling towards the racers, and how far ahead it breaks loose. */
 export const ROLL = 230, LOOSE = 1500;
+
+// ------------------------------------------------------------------ circuits
+/** Length of a beat: 125 to the minute. A thumb that wiggles in eighths swims at a good pace. */
+export const BEAT = 0.48;
+const wrap = (v: number, n: number) => ((v % n) + n) % n;
+/** A thump on every beat, from 1 down to 0. */
+export const thump = (t: number) => Math.pow(1 - wrap(t / BEAT, 1), 2.2);
+/** Walls dancing like the bars of an equaliser: the way through winds along at the pace of a good swimmer. */
+export const EQ_BAR = 84;
+export function eqOut(z: Zone, side: number, y: number, t: number): number {
+  const i = Math.floor((y - z.y0) / EQ_BAR), end = Math.min(1, (i * EQ_BAR) / 420, (z.y1 - z.y0 - (i + 1) * EQ_BAR) / 420); if (end <= 0) return 0;
+  return end * (0.05 + z.h * (0.5 + 0.5 * Math.sin((t / (4 * BEAT)) * 6.283 - i * 0.47 + (side < 0 ? 0 : Math.PI))) + 0.035 * thump(t) * (0.4 + 0.6 * n2(i, side + 2)));
+}
+/** A loudspeaker: `a` is its side, `b` how many beats between two punches, `ph` its beat. From 0 (home) to 1 (all the way out). */
+export function ampOut(e: Ent, t: number): number { const q = wrap(t / BEAT - e.ph, e.b); return q > e.b - 0.13 ? (q - e.b + 0.13) / 0.13 : q < 0.5 ? 1 : q < 0.85 ? 1 - (q - 0.5) / 0.35 : 0; }
+/** Its front. `x` is as far as it goes. */
+export const ampX = (e: Ent, t: number) => { const home = e.a < 0 ? e.lo : e.hi; return home + (e.x - home) * (0.13 + 0.87 * ampOut(e, t)); };
+/** A juggled ball: its height. It only gets in the way as it comes down. */
+export const jugZ = (e: Ent, t: number) => 175 * Math.abs(Math.sin(Math.PI * (t / e.b + e.ph)));
+export const LOW = 52;
+/** A cannon sways from side to side, from -1 to 1. `a`: how far it shoots, `b`: how far to the side at most. */
+export const sway = (e: Ent, t: number) => Math.sin(t * 2.5 + e.ph);
+/** A toll barrier, from 0 (shut) to 1 (open). `a`: always open. */
+export const barrier = (e: Ent, t: number) => (e.a ? 1 : Math.max(0, Math.min(1, 0.5 + 2.6 * Math.sin(t * 1.5 + e.ph))));
+/** Dance floor: rows of tiles, some of which light up with every beat. */
+export const TILE = 118;
+export function lit(z: Zone, row: number, col: number, t: number): boolean {
+  const b = Math.floor(t / BEAT), n = z.lanes.length || 5, tri = (v: number) => { const q = wrap(v, 2 * n - 2); return q < n ? q : 2 * n - 2 - q; };
+  switch (z.n) {
+    case 0: return Math.abs(col - tri(row - (b >> 1))) < 1; // a snake, easy to follow
+    case 1: return (row + col + b) % 2 === 0; // a checkerboard that swaps on every beat
+    case 2: { const m = (n - 1) / 2, w = wrap(row - b, 6); return Math.abs(Math.abs(col - m) - Math.abs(3 - w) * 0.66) < 0.6; } // diamonds coming to meet you
+    default: return tri(row + b) === col || tri(row + b + n - 1) === col; // two snakes crossing
+  }
+}

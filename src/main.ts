@@ -13,7 +13,7 @@ import { news, settings, trails } from './ui/extras';
 import { invited, join, leaveRoom, multi, pending } from './ui/multi';
 import { sheet, showcase, visit } from './ui/showcase';
 import { backdropRace, play, run } from './ui/solo';
-import { makeWorld, type Order } from './world';
+import { makeCircuit, makeWorld, type Order } from './world';
 import { tutorial } from './ui/tutorial';
 import { create, evolve, mutate, replay, retouch } from './ui/workshop';
 
@@ -45,6 +45,6 @@ async function boot() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   const code = new URLSearchParams(location.search).get('r')?.toUpperCase(), shelf = location.pathname.match(/^\/v\/([a-z2-7]{10})(?:\/([a-z0-9]{4,24}))?\/?$/);
   if (shelf) { backdropRace(); audio.play(-1); void visit(shelf[1], shelf[2]); } else if (code && /^[A-Z]{4}$/.test(code)) { backdropRace(); if (current() && pending() === code) join(code, racing); else invited(code); } else title();
-  if (import.meta.env.DEV || import.meta.env.MODE === 'test') Object.assign(window, { G: { stage, save, home, play, run, evolve, mutate, create, retouch, replay, showcase, sheet, tutorial, multi, settings, trails, news, persist, current, trip: (o: Partial<Order>) => ({ world: makeWorld({ seed: 1, diff: 0.2, ...o }), hard: 0.25, stars: 2, prize: 'hat', level: 12 }) } });
+  if (import.meta.env.DEV || import.meta.env.MODE === 'test') Object.assign(window, { G: { stage, save, home, play, run, evolve, mutate, create, retouch, replay, showcase, sheet, tutorial, multi, settings, trails, news, persist, current, trip: (o: Partial<Order> & { circuit?: number }) => ({ world: o.circuit === undefined ? makeWorld({ seed: 1, diff: 0.2, ...o }) : makeCircuit(o.circuit, o.seed ?? 1), hard: 0.25, stars: 2, prize: 'hat', level: 12 }) } });
 }
 void boot();

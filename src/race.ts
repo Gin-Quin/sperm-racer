@@ -3,6 +3,7 @@
 import { statsOf, type Genome, type Stats } from '../shared/genes';
 import { AWAY, Duel, THICK } from './boss';
 import { F, type Back, type GameEvent, type Skin, type StateRow } from '../shared/protocol';
+import { Stunts, type Hop } from './stunts';
 import { at, bandX, entX, entY, gateX, LOOSE, ROLL, SKIN, WORM, wormAt, type Band, type Ent, type Level } from './level';
 
 export type Move = 'dash';
@@ -89,7 +90,9 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
   open: number; trial: number; pass: boolean; auto: number; kick: number;
   lastStroke: number; ema: number; strike: Target | null; strikeT: number;
   ai: { kind: number; /** Where this rival likes to sit compared with the best human. */ gap: number; base: number; cap: number; pace: number; skill: number; /** Strokes per second against the Egg. */ wrist: number; /** What it is up to there (sprint, cruise or slump, as a share of its usual pace), for how long, and how moody it is, from 0 to 1. */ gear: number; gearT: number; nerve: number; peck: number; goal: number; think: number; wob: number; cd: number; /** Time left reversing. */ back: number };
-  net: { y: number; x: number; v: number; t: number; dig: number };
+  net: { y: number; x: number; v: number; t: number; dig: number; /** Off the ground, over there. */ air?: boolean };
+  /** Circuits: the flight under way and the height above the ground; the cannon it sits in, since when, and the last one it used; time left between the jaws of Josiane. */
+  hop: Hop | null; z: number; gun: Ent | null; gunT: number; gunId: number; gulp: number;
 }
 
 export interface Mine { x: number; y: number; owner: string; t: number }
@@ -109,7 +112,7 @@ export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: S
     nuc: 0, letters: 0, goo: 0, rubbing: false,
     dig: 0, fin: null, rank: 1, hits: 0, rate: 0, beat: 0.25, spot: 0, turn: 0, slip: 0, docked: 0, open: 0, trial: 0, pass: true, auto: 0, kick: 0, lastStroke: -9, ema: 0.25, strike: null, strikeT: 0,
     ai: { kind: 0, gap: 0, base: 0.9, cap: 2, pace: 1, skill: 0.6, wrist: 5, gear: 1, gearT: 0.8 + Math.random() * 2, nerve: Math.random(), peck: 0, goal: 0.5, think: Math.random() * 0.2, wob: Math.random() * 6, cd: 5 + Math.random() * 6, back: 0 },
-    net: { y: 0, x: 0, v: 0, t: 0, dig: 0 },
+    net: { y: 0, x: 0, v: 0, t: 0, dig: 0 }, hop: null, z: 0, gun: null, gunT: 0, gunId: -1, gulp: 0,
   };
 }
 
@@ -131,6 +134,8 @@ export class Race {
   chainN = 0; rico = 0; best = 0; downed = 0; wind = 0;
   /** The siege: when the Egg woke up, what it takes to stand its breath, the player's best pace. */
   woke: number | null = null; hold: number; peak = 0; duel: Duel;
+  /** Only on the circuits. */
+  stunts: Stunts | null = null;
   private near = false; private shell: number; private gale = false; private swept = 0;
   private freeze = 0; private grace = 0; private lastTouch = -9;
   private emit: (e: Ev) => void;
@@ -149,6 +154,7 @@ export class Race {
       r.net.x = r.x; r.net.y = r.y;
     });
     this.order = [...o.racers];
+    if (o.level.world.circuit !== undefined) { const race = this; this.stunts = new Stunts({ me: this.me, racers: this.racers, level: this.level, get t() { return race.t; }, gain: (r, a) => this.gain(r, a), hit: (r, x, why) => this.hit(r, x, why), ev: (k, r, a, s, x, y) => this.ev(k, r, a, s, x, y), take: (r, e) => this.take(r, e) }); }
   }
 
   private ev(k: string, r: Racer | null, a?: number, s?: string, x?: number, y?: number) {
@@ -159,7 +165,7 @@ export class Race {
   pace(dt: number): number {
     if (this.rico > 0 && (this.rico -= dt) <= 0) this.chainN = 0;
     if (this.freeze <= 0) return dt;
-    this.freeze -= dt; return this.multi ? dt : dt * 0.05;
+    this.freeze -= dt; return this.multi || this.level.world.circuit === 3 ? dt : dt * 0.05; // the Drum Machine never misses a beat
   }
 
   step(dt: number, inp: Input) {
@@ -171,7 +177,7 @@ export class Race {
     const before = this.t;
     if (!this.multi) this.t += dt;
     if (this.multi ? !this.started && this.t >= 0 : before < 0 && this.t >= 0) { this.started = true; this.launch(); }
-    this.grace -= dt; this.wind = this.level.world.twist === 'wind' && this.t > 0 ? gust(this.t) : 0;
+    this.stunts?.step(dt); this.grace -= dt; this.wind = this.level.world.twist === 'wind' && this.t > 0 ? gust(this.t) : 0;
     if (this.woke !== null) this.duel.step(dt, layerOf(this.duel.on ? this.me.dig : Math.max(...this.racers.map((r) => (r.fin === null ? r.dig : 0)))));
     for (const r of this.racers) {
       if (r.kind === 'net') { this.stepNet(r, dt); continue; }
@@ -202,11 +208,12 @@ export class Race {
     if (t < 0) { r.tx += inp.dx * 0.5; return; }
     if (r.dig > 0) { if (r.fin === null) this.duel.answer(r, dt, inp); return; }
     // Rush only fades when the thumb stops, and a well-timed brake protects it for a second.
-    const idle = t - r.lastStroke > 0.45, braking = inp.still > HOLD && r.stun <= 0 && !r.strike && !r.pipe;
+    const idle = t - r.lastStroke > 0.45, aloft = !!r.hop || !!r.gun || r.gulp > 0, braking = inp.still > HOLD && r.stun <= 0 && !r.strike && !r.pipe && !aloft;
     if (idle && (!braking || r.brake > 1)) r.rush = Math.max(0, r.rush - r.st.fade * dt);
     if (braking) this.reverse(r, dt); else if (r.brake > 0) this.relaunch(r);
     if (!r.transe && r.rush >= 1.5) { r.transe = true; this.ev('transe', r); } else if (r.transe && r.rush < 1.2) { r.transe = false; this.ev('transeOff', r); }
     r.tx += inp.dx * 1.4 * (r.stun > 0 ? 0.25 : 1);
+    if (r.gun && r.gunT > 0.12 && (inp.moves.length || (inp.auto && inp.tap))) { this.stunts!.fire(r); return; }
     for (const m of inp.moves) this.doMove(r, m, inp.aim ?? 0);
   }
 
@@ -313,7 +320,7 @@ export class Race {
   }
 
   doMove(r: Racer, m: Move, aim = 0): boolean {
-    if (r.stun > 0 || r.dig > 0 || r.strike || r.pipe || this.t < 0) return false;
+    if (r.stun > 0 || r.dig > 0 || r.strike || r.pipe || r.hop || r.gun || r.gulp > 0 || this.t < 0) return false;
     if (r.energy < 1) { if (r.kind === 'me') this.ev('noenergy', r); return false; }
     if (r.dash > 0) return false;
     r.energy -= 1; const t = r.kind === 'me' ? this.aimAt(aim) : null;
@@ -328,7 +335,7 @@ export class Race {
   private around(r: Racer, d: number, f: (o: Racer) => void) { for (const o of this.racers) if (o !== r && o.fin === null && Math.hypot(o.x - r.x, o.y - r.y) < d) f(o); }
 
   affect(o: Racer, k: 'stun' | 'push', a: number, from: Racer | null) {
-    if (o.dig > 0) return;
+    if (o.dig > 0 || o.hop || o.gun || o.gulp > 0) return;
     if (o.kind === 'net') { this.send({ k, to: o.id, from: from?.id ?? '', a }); return; }
     // Rivals may spoil a run now and then, never in a row.
     if (o.kind === 'me' && k !== 'push' && (!from || from.bot)) { if (this.grace > 0) return; this.grace = 7; }
@@ -341,7 +348,7 @@ export class Race {
 
   /** A shock: most of the rush is gone, the race goes on. Returns true when it landed. */
   hit(r: Racer, fromX: number, why = ''): boolean {
-    if (r.inv > 0 || r.mega > 0 || r.strike || r.dig > 0) return false;
+    if (r.inv > 0 || r.mega > 0 || r.strike || r.dig > 0 || r.hop || r.gun || r.gulp > 0) return false;
     if (r.spin > 0) {
       if (r.kind === 'me' && !r.spinHit && r.brake > 0 && r.brake < SHARP) { r.spinHit = true; r.energy = Math.min(r.st.energy, r.energy + 0.6); this.gain(r, 0.3); this.ev('perfect', r); }
       return false;
@@ -363,14 +370,14 @@ export class Race {
   /** Best thing to bounce on in a direction; null looks all around. */
   aimAt(aim: number | null, skip?: Target | null): Target | null {
     const r = this.me, s = r.st; let top: Target | null = null, cost = 1e9;
-    if (r.dig > 0 || r.pipe) return null;
+    if (r.dig > 0 || r.pipe || r.hop || r.gun || r.gulp > 0) return null;
     const see = (x: number, y: number, bias: number, t: Target) => {
       const dx = x - r.x, dy = y - r.y, d = Math.hypot(dx, dy); if (d > s.reach || d < 20 || dy < -14) return;
       if (this.level.holesNear(y).length) { const [lo, hi] = this.level.span(r.x, y); if (x < lo - 6 || x > hi + 6) return; } // not through an island
       const a = Math.abs(Math.atan2(dx, dy) - (aim ?? 0)); if (a > (aim === null ? 1.3 : 0.68)) return;
       const c = d + a * (aim === null ? 60 : 210) + bias; if (c < cost) { cost = c; top = t; }
     };
-    for (const o of this.racers) if (o !== r && o !== skip?.r && o.dig <= 0 && o.stun <= 0 && !o.pipe) see(o.x, o.y, -90, { r: o });
+    for (const o of this.racers) if (o !== r && o !== skip?.r && o.dig <= 0 && o.stun <= 0 && !o.pipe && !o.hop && o.z < 20 && !o.gun && o.gulp <= 0) see(o.x, o.y, -90, { r: o });
     for (const m of this.mobs) if (m !== skip?.m) see(m.x, m.y, -30, { m });
     this.level.near(r.y - 20, r.y + s.reach, (e) => { if (e !== skip?.e && (e.k === 'bact' || e.k === 'bubble' || (e.k === 'bumper' && !(e.tt && this.t - e.tt < 1.6)) || (e.k === 'spike' && s.hitSpikes))) see(entX(e, this.t), entY(e, this.t), e.k === 'bubble' ? 40 : e.k === 'bumper' ? 30 : 10, { e }); });
     return top;
@@ -436,12 +443,14 @@ export class Race {
     if (this.t < 0) { r.x += (r.tx - r.x) * (1 - Math.exp(-6 * dt)); this.walls(r, dt); return; }
     if (r.pipe) { this.ride(r, r.pipe, dt); return; }
     if (r.strike) { this.home(r, dt); return; }
+    const S = this.stunts; if (S?.carry(r, dt, k)) { if (r.y >= L.len) this.dock(r); return; }
 
     let target = this.speed(r), draft = false;
     for (const o of this.racers) { const dy = o.y - r.y; if (o !== r && dy > 34 && dy < 190 && Math.abs(o.x - r.x) < 26) { draft = true; break; } }
     if (draft) { target *= 1 + s.draft; if (me) this.gain(r, 0.04 * dt); }
     if (me) this.drafting = draft;
     if (twist === 'tide') this.tide(r);
+    if (S) { target *= S.ground(r, dt); if (r.hop) return; }
 
     const was = r.rail; r.rail = null;
     {
@@ -521,10 +530,11 @@ export class Race {
 
   // ---------------------------------------------------------------- obstacles
   private collide(r: Racer, dt: number) {
-    const L = this.level, t = this.t, me = r.kind === 'me', rad = r.st.radius, pull = r.st.magnet;
+    const L = this.level, S = this.stunts, t = this.t, me = r.kind === 'me', rad = r.st.radius, pull = r.st.magnet;
     const smash = r.mega > 0 || (r.dash > 0 && r.st.dashSmash);
     L.near(r.y - 170, r.y + Math.max(170, me ? pull : 0), (e) => {
       const ex = entX(e, t), ey = entY(e, t), dx = r.x - ex, dy = r.y - ey, d = Math.hypot(dx, dy);
+      if (S && S.touch(r, e, dt)) return;
       const near = () => { if (me && !e.near && r.inv <= 0 && dy > 0 && d < e.r + rad + 15) { e.near = true; r.energy = Math.min(r.st.energy, r.energy + 0.15); this.gain(r, 0.06); this.ev('near', r); } };
       const pop = () => { e.dead = true; this.ev('pop', r, e.r, e.k, ex, ey); };
       switch (e.k) {
@@ -592,7 +602,7 @@ export class Race {
     const R = this.racers;
     for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
       const a = R[i], b = R[j], dy = a.y - b.y; if (dy > 42 || dy < -42) continue;
-      const dx = a.x - b.x; if (dx > 30 || dx < -30 || a.dig > 0 || b.dig > 0 || a.pipe || b.pipe) continue;
+      const dx = a.x - b.x; if (dx > 30 || dx < -30 || a.dig > 0 || b.dig > 0 || a.pipe || b.pipe || Math.abs(a.z - b.z) > 24 || a.gun || b.gun || a.gulp > 0 || b.gulp > 0) continue;
       const push = (30 - Math.abs(dx)) * Math.min(1, 10 * dt), s = Math.sign(dx || (i % 2 ? 1 : -1)), hard = (r: Racer) => r.dash > 0 || r.spin > 0 || r.mega > 0;
       const wa = hard(a) ? 0.1 : 1, wb = hard(b) ? 0.1 : 1;
       if (a.kind !== 'net') { a.x += s * push * 0.5 * wa; a.tx += s * push * (wb < 1 ? 2.4 : 0.5) * wa; }
@@ -602,7 +612,7 @@ export class Race {
     }
   }
   private offend(a: Racer, b: Racer) {
-    if (a.kind === 'net' || b.stun > 0 || b.inv > 0) return;
+    if (a.kind === 'net' || b.stun > 0 || b.inv > 0 || a.hop || b.hop) return;
     const p = a.mega > 0 ? 1.2 : a.spin > 0 || a.dash > 0 ? 0.7 : a.st.thorns; if (!p) return;
     this.affect(b, 'stun', p, a); if (b.kind === 'net') b.inv = p + 0.6; if (a.kind === 'me') { this.downed++; this.ev('knock', b); }
   }
@@ -646,7 +656,7 @@ export class Race {
     let lead = -1e9; for (const o of this.racers) if (!o.bot) lead = Math.max(lead, o.y);
     if (lead > -1e8) { const d = lead + ai.gap * Math.min(1, t / 9) - r.y, k = r.y > L.len - 9000 ? 0.55 : 1; ai.pace = 1 + k * (d > 0 ? Math.min(0.36, d / 1300) : -Math.min(0.3, -d / 1500)); }
     r.drive += (want - r.drive) * Math.min(1, 2.2 * dt); r.groove = 0.6;
-    if (r.stun > 0 || r.pipe) return;
+    if (r.stun > 0 || r.pipe || r.gun || r.gulp > 0) return;
     ai.think -= dt; ai.cd -= dt;
     if (ai.think <= 0) { ai.think = 0.1 + 0.12 * (1 - ai.skill); if (this.steer(r) && Math.random() < ai.skill * 0.45 && ai.back <= 0) ai.back = 0.45 + 0.3 * Math.random(); }
     if (ai.back > 0) { ai.back -= dt; this.reverse(r, dt); } else if (r.brake > 0) this.relaunch(r);
@@ -679,6 +689,7 @@ export class Race {
         else if (e.k === 'worm') { for (let j = 0; j < WORM; j += 2) if (Math.abs(x - wormAt(e, eta, j)[0]) < e.r + 20) { cost[i] += 2.5; break; } }
       }
     });
+    this.stunts?.scout(r, look, lanes, (i, y) => { const [c, d] = L.span(guess(y), y); return c + us[i] * (d - c); }, cost);
     for (const m of this.mobs) if (m.y > r.y && m.y < r.y + look * 1.4) for (let i = 0; i < lanes; i++) if (Math.abs(a + us[i] * w - m.x) < m.r + 22) cost[i] += 2.6;
     for (const m of this.mines) if (m.y > r.y && m.y < r.y + look) for (let i = 0; i < lanes; i++) if (Math.abs(a + us[i] * w - m.x) < 34) cost[i] += 2;
     let best = 4; for (let i = 0; i < lanes; i++) if (cost[i] < cost[best]) best = i;
@@ -688,7 +699,7 @@ export class Race {
   // ---------------------------------------------------------------- network
   private stepNet(r: Racer, dt: number) {
     const n = r.net; r.phase += dt * (this.digging(r) ? 3 + r.rate * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * r.rush);
-    if (r.inv > 0) r.inv -= dt; if (r.spin > 0) r.spin -= dt; this.twirl(r, dt);
+    if (r.inv > 0) r.inv -= dt; if (r.spin > 0) r.spin -= dt; this.twirl(r, dt); r.z += ((n.air ? 95 : 0) - r.z) * (1 - Math.exp(-9 * dt));
     if (r.fin !== null) return;
     if (n.dig > 0) { if (r.dig <= 0) { r.x = n.x; this.dock(r); } this.siege(r, dt); return; }
     const age = clamp(this.t - n.t, 0, 0.6), ty = Math.min(this.level.len, n.y + n.v * age); r.v = n.v;
@@ -699,14 +710,14 @@ export class Race {
 
   row(r: Racer): StateRow {
     const f = (r.spin > 0 ? F.spin : 0) | (r.dash > 0 || r.strike ? F.dash : 0) | (r.stun > 0 ? F.stun : 0) | (r.brake > 0 ? F.still : 0)
-      | (r.transe ? F.transe : 0) | (r.shield ? F.shield : 0) | (r.mega > 0 ? F.mega : 0);
+      | (r.transe ? F.transe : 0) | (r.shield ? F.shield : 0) | (r.mega > 0 ? F.mega : 0) | (r.hop ? F.air : 0) | (r.gulp > 0 ? F.gulp : 0);
     const dig = this.digging(r);
     return [r.id, Math.round(r.y + (dig ? r.dig * 1000 : 0)), Math.round(r.x), Math.round(dig ? r.rate * 100 : r.v), Math.round(r.drive * 100), f, Math.round(r.rush * 100), Math.round(this.t * 100)];
   }
   applyRow(row: StateRow) {
     const r = this.racers.find((o) => o.id === row[0]); if (!r || r.kind !== 'net' || r.fin !== null) return;
     const [, y, x, v, d, f, rush, t] = row; if (t / 100 < r.net.t - 0.02 && t / 100 > r.net.t - 1) return; // older by a lot: that phone has set its clock right
-    const dig = y > this.level.len ? Math.min(1, (y - this.level.len) / 1000) : 0; r.net = { y: Math.min(y, this.level.len), x, v: dig ? 0 : v, t: t / 100, dig }; if (dig) r.rate = v / 100; r.drive = d / 100; r.rush = rush / 100;
+    const dig = y > this.level.len ? Math.min(1, (y - this.level.len) / 1000) : 0; r.net = { y: Math.min(y, this.level.len), x, v: dig ? 0 : v, t: t / 100, dig, air: !!(f & F.air) }; r.gulp = f & F.gulp ? 0.3 : 0; if (dig) r.rate = v / 100; r.drive = d / 100; r.rush = rush / 100;
     r.spin = f & F.spin ? Math.max(r.spin, 0.2) : 0; r.dash = f & F.dash ? 0.2 : 0; r.stun = f & F.stun ? 0.2 : 0; r.brake = f & F.still ? 0.3 : 0;
     r.transe = !!(f & F.transe); r.shield = !!(f & F.shield); r.mega = f & F.mega ? 0.2 : 0;
   }
@@ -714,7 +725,7 @@ export class Race {
   lead(on: boolean, done: Set<string>) {
     for (const r of this.racers) if (r.bot && (r.kind === 'bot') !== on) {
       if (on) { r.kind = 'bot'; r.tx = r.x; continue; }
-      r.kind = 'net'; r.strike = null; if (r.fin !== null && !done.has(r.id)) r.fin = null; r.net = { y: r.y, x: r.x, v: r.v, t: this.t - 1, dig: r.dig };
+      r.kind = 'net'; r.strike = null; r.hop = r.gun = null; r.gulp = 0; if (r.fin !== null && !done.has(r.id)) r.fin = null; r.net = { y: r.y, x: r.x, v: r.v, t: this.t - 1, dig: r.dig };
     }
   }
   /** Back after a cut: finish times missed meanwhile. With `lost`, the page itself was gone, and the racer goes back to where it was last seen. */

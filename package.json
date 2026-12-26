@@ -15,6 +15,7 @@
     "balance": "bun scripts/balance.ts",
     "rivals": "bun scripts/rivals.ts",
     "field": "bun scripts/field.ts",
+    "circuits": "bun scripts/open.ts circuits && bun scripts/circuits.ts",
     "gestures": "bun scripts/gestures.ts",
     "test:solo": "node scripts/solo.mjs",
     "test:bosses": "node scripts/bosses.mjs",

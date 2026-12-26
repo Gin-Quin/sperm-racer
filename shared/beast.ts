@@ -9,7 +9,7 @@ export interface Layer {
 export interface Egg { shape: number; col: number; seed: number; /** Habitat shown behind the creature: twice the theme, plus one for its second palette. */ home: number }
 export interface Body extends Egg { layers: Layer[] }
 
-export const MAX_LAYERS = 240, SHAPES = 8, COLS = 32, VARIANTS = 8, HOMES = 24;
+export const MAX_LAYERS = 240, SHAPES = 8, COLS = 32, VARIANTS = 8, HOMES = 34;
 export const MAX_PACK = (MAX_LAYERS + 1) * 8;
 const STEP = 1.4, S0 = 0.16, SK = Math.log(3.2 / S0) / 63, TAU = Math.PI * 2;
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);

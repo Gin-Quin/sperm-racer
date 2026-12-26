@@ -20,8 +20,8 @@ import { makeRacer, Race } from '../race';
 import { rivalGenes, train } from '../solo';
 import { EMOTES } from '../stage';
 import { current, levelOf, persist, save } from '../store';
-import { TWIST_TXT } from '../text';
-import { EGGS, makeWorld, TUNE_OF } from '../world';
+import { ruleOf } from '../text';
+import { CIRCUIT_THEME, EGGS, makeCircuit, makeWorld, TUNE_OF } from '../world';
 import { shareBeast } from './share';
 import { backdropRace, introOf } from './solo';
 import { tutorial } from './tutorial';
@@ -106,12 +106,14 @@ const row = (p: PlayerInfo, right: string) => h('div', { class: `player ${p.onli
 function lobby(room: RoomInfo) {
   if (stage.mode === 'race') backdropRace(); hold(false); audio.play(-1); void keepAwake(true); const n = net!;
   const host = n.host, mine = room.players.find((p) => p.id === n.you), others = room.players.filter((p) => p.id !== room.host && p.online), ready = others.filter((p) => p.ready).length;
+  const opts = (o: { races?: number; bots?: boolean; tour?: boolean }) => n.send({ t: 'opts', races: room.races, bots: room.bots, tour: !!room.tour, ...o });
   const invite = async () => { const d = { title: 'Sperm Racer', text: tr('Rejoins ma course de spermatozoïdes !', 'Join my sperm race!'), url: link(room.code) }; try { if (navigator.share) { await navigator.share(d); return; } await navigator.clipboard.writeText(d.url); toast(tr('Lien copié', 'Link copied')); } catch (e) { if ((e as Error).name !== 'AbortError') toast(d.url); } };
   show(screen('solid', h('div', { class: 'row between' }, h('h2', { class: 'grow' }, tr('Salon', 'Room')), fsButton(), close(nav.home)),
     h('div', { class: 'paper' }, h('div', { class: 'row between' }, h('div', { class: 'grow' }, h('p', { class: 'sm center' }, tr('Code à donner', 'Share this code')), h('div', { class: 'codebig' }, room.code)), qr(room.code)), btn(tr('Inviter des amis', 'Invite friends'), () => void invite(), 's teal')),
     h('div', { class: 'players' }, room.players.map((p) => row(p, !p.online ? tr('pas là', 'away') : p.id === room.host ? tr('Hôte', 'Host') : p.ready ? tr('Prêt', 'Ready') : '…'))), save.beasts.length > 1 && btn(tr('Changer de créature', 'Change creature'), () => choose(() => n.send({ t: 'me', ...me() })), 's'), h('div', { class: 'grow' }),
-    host ? [h('div', { class: 'row' }, [1, 3, 5].map((k) => btn(tr(`${k} course${k > 1 ? 's' : ''}`, `${k} race${k > 1 ? 's' : ''}`), () => n.send({ t: 'opts', races: k, bots: room.bots }), 's' + (room.races === k ? ' pink' : '')))),
-      h('button', { type: 'button', class: 'sw' + (room.bots ? ' on' : ''), 'aria-pressed': String(room.bots), onclick: () => n.send({ t: 'opts', races: room.races, bots: !room.bots }) }, tr('Compléter avec des bots', 'Fill up with bots'), h('i', null, room.bots ? tr('oui', 'on') : tr('non', 'off'))),
+    host ? [h('div', { class: 'tabs' }, [false, true].map((k) => btn(k ? tr('Les circuits', 'The circuits') : tr('Au hasard', 'At random'), () => opts({ tour: k }), !!room.tour === k ? 'pink' : '', { 'aria-pressed': String(!!room.tour === k) }))),
+      h('div', { class: 'row' }, [1, 3, 5].map((k) => btn(tr(`${k} course${k > 1 ? 's' : ''}`, `${k} race${k > 1 ? 's' : ''}`), () => opts({ races: k }), 's' + (room.races === k ? ' pink' : '')))),
+      h('button', { type: 'button', class: 'sw' + (room.bots ? ' on' : ''), 'aria-pressed': String(room.bots), onclick: () => opts({ bots: !room.bots }) }, tr('Compléter avec des bots', 'Fill up with bots'), h('i', null, room.bots ? tr('oui', 'on') : tr('non', 'off'))),
       btn([tr('Lancer la course', 'Start the race'), others.length > 0 && h('small', null, tr(`${ready} sur ${others.length} en position`, `${ready} of ${others.length} ready`))], () => n.send({ t: 'start' }), 'go')]
       : btn(mine?.ready ? tr('On attend l’hôte…', 'Waiting for the host…') : tr('En position !', 'I’m ready!'), () => n.send({ t: 'ready', v: !mine?.ready }), mine?.ready ? 'teal' : 'go')));
 }
@@ -138,14 +140,14 @@ function race(info: RaceInfo, back?: Back) {
   if (!info.racers.includes(n.you)) { // too late for this one
     const b = current()!; show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Course en cours', 'Race in progress')), close(nav.home)), h('p', null, info.index + 1 < info.of ? tr(`${b.name} entre en piste à la prochaine.`, `${b.name} joins the next one.`) : tr('C’est la dernière de la coupe. Reste pour la revanche !', 'It is the last one of the cup. Stay for the rematch!')),
       h('div', { class: 'window' }, beastView(Math.min(ui.clientWidth - 36, 420), Math.min(230, ui.clientHeight * 0.28), () => b.pack, { home: true, pad: 10 })), h('div', { class: 'players' }, room.players.filter((p) => info.racers.includes(p.id)).map((p) => row(p, tr('en piste', 'racing')))), h('div', { class: 'grow' }), btn(tr('Quitter le salon', 'Leave the room'), nav.home, 's'))); return; }
-  const world = makeWorld({ seed: info.seed, theme: info.theme, diff: info.hard * 0.85, gold: info.egg, egg: EGGS[info.boss ?? -1], gentle: info.index === 0 }), r = mulberry(info.seed);
+  const world = info.theme >= CIRCUIT_THEME ? makeCircuit(info.theme - CIRCUIT_THEME, info.seed, info.egg) : makeWorld({ seed: info.seed, theme: info.theme, diff: info.hard * 0.85, gold: info.egg, egg: EGGS[info.boss ?? -1], gentle: info.index === 0 }), r = mulberry(info.seed);
   audio.unlock(); void keepAwake(true); audio.play(TUNE_OF[world.theme]);
   const players = info.racers.map((id) => { const p = room.players.find((x) => x.id === id); return makeRacer(id, id === n.you ? 'me' : 'net', p?.name ?? '?', { pack: p?.pack ?? 'AQALAAEA', trail: p?.trail ?? 0 }, unpackGenome(p?.genes ?? '')); });
   const bots = info.bots.map((b, i) => { const x = train(makeRacer(b.id, 'bot', b.name, { pack: rivalPack(b.name, b.level), trail: 0 }, rivalGenes(r, b.level)), b.kind, info.hard, strength(i, info.bots.length), r); if (!n.host) x.kind = 'net'; return x; });
   const it = new Race({ level: new Level(world), racers: [...players, ...bots], multi: true, emit: stage.handle, send: (e: GameEvent) => n.send({ t: 'ev', e }) });
-  const now = () => (n.now() - info.startAt) / 1000; it.t = now(); if (back) { it.catchUp(back, true); mp.close = back.close; mp.acked = new Set(Object.keys(back.fins)); } stage.begin(it); stage.podium = podiumOf(it.racers.length); stage.clock = now; mp.race = it; const self = it.me, sent = new Map<string, number>(); let acc = 0;
+  const now = () => (n.now() - info.startAt) / 1000; it.t = now(); if (back) { it.catchUp(back, true); mp.close = back.close; mp.acked = new Set(Object.keys(back.fins)); } stage.begin(it); stage.podium = podiumOf(it.racers.length); if (it.stunts) it.stunts.had = save.coins[world.circuit!]; stage.clock = now; mp.race = it; const self = it.me, sent = new Map<string, number>(); let acc = 0;
   if (it.t > 1) it.started = true;
-  const em = h('div', { class: 'emotes' }), intro = introOf(tr(`Course ${info.index + 1} / ${info.of}`, `Race ${info.index + 1} / ${info.of}`) + (info.of > 1 && info.index === info.of - 1 ? tr(' (points doublés)', ' (double points)') : ''), bi(world.name), bi(TWIST_TXT[world.twist].d));
+  const em = h('div', { class: 'emotes' }), intro = introOf(tr(`Course ${info.index + 1} / ${info.of}`, `Race ${info.index + 1} / ${info.of}`) + (info.of > 1 && info.index === info.of - 1 ? tr(' (points doublés)', ' (double points)') : ''), bi(world.name), ruleOf(world));
   show(em); if (it.t < -2) ui.append(intro);
   stage.onTick = (_, dt) => {
     if (intro.isConnected && it.t > -0.25) intro.remove();
@@ -159,7 +161,7 @@ function results() {
   const n = net!, rows = mp.rows!, room = n.room!, info = mp.info; stage.onTick = stage.onEvent = null; stage.clock = null; stage.banner = ''; const it = mp.race; mp.race = null; const mine = rows.findIndex((r) => r.id === n.you) + 1, last = !!info && info.index === info.of - 1 && info.of > 1;
   // One podium, one evolution: for the real creature, here as in solo.
   if (it && info && mine && mp.paid !== info.seed) {
-    mp.paid = info.seed; const b = current()!, won = rows[mine - 1].time !== null && mine <= podiumOf(rows.length); b.races++; save.nuc += Math.round(it.me.nuc) + it.me.babies * 3;
+    mp.paid = info.seed; const b = current()!, won = rows[mine - 1].time !== null && mine <= podiumOf(rows.length); b.races++; save.nuc += Math.round(it.me.nuc) + it.me.babies * 3; if (it.stunts) save.coins[it.level.world.circuit!] |= it.stunts.coins;
     if (won) { b.wins++; if (mine === 1) b.firsts++; b.todo.push({ cat: prizes(unpackBody(b.pack), mulberry(info.seed + b.wins), 1)[0], stars: 2, seed: info.seed + b.wins, first: mine === 1, gift: it.gotGene, egg: info.egg }); if (!save.homes.includes(info.theme)) save.homes.push(info.theme); } persist();
   }
   backdropRace(); hold(true); /* until the end of the cup */ audio.play(-1); clearTimeout(mp.hold); const go = () => { clearTimeout(mp.hold); mp.hold = 0; if (net && net.room && net.room.phase !== 'race' && net.room.phase !== 'lobby') after(net.room); }; mp.hold = window.setTimeout(go, 9000);

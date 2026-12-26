@@ -1,5 +1,6 @@
 // One recorded tune per world, speeding up with the player. Every effect is synthesised, and so is the Egg's theme.
 import { anthem, type Anthem } from './anthem';
+import { box, type Box } from './beat';
 import menuTune from './music/cartoon-menu-cue.mp3';
 import stampede from './music/starting-line-stampede.mp3';
 import toxicMarsh from './music/toxic-marsh-energy.mp3';
@@ -51,6 +52,9 @@ const TUNES = [[stampede], [toxicMarsh, marshRace], [underwood], [midnight], [ta
 let groove = 0, world: number | null = null, wanted = '', turn = Math.floor(Math.random() * 2);
 /** The Egg's own theme, while it is being attacked. */
 let hymn: Anthem | null = null;
+/** The one tune that must stay in time with the race. */
+let drum: Box | null = null;
+export const DRUMS = -7;
 let deck: { url: string; src: AudioBufferSourceNode; out: GainNode } | null = null;
 const shelf = new Map<string, Promise<AudioBuffer>>();
 
@@ -73,12 +77,14 @@ function cue() {
 }
 /** -1 is the menu tune, null stops the music. */
 export function play(biome: number | null) {
-  if (biome === world) return; world = biome; hymn?.stop(); hymn = null;
-  const l = biome === null ? [] : TUNES[biome] ?? [menuTune]; wanted = l.length > 1 ? l[turn++ % l.length] : l[0] ?? '';
+  if (biome === world) return; world = biome; hymn?.stop(); hymn = null; drum?.stop(); drum = null;
+  const l = biome === null || biome === DRUMS ? [] : TUNES[biome] ?? [menuTune]; wanted = l.length > 1 ? l[turn++ % l.length] : l[0] ?? '';
   setGroove(0); cue();
 }
+/** To be called with every picture: `t` is the clock of the race. */
+export function beat(t: number, part: number) { if (world !== DRUMS || !ac || ac.state !== 'running') return; if (!prefs.music) { drum?.stop(); drum = null; return; } drum ??= box(ac, music); drum.tick(t, part); }
 /** The world's tune gives way to the Egg's theme. */
-export function boss() { if (world === EGG) return; world = EGG; wanted = ''; cue(); if (ac && prefs.music) hymn = anthem(ac, music); }
+export function boss() { if (world === EGG) return; world = EGG; drum?.stop(); drum = null; wanted = ''; cue(); if (ac && prefs.music) hymn = anthem(ac, music); }
 const EGG = -9;
 export function siege(level: number, rate: number) { hymn?.set(level, rate); }
 export function bossCrash() { hymn?.crash(); }
@@ -151,4 +157,31 @@ export const fx = {
   roll() { noise(0.8, 160, { to: 90, g: 0.5, q: 2 }); tone(70, 0.6, { type: 'sawtooth', to: 48, g: 0.14 }); buzz([15, 15, 15, 15, 15]); },
   gust(dir: number) { noise(1.6, dir > 0 ? 500 : 700, { to: dir > 0 ? 1500 : 1900, g: 0.22, q: 1.2 }); },
   graft() { noise(0.4, 300, { to: 2600, g: 0.24, q: 3 }); [55, 62, 67, 74].forEach((m, i) => tone(hz(m), 0.3, { type: 'triangle', g: 0.19, at: ac ? ac.currentTime + 0.1 + i * 0.07 : 0 })); buzz([15, 30, 50]); },
+  // ---------------------------------------------------------------- circuits
+  boing(n: number) { const f = 190 * Math.pow(1.122, Math.min(9, n - 1)); tone(f, 0.34, { type: 'triangle', to: f * 3.4, g: 0.3 }); tone(f * 2, 0.2, { type: 'sine', to: f * 5, g: 0.14, at: ac ? ac.currentTime + 0.05 : 0 }); buzz(18); },
+  land(q: number) { noise(0.16, 700, { to: 180, g: 0.34 }); tone(130, 0.16, { to: 52, g: 0.4 }); if (q) [0, 4, 7, 12].slice(0, q === 2 ? 4 : 2).forEach((d, i) => tone(hz(74 + d), 0.2, { type: 'square', g: 0.11, at: ac ? ac.currentTime + 0.03 + i * 0.045 : 0 })); buzz(q === 2 ? [20, 20, 40] : 16); },
+  load() { tone(240, 0.1, { type: 'square', to: 130, g: 0.16 }); for (let i = 0; i < 8; i++) noise(0.05, 4200, { g: 0.09, q: 4, at: ac ? ac.currentTime + 0.12 + i * 0.1 : 0 }); buzz(14); },
+  shoot() { tone(190, 0.5, { to: 30, g: 0.95 }); noise(0.42, 1500, { to: 160, g: 0.75, q: 0.5 }); noise(0.6, 900, { to: 4800, g: 0.2, at: ac ? ac.currentTime + 0.05 : 0 }); buzz([70, 20, 20]); },
+  hoop() { [72, 79, 84].forEach((m, i) => tone(hz(m), 0.22, { type: 'triangle', g: 0.17, at: ac ? ac.currentTime + i * 0.04 : 0 })); noise(0.3, 700, { to: 3400, g: 0.2 }); buzz(12); },
+  leap() { tone(150, 1, { type: 'triangle', to: 900, g: 0.22, a: 0.02 }); noise(1.1, 400, { to: 4200, g: 0.34, q: 0.8 }); [60, 64, 67, 72, 76].forEach((m, i) => tone(hz(m), 0.3, { type: 'sawtooth', g: 0.08, at: ac ? ac.currentTime + i * 0.07 : 0 })); buzz([20, 10, 40]); },
+  coin() { [83, 88, 95].forEach((m, i) => tone(hz(m), i === 2 ? 0.7 : 0.1, { type: 'square', g: 0.12, at: ac ? ac.currentTime + i * 0.075 : 0 })); buzz([14, 30, 40]); },
+  honk(k: string) { const f = { mini: 520, taxi: 440, van: 370, ramp: 196, bus: 233, ambulance: 660 }[k] ?? 440; for (const d of [0, 0.13]) for (const m of [1, 1.26]) tone(f * m, d ? 0.2 : 0.09, { type: 'square', g: 0.07, at: ac ? ac.currentTime + d : 0 }); buzz(9); },
+  crash() { noise(0.4, 1400, { to: 200, g: 0.7, q: 0.5 }); tone(140, 0.3, { type: 'sawtooth', to: 40, g: 0.4 }); for (let i = 0; i < 5; i++) tone(700 + Math.random() * 1400, 0.07, { type: 'square', g: 0.07, at: ac ? ac.currentTime + 0.1 + i * 0.07 : 0 }); buzz([50, 20, 30]); },
+  camera() { noise(0.05, 5200, { g: 0.5, q: 1 }); noise(0.09, 2600, { g: 0.4, at: ac ? ac.currentTime + 0.07 : 0 }); tone(1900, 0.3, { type: 'sine', to: 3800, g: 0.07, at: ac ? ac.currentTime + 0.1 : 0 }); buzz(22); },
+  snap() { noise(0.1, 2400, { to: 600, g: 0.6 }); tone(320, 0.12, { type: 'square', to: 90, g: 0.2 }); buzz(26); },
+  door() { [76, 83].forEach((m, i) => tone(hz(m), 0.16, { type: 'triangle', g: 0.17, at: ac ? ac.currentTime + i * 0.05 : 0 })); },
+  glass() { noise(0.25, 5200, { g: 0.5, q: 0.7, type: 'highpass' }); for (let i = 0; i < 9; i++) tone(1800 + Math.random() * 3600, 0.16, { type: 'triangle', g: 0.07, at: ac ? ac.currentTime + i * 0.028 : 0 }); buzz([20, 15, 30]); },
+  flip() { tone(300, 0.4, { type: 'triangle', to: 1200, g: 0.16 }); tone(1200, 0.4, { type: 'triangle', to: 300, g: 0.16 }); noise(0.4, 1200, { to: 3600, g: 0.14 }); buzz([15, 25, 15]); },
+  twin(on: boolean) { (on ? [72, 76, 79, 84] : [79, 75, 70, 63]).forEach((m, i) => { const at = ac ? ac.currentTime + i * 0.05 : 0; tone(hz(m), 0.2, { type: 'triangle', g: 0.15, at }); tone(hz(m) * 1.008, 0.2, { type: 'triangle', g: 0.12, at: at + 0.03 }); }); },
+  fusion() { [60, 67, 72, 76, 79, 84].forEach((m, i) => { const at = ac ? ac.currentTime + i * 0.035 : 0; tone(hz(m), 0.5, { type: 'sawtooth', g: 0.09, at }); tone(hz(m + 12), 0.4, { type: 'triangle', g: 0.12, at }); }); tone(80, 0.6, { to: 36, g: 0.6 }); buzz([30, 20, 70]); },
+  tile(n: number) { const m = 69 + [0, 3, 5, 7, 10][n % 5] + 12 * Math.min(1, Math.floor((n % 10) / 5)); tone(hz(m), 0.13, { type: 'square', g: 0.09 }); tone(hz(m + 12), 0.09, { type: 'triangle', g: 0.09 }); },
+  disco() { [69, 72, 76, 81, 84, 88].forEach((m, i) => tone(hz(m), 0.24, { type: 'sawtooth', g: 0.1, at: ac ? ac.currentTime + i * 0.04 : 0 })); noise(0.5, 2000, { to: 8000, g: 0.2 }); buzz([20, 15, 20, 15, 40]); },
+  /** Josiane has woken up. */
+  roar() { tone(92, 1.5, { type: 'sawtooth', to: 38, g: 0.5, a: 0.12 }); tone(97, 1.4, { type: 'square', to: 41, g: 0.2, a: 0.1 }); noise(1.4, 340, { to: 110, g: 0.6, q: 1.2 }); buzz([80, 40, 120]); },
+  growl() { tone(70, 0.85, { type: 'sawtooth', to: 165, g: 0.3, a: 0.2 }); noise(0.85, 180, { to: 620, g: 0.4, q: 2.5 }); buzz([14, 14, 14, 14, 14, 14]); },
+  clack() { for (const d of [0, 0.035]) { noise(0.05, 3400, { g: 0.6, q: 1.2, at: ac ? ac.currentTime + d : 0 }); tone(210, 0.09, { type: 'square', to: 70, g: 0.3, at: ac ? ac.currentTime + d : 0 }); } buzz([45, 20, 20]); },
+  gulp() { tone(420, 0.25, { to: 90, g: 0.5 }); for (let i = 0; i < 4; i++) { const at = ac ? ac.currentTime + 0.25 + i * 0.24 : 0; noise(0.1, 700, { to: 260, g: 0.4, q: 2, at }); tone(150, 0.09, { type: 'triangle', to: 80, g: 0.3, at }); } buzz([60, 60, 40, 60, 40, 60, 40]); },
+  heart() { for (const d of [0, 0.17]) tone(74, 0.13, { to: 42, g: d ? 0.42 : 0.6, at: ac ? ac.currentTime + d : 0 }); buzz(10); },
+  hiccup() { tone(210, 0.13, { type: 'triangle', to: 860, g: 0.42 }); noise(0.1, 900, { to: 2600, g: 0.36 }); buzz([30, 20]); },
+  burp(big: boolean) { const d = big ? 1.5 : 0.6; tone(78, d, { type: 'sawtooth', to: 46, g: 0.55, a: 0.03 }); tone(83, d, { type: 'square', to: 52, g: 0.24, a: 0.03 }); noise(d, 260, { to: 130, g: 0.6, q: 3 }); buzz(big ? [120, 30, 120] : 60); },
 };

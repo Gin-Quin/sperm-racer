@@ -1,13 +1,27 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Piste d’essai</title></head>
 <body><div id="app"><canvas id="game"></canvas><div id="ui"></div></div>
-<!-- Development page: one race on any world. /play.html?seed=3&theme=5&twist=night&shape=open&hard=0.3&at=20000&egg=jar&lazy=1 -->
+<!-- Development page: one race on any world. /play.html?seed=3&theme=5&twist=night&shape=open&hard=0.3&at=20000&egg=jar&lazy=1, or one of the circuits: /play.html?circuit=0. G.at(y, seconds) shows any moment of a race, played by a robot. -->
 <script type="module">
   import '@fontsource/shrikhand/latin-400.css'; import '@fontsource-variable/grandstander/index.css'; import '/src/style.css';
-  import { Stage } from '/src/stage.ts'; import { makeRacer, Race } from '/src/race.ts'; import { makeWorld } from '/src/world.ts'; import { trackOf, soloBots } from '/src/solo.ts'; import { wild } from '/src/beast/wild.ts'; import { packBody } from '/shared/beast.ts';
+  import { Stage } from '/src/stage.ts'; import { makeRacer, Race } from '/src/race.ts'; import { makeCircuit, makeWorld } from '/src/world.ts'; import { trackOf, soloBots } from '/src/solo.ts'; import { wild } from '/src/beast/wild.ts'; import { packBody } from '/shared/beast.ts';
   const q = Object.fromEntries(new URLSearchParams(location.search)), n = (k, d) => (k in q ? Number(q[k]) : d);
   await Promise.all([document.fonts.load('20px Shrikhand'), document.fonts.load('800 20px "Grandstander Variable"')]);
   const stage = new Stage(document.getElementById('game'));
-  const start = (o) => { const world = makeWorld({ seed: n('seed', 1), diff: n('hard', 0.3) * 0.85, ...(q.theme ? { theme: n('theme') } : {}), ...(q.twist ? { twist: q.twist } : {}), ...(q.shape ? { shape: q.shape } : {}), gold: !!q.gold, ...(q.egg ? { egg: q.egg } : {}), ...o }), trip = { world, hard: n('hard', 0.3), level: n('level', 12) }, me = makeRacer('me', 'me', 'Toi', { pack: packBody(wild(n('beast', 7), n('level', 12))), trail: 1 }, {}); const race = new Race({ level: trackOf(trip), racers: [...soloBots(trip), me], emit: stage.handle }); stage.begin(race); stage.thumb.lazy = !!q.lazy; stage.podium = 3; if (q.at) { race.t = 0; race.started = true; for (const r of race.racers) { r.y += n('at', 0); r.x = r.tx = r.px = race.level.cx(r.y); } } return world.name[0]; };
-  window.G = { stage, start }; document.title = start({});
+  const start = (o) => { const world = q.circuit ? makeCircuit(n('circuit'), n('seed', 1), !!q.gold) : makeWorld({ seed: n('seed', 1), diff: n('hard', 0.3) * 0.85, ...(q.theme ? { theme: n('theme') } : {}), ...(q.twist ? { twist: q.twist } : {}), ...(q.shape ? { shape: q.shape } : {}), gold: !!q.gold, ...(q.egg ? { egg: q.egg } : {}), ...o }), trip = { world, hard: n('hard', 0.3), level: n('level', 12) }, me = makeRacer('me', 'me', 'Toi', { pack: packBody(wild(n('beast', 7), n('level', 12))), trail: 1 }, {}); const race = new Race({ level: trackOf(trip), racers: [...soloBots(trip), me], emit: stage.handle }); stage.begin(race); stage.thumb.lazy = !!q.lazy; stage.podium = 3; if (q.at) { race.t = 0; race.started = true; for (const r of race.racers) { r.y += n('at', 0); r.x = r.tx = r.px = race.level.cx(r.y); } } return world.name[0]; };
+  /** Swims for a while from a given height, without waiting, then holds the picture. */
+  const at = (y, secs = 2, o = {}) => {
+    const race = stage.race, L = race.level, me = race.me; stage.paused = true; race.t = o.t ?? 20; race.started = true; let next = 0;
+    race.racers.forEach((r, i) => { r.y = y - (r === me ? 0 : 60 + i * 55); r.x = r.tx = r.px = L.cx(r.y) + (r === me ? 0 : (i % 3 - 1) * 60); r.v = 640; r.rush = r === me ? o.rush ?? 1.6 : 1.2; r.drive = 1; });
+    Object.assign(stage.cam, { x: me.x, y: me.y, z: 0.8 });
+    for (let t = 0; t < secs; t += 0.02) {
+      const cost = new Array(9).fill(0), [a, b] = L.span(me.x, me.y + 200), line = (i, yy) => { const [p, q] = L.span(me.x + (L.cx(yy) - L.cx(me.y)), yy); return p + (0.1 + i * 0.1) * (q - p); };
+      race.stunts?.scout(me, 560, 9, line, cost, o.bold ?? 1); L.near(me.y, me.y + 420, (e) => { if (['spike', 'bact', 'pillar', 'rotor', 'acid', 'bubble', 'worm'].includes(e.k)) for (let i = 0; i < 9; i++) if (Math.abs(line(i, e.y) - e.x) < e.r + 24) cost[i] += 2; });
+      let best = 4; for (let i = 0; i < 9; i++) if (cost[i] + Math.abs(line(i, me.y + 200) - me.x) * 0.004 < cost[best] + Math.abs(line(best, me.y + 200) - me.x) * 0.004) best = i;
+      const goal = o.u !== undefined ? a + (b - a) * o.u : line(best, me.y + 150), strokes = (next -= 0.02) <= 0 ? [{ amp: 60, dt: 0.24 }] : []; if (strokes.length) next = 0.24;
+      race.step(0.02, { dx: Math.max(-12, Math.min(12, goal - me.tx)), strokes, moves: [], still: 0 }); stage.camera(race, 0.02); stage.t += 0.02; stage.turned = stage.mirror && me.dig <= 0 ? 1 : 0; for (const q of stage.pops) q.t += 0.02; stage.shake = 0; stage.flash = 0;
+    }
+    return [Math.round(me.y), Math.round(me.v), me.hits];
+  };
+  window.G = { stage, start, at }; document.title = start({});
 </script></body></html>

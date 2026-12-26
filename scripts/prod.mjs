@@ -28,6 +28,8 @@ await Promise.all([
     await q.goto(link); await q.getByRole('heading', { name: 'Monique du Placard' }).waitFor({ timeout: 15000 }); ok(await q.title() === 'Monique du Placard, niveau 91', 'a visitor sees the creature'); await q.waitForTimeout(700); await q.screenshot({ path: 'shots/prod-visit.png' });
     await tap(p, 'Fermer'); await tap(p, 'Montrer'); await tap(p, 'Refermer'); await p.getByText('Vitrine refermée').waitFor({ timeout: 15000 }); ok((await p.request.get(url + 'api/shelf/' + link.split('/v/')[1].split('/')[0])).status() === 404, 'closed, the link is dead');
   }),
+  // One of the circuits, with its places on the map and its new things on the track.
+  story('circuit', 1, async (p) => { await boot(p, player(), url, false); await tap(p, 'Courir'); await tap(p, 'Les circuits'); await p.waitForFunction(() => document.querySelectorAll('.trip').length === 5, null, { timeout: 15000 }); await p.locator('.trip').nth(3).click(); await tap(p, 'En piste'); await p.waitForTimeout(9000); await p.screenshot({ path: 'shots/prod-circuit.png' }); ok(true, 'five circuits on offer, the fourth one runs'); }),
   // One solo race.
   story('solo', 1, async (p) => { await boot(p, player(), url, false); await tap(p, 'Courir'); await p.locator('.trip').nth(1).click(); await tap(p, 'En piste'); await p.waitForTimeout(9000); await p.screenshot({ path: 'shots/prod-solo.png' }); await p.getByRole('button', { name: 'Pause' }).first().click({ timeout: 5000 }).then(() => ok(true, 'solo race runs and pauses'), () => ok(false, 'no pause button')); }),
 ]);
