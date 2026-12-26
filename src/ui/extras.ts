@@ -36,8 +36,7 @@ export function news(then: () => void) {
     !save.v3 && line('wiggle', tr('Une créature à toi', 'A creature of your own'), tr('Chaque podium lui ajoute une évolution, et c’est toi qui la poses. Sans limite.', 'Every podium adds one evolution, and you place it yourself. No limit.')),
     !was && h('div', { class: 'row', style: 'text-align:left' }, eggView(42, 'spots'), h('p', { class: 'sm' }, h('b', null, tr('Cinq Ovules, cinq combats', 'Five Eggs, five fights')), h('br', null), tr('Chaque piste annonce qui t’attend au bout.', 'Every track says who is waiting at the end.'))),
     !was && line('steer', tr('Plus aucun pouvoir', 'No more powers'), tr('Si une créature en portait un, elle choisit une autre mutation.', 'A creature that carried one gets to choose another mutation.')),
-    !save.v4 && line('back', tr('Une marche arrière', 'A reverse gear'), tr('Tire le pouce vers le bas : tu tournes sur toi-même, plus lent mais intouchable. Lâche, et tu repars.', 'Pull your thumb down: you spin on the spot, slower but untouchable. Let go and off you go.')),
-    !save.v3 && save.beasts.length > 0 && line('steer', tr('Une vitrine', 'A showcase'), tr('Tes anciennes espèces t’y attendent, avec des évolutions à poser.', 'Your old species are waiting there, with evolutions to place.'))),
+    !save.v4 && line('back', tr('Une marche arrière', 'A reverse gear'), tr('Tire le pouce vers le bas : tu tournes sur toi-même, plus lent mais intouchable. Lâche, et tu repars.', 'Pull your thumb down: you spin on the spot, slower but untouchable. Let go and off you go.'))),
     was && h('p', { class: 'sm' }, tr('Trois pièces sont cachées dans chacun. Elles ouvrent un décor de plus pour ta vitrine.', 'Each one hides three coins. They open one more habitat for your showcase.'))), btn(tr('Compris', 'Got it'), done, 'go')));
 }
 export function settings(back: () => void) {

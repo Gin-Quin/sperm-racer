@@ -1,20 +1,12 @@
-import { packBody, unpackBody, type Body } from '../shared/beast';
-import { BARE, goodGenes, MILESTONES, mutationsAt, type Clade, type Gene, type Genome, type Slot } from '../shared/genes';
-import { hash } from '../shared/rng';
+import { packBody, type Body } from '../shared/beast';
+import { BARE, goodGenes, MILESTONES, mutationsAt } from '../shared/genes';
 import { prefs } from './audio';
 import type { Todo } from './beast/deal';
-import { plainEgg, settle } from './beast/draw';
-import { CATS } from './beast/kit';
-import { partOf } from './beast/parts';
-import { diceName } from './beast/words';
 import { getLang, setLang, type Lang } from './i18n';
 import { CIRCUIT_THEME, CIRCUITS, COINS } from './world';
 
 /** One creature of the collection. Its level is the number of layers in `pack`: one per race won. */
 export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** Mutations its own levels have already handed out, to itself or to another creature. Below zero, it has some to choose again. */ given: number }
-type OldGenome = Genome & { power?: Gene };
-interface OldBirth { g: OldGenome; gen: number; at: number; by: string }
-interface OldRun { gen: number; stage: number; genome: OldGenome; firsts: number }
 interface Save {
   key: string; name: string; lang: Lang; music: boolean; sound: boolean; haptics: boolean; /** Easy mode: the creature wiggles by itself. */ lazy: boolean;
   nuc: number; own: string[]; trail: number;
@@ -40,25 +32,10 @@ export const dueLevel = (b: Beast) => MILESTONES[Math.max(0, b.given)];
 /** Mutations earned by the levels of a creature and not handed out yet. */
 export const mutationsDue = (b: Beast) => Math.max(0, mutationsAt(levelOf(b)) - b.given);
 
-/** Saves from the first two versions: every species becomes a creature, with the evolutions it had already earned. */
-const HERITAGE: Record<Slot | 'power', Record<Clade, number>> = {
-  head: { octo: 202, frog: 203, hen: 204, cactus: 205, eel: 206, tardi: 207, bread: 208 }, tail: { octo: 135, frog: 134, hen: 133, cactus: 142, eel: 170, tardi: 147, bread: 146 },
-  skin: { octo: 181, frog: 193, hen: 183, cactus: 191, eel: 180, tardi: 198, bread: 190 }, core: { octo: 1, frog: 7, hen: 12, cactus: 6, eel: 11, tardi: 8, bread: 9 }, power: { octo: 117, frog: 213, hen: 148, cactus: 154, eel: 173, tardi: 152, bread: 155 },
-};
-function heir(g: OldGenome, won: number, at: number, firsts: number): Beast {
-  const seed = hash(JSON.stringify(g) + at), b: Body = { ...plainEgg(seed), layers: [] };
-  for (const s of ['skin', 'tail', 'core', 'head', 'power'] as const) if (g[s]) b.layers.push(settle(b, partOf(HERITAGE[s][g[s]!.c]), seed + b.layers.length));
-  const due = Math.max(0, Math.min(10, won - b.layers.length)), x = newBeast(diceName(), b);
-  return { ...x, born: at, races: won, wins: b.layers.length + due, firsts, todo: Array.from({ length: due }, (_, i) => ({ cat: CATS[(seed + i * 5) % CATS.length], stars: 2 as const, seed: seed + i })) };
-}
-function upgrade(j: Partial<Save> & { album?: OldBirth[]; run?: OldRun | null; style?: number[] }): Save {
+/** Nobody is given a creature: every one of them hatches from an egg its player chose. Saves from the first two versions had species instead; those stay in the save, unused, and their player starts with an egg too. */
+function upgrade(j: Partial<Save> & { style?: number[] }): Save {
   const s: Save = { ...fresh(), ...j };
-  if (!j.beasts) {
-    s.beasts = []; const r = j.run; if (r && (r.gen || r.stage)) s.beasts.push(heir(r.genome, r.gen * 5 + r.stage, Date.now(), r.firsts ?? 0));
-    for (const b of j.album ?? []) s.beasts.push(heir(b.g, (b.gen + 1) * 5, b.at, 0));
-    s.cur = s.beasts[0]?.id ?? ''; s.seen = [...new Set(s.beasts.flatMap((b) => unpackBody(b.pack).layers.map((l) => l.p)))]; s.trail = j.style?.[3] ?? 0; s.own = (j.own ?? []).filter((x) => x.startsWith('3:')); s.runs = 0; if (r) s.skill = Math.min(0.9, 0.15 + r.gen * 0.12);
-    for (const k of ['album', 'run', 'heir', 'style', 'v2', 'best'] as const) delete (s as unknown as Record<string, unknown>)[k];
-  }
+  if (!j.beasts) { s.trail = j.style?.[3] ?? 0; s.own = (j.own ?? []).filter((x) => x.startsWith('3:')); s.runs = 0; }
   s.laps = CIRCUITS.map((_, i) => s.laps[i] ?? null); s.coins = CIRCUITS.map((_, i) => s.coins[i] ?? 0);
   for (const b of s.beasts) { if (!goodGenes(b.genes)) b.genes = BARE; b.given ??= 0; if (b.genes.slice(8) !== '--') { b.given -= Number(b.genes[9]); b.genes = b.genes.slice(0, 8) + '--'; } } // powers are gone: whoever carried one chooses again
   return s;

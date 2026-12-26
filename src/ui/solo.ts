@@ -38,7 +38,7 @@ function glimpse(w: number, hh: number, t: Trip) {
 /** First things first: an egg, a warm-up, evolutions to place; then the choice of a track. */
 export function play(guests: Guest[] = []) {
   const b = current(), again = () => play(guests);
-  if (!b) return create(again, nav.home);
+  if (!b) return create(again);
   if (!save.tuto) return tutorial(again);
   if (b.todo.length) return evolve(again, nav.home);
   if (mutationsDue(b)) return mutate(b, again, nav.home);

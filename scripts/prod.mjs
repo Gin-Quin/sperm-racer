@@ -1,9 +1,14 @@
 // Smoke test of the live site, through its buttons only: node scripts/prod.mjs [url]
-import { boot, launch, phone, player, zoo } from './lib.mjs';
+import { boot, enter, launch, phone, player, zoo } from './lib.mjs';
 const url = process.argv[2] ?? 'https://sperm-racer.loukoum.digital/', b = await launch(), t0 = Date.now(); let bad = 0;
 const ok = (c, m) => { if (!c) bad++; console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5) + 's', c ? 'ok  ' : 'FAIL', m); }, tap = (p, n, exact = false) => p.getByRole('button', { name: n, exact }).first().click({ timeout: 15000 });
 const story = async (name, n, fn) => { const P = await Promise.all(Array.from({ length: n }, () => phone(b))); try { await fn(...P); } catch (e) { ok(false, name + ': ' + e.message.split('\n')[0]); await Promise.all(P.map((p, i) => p.screenshot({ path: `shots/prod-fail-${name}${i}.png` }).catch(() => 0))); } const e = [...new Set(P.flatMap((p) => p.errs))]; ok(!e.length, name + ': no page errors ' + e.slice(0, 3).join(' | ')); await Promise.all(P.map((p) => p.context().close())); };
 await Promise.all([
+  // A first visit, from the bare address.
+  story('new', 1, async (p) => {
+    await p.goto(url); await enter(p); await p.getByRole('button', { name: 'Éclosion' }).waitFor({ timeout: 15000 }); const n = () => p.evaluate(() => JSON.parse(localStorage.getItem('sperm-racer-1')).beasts.length);
+    ok(await n() === 0 && !await p.getByRole('button', { name: 'Fermer' }).count(), 'a new player owns nothing and has to hatch an egg'); await tap(p, 'Éclosion'); await p.getByRole('button', { name: 'Courir', exact: true }).waitFor({ timeout: 15000 }); ok(await n() === 1, 'then races with it');
+  }),
   // A player and somebody who has never seen the game share a race.
   story('room', 2, async (p, q) => {
     await boot(p, player({ name: 'Testeur 1' }), url, false); await tap(p, 'À plusieurs'); await tap(p, 'Créer', true); await p.waitForSelector('.codebig', { timeout: 15000 }); const code = await p.locator('.codebig').innerText(); ok(/^[A-Z]{4}$/.test(code), 'room ' + code);

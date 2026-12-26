@@ -53,7 +53,7 @@ function choose(again: () => void) {
 }
 
 export function multi() {
-  if (!current()) return create(multi, nav.home);
+  if (!current()) return create(multi);
   const code = h('input', { class: 'code', maxLength: 4, placeholder: 'CODE', 'aria-label': tr('Code du salon', 'Room code'), autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, oninput: () => { code.value = code.value.toUpperCase().replace(/[^A-Z]/g, ''); if (code.value.length === 4) code.blur(); } });
   show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('À plusieurs', 'With friends')), close(nav.home)),
     h('p', null, tr('De 2 à 8 joueurs, chacun sur son téléphone. Le podium de chaque course fait évoluer sa créature, et la dernière compte double.', '2 to 8 players, each on their own phone. The podium of every race evolves its creatures, and the last one counts double.')),
@@ -63,7 +63,7 @@ export function multi() {
 }
 /** Opened from a friend's link. */
 export function invited(code: string) {
-  const again = () => invited(code); if (!current()) return create(() => { backdropRace(); again(); }, nav.home);
+  const again = () => invited(code); if (!current()) return create(() => { backdropRace(); again(); });
   show(screen('solid', fsButton('corner'), h('div', { class: 'center', style: 'padding-inline:54px' }, h('h2', null, tr('On t’attend sur la ligne de départ', 'They are waiting on the start line'))), h('div', { class: 'codebig' }, code),
     h('div', { class: 'paper' }, nameInput(persist), racer(again), !save.tuto && btn(tr('S’échauffer d’abord (30 s)', 'Warm up first (30 s)'), () => tutorial(() => { backdropRace(); again(); }), 's teal')), h('div', { class: 'grow' }), btn(tr('Rejoindre la course', 'Join the race'), () => join(code), 'go'), btn(tr('Accueil', 'Home'), nav.home, 's')));
 }

@@ -27,10 +27,11 @@ function title() {
   show(h('button', { type: 'button', class: 'screen title', onclick: () => { audio.unlock(); audio.fx.ui(); menu(); } }, logo(), h('span', { class: 'grow' }), h('b', { class: 'touch' }, tr('Touche l’écran', 'Tap the screen'))));
 }
 function menu() {
-  const b = current(), due = b?.todo.length ?? 0, w = Math.min(270, ui.clientWidth * 0.66), hh = Math.max(104, Math.min(240, ui.clientHeight - 590 - Math.max(0, ui.clientWidth - 390) * 0.66 - stage.safeTop - stage.safeBot));
+  const b = current(); if (!b) return create(home); // no way around the first egg
+  const due = b.todo.length, w = Math.min(270, ui.clientWidth * 0.66), hh = Math.max(104, Math.min(240, ui.clientHeight - 590 - Math.max(0, ui.clientWidth - 390) * 0.66 - stage.safeTop - stage.safeBot));
   show(screen('home', fsButton('corner'), logo(), h('div', { class: 'grow' }),
-    b && h('button', { type: 'button', class: 'case hero', 'aria-label': tr(`Voir ${b.name}`, `See ${b.name}`), onclick: () => { audio.unlock(); audio.fx.ui(); news(() => sheet(b)); } }, h('div', { class: 'window' }, beastView(w, hh, () => b.pack, { home: true, pad: 10 })), h('div', { class: 'plate' }, h('b', null, b.name), h('small', null, tr(`niveau ${levelOf(b)}`, `level ${levelOf(b)}`)))),
-    btn(!b ? tr('Jouer', 'Play') : due ? [tr(`Poser l’évolution n° ${levelOf(b) + 1}`, `Place evolution no. ${levelOf(b) + 1}`), h('small', null, due > 1 ? tr(`${due} évolutions t’attendent`, `${due} evolutions are waiting`) : tr('et retour en piste', 'then back to the track'))] : mutationsDue(b) ? [tr('Choisir une mutation', 'Choose a mutation'), h('small', null, tr(`Cadeau du niveau ${dueLevel(b)}`, `Level ${dueLevel(b)} gift`))] : tr('Courir', 'Race'), () => news(() => play()), 'go'),
+    h('button', { type: 'button', class: 'case hero', 'aria-label': tr(`Voir ${b.name}`, `See ${b.name}`), onclick: () => { audio.unlock(); audio.fx.ui(); news(() => sheet(b)); } }, h('div', { class: 'window' }, beastView(w, hh, () => b.pack, { home: true, pad: 10 })), h('div', { class: 'plate' }, h('b', null, b.name), h('small', null, tr(`niveau ${levelOf(b)}`, `level ${levelOf(b)}`)))),
+    btn(due ? [tr(`Poser l’évolution n° ${levelOf(b) + 1}`, `Place evolution no. ${levelOf(b) + 1}`), h('small', null, due > 1 ? tr(`${due} évolutions t’attendent`, `${due} evolutions are waiting`) : tr('et retour en piste', 'then back to the track'))] : mutationsDue(b) ? [tr('Choisir une mutation', 'Choose a mutation'), h('small', null, tr(`Cadeau du niveau ${dueLevel(b)}`, `Level ${dueLevel(b)} gift`))] : tr('Courir', 'Race'), () => news(() => play()), 'go'),
     btn(tr('À plusieurs', 'With friends'), () => news(multi), 'pink'),
     h('div', { class: 'row' }, btn(tr('Vitrine', 'Showcase'), () => news(showcase), 's'), btn(tr('Traînées', 'Trails'), () => trails(home), 's'), btn(tr('Réglages', 'Settings'), () => settings(home), 's'))));
 }

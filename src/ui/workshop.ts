@@ -97,7 +97,7 @@ export function mutate(from: Beast, then: () => void, leave = then) {
 }
 
 // ------------------------------------------------------------------ hatching
-/** A fresh egg, a silly name: a new creature starts from nothing. */
+/** A fresh egg, a silly name: a new creature starts from nothing. Without `back`, there is no leaving before it hatches: that is for players who have no creature. */
 export function create(then: () => void, back?: () => void) {
   const homes = Array.from({ length: HOMES }, (_, i) => i).filter(ownsHome), egg: Egg = { ...plainEgg(newSeed()), home: homes[Math.floor(Math.random() * homes.length)] }, tall = ui.clientHeight - stage.safeTop - stage.safeBot, body = (): Body => ({ ...egg, layers: [] });
   const name = h('input', { value: diceName(), maxLength: NAME_MAX, 'aria-label': tr('Nom de la créature', 'Creature’s name'), autocomplete: 'off', spellcheck: false }), forms = h('div', { class: 'tools' }), fill = () => forms.replaceChildren(shapes(egg.shape, egg.col, (i) => { egg.shape = i; }), swatches(egg.col, TINTS.length, (i) => { egg.col = i; forms.firstElementChild?.replaceWith(shapes(egg.shape, i, (k) => { egg.shape = k; })); }));

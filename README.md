@@ -38,6 +38,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 
 ## Bon à savoir
 
+- Personne ne reçoit de créature : un nouveau joueur en a zéro et fait éclore un œuf avant d'arriver à l'accueil. L'écran de l'œuf n'a pas de bouton Fermer tant que la collection est vide (`create` dans `src/ui/workshop.ts`). Les sauvegardes des deux premières versions ne sont plus converties en créatures.
 - Un podium donne exactement une évolution, en solo comme en ligne. Elle attend dans `beast.todo` tant qu'elle n'est pas posée.
 - Une créature qui atteint le niveau 10, 25 ou 50 (`MILESTONES`) offre une mutation, à elle-même ou à une autre. La mutation est définitive et rangée dans `beast.genes` ; `beast.given` compte celles que la créature a déjà offertes. Les rivaux en reçoivent aux mêmes niveaux (`rivalGenes` dans `src/solo.ts`).
 - Le jeu n'a aucun pouvoir ni colis : en pleine course, personne n'a le temps de les regarder. Les deux derniers caractères de `beast.genes`, l'ancienne place du pouvoir, restent à `--`. Une créature qui avait choisi un pouvoir récupère son choix de mutation (`src/store.ts`).
