@@ -20,6 +20,8 @@ export class Track extends Gen {
   rest(len: number, h = 215) { this.part(h, len, () => {}, true); }
   zone(k: ZoneKind, y0: number, y1: number, o: Partial<Zone> = {}): Zone { const z: Zone = { id: this.zones++, k, y0, y1, h: 0, v: 0, n: 0, x: 0, r: 0, lanes: [], ...o }; this.l.zones.push(z); return z; }
   mood(k: 0 | 1, y = this.y) { this.zone('mood', y, y + 60, { look: lookOfCircuit(this.cid, k) }); }
+  /** From here on, that part of the tune (`SCENES` in audio.ts, `REEL` in beat.ts). A race starts with the first. */
+  tune(n: number, y = this.y) { this.zone('mood', y, y + 40, { n }); }
   coin(g: G, u: number, dy: number, z = 0) { g.at('coin', u, dy, 24, 0, z, this.coins++); }
   bend2(d: number, len: number) { this.turns.push({ y0: this.y, len, d }); }
 
@@ -116,7 +118,7 @@ function circus(t: Track) {
   ], 160);
   t.mood(1); t.rest(700, 230);
   // Night falls on the big top: the Great Leap, for the whole pack at once.
-  t.leap(1900, 210, 1150, 0, [-0.35, 0.3, -0.1]);
+  t.tune(2, t.leap(1900, 210, 1150, 0, [-0.35, 0.3, -0.1]).y);
   t.part(255, 1900, (g) => { ring(g, [0.4, -0.4, 0.4], 200, 330); g.give('nuc', -0.8, 1150); k(g, 'rotor', 0, 1500, 74, 0, 1.1); }, true);
   // From barrel to barrel: aim, or trust the fuse.
   t.part(300, 5300, (g) => {
@@ -166,7 +168,7 @@ function ringroad(t: Track) {
     { k: 'turbo', h: 175, f: (g, len) => { const n = Math.floor(len / 560); for (let i = 0; i < n; i++) k(g, 'bact', 0, 160 + i * 560, 22, g.w * 0.46, 1.1, i * 2); for (let i = 0; i < n; i++) g.at('ring', i % 2 ? 0.4 : -0.4, 420 + i * 560, 40); } },
     { k: 'pipe', h: 160, f: (g, len) => { g.pipe(0, 340, len + 700, () => t.bend(g.y + len + 700)); g.at('ring', 0, 130, 40); } },
   ], 220);
-  t.mood(1); t.rest(500);
+  t.mood(1); t.tune(2); t.rest(500);
   // Rush hour: five lanes, and an ambulance that will not wait.
   t.road(370, 5200, [{ v: 250, gap: 900, ramps: 0.7 }, { v: 330, gap: 820 }, { v: 1080, gap: 5200 }, { v: 330, gap: 820 }, { v: 250, gap: 900, ramps: 0.7 }], (g) => { g.give('nuc', 0.6, 1300); kids(g, -0.35, 2100, 4); t.coin(g, -0.96, 3300); k(g, 'radar', 0, 4500, 40); });
   t.tolls(5, 0);
@@ -191,7 +193,7 @@ function josiane(t: Track) {
   let a = t.y; t.part(235, 2600, (g) => { for (let i = 0; i < 4; i++) k(g, 'pillar', i % 2 ? 0.5 : -0.5, 400 + i * 540, 44); g.give('nuc', -0.84, 940); g.at('ring', 0, 2400, 40); });
   t.bend2(260, 1300); t.part(200, 1700, (g) => { for (let i = 0; i < 3; i++) k(g, 'spike', i % 2 ? -0.45 : 0.45, 300 + i * 460, 20); g.give('nuc', 0.2, 1500); });
   t.part(280, 2600, (g) => { for (let i = 0; i < 4; i++) g.isle(i % 2 ? 0.36 : -0.36, 300 + i * 560, 190, 70); ring(g, [0.45, -0.45, 0.45], 300, 560); });
-  t.zone('chase', a, t.y, { h: 470, v: 560 });
+  t.tune(2, a); t.zone('chase', a, t.y, { h: 470, v: 560 });
   t.rest(1100);
   // A deep fork: she can only follow one of the paths, and it is always yours.
   a = t.y; t.cut(520, 3200, [
@@ -201,9 +203,9 @@ function josiane(t: Track) {
   // Lights out. Her lure is the only lamp, and it is not there to help.
   t.rest(500); a = t.y;
   t.part(300, 3900, (g) => { for (let i = 0; i < 7; i++) { const s = i % 2 ? 1 : -1; k(g, 'pillar', s * 0.42, 300 + i * 500, 46); if (i % 2) k(g, 'spike', -s * 0.74, 540 + i * 500, 20); } g.give('nuc', 0, 1050); g.give('shield', -0.8, 2300); t.coin(g, 0.88, 2830); });
-  t.part(260, 1900, (g) => { for (let i = 0; i < 3; i++) k(g, 'whirl', i % 2 ? 0.45 : -0.45, 300 + i * 560, 105, i % 2 ? -1 : 1); }); t.zone('dark', a - 200, t.y + 100); t.zone('chase', a + 500, t.y, { h: 410, v: 600 });
+  t.part(260, 1900, (g) => { for (let i = 0; i < 3; i++) k(g, 'whirl', i % 2 ? 0.45 : -0.45, 300 + i * 560, 105, i % 2 ? -1 : 1); }); t.tune(3, a - 200); t.zone('dark', a - 200, t.y + 100); t.zone('chase', a + 500, t.y, { h: 410, v: 600 });
   // She has gone round and she is waiting in front, mouth wide open. There is no other way.
-  t.rest(900, 250); const mouth = t.y; t.mood(1, mouth + 260);
+  t.rest(900, 250); const mouth = t.y; t.tune(4); t.mood(1, mouth + 260);
   t.part(255, 1900, (g) => { g.band('flow', 40, 700, 110, () => 0); for (let i = 0; i < 3; i++) k(g, 'curtain', i % 2 ? 0.5 : -0.5, 900 + i * 400, 130, 17); });
   t.part(360, 4200, (g) => { for (let i = 0; i < 6; i++) k(g, 'acid', (i % 2 ? 1 : -1) * (i % 3 ? 0.42 : 0.6), 300 + i * 620, 112, 82); for (let i = 0; i < 5; i++) k(g, i % 2 ? 'bubble' : 'pillar', i % 2 ? -0.62 : 0.66, 560 + i * 640, 42); t.coin(g, -0.94, 2160); g.give('nuc', 0, 1240); g.give('gene', 0.92, 3000); });
   t.bend2(-280, 1500); t.part(190, 1700, (g) => { for (let i = 0; i < 2; i++) k(g, 'gate', 0, 400 + i * 640, 74, g.w * 0.38, 0.9, i * 2); });
@@ -211,7 +213,7 @@ function josiane(t: Track) {
   t.part(220, 1500, (g) => { g.band('flow', 60, 1450, 70, (q) => 0.35 * Math.sin(q * 5)); ring(g, [0.2, 0, -0.2], 300, 420); });
   t.zone('belly', mouth, t.y, { n: 6.4 });
   // One enormous burp, and everybody is out.
-  t.mood(0, t.y + 1150); t.leap(2300, 260, 1350, 1, [0, -0.4, 0.4, 0]);
+  t.mood(0, t.y + 1150); t.tune(5, t.leap(2300, 260, 1350, 1, [0, -0.4, 0.4, 0]).y);
   t.rest(1300); 
   // She does not like being left with an empty stomach.
   a = t.y; t.part(250, 3000, (g) => { for (let i = 0; i < 5; i++) { k(g, 'gate', 0, 300 + i * 560, 80, g.w * 0.36, 0.85, i * 2.1); } g.give('nuc', 0, 580); });
@@ -224,20 +226,19 @@ function josiane(t: Track) {
   // Down to the Egg, with the whole jaw behind.
   a = t.y; t.part(300, 3100, (g) => { for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1; g.isle(s * 0.4, 320 + i * 570, 200, 84); k(g, 'spike', -s * 0.66, 520 + i * 570, 20); } g.give('nuc', -0.9, 890); });
   t.bend2(320, 1500); t.part(200, 1800, (g) => { for (let i = 0; i < 3; i++) k(g, 'bact', 0, 300 + i * 480, 22, g.w * 0.46, 1.1, i * 2); }); t.part(330, 3300, (g) => { for (let i = 0; i < 5; i++) for (const u of i % 2 ? [-0.6, 0.6] : [0]) k(g, 'pillar', u, 300 + i * 560, 50); ring(g, [0.45, -0.3, 0.45], 580, 1120); });
-  t.zone('chase', a, t.y, { h: 340, v: 640 });
+  t.tune(6, a); t.zone('chase', a, t.y, { h: 340, v: 640 });
   t.end2(['babies', 'hoops', 'bumps', 'suds', 'strand', 'drift']);
 }
 
 // ==================================================================== 4. The Drum Machine
 function drums(t: Track) {
-  const music = (n: number, y = t.y) => t.zone('mood', y, y + 40, { n });
   t.rest(700, 230);
   // One, two: left, right. Slow and wide.
-  music(1); t.part(230, 3600, (g) => { for (let i = 0; i < 8; i++) t.amp(g, i % 2 ? 1 : -1, 260 + i * 400, 0.5, 4, (i % 2) * 2); g.give('nuc', 0, 2060); });
+  t.tune(1); t.part(230, 3600, (g) => { for (let i = 0; i < 8; i++) t.amp(g, i % 2 ? 1 : -1, 260 + i * 400, 0.5, 4, (i % 2) * 2); g.give('nuc', 0, 2060); });
   // The floor lights up: step where it shines.
   t.dance(TILE * 24, 0, (g) => { kids(g, 0, 700); });
   t.rest(500);
-  music(2); t.part(240, 3500, (g) => { for (let i = 0; i < 10; i++) t.amp(g, i % 2 ? 1 : -1, 200 + i * 320, 0.5, 2, i % 2); g.give('nuc', -0.7, 1960); g.at('ring', 0, 3300, 42); });
+  t.tune(2); t.part(240, 3500, (g) => { for (let i = 0; i < 10; i++) t.amp(g, i % 2 ? 1 : -1, 200 + i * 320, 0.5, 2, i % 2); g.give('nuc', -0.7, 1960); g.at('ring', 0, 3300, 42); });
   // The bars of the equaliser: swim up the wave.
   t.walls(4200, 260, 0.46, (g) => { ring(g, [0, 0, 0], 700, 1300); });
   t.rest(600); t.dance(TILE * 28, 1, (g) => { g.give('nuc', 0.4, TILE * 14.5); });
@@ -247,19 +248,19 @@ function drums(t: Track) {
     { k: 'letters', h: 175, f: (g, len) => { for (let i = 0; i * 380 < len - 400; i++) t.amp(g, i % 2 ? -1 : 1, 300 + i * 380, 0.48, 2, i % 2); g.give('nuc', 0, 490); g.give('nuc', 0, 1630); t.coin(g, 0.72, 2010); } },
   ], 180);
   // Everything stops. Three beats of silence...
-  music(3); t.part(280, 2600, (g) => { for (let i = 0; i < 5; i++) for (const s of [-1, 1]) t.amp(g, s, 420 + i * 420, 0.3, 4, i % 4); kids(g, 0, 500, 6); g.give('shield', 0, 1500); }); 
+  t.tune(3); t.part(280, 2600, (g) => { for (let i = 0; i < 5; i++) for (const s of [-1, 1]) t.amp(g, s, 420 + i * 420, 0.3, 4, i % 4); kids(g, 0, 500, 6); g.give('shield', 0, 1500); }); 
   // ...and the drop.
-  music(4); t.mood(1); t.leap(TILE * 14, 170, 1250, 0, [-0.4, 0.4]); 
+  t.tune(4); t.mood(1); t.leap(TILE * 14, 170, 1250, 0, [-0.4, 0.4]); 
   t.dance(TILE * 30, 2, (g) => { g.give('nuc', -0.4, TILE * 12.5); t.coin(g, 0.8, TILE * 21.5); });
   t.part(250, 4300, (g) => { for (let i = 0; i < 13; i++) t.amp(g, i % 2 ? 1 : -1, 200 + i * 300, 0.49, 2, i % 2, 42); g.give('nuc', 0.7, 2150); });
   t.walls(4800, 250, 0.52, (g) => { ring(g, [0, 0, 0, 0], 600, 1150); });
-  t.mood(0); music(5); t.rest(600);
+  t.mood(0); t.tune(5); t.rest(600);
   // Both sides at once: the gap is in the middle, then it is not.
   t.part(320, 4000, (g) => { for (let i = 0; i < 8; i++) { if (i % 2) { t.amp(g, -1, 220 + i * 460, 0.3, 2, 0); t.amp(g, 1, 220 + i * 460, 0.3, 2, 0); } else { t.amp(g, i % 4 ? -1 : 1, 220 + i * 460, 0.62, 2, 1); } } g.give('gene', 0, 2980); });
   t.dance(TILE * 24, 3, (g) => { for (let i = 0; i < 3; i++) k(g, 'bumper', i % 2 ? 0.5 : -0.5, TILE * (6 + i * 6), 34); });
   t.part(230, 1500, (g) => { g.band('rail', 40, 1450, 24, (q) => 0.55 * Math.sin(q * 6.283 * 2)); g.give('nuc', -0.84, 760); });
   // Bouncing in eighths, with the walls joining in.
-  music(4); t.mood(1); t.part(280, 3800, (g) => { for (let i = 0; i < 5; i++) { t.tramps(g, 160 + i * 740, [-0.36, 0.36], 440, 95, 50); t.amp(g, i % 2 ? 1 : -1, 390 + i * 740, 0.4, 2, i % 2); t.bulls(g, 600 + i * 740, [i % 2 ? -0.36 : 0.36], 60); } });
+  t.tune(6); t.mood(1); t.part(280, 3800, (g) => { for (let i = 0; i < 5; i++) { t.tramps(g, 160 + i * 740, [-0.36, 0.36], 440, 95, 50); t.amp(g, i % 2 ? 1 : -1, 390 + i * 740, 0.4, 2, i % 2); t.bulls(g, 600 + i * 740, [i % 2 ? -0.36 : 0.36], 60); } });
   t.walls(5000, 270, 0.55, (g) => { ring(g, [0, 0, 0], 800, 1500); t.coin(g, 0.74, 3550); });
   t.dance(TILE * 26, 2);
   t.end2(['babies', 'hoops', 'bumps', 'suds', 'strand', 'drift']);
@@ -283,7 +284,7 @@ function mirrors(t: Track) {
   a = t.y; t.part(330, 4400, (g) => { for (let i = 0; i < 4; i++) { g.isle(0, 420 + i * 1040, 330, 96); k(g, 'spike', i % 2 ? -0.42 : 0.42, 620 + i * 1040, 20); k(g, 'spike', i % 2 ? 0.84 : -0.84, 380 + i * 1040, 20); if (i === 1) t.coin(g, 0.93, 1500); } g.give('nuc', -0.86, 2540); g.give('shield', 0.6, 3400); }); t.zone('mirror', a + 100, t.y);
   // Which way out? One of the three shows nothing.
   t.part(260, 3000, (g) => { t.panes(g, 300, 4, [1, 2]); t.panes(g, 900, 4, [3]); t.panes(g, 1500, 4, [0]); t.panes(g, 2050, 4, [2]); t.panes(g, 2600, 4, [1]); kids(g, -0.25, 420); g.give('nuc', -0.75, 1200); });
-  t.mood(1); t.rest(600);
+  t.mood(1); t.tune(2); t.rest(600);
   t.cut(520, 3300, [
     { k: 'glass', h: 180, f: (g, len) => { const d = [[0], [2], [1], [0], [2]]; for (let i = 0; 200 + i * 560 < len - 80 && i < 5; i++) t.panes(g, 200 + i * 560, 3, d[i]); g.give('nuc', 0, 480); g.give('nuc', 0, 1600); } },
     { k: 'pipe', h: 160, f: (g, len) => { g.pipe(0, 340, len + 700, () => t.bend(g.y + len + 700)); g.at('ring', 0, 130, 40); } },
@@ -299,7 +300,7 @@ function mirrors(t: Track) {
   t.mood(0); t.field('crowdP', 380, 2300);
   // Doors that must be taken upside down.
   a = t.y; t.part(250, 3800, (g) => { t.panes(g, 700, 3, [2]); t.panes(g, 1350, 3, [0]); t.panes(g, 2000, 3, [1]); t.panes(g, 2600, 3, [2]); t.panes(g, 3150, 3, [0]); g.give('nuc', -0.6, 1650); g.give('nuc', 0.6, 2900); }); t.zone('flip', a + 200, t.y - 200);
-  t.leap(1700, 190, 1150, 0, [0.3, -0.3]);
+  t.tune(3, t.leap(1700, 190, 1150, 0, [0.3, -0.3]).y);
   // The finale: the double, the mirrors and the wrong way round, all together.
   a = t.y; t.part(330, 5600, (g) => {
     both(g, 'ring', 0.4, 240, 38); t.panes(g, 760, 5, [1, 3]); both(g, 'pillar', 0.42, 1300, 44); k(g, 'pillar', 0, 1750, 50); t.panes(g, 2240, 5, [0, 4]); for (let i = 0; i < 3; i++) { const u = i % 2 ? 0.2 : 0.62; both(g, 'spike', u, 2720 + i * 420, 20); } t.panes(g, 4060, 5, [1, 3]); both(g, 'rotor', 0.52, 4640, 70, 0, -1.2); t.coin(g, 0, 3280); both(g, 'ring', 0.3, 5240, 38);

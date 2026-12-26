@@ -29,7 +29,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/input.ts` | Reconnaissance des gestes du pouce |
 | `src/back.ts` | Le « retour » du téléphone, sans effet pendant une course |
 | `src/draw/egg.ts`, `src/draw/siege.ts` | L'Ovule, et l'affichage du combat contre lui |
-| `src/audio.ts`, `src/music/` | Musiques et bruitages : un ou deux thèmes par lieu, un par Ovule |
+| `src/audio.ts`, `src/music/` | Musiques et bruitages : un ou deux thèmes par lieu, un par circuit, un par Ovule |
 | `src/beat.ts` | La musique de la Boîte à Rythme, calée sur l'horloge de la course |
 | `shared/beast.ts` | Une créature en texte court : 8 caractères par évolution |
 | `shared/genes.ts` | Les mutations, gagnées aux niveaux 10, 25 et 50 |
@@ -46,8 +46,10 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
   - Le Cirque Volant : trampolines, cibles où atterrir, cerceaux de feu, canons, balles de jonglage ;
   - Le Périph' : voitures dans les deux sens, tremplins sur les camions, rond-point, péage, radars ;
   - Josiane a faim : une bête qui poursuit la course et bondit, une plongée dans le noir, puis un passage dans son ventre. Être avalé fait perdre un peu de temps, jamais la course ;
-  - La Boîte à Rythme : enceintes, dalles et murs bougent sur la musique (`BEAT`, 125 à la minute). Rien n'y ralentit l'horloge, pour rester en mesure ;
+  - La Boîte à Rythme : enceintes, dalles et murs bougent sur la musique (`BEAT`, 128 à la minute). Rien n'y ralentit l'horloge, pour rester en mesure ;
   - Le Palais des Glaces : un double qui nage en miroir, des vitres dont il faut trouver la porte, et l'image inversée.
+- Chaque circuit a sa musique, et elle suit la piste : `t.tune(n)` dans `src/tracks.ts` fait sauter à la partie `n` à l'endroit exact où quelque chose arrive. Le grand saut du cirque, le lever du jour sur le Périph', Josiane qui chasse, le noir, son ventre (une musique à lui), le rot, la finale des glaces. Les instants sont dans `SCENES` (`src/audio.ts`).
+- La Boîte à Rythme fait l'inverse des autres : sa musique n'accélère jamais, elle suit l'horloge de la course (`src/beat.ts`), au centième de seconde près, retard des haut-parleurs compris. L'enregistrement dérivait de 127 à 130 temps par minute : `scripts/tunes.py` l'étire sur 128 exactement et le découpe en six parties qui bouclent. Un clic caché au tout début du fichier donne le décalage propre à chaque navigateur (Safari démarre 23 ms plus tard).
 - Une zone de circuit (`Zone` dans `src/level.ts`) couvre un bout de piste : `mood` y change les couleurs et la partie musicale. Tout ce qui bouge dépend de la seule horloge de la course, donc tous les téléphones voient la même chose. Seule Josiane est propre à chaque joueur.
 - Un podium sur un circuit ouvre son premier décor de vitrine, ses trois pièces ouvrent le second (`ownsHome` dans `src/store.ts`). Une pièce trouvée est gardée même si la course est perdue.
 - En ligne, l'hôte choisit entre pistes au hasard et circuits. Les thèmes 12 à 16 désignent les circuits, et l'Ovule de chacun est recopié dans `HOSTS` (`worker/index.ts`).
@@ -55,7 +57,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 - Marche arrière (`reverse`, `relaunch`) : pouce tiré vers le bas ou immobile. La créature tourne sur elle-même, ralentit et devient intouchable. Pouce levé, ou frétillement repris, elle repart avec une petite poussée. Son flagelle freine au passage les rivaux juste derrière, au plus toutes les 3 s. Elle remplace la vrille en cercle, le coup de flagelle et l'ancien frein. Reculer ne doit jamais faire gagner de vitesse.
 - Contre l'Ovule, la vitesse de frétillement perce la coquille entre deux attaques (`siege` et `headbutt` dans `src/race.ts`). Les couches percées le restent. Chaque rival y alterne au hasard sprints, allure normale et coups de mou (`shift`), sans jamais dépasser de plus de 5 % le maximum du joueur (`BOT_TOP`). Une course sur cinq, et la dernière d'une coupe, a un Ovule en or : plus épais, cartes plus chanceuses.
 - Chaque Ovule a son thème (`SCORES` dans `src/audio.ts`), chargé pendant la course et lancé à l'alarme. La musique suit le combat : elle saute à son temps fort au choc contre la coquille, puis à chaque couche percée, accélère avec le pouce, s'étouffe quand l'Ovule surveille ou que la créature est sonnée, et garde ses derniers accords pour l'arrivée. Si elle n'est pas encore chargée, celle de la course continue.
-- Les cinq fichiers de ces thèmes sont préparés pour cela : le raccord de la boucle est fondu dans le mp3 juste avant `loop[1]`, et la fin est rangée après, à `end`. Pour en remplacer un, repérer ses instants, les inscrire dans `scripts/tunes.py` et relancer ce script, puis recopier ce qu'il affiche dans `SCORES` et `scripts/music.mjs`.
+- Les cinq fichiers de ces thèmes sont préparés pour cela : le raccord de la boucle est fondu dans le mp3 juste avant `loop[1]`, et la fin est rangée après, à `end`. Pour en remplacer un, repérer ses instants, les inscrire dans `scripts/tunes.py` et relancer ce script, puis recopier ce qu'il affiche dans `SCORES` et `scripts/music.mjs`. Même méthode pour les circuits, avec `SCENES` et `REEL`.
 - La sauvegarde reste dans le navigateur. Une vitrine n'est publiée que si son propriétaire partage un lien, et il peut la refermer.
 - Chaque morceau a son numéro, de 0 à 255, et ce numéro est enregistré dans les créatures : ne jamais en réutiliser un.
 - Connexion (`src/net.ts`, `settle` dans `worker/index.ts`) : un téléphone parle toutes les 1,5 s. Sans réponse pendant 4,5 s, il ouvre une nouvelle ligne et reprend sa course là où il en est. Après 8 s de silence, le serveur le note absent. Les autres l'attendent 15 s, sa place reste gardée 60 s au départ d'une course et 3 min dans le salon.
@@ -81,6 +83,7 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 - `pnpm test:net` : trois téléphones dont on coupe, gèle ou ralentit le réseau, dans toutes les phases du jeu (`node scripts/net.mjs http://localhost:8787/ muet,gel` pour choisir)
 - `pnpm test:bosses` : les cinq combats, avec les bons gestes, sans y répondre, puis en pouce tranquille (`node scripts/bosses.mjs http://localhost:8787/ jar,easy-jar` pour choisir), avec une planche dans `shots/`
 - `pnpm test:mutations` : la marche arrière, les mutations des niveaux 10, 25 et 50, et l'absence de pouvoirs
+- `pnpm test:beat` : écoute la Boîte à Rythme et vérifie que chaque partie tombe sur les temps de la course, même après une pause
 - `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:fullscreen`, `pnpm test:back`
 - `pnpm test:safari [solo|multi|net|prod]` : la même chose dans le moteur de Safari, avec Docker
 - `pnpm perf` : temps de calcul et de dessin par image (`node scripts/perf.mjs http://localhost:8787/ glaces` pour choisir)

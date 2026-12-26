@@ -171,8 +171,8 @@ export function wormAt(e: Ent, t: number, i: number): [number, number] {
 export const ROLL = 230, LOOSE = 1500;
 
 // ------------------------------------------------------------------ circuits
-/** Length of a beat: 125 to the minute. A thumb that wiggles in eighths swims at a good pace. */
-export const BEAT = 0.48;
+/** Length of a beat: 128 to the minute, like the tune of the drum machine. A thumb that wiggles in eighths swims at a good pace. */
+export const BEAT = 60 / 128;
 const wrap = (v: number, n: number) => ((v % n) + n) % n;
 /** A thump on every beat, from 1 down to 0. */
 export const thump = (t: number) => Math.pow(1 - wrap(t / BEAT, 1), 2.2);

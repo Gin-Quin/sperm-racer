@@ -50,8 +50,8 @@ export const LOOKS: Look[][] = [
 ];
 /** Places drawn at random. The ones after them belong to the circuits. */
 export const THEMES = 12;
-/** Tune played in each theme: five recorded worlds for all places. -7: the drum machine plays its own (`DRUMS` in audio.ts). */
-export const TUNE_OF = [0, 1, 2, 3, 4, 4, 0, 2, 1, 3, 2, 0, 0, 3, 2, -7, 4];
+/** Tune played in each theme: five recorded worlds for all places, then one per circuit (`SCENES` in audio.ts). */
+export const TUNE_OF = [0, 1, 2, 3, 4, 4, 0, 2, 1, 3, 2, 0, 5, 6, 7, 8, 9];
 
 /** The same place once the lights are out. */
 function dusk(l: Look): Look {

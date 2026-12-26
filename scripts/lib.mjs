@@ -6,7 +6,7 @@ const chrome = () => { const root = homedir() + '/.cache/ms-playwright/', dir = 
 /** Sound is allowed from the start, except with `strict`, which behaves like a visitor's first visit. ENGINE=webkit is Safari's engine (see safari.sh). */
 export const launch = (strict = false) => process.env.ENGINE === 'webkit' ? webkit.launch() : chromium.launch({ args: [`--autoplay-policy=${strict ? 'document-user-activation-required' : 'no-user-gesture-required'}`], executablePath: chrome() });
 export async function phone(b, o = {}) {
-  const c = await b.newContext({ viewport: { width: o.w ?? 390, height: o.h ?? 844 }, deviceScaleFactor: o.dpr ?? 2, hasTouch: true, isMobile: true, locale: o.lang ?? 'fr-FR' });
+  const c = await b.newContext({ viewport: { width: o.w ?? 390, height: o.h ?? 844 }, deviceScaleFactor: o.dpr ?? 2, hasTouch: true, isMobile: true, locale: o.lang ?? 'fr-FR', /* to listen in from a check */ bypassCSP: !!o.free });
   const p = await c.newPage(); p.errs = [];
   p.on('pageerror', (e) => p.errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
   return p;

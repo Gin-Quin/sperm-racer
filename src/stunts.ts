@@ -35,7 +35,7 @@ export class Stunts {
   private passed = new Map<number, number>(); private tile = ''; private beat = -1; private hics = -1; private zone: Partial<Record<string, Zone | null>> = {}; private landed = -9;
   /** Changes of colours and of music: all of them, and how many are behind the player. */
   readonly moods: Zone[]; private mooded = 0;
-  constructor(private q: Ring) { this.moods = q.level.zones.filter((z) => z.k === 'mood'); }
+  constructor(private q: Ring) { this.moods = q.level.zones.filter((z) => z.k === 'mood').sort((a, b) => a.y0 - b.y0); }
 
   /** Once per tick, before anybody moves. */
   step(dt: number) {
