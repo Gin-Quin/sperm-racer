@@ -12,14 +12,17 @@ export interface Look {
 }
 export const SHAPES = ['mixed', 'maze', 'open', 'gut'] as const;
 export type Shape = (typeof SHAPES)[number];
-export const TWISTS = ['none', 'night', 'tide', 'spring', 'wind', 'feast', 'party', 'crowd', 'soap'] as const;
+export const TWISTS = ['none', 'night', 'tide', 'spring', 'wind', 'feast', 'crowd', 'soap'] as const;
 export type Twist = (typeof TWISTS)[number];
+/** Who waits at the end. They are fought in different ways: see `boss.ts`. */
+export const EGGS = ['plain', 'spots', 'urchin', 'jar', 'guard'] as const;
+export type EggKind = (typeof EGGS)[number];
 export type Trap = 'bubbles' | 'pillars' | 'acid' | 'bacts' | 'drifters' | 'chicane' | 'curtains' | 'gates' | 'rotors' | 'against' | 'boulders' | 'whirls' | 'worm';
 
 export interface World {
   seed: number; theme: number; look: Look; name: Bi;
-  len: number; diff: number; /** The Egg at the end is a golden one: thicker shell, luckier cards. */ gold: boolean;
-  shape: Shape; twist: Twist; mix: Trap[]; /** Rows of surprises: rare enough for each of them to matter. */ gifts: number; letters: number; racers: number;
+  len: number; diff: number; /** The Egg at the end is a golden one: thicker shell, luckier cards. */ gold: boolean; egg: EggKind;
+  shape: Shape; twist: Twist; mix: Trap[]; letters: number; racers: number;
 }
 
 const L = (dark: 0 | 1, ...c: string[]): Look => ({ id: '', dark: !!dark, bg: c[0], bg2: c[1], deco: c[2], deco2: c[3], wall: c[4], wall2: c[5], line: c[6], accent: c[7], danger: c[8], danger2: c[9], soft: c[10] });
@@ -92,7 +95,7 @@ const ALL: Trap[] = ['bubbles', 'pillars', 'acid', 'bacts', 'drifters', 'chicane
 /** Kept away from beginners. */
 const HARD: Trap[] = ['chicane', 'against', 'worm', 'boulders'];
 
-export interface Order { seed: number; diff: number; theme?: number; gold?: boolean; len?: number; twist?: Twist; shape?: Shape; /** First races: gentle traps, no special rule. */ gentle?: boolean }
+export interface Order { seed: number; diff: number; theme?: number; gold?: boolean; egg?: EggKind; len?: number; twist?: Twist; shape?: Shape; /** First races: gentle traps, no special rule. */ gentle?: boolean }
 
 export function makeWorld(o: Order): World {
   const r = mulberry(o.seed ^ 0x3c6ef372), theme = o.theme ?? Math.floor(r() * THEMES); let look = lookOf(r, theme, o.seed);
@@ -103,11 +106,11 @@ export function makeWorld(o: Order): World {
   const ok = (t: Trap) => !o.gentle || !HARD.includes(t), home = shuffle(r, HOME[theme].filter(ok)), away = shuffle(r, ALL.filter((t) => ok(t) && !HOME[theme].includes(t)));
   const mix = [...home, ...away].slice(0, Math.max(home.length + 1, 4) + (r() < 0.5 ? 1 : 0));
   return {
-    seed: o.seed, theme, look, name: [`${place[0]} ${end[0]}`, `${place[1]} ${end[1]}`], len: o.len ?? 74000 + Math.floor(r() * 5) * 5500, diff: o.diff, gold: !!o.gold,
-    shape, twist, mix, gifts: twist === 'party' ? 6 : 3, letters: twist === 'feast' ? 20 : 12, racers: twist === 'crowd' ? 15 : 10,
+    seed: o.seed, theme, look, name: [`${place[0]} ${end[0]}`, `${place[1]} ${end[1]}`], len: o.len ?? 74000 + Math.floor(r() * 5) * 5500, diff: o.diff, gold: !!o.gold, egg: o.egg ?? EGGS[(o.seed >>> 4) % EGGS.length],
+    shape, twist, mix, letters: twist === 'feast' ? 20 : 12, racers: twist === 'crowd' ? 15 : 10,
   };
 }
 /** A quiet, endless straight for the warm-up. */
 export function blankWorld(theme: number, len: number): World {
-  return { seed: 5, theme, look: { ...LOOKS[theme][0], id: `${theme}.blank` }, name: ['', ''], len, diff: 0, gold: false, shape: 'gut', twist: 'none', mix: [], gifts: 0, letters: 0, racers: 1 };
+  return { seed: 5, theme, look: { ...LOOKS[theme][0], id: `${theme}.blank` }, name: ['', ''], len, diff: 0, gold: false, egg: 'plain', shape: 'gut', twist: 'none', mix: [], letters: 0, racers: 1 };
 }

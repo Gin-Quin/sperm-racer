@@ -7,7 +7,7 @@ const menus = [
   ['showcase', many, () => G.showcase()], ['sheet', many, () => G.sheet(G.save.beasts[1])], ['its evolution', many, () => G.replay(G.save.beasts[3], () => {})], ['trails', many, () => G.trails(() => {})], ['settings', many, () => G.settings(() => {})], ['with friends', many, () => G.multi()],
   ['tutorial', many, () => G.tutorial(() => {})], ['small phone', many, null, 360, 620], ['small workshop', one, () => G.play(), 360, 620], ['small mutation', many, () => G.play(), 360, 620], ['small destinations', set, () => G.play(), 360, 620],
 ].map(([name, save, fn, w, h]) => ({ name, w, h, run: async (p) => { await boot(p, player({ lang, ...save }), url); await p.waitForTimeout(400); if (fn) await p.evaluate(fn); await p.waitForTimeout(1300); } }));
-const twists = ['none', 'night', 'tide', 'spring', 'wind', 'feast', 'party', 'crowd', 'soap', 'none', 'night', 'none'], shapes = ['mixed', 'maze', 'open', 'gut'];
+const twists = ['none', 'night', 'tide', 'spring', 'wind', 'feast', 'none', 'crowd', 'soap', 'none', 'night', 'none'], shapes = ['mixed', 'maze', 'open', 'gut'];
 const races = twists.map((twist, theme) => ({ name: `world ${theme}, ${twist}, ${shapes[theme % 4]}`, run: async (p) => {
   await boot(p, player({ lang, ...many }), url); await p.evaluate((o) => G.run(G.trip(o)), { theme, twist, shape: shapes[theme % 4], seed: 40 + theme, gold: theme === 11 }); await p.waitForFunction(() => G.stage.race.t > 0, null, { timeout: 25000 }); await robot(p);
   // Drop everybody somewhere in the middle, at racing speed.

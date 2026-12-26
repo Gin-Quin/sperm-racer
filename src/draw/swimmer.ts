@@ -88,7 +88,7 @@ function tail(p: Pen, o: SwimOpts, col: string, lean: number) {
   }
 }
 
-/** Mutations of the head, the skin and the power stick out from behind the creature. */
+/** Mutations of the head and the skin stick out from behind the creature. */
 function behind(p: Pen, g: Genome, o: SwimOpts) {
   const h = g.head?.c, k = g.head ? CLADE_COLOR[g.head.c] : null;
   if (g.skin) { const s = CLADE_COLOR[g.skin.c]; p.blob(0, 0, 17.5, 18, { f: s.a, dots: s.b, dr: 1, lw: 2.2 }); }
@@ -99,9 +99,5 @@ function behind(p: Pen, g: Genome, o: SwimOpts) {
   if (h === 'hen') for (const [x, y] of [[-6, -16], [0, -19], [6, -16]]) p.blob(x, y, 4.4, 6, { f: k!.b, lw: 2 });
   if (h === 'frog') for (const s of [-1, 1]) p.blob(s * 10, -15, 6.6, 6.6, { f: k!.a, lw: 2.2 });
   if (h === 'tardi') p.blob(0, -4, 18, 18, { f: k!.a, lw: 2.4, dots: k!.b, dr: 1 });
-  const w = g.power?.c; if (!w) return; const q = CLADE_COLOR[w];
-  if (w === 'hen') for (const s of [-1, 1]) p.blob(s * 17, 5 + Math.sin(o.phase) * 2, 5, 9, { f: q.a, lw: 2, rot: -s * 0.6 });
-  else if (w === 'tardi') p.blob(0, 0, 19, 22, { s: '#ffffff', lw: 1.6, a: 0.6 });
-  else if (w === 'eel') for (const s of [-1, 1]) { p.line([[s * 6, -14], [s * 10, -22], [s * 7, -25], [s * 12, -31]], 2.2); p.dot(s * 12, -31, 3.2, q.c); }
-  else for (const s of [-1, 1]) p.blob(s * 15, 9, 5, 6, { f: w === 'octo' ? '#2b1a55' : q.a, lw: 2 });
+
 }

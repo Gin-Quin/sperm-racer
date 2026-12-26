@@ -8,7 +8,7 @@ import type { Cat } from './beast/kit';
 import { rivalPack } from './beast/wild';
 import { Level } from './level';
 import { BOT_KINDS, makeRacer, type Racer } from './race';
-import { makeWorld, THEMES, type World } from './world';
+import { EGGS, makeWorld, THEMES, type World } from './world';
 
 export { PODIUM } from '../shared/protocol';
 /** Every race ends at the Egg. One in five ends at a golden one. */
@@ -31,26 +31,25 @@ export interface Guest { name: string; pack: string; genes?: string }
 export const hardness = (skill: number, level: number) => skill * (0.55 + 0.45 * Math.min(1, level / 6));
 export const afterRace = (skill: number, rank: number) => Math.max(0, Math.min(1.5, skill + (rank === 1 ? 0.06 : rank <= PODIUM ? 0.03 : -0.1)));
 
-/** Three different places to choose from, from quiet to unreasonable. */
+/** Three different places to choose from, from quiet to unreasonable, each with an Egg of its own. The first two races stick to the plain one. */
 export function trips(o: { seed: number; races: number; skill: number; pack: string }): Trip[] {
-  const r = mulberry(o.seed), base = hardness(o.skill, o.races), gold = (o.races + 1) % GOLD_EVERY === 0, themes = shuffle(r, Array.from({ length: THEMES }, (_, i) => i)), body = unpackBody(o.pack), won = prizes(body, r, 3);
+  const r = mulberry(o.seed), base = hardness(o.skill, o.races), gold = (o.races + 1) % GOLD_EVERY === 0, themes = shuffle(r, Array.from({ length: THEMES }, (_, i) => i)), body = unpackBody(o.pack), won = prizes(body, r, 3), eggs = shuffle(r, EGGS);
   return ([1, 2, 3] as const).map((stars, i) => {
     const hard = Math.max(0, base + [-0.1, 0.02, 0.16][i]), gentle = o.races < 2 || hard < 0.06;
-    return { stars, hard, prize: won[i], level: body.layers.length, world: makeWorld({ seed: Math.floor(r() * 1e9), theme: themes[i], diff: Math.min(1, hard * 0.85), gold, gentle }) };
+    return { stars, hard, prize: won[i], level: body.layers.length, world: makeWorld({ seed: Math.floor(r() * 1e9), theme: themes[i], diff: Math.min(1, hard * 0.85), gold, gentle, egg: o.races < 2 ? 'plain' : eggs[i] }) };
   });
 }
 export const rewardOf = (t: Trip, rank: number, gift: boolean): Todo => ({ cat: t.prize, stars: t.stars, seed: t.world.seed, first: rank === 1, gift, egg: t.world.gold });
 
-/** Rivals mutate at the same levels as the player's creatures. Cheats have a power from the start, of course. */
-export function rivalGenes(r: Rng, level: number, kind: number): Genome {
+/** Rivals mutate at the same levels as the player's creatures. */
+export function rivalGenes(r: Rng, level: number): Genome {
   const g: Genome = {};
   for (const s of shuffle(r, SLOTS).slice(0, mutationsAt(level))) g[s] = { c: pick(r, CLADES), lv: 1 };
-  if (BOT_KINDS[kind] === 'cheat') g.power ??= { c: pick(r, CLADES), lv: 1 };
   return g;
 }
 
 /** Pushes the wiggling of rivals against the Egg. Tuned with `scripts/rivals.ts` to dig 50 % faster than without it: the best ones need more, as their sprints are cut short by `BOT_TOP`. */
-const push = (hard: number) => 1.34 + 0.2 * hard;
+const push = (hard: number) => 1.27 + 0.28 * hard;
 
 /** Nerve and pace of a rival: `f` is its place in the pecking order, from 0 to 1. Every race has its stragglers, its crowd and a few to be afraid of: `WEAK` is what the last one wiggles compared with the best. */
 const WEAK = 0.45;
@@ -63,7 +62,7 @@ export function train(b: Racer, kind: number, hard: number, f: number, r: Rng) {
 export function soloBots(t: { world: World; hard: number; level?: number }, guests: Guest[] = []): Racer[] {
   const { hard, world } = t, r = mulberry(world.seed ^ 0xb075), n = world.racers - 1;
   return shuffle(r, NAMES).slice(0, n).map(([name, kind], i) => {
-    const guest = guests[n - 1 - i], pack = guest?.pack ?? rivalPack(name, rivalLevel(t.level ?? 6, strength(i, n))), genes = rivalGenes(r, levelOfPack(pack), kind), b = makeRacer('b' + i, 'bot', guest?.name ?? name, { pack, trail: 0 }, guest ? unpackGenome(guest.genes ?? '') : genes); b.star = !!guest && n - 1 - i < 3;
+    const guest = guests[n - 1 - i], pack = guest?.pack ?? rivalPack(name, rivalLevel(t.level ?? 6, strength(i, n))), genes = rivalGenes(r, levelOfPack(pack)), b = makeRacer('b' + i, 'bot', guest?.name ?? name, { pack, trail: 0 }, guest ? unpackGenome(guest.genes ?? '') : genes); b.star = !!guest && n - 1 - i < 3;
     return train(b, kind, hard, strength(i, n), r);
   });
 }

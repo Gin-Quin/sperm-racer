@@ -6,7 +6,7 @@ const tools = (p) => ({ click: (n) => p.getByRole('button', { name: n }).first()
 const story = async (name, save, fn) => { if (only && !only.split(',').includes(name)) return; const p = await phone(b); try { await boot(p, save, url); await fn(p, tools(p)); } catch (e) { ok(false, name + ': ' + e.message.split('\n')[0]); await p.screenshot({ path: `shots/fail-${name}.png` }).catch(() => {}); } if (p.errs.length) ok(false, name + ' page errors: ' + [...new Set(p.errs)].slice(0, 3).join(' | ')); await p.context().close(); };
 
 await Promise.all([
-  story('career', { tuto: true, v3: true, v4: true, name: 'Robot', lang: 'fr' }, async (p, { click, level, go }) => {
+  story('career', { tuto: true, v3: true, v4: true, v5: true, name: 'Robot', lang: 'fr' }, async (p, { click, level, go }) => {
     await click(/^Jouer$/); await p.locator('.swatch').nth(5).click(); await p.locator('.chip').nth(3).click(); await p.locator('input').first().fill('Prototype'); await click('Éclosion'); ok(await level() === 0, 'a new creature hatches');
     for (let s = 0; s < 3; s++) {
       await p.locator('.trip').nth(s).click(); await click('En piste'); await go(); await finish(p); await click(/Faire évoluer/); await p.waitForSelector('.mini'); const n = await p.locator('.mini').count();

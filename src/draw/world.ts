@@ -9,7 +9,6 @@ import { drawSwimmer, type Mood } from './swimmer';
 import { DISPLAY, BODY, floorDots, INK, Pen, sprite, type C2, type P } from './ink';
 import { boulder, crest, current, highest, lowest, NUC, pipe, project, put, rail, thing, X, Y, type View } from './things';
 import { eyesOn, SCENERY } from './themes';
-import { ride, wearOver, wearUnder } from './gifts';
 
 export { BODY, DISPLAY } from './ink';
 export { helix, heartShape, NUC, nucSprite, project, type View } from './things';
@@ -125,7 +124,7 @@ function skin(c: C2, v: View, race: Race, h: Hole) {
 // ------------------------------------------------------------------ racers
 export function moodOf(r: Racer): Mood {
   if (resting(r)) return BOT_KINDS[r.ai.kind] === 'sleeper' ? 'sleep' : 'happy';
-  if (r.slip > 0.35) return 'hurt';
+  if (r.slip > 0.35 && r.slip < 1.05 && r.brake <= 0) return 'hurt';
   if (r.stun > 0 || (r.inv > 0.7 && r.kind !== 'net' && r.hits > 0 && r.v < 330)) return 'hurt';
   if (r.fin !== null || r.mega > 0 || r.surf > 0 || r.pipe) return 'happy';
   return 'go';
@@ -136,9 +135,8 @@ export const rushColor = (rush: number) => RUSHC[Math.max(0, Math.min(3, Math.fl
 
 function racer(c: C2, v: View, L: Level, r: Racer, me: boolean, dark: boolean) {
   const [wx, wy, turn] = r.fin === null ? standing(L, r) : inYolk(L, r, v.t), [x, y] = project(v, wx, wy); if (y < -120 || y > v.H + 130 || x < -90 || x > v.W + 90) return;
-  const S = v.S * v.fat, fly = r.fly > 0 ? Math.min(1, r.fly * 4) : 0, giant = r.mega > 0 ? 1 + 0.75 * Math.min(1, r.mega * 3) : 1, k = S * (r.gift === 'mini' ? 0.55 : r.st.radius < 13 ? 0.82 : 1) * (1 + fly * 0.45) * (me ? 1.2 : 0.98) * giant * (r.pipe ? 0.85 : 1);
-  if (fly) { c.fillStyle = 'rgba(32,18,63,.25)'; c.beginPath(); c.ellipse(x + 16 * S, y + 40 * S, 18 * S, 9 * S, 0, 0, 7); c.fill(); }
-  c.save(); c.translate(x, y - fly * 18 * S); c.scale(k, k); if (turn) c.rotate(turn);
+  const S = v.S * v.fat, giant = r.mega > 0 ? 1 + 0.75 * Math.min(1, r.mega * 3) : 1, k = S * (r.st.radius < 13 ? 0.82 : 1) * (me ? 1.2 : 0.98) * giant * (r.pipe ? 0.85 : 1);
+  c.save(); c.translate(x, y); c.scale(k, k); if (turn) c.rotate(turn);
   if (me) { c.fillStyle = dark ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(0, 4, 31 + Math.sin(v.t * 6) * 1.5, 0, 7); c.fill(); }
   // Riding a wave: a little board under the belly
   if (r.surf > 0) { c.save(); c.rotate(r.lean * 0.3 + Math.sin(v.t * 9) * 0.08); sprite(c, 'board', 80, 110, v.boil, (p) => { p.shape([[0, -46], [17, -20], [18, 18], [9, 42], [-9, 42], [-18, 18], [-17, -20]], { f: '#ff7a4f', lw: 3.2 }); p.line([[0, -38], [0, 36]], 4, '#fff6e6'); }); c.restore(); }
@@ -146,24 +144,19 @@ function racer(c: C2, v: View, L: Level, r: Racer, me: boolean, dark: boolean) {
   if (r.rush > 0.8 && r.dig <= 0 && r.brake <= 0) { const w = Math.min(1, (r.rush - 0.8) / 2); c.strokeStyle = rushColor(r.rush); c.lineCap = 'round'; for (let i = 0; i < (r.rush > 2 ? 2 : 1); i++) { c.globalAlpha = 0.9 - i * 0.4; c.lineWidth = 3 + 4 * w; c.beginPath(); c.arc(0, 6, 29 + i * 9 + Math.sin(v.t * 30) * 1.2, -Math.PI / 2 - 0.55 - w * 0.5, -Math.PI / 2 + 0.55 + w * 0.5); c.stroke(); } }
   c.globalAlpha = 1;
   if (r.dig <= 0 && (r.dash > 0 || r.boost > 0 || r.strike)) { const p = new Pen(c, 3, v.boil); for (const s of [-1, 0, 1]) p.poly([[s * 11 - 6, 14], [s * 11 + Math.sin(v.t * 40 + s) * 3, r.dash > 0 || r.strike ? 66 : 42], [s * 11 + 6, 14]], { f: s ? '#ff8a3c' : '#ffe45c', lw: 2.4 }); }
-  const swims = r.dig <= 0 && r.fin === null; if (swims) wearUnder(c, r, v.t, v.boil);
-  if (swims && r.gift === 'rocket') { c.rotate(r.lean * 0.3); ride(c, v.t, v.boil); }
-  else if (r.ball > 0) {
-    c.rotate(v.t * 13); sprite(c, 'tardiball', 84, 84, v.boil, (p) => { p.blob(0, 0, 32, 32, { f: '#d9a08a', dots: '#a8654f', dr: 1.8, lw: 4 }); for (const i of [-1, 0, 1]) p.line([[-30, i * 13], [0, i * 13 + 6], [30, i * 13]], 3); eyesOn(p, 0, -6, 8, 4.4); });
-  } else {
+  {
     if (r.twirl) c.rotate(r.twirl);
     const flick = r.inv > 0 && r.spin <= 0 && Math.floor(v.t * 14) % 2 === 0 && r.mega <= 0 && r.hits > 0 && !r.pipe;
     if (flick) c.globalAlpha = 0.45;
     if (r.dig > 0 && r.fin === null) c.translate(Math.sin(v.t * 47) * Math.min(2.6, r.rate * 0.3), -Math.abs(Math.sin(r.phase / 2)) * 5); // head first, again and again
     drawSwimmer(c, { skin: r.skin, genome: r.genome, phase: r.phase, drive: r.dig > 0 ? Math.min(1.1, 0.3 + r.rate / 9) : r.brake > 0 ? 0.1 : r.drive, lean: r.lean, rush: r.rush, mood: moodOf(r), t: v.t, boil: v.boil, ghost: r.fin !== null && r.kind !== 'me', star: me });
-    c.globalAlpha = 1; if (swims) wearOver(c, r, v.t, v.boil);
+    c.globalAlpha = 1;
   }
   c.restore();
-  c.save(); c.translate(x, y - fly * 18 * S); c.scale(S, S);
+  c.save(); c.translate(x, y); c.scale(S, S);
   if (r.shield) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.setLineDash([10, 5]); c.lineDashOffset = v.t * 30; c.beginPath(); c.arc(0, 0, 27, 0, 7); c.stroke(); c.setLineDash([]); }
   if (r.spin > 0) { c.strokeStyle = me ? '#ffc93c' : '#ffffff'; c.lineWidth = 5; c.lineCap = 'round'; for (const o of [0, 2.1, 4.2]) { c.beginPath(); c.arc(0, 0, 33, v.t * 18 + o, v.t * 18 + o + 1.2); c.stroke(); } }
   if (r.stun > 0) for (let i = 0; i < 3; i++) { const a = v.t * 7 + i * 2.1; c.save(); c.translate(Math.cos(a) * 21, -25 + Math.sin(a) * 6); sprite(c, 'stun', 22, 22, v.boil, (p) => p.star(0, 0, 8, { f: '#ffe45c', lw: 2 })); c.restore(); }
-  if (r.ink > 0) for (let i = 0; i < 3; i++) { c.fillStyle = '#1b0f3a'; c.beginPath(); c.arc(-10 + i * 9, -8 + ((i * 7) % 11), 5 + i, 0, 7); c.fill(); }
   c.restore();
 }
 
@@ -231,10 +224,8 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   for (const m of race.mobs) mob(c, v, b, race, m);
   if (away && L.world.twist === 'wind' && race.t > 0) wind(c, v, b, race.t);
   if (away && L.world.twist === 'night') night(c, v, race, vis, t);
-  // Powers are not part of the scenery: they float in front of everything, even the dark.
-  for (const e of vis) if (e.k === 'gift') thing(c, v, b, race, e, t);
 }
-const LATER = new Set(['acid', 'whirl', 'curtain', 'gate', 'gift']);
+const LATER = new Set(['acid', 'whirl', 'curtain', 'gate']);
 
 /** A boulder on its way down. */
 function mob(c: C2, v: View, b: Look, race: Race, m: Race['mobs'][number]) {

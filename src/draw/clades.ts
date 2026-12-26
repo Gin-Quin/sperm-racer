@@ -11,7 +11,7 @@ export const CLADE_COLOR: Record<Clade, { a: string; b: string; c: string }> = {
   bread: { a: '#f0b04f', b: '#b8702a', c: '#fff0c4' },
 };
 
-/** Small emblem of each clade, used for icons, eggs, cards and the power button. Fits a 40px box. */
+/** Small emblem of each clade, used for icons, eggs, and cards. Fits a 40px box. */
 export function emblem(p: Pen, c: Clade, s = 1) {
   const k = CLADE_COLOR[c], o = (v: number) => v * s;
   switch (c) {

@@ -4,6 +4,7 @@ import { close, coin, keepAwake, nav, party, screen, show, stage, ui } from '../
 import { CAT_TXT } from '../beast/parts';
 import { beastView, catView } from '../beast/view';
 import { btn, h, live } from '../dom';
+import { eggView } from '../draw/egg';
 import { enterWorld } from '../draw/ink';
 import { renderRace } from '../draw/world';
 import { fsButton } from '../fullscreen';
@@ -12,9 +13,9 @@ import { Level } from '../level';
 import { makeRacer, Race } from '../race';
 import { afterRace, PODIUM, rewardOf, soloBots, trackOf, trips, type Guest, type Trip } from '../solo';
 import { current, levelOf, mutationsDue, newSeed, persist, save } from '../store';
-import { LATE, SHAPE_TXT, TWIST_TXT } from '../text';
+import { EGG_TXT, LATE, SHAPE_TXT, TWIST_TXT } from '../text';
 import { PLACES, TUNE_OF } from '../world';
-import { moves } from './extras';
+import { lazySwitch, moves } from './extras';
 import { create, evolve, mutate } from './workshop';
 import { tutorial } from './tutorial';
 import { unpackGenome } from '../../shared/genes';
@@ -50,6 +51,7 @@ function destinations(guests: Guest[], sel = 1) {
   const cards = list.map((t, i) => h('button', { type: 'button', class: 'trip', onclick: () => { audio.unlock(); audio.fx.ui(); sel = i; mark(); } }, h('div', { class: 'peek' }, glimpse(w, hh, t)), h('div', { class: 'grow' }, h('b', null, bi(t.world.name)),
     h('p', null, h('span', { class: 'stars r' + t.stars }, '★'.repeat(t.stars)), ' ', BRAVE()[i], t.world.twist === 'none' ? h('span', null, ', ', bi(SHAPE_TXT[t.world.shape])) : ''),
     t.world.twist !== 'none' && h('p', null, h('span', { class: 'tag p' }, bi(TWIST_TXT[t.world.twist].n)), ' ', bi(TWIST_TXT[t.world.twist].d)),
+    h('p', { class: 'foe' }, eggView(30, t.world.egg), h('span', null, bi(EGG_TXT[t.world.egg].n))),
     h('p', { class: 'prize' }, catView(34, t.prize), h('span', null, bi(CAT_TXT[t.prize].n))))));
   const mark = () => cards.forEach((c, i) => { c.classList.toggle('on', i === sel); c.setAttribute('aria-pressed', String(i === sel)); }), go = () => run(list[sel], guests);
   box.append(...cards); mark();
@@ -62,7 +64,7 @@ function destinations(guests: Guest[], sel = 1) {
 export function pauseUi(onQuit: () => void) {
   const open = () => {
     if (stage.race?.multi) return; stage.paused = true;
-    show(screen('veil center', h('div', { class: 'paper mid' }, h('div', { class: 'row between' }, h('h2', null, tr('Pause pipette', 'Pipette break')), fsButton()), moves(), btn(tr('Reprendre', 'Resume'), () => { stage.paused = false; show(b); }, 'go'), btn(tr('Abandonner la course', 'Give up the race'), onQuit, 's'))));
+    show(screen('veil center', h('div', { class: 'paper mid' }, h('div', { class: 'row between' }, h('h2', null, tr('Pause pipette', 'Pipette break')), fsButton()), lazySwitch(open), moves(), btn(tr('Reprendre', 'Resume'), () => { stage.paused = false; show(b); }, 'go'), btn(tr('Abandonner la course', 'Give up the race'), onQuit, 's'))));
   };
   const b = btn('II', open, 'round s pause', { 'aria-label': 'Pause' }); return b;
 }

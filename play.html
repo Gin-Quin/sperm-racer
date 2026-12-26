@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Piste d’essai</title></head>
 <body><div id="app"><canvas id="game"></canvas><div id="ui"></div></div>
-<!-- Development page: one race on any world. /play.html?seed=3&theme=5&twist=night&shape=open&hard=0.3&at=20000 -->
+<!-- Development page: one race on any world. /play.html?seed=3&theme=5&twist=night&shape=open&hard=0.3&at=20000&egg=jar&lazy=1 -->
 <script type="module">
   import '@fontsource/shrikhand/latin-400.css'; import '@fontsource-variable/grandstander/index.css'; import '/src/style.css';
   import { Stage } from '/src/stage.ts'; import { makeRacer, Race } from '/src/race.ts'; import { makeWorld } from '/src/world.ts'; import { trackOf, soloBots } from '/src/solo.ts'; import { wild } from '/src/beast/wild.ts'; import { packBody } from '/shared/beast.ts';
   const q = Object.fromEntries(new URLSearchParams(location.search)), n = (k, d) => (k in q ? Number(q[k]) : d);
   await Promise.all([document.fonts.load('20px Shrikhand'), document.fonts.load('800 20px "Grandstander Variable"')]);
   const stage = new Stage(document.getElementById('game'));
-  const start = (o) => { const world = makeWorld({ seed: n('seed', 1), diff: n('hard', 0.3) * 0.85, ...(q.theme ? { theme: n('theme') } : {}), ...(q.twist ? { twist: q.twist } : {}), ...(q.shape ? { shape: q.shape } : {}), gold: !!q.gold, ...o }), trip = { world, hard: n('hard', 0.3), level: n('level', 12) }, me = makeRacer('me', 'me', 'Toi', { pack: packBody(wild(n('beast', 7), n('level', 12))), trail: 1 }, {}); const race = new Race({ level: trackOf(trip), racers: [...soloBots(trip), me], emit: stage.handle }); stage.begin(race); stage.podium = 3; if (q.at) { race.t = 0; race.started = true; for (const r of race.racers) { r.y += n('at', 0); r.x = r.tx = r.px = race.level.cx(r.y); } } return world.name[0]; };
+  const start = (o) => { const world = makeWorld({ seed: n('seed', 1), diff: n('hard', 0.3) * 0.85, ...(q.theme ? { theme: n('theme') } : {}), ...(q.twist ? { twist: q.twist } : {}), ...(q.shape ? { shape: q.shape } : {}), gold: !!q.gold, ...(q.egg ? { egg: q.egg } : {}), ...o }), trip = { world, hard: n('hard', 0.3), level: n('level', 12) }, me = makeRacer('me', 'me', 'Toi', { pack: packBody(wild(n('beast', 7), n('level', 12))), trail: 1 }, {}); const race = new Race({ level: trackOf(trip), racers: [...soloBots(trip), me], emit: stage.handle }); stage.begin(race); stage.thumb.lazy = !!q.lazy; stage.podium = 3; if (q.at) { race.t = 0; race.started = true; for (const r of race.racers) { r.y += n('at', 0); r.x = r.tx = r.px = race.level.cx(r.y); } } return world.name[0]; };
   window.G = { stage, start }; document.title = start({});
 </script></body></html>

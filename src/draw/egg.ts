@@ -1,23 +1,36 @@
 // The Egg: a grumpy planet in two shells, and everybody trying to get in.
 import { hash, n2 } from '../../shared/rng';
 import { bi, type Bi } from '../i18n';
+import { live } from '../dom';
 import type { Level } from '../level';
+import type { EggKind } from '../world';
 import { EGG_IN, EGG_OUT, LAYERS, layerOf, standing, type Race, type Racer } from '../race';
-import { EGG_LINES } from '../text';
+import { EGG_LINES, EGG_TXT } from '../text';
 import { BODY, DISPLAY, INK, Pen, sprite, type C2, type P } from './ink';
 import { heartShape, put, X, Y, type View } from './things';
 
 /** Distance from the centre where each layer starts: fluffy cells, jelly, yolk. */
 const STEP = (EGG_OUT - EGG_IN) / LAYERS, JELLY = EGG_OUT - STEP, YOLK = JELLY - STEP;
 export const LAYER_COL = ['#ff9ec4', '#c79bff', '#ffc93c'];
+/** Every Egg but the plain one: its colours as it loses its temper, and the fluff around it. */
+const LOOK: Record<Exclude<EggKind, 'plain'>, { skin: [string, string, string][]; fluff: string[]; jelly: string }> = {
+  spots: { skin: [['#d9ee8c', '#b3d652', '#f4ffce'], ['#e8dc74', '#c9b83e', '#fff6bf'], ['#f7ae7c', '#e27a55', '#ffdcc0']], fluff: ['#7fd89a', '#9be6b0', '#63c784'], jelly: '#d3f7d0' },
+  urchin: { skin: [['#cdb2ff', '#a684ee', '#eadfff'], ['#dd9df0', '#bb68d6', '#f6d6ff'], ['#ff8fae', '#e8587f', '#ffd0dc']], fluff: ['#5b3f9e', '#6d4fb5', '#4c3388'], jelly: '#b9a0f5' },
+  jar: { skin: [['#a9e4f0', '#74c4d8', '#dcf8ff'], ['#8fd6b8', '#5cb590', '#d0f7e4'], ['#ffb08a', '#ea7c58', '#ffdccb']], fluff: ['#7fb84a', '#94cc5c', '#6ba33a'], jelly: '#d8f6ff' },
+  guard: { skin: [['#ffd94a', '#ffb52e', '#fff3b0'], ['#ffb845', '#f58d2a', '#ffe3a8'], ['#ff8a52', '#e85a30', '#ffcfa8']], fluff: ['#ff9f3c', '#ffb75a', '#ff8a2c'], jelly: '#ffe9b0' },
+};
 /** From half asleep to beside itself. */
 const SKIN: [string, string, string][] = [['#ffe08a', '#ffc04a', '#fff3c4'], ['#ffc877', '#ff9f4a', '#ffe9b8'], ['#ff9d78', '#ff7058', '#ffd3b8']], GOLD: [string, string, string][] = [['#ffd23e', '#f0a020', '#fff4b0'], ['#ffc02e', '#ea8a12', '#ffeb9a'], ['#ff9b35', '#e8601c', '#ffdd9a']];
 
-type Face = 'asleep' | 'cross' | 'furious' | 'panic' | 'in' | 'blow' | 'love';
+type Face = 'asleep' | 'cross' | 'furious' | 'panic' | 'in' | 'blow' | 'love' | 'count' | 'stare' | 'laugh';
 /** The Egg minds the player first, then whoever is ahead. */
 function faceOf(race: Race): { f: Face; heat: number } {
   const me = race.me, best = Math.max(0, ...race.racers.map((r) => r.dig)), heat = race.woke === null ? 0 : layerOf(me.dig > 0 ? me.dig : best);
   if (race.woke === null) return { f: 'asleep', heat }; if (me.fin !== null) return { f: me.rank === 1 ? 'love' : 'cross', heat: 0 };
+  const d = race.duel; if (d.on) {
+    if (d.result === 'lost' && d.since < 1.5) return { f: 'laugh', heat }; if (d.result === 'won' && d.since < 1) return { f: 'panic', heat };
+    if (d.kind === 'guard') return { f: d.phase === 'act' ? 'stare' : 'count', heat }; if (d.phase !== 'calm') return { f: d.kind === 'spots' ? 'in' : 'furious', heat };
+  }
   return { f: race.air > 0 ? 'in' : race.air < 0 ? 'blow' : (['cross', 'furious', 'panic'] as const)[heat], heat };
 }
 
@@ -29,29 +42,65 @@ export function inYolk(L: Level, r: Racer, t: number): [number, number, number] 
 
 export function egg(c: C2, v: View, race: Race) {
   const L = race.level, y = Y(v, L.len); if (y < -60 || y > v.H + 1400 * v.S) return;
-  const S = v.S, ex = X(v, L.cx(L.len)), ey = y - EGG_OUT * S, me = race.me, { f, heat } = faceOf(race), air = race.air, col = (L.world.gold ? GOLD : SKIN)[heat], digging = me.dig > 0 && me.fin === null;
-  const jolt = digging ? Math.min(3, me.rate * 0.28) * Math.sin(v.t * 61) : 0, puff = air > 0 ? air * 0.055 : air * 0.03, beat = 1 + Math.sin(v.t * (2.2 + heat * 2.4)) * 0.01 + puff;
+  const S = v.S, ex = X(v, L.cx(L.len)), ey = y - EGG_OUT * S, me = race.me, { f, heat } = faceOf(race), air = race.air, kind = L.world.egg, own = kind === 'plain' ? null : LOOK[kind], d = race.duel, col = (own ? own.skin : L.world.gold ? GOLD : SKIN)[heat], digging = me.dig > 0 && me.fin === null;
+  const jolt = digging ? Math.min(3, me.rate * 0.28) * Math.sin(v.t * 61) : 0, puff = air > 0 ? air * 0.055 : air * 0.03 + (d.on && kind === 'spots' && d.phase !== 'calm' ? 0.035 : 0), beat = 1 + Math.sin(v.t * (2.2 + heat * 2.4)) * 0.01 + puff;
   if (race.woke !== null) rays(c, v, ex, ey, race, heat);
   c.save(); c.translate(ex + jolt * S, ey); c.scale(beat, beat);
 
+  if (own) dress(new Pen(c, 21, v.boil), kind, S, v.t, race);
   // Fluffy cells all around. They pop where somebody goes through.
   const holes = race.racers.filter((r) => r.dig > 0), n = 40;
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + (race.woke === null ? v.t * 0.05 : 0), turn = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.cos(a) < -0.2) continue;
+    const a = (i / n) * Math.PI * 2 + (race.woke === null ? v.t * 0.05 : 0), turn = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.cos(a) < -0.2 || kind === 'urchin' || kind === 'guard') continue;
     if (holes.some((r) => Math.abs(r.turn - turn) < 0.085 * Math.min(1, r.dig * 5))) continue;
-    const R = (JELLY + 20 + (i % 2) * 9 + Math.sin(v.t * 3 + i) * 2) * S; c.save(); c.translate(Math.sin(a) * R, Math.cos(a) * R); c.scale(S * 1.12, S * 1.12); sprite(c, 'cor' + (i % 3), 74, 74, v.boil + i, (p) => { p.blob(0, 0, 27, 27, { f: ['#ff9ec4', '#ffb3d0', '#ff86b4'][i % 3], lw: 3.4 }); p.blob(-8, -9, 5, 7, { f: '#fff', s: false, a: 0.7, rot: 0.6 }); }); c.restore();
+    const R = (JELLY + 20 + (i % 2) * 9 + Math.sin(v.t * 3 + i) * 2) * S; c.save(); c.translate(Math.sin(a) * R, Math.cos(a) * R); c.scale(S * 1.12, S * 1.12); sprite(c, 'cor' + kind + (i % 3), 74, 74, v.boil + i, (p) => { p.blob(0, 0, 27, 27, { f: (own?.fluff ?? ['#ff9ec4', '#ffb3d0', '#ff86b4'])[i % 3], lw: 3.4 }); p.blob(-8, -9, 5, 7, { f: '#fff', s: false, a: 0.7, rot: 0.6 }); }); c.restore();
   }
   const p = new Pen(c, 8, v.boil, INK, 1.4);
-  p.blob(0, 0, JELLY * S, JELLY * S, { f: '#e6ccff', lw: 5 * S, n: 22, w: 0.01 }); p.blob(-JELLY * 0.6 * S, JELLY * 0.7 * S, 34 * S, 12 * S, { f: '#fff', s: false, rot: 0.7, a: 0.8 });
+  p.blob(0, 0, JELLY * S, JELLY * S, { f: own?.jelly ?? '#e6ccff', lw: 5 * S, n: 22, w: 0.01 }); p.blob(-JELLY * 0.6 * S, JELLY * 0.7 * S, 34 * S, 12 * S, { f: '#fff', s: false, rot: 0.7, a: 0.8 });
   for (const r of holes) tunnel(c, r, S);
   p.blob(0, 0, YOLK * S, YOLK * S, { f: col[0], dots: col[1], dr: 2.4, lw: 6 * S, n: 22, w: 0.012 }); p.blob(-YOLK * 0.42 * S, -YOLK * 0.36 * S, YOLK * 0.2 * S, YOLK * 0.3 * S, { f: col[2], s: false, rot: 0.6 });
   if (L.world.gold) for (let i = 0; i < 7; i++) { const a = i * 2.4 + 0.6, q = YOLK * (0.62 + (i % 3) * 0.12) * S, z = 0.6 + 0.4 * Math.sin(v.t * 4 + i * 2); p.star(Math.cos(a) * q, Math.sin(a) * q, 15 * z * S, { f: '#fffbe0', s: false, n: 4, in: 0.3 }); }
   for (const r of holes) if (r.dig > 2 / LAYERS) { cracks(c, r, S); tunnel(c, r, S, true); }
-  face(p, S * 2.5, YOLK * 0.36 * S, f, race, v);
-  c.restore();
+  if (kind === 'spots') marks(p, S * 2.5, v.t, d.on && d.phase === 'warn' ? 1.5 : 1); if (kind === 'jar') cap(c, S, race);
+  face(p, S * 2.5, YOLK * 0.36 * S, f, race, v.t);
+  if (L.world.gold && own) p.poly(([[-62, -8], [-72, -78], [-34, -40], [0, -92], [34, -40], [72, -78], [62, -8]] as P[]).map(([x, y]): P => [x * S * 1.5, y * S * 1.5 + YOLK * 0.02 * S]), { f: '#ffd23e', lw: 6 * S });
+  c.restore(); if (kind === 'guard' && d.asks) gaze(c, v, ex, ey + YOLK * 0.36 * S, d.t);
   if (f === 'asleep') for (let i = 0; i < 3; i++) { const q = (v.t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - q; c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 6 * S; c.lineJoin = 'round'; c.font = `${(40 + i * 14) * S}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const zx = ex + (120 + q * 90 + Math.sin(q * 8) * 14) * S, zy = ey + (40 - q * 170) * S; c.strokeText('z', zx, zy); c.fillText('z', zx, zy); c.globalAlpha = 1; }
   if (air < 0) gale(c, v, ex, ey + YOLK * 0.36 * S + 80 * S, -air); else if (race.woke !== null) mutter(c, v, race, f, ex, ey);
 }
+
+const RIM = 26;
+/** What makes each Egg recognisable from afar, behind its jelly: bristles or sunbeams. */
+function dress(p: Pen, kind: EggKind, S: number, t: number, race: Race | null) {
+  const d = race?.duel, out = !!d?.on && kind === 'urchin' && d.phase === 'act', edgy = !!d?.on && d.phase === 'warn', n = kind === 'urchin' ? 36 : 22; if (kind !== 'urchin' && kind !== 'guard') return;
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n) * Math.PI * 2 + (kind === 'guard' ? t * 0.06 : 0) + (edgy && kind === 'urchin' ? Math.sin(t * 60 + i * 2) * 0.012 : 0); if (race && Math.cos(a) < -0.3) continue;
+    if (!out && race?.racers.some((r) => r.dig > 0 && Math.abs(r.turn - Math.atan2(Math.sin(a), Math.cos(a))) < 0.07)) continue;
+    const long = kind === 'guard' ? 44 + (i % 2) * 16 + Math.sin(t * 3 + i) * 4 : out ? 128 * Math.min(1, (d!.t + 0.03) * 14) : edgy ? 20 + Math.sin(t * 48 + i) * 7 : 40 + (i % 3) * 7, w = kind === 'guard' ? 0.085 : 0.062, r0 = (JELLY - 8) * S, r1 = (JELLY + long + (out ? 0 : RIM * 0.3)) * S;
+    p.poly([[Math.sin(a - w) * r0, Math.cos(a - w) * r0], [Math.sin(a) * r1, Math.cos(a) * r1], [Math.sin(a + w) * r0, Math.cos(a + w) * r0]], { f: kind === 'guard' ? (i % 2 ? '#ffb52e' : '#ff8a2c') : out ? (i % 2 ? '#ff4f6d' : '#ff86a0') : i % 2 ? '#5b3f9e' : '#7a5bc4', lw: 4.4 * S });
+  }
+}
+/** Pimples of the adolescent Egg, for show. The dangerous ones come up all over the screen. */
+function marks(p: Pen, k: number, t: number, z: number) {
+  for (const [i, [x, y, r]] of ([[-92, 8, 9], [-74, 74, 7], [96, 26, 8], [70, 84, 10], [34, 100, 6], [-28, 96, 8]] as const).entries()) { const q = r * k * z * (1 + Math.sin(t * 5 + i * 2) * 0.07); p.blob(x * k, y * k, q, q, { f: '#ff7a8c', lw: 2.6 * k }); p.blob(x * k, y * k - q * 0.12, q * 0.48, q * 0.44, { f: '#fff6c8', s: false }); }
+}
+/** The lid of the jar slams shut from outside, turns under the thumb, and flies off. */
+function cap(c: C2, S: number, race: Race | null) {
+  const d = race?.duel; let z = 1, a = 0.95, turn = 0; if (race) { if (!d!.on) return; const off = d!.result && d!.since < 0.45 ? d!.since / 0.45 : -1; if (d!.asks) turn = d!.turned; else if (d!.phase === 'warn') { const f = Math.min(1, d!.t / d!.len); z = 1.5 - 0.5 * f * f; a = f; } else if (off >= 0) { z = 1 + off * 0.8; a = 1 - off; turn = d!.turned; } else return; }
+  const R = (YOLK + 22) * S * z, n = 44; c.save(); c.globalAlpha *= a; c.lineCap = 'butt'; for (const [w, s] of [[66, INK], [54, '#d5dcea']] as const) { c.strokeStyle = s; c.lineWidth = w * S; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); }
+  c.strokeStyle = '#f7faff'; c.lineWidth = 9 * S; c.beginPath(); c.arc(0, 0, R - 15 * S, 0, 7); c.stroke(); c.strokeStyle = '#8a93b0'; c.lineWidth = 6 * S; c.beginPath(); for (let i = 0; i < n; i++) { const q = turn + (i / n) * 6.283; c.moveTo(Math.cos(q) * (R - 2 * S), Math.sin(q) * (R - 2 * S)); c.lineTo(Math.cos(q) * (R + 25 * S), Math.sin(q) * (R + 25 * S)); } c.stroke();
+  c.strokeStyle = '#ff5d6c'; c.lineWidth = 15 * S; for (let i = 0; i < 5; i++) { const q = turn + i * 1.2566 + 0.5; c.beginPath(); c.arc(0, 0, R + 8 * S, q, q + 0.16); c.stroke(); } c.restore();
+}
+/** Under its gaze: two beams sweeping the whole cave. */
+function gaze(c: C2, v: View, x: number, y: number, t: number) {
+  const k = Math.min(1, t * 9); c.save(); for (const s of [-1, 1]) { const a = Math.sin(v.t * 2.2 + s) * 0.12, L = v.H, ox = x + s * 90 * v.S; c.globalAlpha = 0.2 * k; c.fillStyle = '#ff3a4f'; c.beginPath(); c.moveTo(ox, y); c.lineTo(ox + (a - 0.42) * L, y + L); c.lineTo(ox + (a + 0.42) * L, y + L); c.closePath(); c.fill(); } c.restore();
+}
+/** A portrait, for menus. */
+export const eggView = (size: number, kind: EggKind) => live(size, size, (c, t, boil) => {
+  const k = size / 1150, own = kind === 'plain' ? null : LOOK[kind], col = (own ? own.skin : SKIN)[0], p = new Pen(c, 8, boil, INK, 0.5); c.scale(1, 1); dress(p, kind, k, t, null);
+  if (kind !== 'urchin' && kind !== 'guard') for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283, R = (JELLY + 18) * k; p.blob(Math.sin(a) * R, Math.cos(a) * R, 58 * k, 58 * k, { f: (own?.fluff ?? ['#ff9ec4', '#ffb3d0', '#ff86b4'])[i % 3], lw: 16 * k }); }
+  p.blob(0, 0, (JELLY + 12) * k, (JELLY + 12) * k, { f: col[0], dots: col[1], dr: 1, lw: 26 * k, w: 0.012, n: 18 }); if (kind === 'spots') marks(p, k * 3.1, t, 1); if (kind === 'jar') cap(c, k * 1.12, null); face(p, k * 4.1, -10 * k, kind === 'guard' ? 'stare' : kind === 'urchin' ? 'furious' : 'cross', null, t);
+}, true);
 
 /** Sunbeams turning behind the Egg: something big is going on. */
 function rays(c: C2, v: View, x: number, y: number, race: Race, heat: number) {
@@ -70,20 +119,24 @@ function cracks(c: C2, r: Racer, S: number) {
   c.stroke();
 }
 
-function face(p: Pen, k: number, fy: number, f: Face, race: Race, v: View) {
-  const c = p.c, lead = race.order.find((r) => r.dig > 0 && r.fin === null) ?? race.me, gx = Math.max(-1, Math.min(1, lead.turn * 1.7)) * 8, air = race.air, t = v.t; c.save(); c.translate(0, fy); c.scale(k, k);
+function face(p: Pen, k: number, fy: number, f: Face, race: Race | null, t: number) {
+  const c = p.c, lead = race?.order.find((r) => r.dig > 0 && r.fin === null) ?? race?.me, gx = f === 'stare' ? 0 : Math.max(-1, Math.min(1, (lead?.turn ?? 0) * 1.7)) * 8, air = race && race.duel.kind !== 'plain' ? 0.7 : race?.air ?? 0; c.save(); c.translate(0, fy); c.scale(k, k);
   const arc = (x: number, y: number, r: number, up: number) => p.line([[x - r, y], [x, y + up], [x + r, y]], 4.4);
   for (const s of [-1, 1]) {
     const x = s * 36, puffed = f === 'in' ? air : f === 'blow' ? -air * 0.5 : 0;
     p.blob(s * (60 + puffed * 8), 21, 13 + puffed * 13, 8 + puffed * 13, { f: f === 'panic' ? '#ffb59c' : f === 'furious' ? '#ff6a4f' : '#ff9e8a', s: puffed > 0.1 ? undefined : false, lw: 2.6 });
     if (f === 'asleep') { arc(x, -2, 17, 9); continue; }
+    if (f === 'count') { arc(x, 0, 18, 8); p.line([[x - 18, -22], [x, -26], [x + 18, -22]], 5); continue; } if (f === 'laugh') { arc(x, 4, 19, -15); continue; }
+    if (f === 'stare') { p.blob(x, 0, 31, 33, { f: '#fff', lw: 3.6 }); p.blob(x + Math.sin(t * 3) * 7, 5, 11, 11, { f: '#ff4f6d', lw: 3 }); p.dot(x + Math.sin(t * 3) * 7, 5, 5); p.line([[x - s * 26, -26], [x + s * 24, -44]], 9); continue; }
     if (f === 'love') { c.save(); c.translate(x, 0); const z = 1 + Math.sin(t * 8) * 0.12; c.scale(z, z); heartShape(p, 19, '#ff4f6d', 3.4); c.restore(); continue; }
     if (f === 'in' || f === 'blow') { p.line([[x - s * 13, -9], [x + s * 9, 0], [x - s * 13, 9]], 4.8); continue; }
     const wide = f === 'panic', j = wide ? Math.sin(t * 34 + s) * 1.3 : 0; p.blob(x, 0, wide ? 24 : 21, wide ? 27 : 23, { f: '#fff', lw: 3.4 }); p.dot(x + gx + j, 11, wide ? 5.5 : 9); if (!wide) p.dot(x + gx - 3, 8, 2.6, '#fff');
     // Eyebrows do most of the talking.
     if (f === 'cross') p.line([[x - 21, -16 - s * 2], [x, -15], [x + 21, -16 + s * 2]], 6.5); else if (f === 'furious') p.line([[x - s * 24, -8], [x, -17], [x + s * 23, -29]], 8.5); else p.line([[x - s * 17, -38 + j], [x, -36], [x + s * 21, -28 + j]], 5.5);
   }
-  if (f === 'asleep') p.blob(0, 28, 6 + Math.sin(t * 2) * 1.5, 6, { f: '#9c3a4a', lw: 3 });
+  if (f === 'count') p.blob(0, 29, 9 + Math.sin(t * 9) * 3, 7 + Math.sin(t * 9) * 4, { f: '#9c3a4a', lw: 3.4 }); else if (f === 'stare') p.line([[-15, 40], [0, 36], [15, 40]], 5.4);
+  else if (f === 'laugh') { const w = Math.abs(Math.sin(t * 13)) * 7; p.shape([[-26, 20], [0, 24], [26, 20], [18, 40 + w], [0, 46 + w], [-18, 40 + w]], { f: '#9c2a48', lw: 3.6 }); p.blob(0, 38 + w, 10, 5, { f: '#ff7a94', s: false }); }
+  else if (f === 'asleep') p.blob(0, 28, 6 + Math.sin(t * 2) * 1.5, 6, { f: '#9c3a4a', lw: 3 });
   else if (f === 'cross') p.line([[-13, 31], [0, 27], [14, 33]], 4.6);
   else if (f === 'furious') { p.shape([[-23, 24], [0, 20], [23, 24], [22, 40], [0, 43], [-22, 40]], { f: '#fff', lw: 3.4 }); for (const x of [-11, 0, 11]) p.line([[x, 22], [x, 41]], 2.6); p.line([[-22, 32], [22, 32]], 2.6); c.save(); c.translate(76, -34); const z = 1 + Math.sin(t * 13) * 0.14; c.scale(z, z); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.line([[a * 13, b * 4], [a * 5, b * 5], [a * 4, b * 13]], 4.4, '#d8243f'); c.restore(); }
   else if (f === 'panic') { const w = Math.sin(t * 26) * 2; p.shape([[-17, 28 + w], [-6, 22 - w], [6, 23 + w], [18, 27 - w], [13, 42], [-13, 42]], { f: '#9c3a4a', lw: 3.4 }); for (let i = 0; i < 4; i++) { const q = (t * 1.5 + i * 0.27) % 1, s = i % 2 ? 1 : -1; p.blob(s * (62 + q * 34), -30 - q * 26 + q * q * 60, 4.4, 7, { f: '#8fe3ff', lw: 2.4, rot: s * 0.7 }); } }
@@ -100,8 +153,8 @@ function gale(c: C2, v: View, x: number, y: number, k: number) {
 
 /** What it thinks of all this. */
 function mutter(c: C2, v: View, race: Race, f: Face, x: number, y: number) {
-  const t = race.t - race.woke!, set: Bi[] = f === 'love' ? EGG_LINES.love : f === 'panic' ? EGG_LINES.panic : f === 'furious' ? EGG_LINES.furious : race.me.fin !== null ? EGG_LINES.late : EGG_LINES.cross, turn = Math.floor(t / 3.7), q = t % 3.7; if (v.hush || race.air || q > 2.7 || q < 0.15) return;
-  const s = bi(set[(race.level.seed + turn) % set.length]), u = v.W / 400, z = u * Math.min(1, (q - 0.15) * 9) * (1 + Math.max(0, 0.3 - q) * 0.5); c.save(); c.translate(x, Math.max(190 * u, y - 52 * v.S)); c.scale(z, z); c.rotate(-0.03);
+  const t = race.t - race.woke!, set: Bi[] = f === 'love' ? EGG_LINES.love : f === 'panic' ? EGG_LINES.panic : f === 'furious' ? EGG_LINES.furious : race.me.fin !== null ? EGG_LINES.late : EGG_LINES.cross, turn = Math.floor(t / 3.7), q = t % 3.7; if (v.hush || race.air || (race.duel.on && race.duel.phase !== 'calm') || q > 2.7 || q < 0.15) return;
+  const own = EGG_TXT[race.level.world.egg].say, line = f !== 'love' && turn % 2 ? own[(turn >> 1) % own.length] : set[(race.level.seed + turn) % set.length], s = bi(line), u = v.W / 400, z = u * Math.min(1, (q - 0.15) * 9) * (1 + Math.max(0, 0.3 - q) * 0.5); c.save(); c.translate(x, Math.max(190 * u, y - 52 * v.S)); c.scale(z, z); c.rotate(-0.03);
   c.font = `800 17px ${BODY}`; const w = Math.min(330, c.measureText(s).width) / 2 + 16; new Pen(c, 5, v.boil).shape([[-w, -17], [0, -21], [w, -17], [w + 2, 13], [16, 17], [4, 33], [-7, 17], [-w - 2, 13]], { f: '#fff', lw: 3.2 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -2, 330); c.restore();
 }
 

@@ -1,8 +1,7 @@
 // Everything a racer can meet on the track: prizes, toys, traps and long bands.
 import { bandX, entX, entY, gateX, WORM, wormAt, type Band, type Ent } from '../level';
-import { RESTOCK, type Race } from '../race';
+import type { Race } from '../race';
 import type { Look } from '../world';
-import { prize } from './gifts';
 import { BODY, INK, Pen, sprite, type C2, type P } from './ink';
 import { eyesOn } from './themes';
 
@@ -54,11 +53,6 @@ export function thing(c: C2, v: View, b: Look, race: Race, e: Ent, t: number) {
       p.blob(0, 0, e.r + 6, 13, { s: INK, lw: 10 }); p.blob(0, 0, e.r + 6, 13, { s: b.accent, lw: 5 });
       for (let i = 0; i < 2; i++) { const yy = 20 - ((z + i * 0.5) % 1) * 44; p.line([[-11, yy + 7], [0, yy - 4], [11, yy + 7]], 5, b.accent); }
     }); break;
-    case 'gift': { // an empty place fills up again, with a little hop
-      const age = e.tt ? t - e.tt - RESTOCK : 9; if (age < 0) { c.save(); c.globalAlpha = 0.3; c.strokeStyle = b.dark ? '#fff' : INK; c.lineWidth = 2.5 * v.S; c.setLineDash([5 * v.S, 6 * v.S]); c.beginPath(); c.arc(X(v, x), Y(v, y), 14 * v.S, 0, 7); c.stroke(); c.restore(); break; }
-      const g = Math.min(1, age * 5) * (1 + Math.max(0, 0.4 - age) * Math.sin(age * 22) * 0.5);
-      put(c, v, x, y, Math.max(1, v.fat * 0.92), 0, () => prize(c, e.id, e.ph, v.t, bo, (g * e.r) / 20, near, !race.free(me))); break;
-    }
     case 'baby': put(c, v, x, y, 1 + Math.sin(v.t * 5 + e.id) * 0.06 + near * 0.15, Math.sin(v.t * 6 + e.id) * 0.25, () => baby(c, bo)); break;
     case 'bumper': {
       const q = e.tt ? Math.max(0, 1 - (t - e.tt) / 0.4) : 0, s = Math.sin(q * 15) * q * 0.3; put(c, v, x, y, (e.r / 35) * (1 + near * 0.05), 0, () => { c.scale(1 + s, 1 - s); sprite(c, q > 0 ? '@bumhit' : '@bum', 104, 104, bo, (p) => {

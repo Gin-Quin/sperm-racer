@@ -1,4 +1,5 @@
-// One-thumb controller: wiggle to swim, flick up to dash, pull back to reverse, tap the creature to use its power.
+// One-thumb controller: wiggle to swim, flick up to dash, pull back to reverse. Against the Egg: taps and circles.
+// In easy mode the creature swims by itself: the thumb only steers, and may rest on the screen or leave it.
 import { HOLD, type Input, type Move, type Stroke } from './race';
 
 interface Pt { x: number; y: number; t: number }
@@ -10,10 +11,14 @@ export class Thumb {
   trail: Pt[] = [];
   pressed = false;
   private dx = 0; private strokes: Stroke[] = []; private moves: Move[] = []; private aim = 0;
-  private id = -1; private last: Pt | null = null; private downAt: Pt | null = null; private anchor: Pt | null = null;
+  private id = -1; private last: Pt | null = null; private anchor: Pt | null = null;
   private dir = 0; private peak = 0; private valley = 0; private lastStroke = 0;
-  /** Where the screen was tapped, for the stage to judge. */
-  taps: Pt[] = [];
+  /** Where a thumb has just landed, for the stage to judge. The space bar lands nowhere (-1). */
+  downs: Pt[] = [];
+  /** Easy mode. */
+  lazy = false;
+  /** Circles: how far the thumb has turned since the last reading, its last corner and its heading. Wherever they are drawn, whatever their size. */
+  private turn = 0; private knot: Pt | null = null; private head: number | null = null;
   /** Reversing, from the moment the thumb pulls back or rests until it lets go or wiggles again. `low`: how far down it went, `since`: when it began. */
   private back = false; private low = 0; private since = 0;
   /** How long the thumb has been at rest, counted in frames: a phone that stutters must not look like a thumb that waits. */
@@ -33,11 +38,12 @@ export class Thumb {
     window.addEventListener('blur', () => { this.keys.clear(); this.pressed = this.back = false; this.id = -1; });
     window.addEventListener('keydown', (e) => {
       if (!this.enabled || e.repeat || (e.target as HTMLElement)?.tagName === 'INPUT') return;
-      const m: Record<string, Move> = { ArrowUp: 'dash', ' ': 'power' };
+      const m: Record<string, Move> = { ArrowUp: 'dash' };
+      if (e.key === ' ') { e.preventDefault(); this.downs.push({ x: -1, y: -1, t: performance.now() }); }
       if (m[e.key]) { this.aim = this.keys.has('ArrowLeft') ? -0.7 : this.keys.has('ArrowRight') ? 0.7 : 0; this.moves.push(m[e.key]); e.preventDefault(); }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { // alternating arrows is the keyboard wiggle
         e.preventDefault(); this.keys.add(e.key); const d = e.key === 'ArrowLeft' ? -1 : 1;
-        if (d !== this.keyDir) { this.keyDir = d; this.stroke(55, performance.now()); }
+        if (d !== this.keyDir) { this.keyDir = d; this.turn += 0.9; this.stroke(55, performance.now()); }
       }
       if (REVERSE.includes(e.key)) { e.preventDefault(); this.keys.add('still'); }
     });
@@ -48,9 +54,9 @@ export class Thumb {
 
   private down(e: PointerEvent) {
     if (!this.enabled) return;
-    if (this.pressed && e.pointerId !== this.id) { this.taps.push(this.pt(e)); return; } // second thumb
-    const p = this.pt(e);
-    this.pressed = true; this.id = e.pointerId; this.downAt = p; this.anchor = p; this.rest = 0;
+    const p = this.pt(e); this.downs.push(p); if (this.pressed && e.pointerId !== this.id) return; // second thumb
+    this.knot = p; this.head = null;
+    this.pressed = true; this.id = e.pointerId; this.anchor = p; this.rest = 0;
     if (e.pointerType !== 'mouse' || !this.last) this.restart(p);
   }
   private restart(p: Pt) { this.last = p; this.hist = [p]; this.dir = 0; this.peak = this.valley = p.x; }
@@ -63,13 +69,11 @@ export class Thumb {
     this.hist.push(p); while (this.hist.length && p.t - this.hist[0].t > 950) this.hist.shift();
     this.trail.push(p);
     if (this.anchor && Math.hypot(p.x - this.anchor.x, p.y - this.anchor.y) > 7) { this.anchor = p; this.rest = 0; }
-    this.wiggle(p); this.figures(p); if (this.back) this.release(p);
+    this.wiggle(p); this.circle(p); this.figures(p); if (this.back) this.release(p);
   }
   private up(e: PointerEvent) {
     if (e.pointerId !== this.id) return;
-    const p = this.pt(e);
-    if (this.enabled && this.downAt && p.t - this.downAt.t < 260 && Math.hypot(p.x - this.downAt.x, p.y - this.downAt.y) < 16) this.taps.push(p);
-    this.pressed = this.back = false; this.id = -1; this.downAt = this.anchor = null;
+    this.pressed = this.back = false; this.id = -1; this.anchor = null;
     if (e.pointerType !== 'mouse') this.last = null;
   }
 
@@ -79,6 +83,12 @@ export class Thumb {
     if (p.x > this.peak) this.peak = p.x; if (p.x < this.valley) this.valley = p.x;
     if (this.dir >= 0 && this.peak - p.x > 8) { if (this.dir && this.peak - this.valley >= 20) this.stroke(this.peak - this.valley, p.t); this.dir = -1; this.valley = p.x; }
     else if (this.dir <= 0 && p.x - this.valley > 8) { if (this.dir && this.peak - this.valley >= 20) this.stroke(this.peak - this.valley, p.t); this.dir = 1; this.peak = p.x; }
+  }
+
+  /** Adds up the changes of heading. A thumb that doubles back is wiggling, not turning. */
+  private circle(p: Pt) {
+    const o = this.knot; if (!o) { this.knot = p; return; } const dx = p.x - o.x, dy = p.y - o.y; if (Math.hypot(dx, dy) < 7) return;
+    const a = Math.atan2(dy, dx); if (this.head !== null) { const d = Math.atan2(Math.sin(a - this.head), Math.cos(a - this.head)); if (Math.abs(d) < 1.6) this.turn += d; } this.head = a; this.knot = p;
   }
 
   private figures(p: Pt) {
@@ -108,10 +118,10 @@ export class Thumb {
     const now = performance.now();
     while (this.trail.length && now - this.trail[0].t > 420) this.trail.shift();
     if (this.keys.has('ArrowLeft')) this.dx -= 330 * dt; if (this.keys.has('ArrowRight')) this.dx += 330 * dt;
-    if (!this.back && this.pressed && this.last && (this.rest += Math.min(dt, 0.05)) > HOLD) this.pull(this.last);
-    const r: Input = { aim: this.aim, dx: this.dx, strokes: this.strokes, moves: this.moves, still: this.back || this.keys.has('still') ? 1 : 0 };
-    this.dx = 0; this.strokes = []; this.moves = [];
+    if (!this.lazy && !this.back && this.pressed && this.last && (this.rest += Math.min(dt, 0.05)) > HOLD) this.pull(this.last);
+    const r: Input = { aim: this.aim, dx: this.dx, strokes: this.strokes, moves: this.moves, still: this.back || this.keys.has('still') ? 1 : 0, turn: this.turn, auto: this.lazy, held: this.pressed };
+    this.dx = this.turn = 0; this.strokes = []; this.moves = [];
     return r;
   }
-  clear() { this.back = false; this.taps = []; this.dx = 0; this.strokes = []; this.moves = []; this.hist = []; this.trail = []; this.last = null; }
+  clear() { this.back = false; this.downs = []; this.turn = 0; this.knot = this.head = null; this.dx = 0; this.strokes = []; this.moves = []; this.hist = []; this.trail = []; this.last = null; }
 }

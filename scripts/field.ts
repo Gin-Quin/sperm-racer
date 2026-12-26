@@ -13,7 +13,7 @@ if (!job) {
   const { root, p, h } = JSON.parse(job), [name, , sprint] = PLAYERS[p], { makeRacer, Race } = await import(root + '/src/race.ts'), { soloBots, trackOf } = await import(root + '/src/solo.ts'), { makeWorld } = await import(root + '/src/world.ts');
   const rng = mulberry(4242 + p), rank: number[] = [], gaps: number[] = [], pace = [[], [], []] as number[][], order: number[] = [], through = [[], [], []] as number[][], dt = 0.02;
   for (let i = 0; i < N; i++) {
-    const world = makeWorld({ seed: Math.floor(rng() * 1e9), diff: h * 0.85, gold: i % 5 === 4 }), level = trackOf({ world }), me = makeRacer('me', 'me', 'me', { pack: 'AQAAAAAA', trail: 0 }, {}), bots = soloBots({ world, hard: h }), race = new Race({ level, racers: [...bots, me] });
+    const world = makeWorld({ egg: 'plain', seed: Math.floor(rng() * 1e9), diff: h * 0.85, gold: i % 5 === 4 }), level = trackOf({ world }), me = makeRacer('me', 'me', 'me', { pack: 'AQAAAAAA', trail: 0 }, {}), bots = soloBots({ world, hard: h }), race = new Race({ level, racers: [...bots, me] });
     // The last stretch before the Egg, at the pace of the player, is enough for the pack to take its places.
     race.t = 10; race.started = true; race.racers.forEach((r: any, k: number) => { r.y = level.len - 7000 - k * 25; r.x = r.tx = r.px = level.cx(r.y); r.v = 500 + 40 * p; r.gate = 1e9; r.rush = 1; });
     let next = 0; const sum = new Map<any, [number, number]>();

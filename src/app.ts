@@ -6,9 +6,12 @@ import { Pen } from './draw/ink';
 import { tr } from './i18n';
 import type { Guest } from './solo';
 import { Stage } from './stage';
-import { save } from './store';
+import { persist, save } from './store';
 
 export const ui = document.getElementById('ui')!, stage = new Stage(document.getElementById('game') as HTMLCanvasElement);
+/** Easy mode, straight from the settings. */
+export const setLazy = (on: boolean) => { save.lazy = stage.thumb.lazy = on; persist(); };
+stage.thumb.lazy = save.lazy;
 /** Filled in by the screens themselves, so that they can send people to each other. */
 export const nav: { home(): void; /** Straight to the races, against the creatures of somebody else's showcase if there are any. */ play(guests?: Guest[]): void } = {} as never;
 

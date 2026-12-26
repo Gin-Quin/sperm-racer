@@ -1,12 +1,11 @@
 import { SLOTS, packGenome, type Clade, type Genome, type Slot } from '../shared/genes';
-import type { Gift } from '../shared/gifts';
 import { hash, n2 } from '../shared/rng';
 import { bi, tr, type Bi } from './i18n';
 import type { LaneKind } from './level';
-import type { Shape, Twist } from './world';
+import type { EggKind, Shape, Twist } from './world';
 
 export const SLOT_NAME: Record<Slot, Bi> = {
-  head: ['Tête', 'Head'], tail: ['Flagelle', 'Tail'], skin: ['Membrane', 'Membrane'], core: ['Noyau', 'Nucleus'], power: ['Pouvoir', 'Power'],
+  head: ['Tête', 'Head'], tail: ['Flagelle', 'Tail'], skin: ['Membrane', 'Membrane'], core: ['Noyau', 'Nucleus'],
 };
 export const CLADE_NAME: Record<Clade, Bi> = {
   octo: ['Poulpe', 'Octopus'], frog: ['Grenouille', 'Frog'], hen: ['Poulet', 'Chicken'], cactus: ['Cactus', 'Cactus'], eel: ['Anguille', 'Eel'], tardi: ['Tardigrade', 'Tardigrade'], bread: ['Boulangerie', 'Bakery'],
@@ -18,60 +17,53 @@ export const GENE: Record<Clade, Record<Slot, { n: Bi; d: Bi }>> = {
     tail: { n: ['Triple flagelle', 'Triple tail'], d: ['Trois fouets valent mieux qu’un : ta vitesse monte plus vite quand tu frétilles.', 'Three whips beat one: your speed builds up faster as you wiggle.'] },
     skin: { n: ['Peau caméléon', 'Chameleon skin'], d: ['Les mauvais coups des rivaux te ratent souvent, et la marche arrière te ralentit moins.', 'Rivals often miss you with their dirty tricks, and reversing slows you less.'] },
     core: { n: ['Trois cœurs', 'Three hearts'], d: ['Tu gardes ton élan bien plus longtemps quand le pouce se repose.', 'You keep your momentum far longer while your thumb rests.'] },
-    power: { n: ['Jet d’encre', 'Ink jet'], d: ['Aveugle tous ceux qui te suivent et te propulse.', 'Blinds everyone behind you and pushes you forward.'] },
   },
   frog: {
     head: { n: ['Langue élastique', 'Elastic tongue'], d: ['Gobe les lettres d’ADN à distance.', 'Slurps up DNA letters from afar.'] },
     tail: { n: ['Cuisses de championne', 'Champion thighs'], d: ['Ton dash va plus loin et vise des cibles plus éloignées.', 'Your dash goes further and locks on to more distant targets.'] },
     skin: { n: ['Peau rebond', 'Bouncy skin'], d: ['Toucher une paroi te propulse au lieu de te freiner.', 'Walls launch you instead of slowing you down.'] },
     core: { n: ['Sang-froid', 'Cold blood'], d: ['Une réserve d’énergie en plus, pleine dès le départ.', 'Extra energy storage, full from the start.'] },
-    power: { n: ['Méga-bond', 'Mega leap'], d: ['Saute au-dessus de tout. Absolument tout.', 'Leap over everything. Absolutely everything.'] },
   },
   hen: {
     head: { n: ['Crête aérodynamique', 'Aerodynamic comb'], d: ['Plus rapide, et l’aspiration derrière les rivaux est renforcée.', 'Faster, with a stronger slipstream behind rivals.'] },
     tail: { n: ['Pattes paniquées', 'Panic legs'], d: ['Un choc te fait paniquer : grosse accélération.', 'A crash makes you panic: big burst of speed.'] },
     skin: { n: ['Plumage', 'Plumage'], d: ['Un bouclier de plumes repousse régulièrement et absorbe un choc.', 'A feather shield regrows regularly and absorbs one crash.'] },
     core: { n: ['Cerveau de poulet', 'Chicken brain'], d: ['Tu ne réfléchis plus : la vitesse monte même si tu perds le rythme.', 'No more thinking: speed builds up even when you lose the beat.'] },
-    power: { n: ['Ponte d’urgence', 'Emergency egg'], d: ['Lâche des œufs piégés derrière toi.', 'Drops trapped eggs behind you.'] },
   },
   cactus: {
     head: { n: ['Casque à épines', 'Spiky helmet'], d: ['Ton dash pulvérise les obstacles, et tu peux ricocher sur les oursins.', 'Your dash smashes obstacles, and you can ricochet off urchins.'] },
     tail: { n: ['Racine pivot', 'Taproot'], d: ['Les courants contraires ne te font presque plus rien.', 'Head currents barely bother you.'] },
     skin: { n: ['Cuir piquant', 'Prickly hide'], d: ['Tout rival qui te touche est sonné. Pas de câlins.', 'Any rival touching you gets stunned. No hugs.'] },
     core: { n: ['Réserve d’eau', 'Water tank'], d: ['Tu glisses très longtemps sans frétiller. Pouce reposé.', 'You glide for ages without wiggling. Rested thumb.'] },
-    power: { n: ['Salve d’épines', 'Spine volley'], d: ['Tire des épines qui nettoient tout devant toi.', 'Fires spines that clear everything ahead.'] },
   },
   eel: {
     head: { n: ['Museau conducteur', 'Conductive snout'], d: ['Frétiller recharge ton énergie bien plus vite.', 'Wiggling recharges your energy much faster.'] },
     tail: { n: ['Flagelle 220 volts', '220-volt tail'], d: ['Ta marche arrière électrocute les rivaux autour de toi.', 'Reversing electrocutes nearby rivals.'] },
     skin: { n: ['Peau isolante', 'Insulated skin'], d: ['La glaire et l’encre glissent sur toi.', 'Slime and ink slide right off you.'] },
     core: { n: ['Pile au lithium', 'Lithium battery'], d: ['Ta vitesse maximale grimpe encore plus haut.', 'Your top speed climbs even higher.'] },
-    power: { n: ['Court-circuit', 'Short circuit'], d: ['La foudre sonne les rivaux juste devant toi.', 'Lightning stuns the rivals just ahead.'] },
   },
   tardi: {
     head: { n: ['Casque intégral', 'Full helmet'], d: ['L’acide ne te fait plus rien, et rebondir sur une bulle ne te ralentit plus.', 'Acid does nothing to you, and bumping into bubbles no longer slows you.'] },
     tail: { n: ['Six petites pattes', 'Six tiny legs'], d: ['Une maniabilité de scooter, avec un peu de vitesse en plus.', 'Scooter-like handling, with a little extra speed.'] },
     skin: { n: ['Cuticule blindée', 'Armoured cuticle'], d: ['Un choc te coûte beaucoup moins de vitesse.', 'A crash costs you far less speed.'] },
     core: { n: ['Cryptobiose', 'Cryptobiosis'], d: ['Le premier choc de la course ? Même pas senti.', 'The first crash of the race? Didn’t feel a thing.'] },
-    power: { n: ['Boule de survie', 'Survival ball'], d: ['Tu roules, invincible, sur tout ce qui bouge.', 'You roll, invincible, over anything that moves.'] },
   },
   bread: {
     head: { n: ['Tête de croissant', 'Croissant head'], d: ['Départ canon à chaque course, avec de l’énergie en plus.', 'Rocket start every race, plus bonus energy.'] },
     tail: { n: ['Flagelle baguette', 'Baguette tail'], d: ['En marche arrière, ton flagelle frappe plus loin, et tu repars plus fort.', 'Your tail hits further as you reverse, and you set off again faster.'] },
     skin: { n: ['Croûte dorée', 'Golden crust'], d: ['Chaque lettre rapporte plus et t’offre un bouclier.', 'Every letter pays more and gives you a shield.'] },
     core: { n: ['Levure', 'Yeast'], d: ['Chaque lettre attrapée te rend plus rapide jusqu’à l’arrivée.', 'Every letter you grab makes you faster until the finish.'] },
-    power: { n: ['Pâte levée', 'Risen dough'], d: ['Tu gonfles d’un coup : géant pendant deux secondes, rien ne t’arrête.', 'You puff up at once: a giant for two seconds, nothing stops you.'] },
   },
 };
 /** The same effects in a few words. */
 const SHORT: Record<Clade, Record<Slot, Bi>> = {
-  octo: { head: ['Tête plus petite', 'Smaller head'], tail: ['Vitesse monte plus vite', 'Speed builds faster'], skin: ['Presque invisible', 'Nearly invisible'], core: ['Garde ton élan', 'Keeps your momentum'], power: ['Aveugle derrière toi', 'Blinds those behind'] },
-  frog: { head: ['Attire les lettres', 'Pulls letters in'], tail: ['Dash très long', 'Very long dash'], skin: ['Rebondit sur les murs', 'Bounces off walls'], core: ['Plus d’énergie', 'More energy'], power: ['Saute par-dessus tout', 'Leaps over everything'] },
-  hen: { head: ['Plus rapide', 'Faster'], tail: ['Accélère si on te cogne', 'Speeds up when hit'], skin: ['Bouclier régulier', 'Regular shield'], core: ['Rythme facile', 'Easy rhythm'], power: ['Pond des œufs piégés', 'Lays trapped eggs'] },
-  cactus: { head: ['Dash qui casse tout', 'Dash smashes all'], tail: ['Ignore les courants', 'Ignores currents'], skin: ['Sonne qui te touche', 'Stuns on contact'], core: ['Glisse longtemps', 'Long glide'], power: ['Tire des épines', 'Fires spines'] },
-  eel: { head: ['Recharge rapide', 'Fast recharge'], tail: ['Marche arrière électrique', 'Electric reverse'], skin: ['Rien ne colle', 'Nothing sticks'], core: ['Vitesse max en hausse', 'Higher top speed'], power: ['Foudroie devant toi', 'Zaps those ahead'] },
-  tardi: { head: ['Insensible à l’acide', 'Acid-proof'], tail: ['Tourne au quart de tour', 'Razor-sharp turns'], skin: ['Chocs amortis', 'Softer crashes'], core: ['Un choc gratuit', 'One free crash'], power: ['Boule invincible', 'Invincible ball'] },
-  bread: { head: ['Turbo immédiat', 'Instant turbo'], tail: ['Claque plus loin', 'Longer slap'], skin: ['Lettre = bouclier', 'Letter = shield'], core: ['Lettre = vitesse', 'Letter = speed'], power: ['Te rend géant', 'Makes you a giant'] },
+  octo: { head: ['Tête plus petite', 'Smaller head'], tail: ['Vitesse monte plus vite', 'Speed builds faster'], skin: ['Presque invisible', 'Nearly invisible'], core: ['Garde ton élan', 'Keeps your momentum'] },
+  frog: { head: ['Attire les lettres', 'Pulls letters in'], tail: ['Dash très long', 'Very long dash'], skin: ['Rebondit sur les murs', 'Bounces off walls'], core: ['Plus d’énergie', 'More energy'] },
+  hen: { head: ['Plus rapide', 'Faster'], tail: ['Accélère si on te cogne', 'Speeds up when hit'], skin: ['Bouclier régulier', 'Regular shield'], core: ['Rythme facile', 'Easy rhythm'] },
+  cactus: { head: ['Dash qui casse tout', 'Dash smashes all'], tail: ['Ignore les courants', 'Ignores currents'], skin: ['Sonne qui te touche', 'Stuns on contact'], core: ['Glisse longtemps', 'Long glide'] },
+  eel: { head: ['Recharge rapide', 'Fast recharge'], tail: ['Marche arrière électrique', 'Electric reverse'], skin: ['Rien ne colle', 'Nothing sticks'], core: ['Vitesse max en hausse', 'Higher top speed'] },
+  tardi: { head: ['Insensible à l’acide', 'Acid-proof'], tail: ['Tourne au quart de tour', 'Razor-sharp turns'], skin: ['Chocs amortis', 'Softer crashes'], core: ['Un choc gratuit', 'One free crash'] },
+  bread: { head: ['Turbo immédiat', 'Instant turbo'], tail: ['Claque plus loin', 'Longer slap'], skin: ['Lettre = bouclier', 'Letter = shield'], core: ['Lettre = vitesse', 'Letter = speed'] },
 };
 export const geneShort = (c: Clade, s: Slot) => bi(SHORT[c][s]);
 export const geneName = (c: Clade, s: Slot) => bi(GENE[c][s].n);
@@ -85,26 +77,12 @@ export const TWIST_TXT: Record<Twist, { n: Bi; d: Bi }> = {
   spring: { n: ['Murs élastiques', 'Rubber walls'], d: ['Cogne-toi aux murs, ils te relancent.', 'Bump into the walls: they launch you.'] },
   wind: { n: ['Coups de vent', 'Gusts of wind'], d: ['Un frisson annonce la rafale. Penche-toi.', 'A shiver comes before the gust. Lean in.'] },
   feast: { n: ['Pluie de lettres', 'Letters galore'], d: ['Des lettres partout : deviens géant plusieurs fois.', 'Letters everywhere: go giant again and again.'] },
-  party: { n: ['Jour d’anniversaire', 'Birthday'], d: ['Deux fois plus de surprises.', 'Twice as many surprises.'] },
   crowd: { n: ['Heure de pointe', 'Rush hour'], d: ['Quinze candidats, zéro politesse.', 'Fifteen applicants, zero manners.'] },
   soap: { n: ['Sol savonné', 'Soapy floor'], d: ['Ça glisse. Prévois tes virages.', 'It is slippery. Plan your turns.'] },
 };
 export const SHAPE_TXT: Record<Shape, Bi> = { mixed: ['un peu de tout', 'a bit of everything'], maze: ['chemins multiples', 'many paths'], open: ['grands lacs', 'wide lakes'], gut: ['virages serrés', 'tight bends'] };
-/** Powers that come out of a parcel: a name to shout, and what it does in a breath. */
-export const GIFT_TXT: Record<Gift, { n: Bi; d: Bi }> = {
-  beans: { n: ['Haricots magiques !', 'Magic beans!'], d: ['Trois gaz, trois turbos', 'Three toots, three boosts'] },
-  duck: { n: ['Bouée canard !', 'Rubber duck!'], d: ['Tout te fait rebondir', 'You bounce off everything'] },
-  rocket: { n: ['Suppo-fusée !', 'Suppository rocket!'], d: ['Elle connaît le chemin', 'It knows the way'] },
-  disco: { n: ['Boule disco !', 'Disco ball!'], d: ['L’élan monte à toute allure', 'Your speed soars'] },
-  coffee: { n: ['Triple café !', 'Triple espresso!'], d: ['Énergie sans fin : enchaîne les dashs', 'Endless energy: chain your dashes'] },
-  hop: { n: ['Ressorts aux fesses !', 'Springs on your bum!'], d: ['Trois bonds par-dessus tout', 'Three leaps over everything'] },
-  mini: { n: ['Lavé à 90° !', 'Shrunk in the wash!'], d: ['Minuscule, vif et rapide', 'Tiny, nimble and fast'] },
-  nursery: { n: ['Sortie de crèche !', 'Nursery outing!'], d: ['Les petits te poussent', 'The little ones push you along'] },
-  horn: { n: ['Klaxon de camion !', 'Truck horn!'], d: ['Devant, on s’écarte poliment', 'Everybody ahead steps aside'] },
-  magnet: { n: ['Moustache aimantée !', 'Magnetic moustache!'], d: ['Elle attrape tout pour toi', 'It grabs everything for you'] },
-};
 /** What waits at the end of each path of a fork. */
-export const LANE_TXT: Record<LaneKind, Bi> = { gifts: ['Surprises', 'Surprises'], letters: ['Lettres', 'Letters'], turbo: ['Turbo', 'Turbo'], capsule: ['Capsule', 'Capsule'], shield: ['Bouclier', 'Shield'], pinball: ['Flipper', 'Pinball'], pipe: ['Tuyau', 'Pipe'], calm: ['Tranquille', 'Quiet'], sealed: ['Passage secret', 'Secret passage'] };
+export const LANE_TXT: Record<LaneKind, Bi> = { letters: ['Lettres', 'Letters'], turbo: ['Turbo', 'Turbo'], capsule: ['Capsule', 'Capsule'], shield: ['Bouclier', 'Shield'], pinball: ['Flipper', 'Pinball'], pipe: ['Tuyau', 'Pipe'], calm: ['Tranquille', 'Quiet'], sealed: ['Passage secret', 'Secret passage'] };
 
 /** The Egg has opinions. */
 export const EGG_LINES: Record<'cross' | 'furious' | 'panic' | 'love' | 'late', Bi[]> = {
@@ -114,8 +92,14 @@ export const EGG_LINES: Record<'cross' | 'furious' | 'panic' | 'love' | 'late', 
   love: [['Bon… entre.', 'Fine… come in.'], ['Toi, tu as du rythme.', 'You have got rhythm.']],
   late: [['Pousse-toi, il y a du monde.', 'Move over, it is crowded.'], ['Encore quelqu’un ?', 'Somebody else?']],
 };
-/** Introducing the last boss. */
-export const BOSS_CARD: Bi[] = [['Taille : énorme. Humeur : pareil.', 'Size: huge. Temper: same.'], ['Dormait très bien, merci.', 'Was sleeping very well, thank you.'], ['Ne reçoit que sur rendez-vous.', 'By appointment only.'], ['N’a jamais perdu contre un têtard.', 'Never lost to a tadpole.'], ['Trois couches, zéro patience.', 'Three layers, zero patience.']];
+/** Who waits at the end, how to beat it, and what it has to say about the matter. */
+export const EGG_TXT: Record<EggKind, { n: Bi; how: Bi; say: Bi[] }> = {
+  plain: { n: ['L’Ovule', 'The Egg'], how: ['Frétille à fond. Quand il souffle, encore plus.', 'Wiggle like mad. When it blows, even more.'], say: [['Trois couches, zéro patience.', 'Three layers, zero patience.']] },
+  spots: { n: ['L’Ovule à boutons', 'The Pimply Egg'], how: ['Tape sur ses boutons avant qu’ils ne giclent.', 'Tap its pimples before they burst on you.'], say: [['C’est hormonal !', 'It is hormonal!'], ['On ne touche pas !', 'No touching!'], ['Je sors d’un peeling !', 'I have just had a peel!']] },
+  urchin: { n: ['L’Ovule hérisson', 'The Hedgehog Egg'], how: ['Pouce vers le bas quand il se hérisse. Lâche dès que ça rentre.', 'Thumb down when it bristles. Let go once the spikes are in.'], say: [['Qui s’y frotte…', 'Look, do not touch…'], ['Câlin ?', 'Hug?'], ['Je suis à fleur de peau.', 'I am a bit prickly today.']] },
+  jar: { n: ['L’Ovule en bocal', 'The Pickle Jar Egg'], how: ['Quand le couvercle claque, dessine des ronds pour le dévisser.', 'When the lid slams shut, draw circles to unscrew it.'], say: [['À conserver au frais !', 'Keep refrigerated!'], ['Demande à ton père.', 'Go and ask your dad.'], ['Je suis sous vide !', 'I am vacuum-packed!']] },
+  guard: { n: ['L’Ovule soleil', 'The Red Light Egg'], how: ['Un, deux, trois, soleil ! Quand il regarde, ne bouge plus.', 'Red light, green light! When it looks, freeze.'], say: [['Un, deux…', 'One, two…'], ['Je t’ai entendu.', 'I heard that.'], ['Quelqu’un a bougé ?', 'Did somebody move?']] },
+};
 
 export const LATE: Bi[] = [
   ['Trop tard. Le buffet était déjà vide.', 'Too late. The buffet was already empty.'], ['Pas assez vite. L’évolution ne rembourse pas.', 'Not fast enough. Evolution offers no refunds.'],
@@ -186,7 +170,7 @@ export function speciesOf(g: Genome): Species {
   const k = (s: Slot) => g[s]?.c ?? 'none', h = hash(packGenome(g)), lv = SLOTS.reduce((a, s) => a + (g[s]?.lv ?? 0), 0);
   const cm = Math.round(12 + n2(h, 1) * 240);
   return {
-    name: SYL[k('head')].a + (k('skin') === k('head') && k('head') !== 'none' ? '' : SYL[k('skin')].m) + SYL[k('tail')].z, adj: bi(SYL[k('power')].adj),
+    name: SYL[k('head')].a + (k('skin') === k('head') && k('head') !== 'none' ? '' : SYL[k('skin')].m) + SYL[k('tail')].z, adj: bi(SYL[k('core')].adj),
     habitat: bi(HAB[k('skin')]), behaviour: bi(BEH[k('head')]), diet: bi(DIET[k('core')]), cry: CRY[k('head')], fate: bi(FATE[Math.floor(n2(h, 9) * FATE.length)]),
     size: cm > 99 ? `${(cm / 100).toFixed(2)} m`.replace('.', tr(',', '.')) : `${cm} cm`, iq: Math.round(2 + n2(h, 4) * 150), charm: Math.min(10, Math.round(2 + n2(h, 5) * 6 + lv * 0.2)),
   };

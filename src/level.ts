@@ -3,7 +3,7 @@ import { generate } from './generate';
 import type { World } from './world';
 
 export type Kind =
-  | 'nuc' | 'gene' | 'shield' | 'ring' | 'gift' | 'bumper' | 'whirl' | 'baby'
+  | 'nuc' | 'gene' | 'shield' | 'ring' | 'bumper' | 'whirl' | 'baby'
   | 'bubble' | 'pillar' | 'spike' | 'bact' | 'curtain' | 'gate' | 'rotor' | 'acid' | 'boulder' | 'worm';
 
 export interface Ent {
@@ -20,7 +20,7 @@ export interface Band { id: number; k: 'flow' | 'against' | 'rail' | 'pipe'; y0:
 /** An island. `seal`: one of its two sides is shut by a thin skin until somebody breaks it. */
 export interface Hole { id: number; y0: number; y1: number; lo: Float32Array; hi: Float32Array; seal: -1 | 0 | 1; open: boolean; islet: boolean }
 
-export type LaneKind = 'gifts' | 'letters' | 'turbo' | 'capsule' | 'shield' | 'pinball' | 'pipe' | 'calm' | 'sealed';
+export type LaneKind = 'letters' | 'turbo' | 'capsule' | 'shield' | 'pinball' | 'pipe' | 'calm' | 'sealed';
 /** A fork: where it splits, and what each path has to offer. */
 export interface Fork { id: number; y: number; end: number; /** Where the choice is made, and the signs go away. */ gate: number; lanes: { k: LaneKind; x: number }[] }
 

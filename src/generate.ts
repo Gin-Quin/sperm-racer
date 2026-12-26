@@ -13,8 +13,6 @@ interface Split { y0: number; y1: number; lanes: Frame[] }
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const ease = (t: number) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
-/** Size of a parcel. */
-const GIFT_R = 27;
 
 const PLAN: Record<World['shape'], Record<string, number>> = {
   mixed: { tube: 3, fork: 2.4, lake: 2.4, rapids: 1.2, narrows: 1, delta: 1 },
@@ -42,13 +40,11 @@ class Gen {
 
   // ---------------------------------------------------------------- outline
   run() {
-    const { w, r } = this, plan = PLAN[w.shape], due = [0.075, 0.35, 0.62].map((f) => this.l.len * f), rows = Array.from({ length: w.gifts }, (_, i) => this.l.len * (0.05 + (i * 0.76) / Math.max(1, w.gifts - 1)));
-    // Never a fork right after a row of parcels: its signs would hide them.
+    const { w, r } = this, plan = PLAN[w.shape], due = [0.075, 0.35, 0.62].map((f) => this.l.len * f);
     let last = 'fork'; this.tube(1500);
     while (this.y < this.end - 2600) {
-      if (rows.length && this.y > rows[0]) { rows.shift(); this.parcels(); if (last !== 'fork') last = 'row'; }
-      if (due.length && this.y > due[0] && last !== 'fork' && last !== 'delta' && last !== 'row') { due.shift(); this.fork(r() < 0.27 ? 3 : 2); last = 'fork'; continue; }
-      const free = Object.entries(plan).filter(([k]) => k !== last && !(last === 'row' && k === 'fork') && !(last === 'fork' && k === 'delta') && !(last === 'delta' && k === 'fork'));
+      if (due.length && this.y > due[0] && last !== 'fork' && last !== 'delta') { due.shift(); this.fork(r() < 0.27 ? 3 : 2); last = 'fork'; continue; }
+      const free = Object.entries(plan).filter(([k]) => k !== last && !(last === 'fork' && k === 'delta') && !(last === 'delta' && k === 'fork'));
       let t = free.reduce((a, [, v]) => a + v, 0) * r(), name = free[0][0]; for (const [k, v] of free) if ((t -= v) <= 0) { name = k; break; }
       const room = this.end - this.y;
       if (name === 'fork' && room > 6500) this.fork(r() < 0.3 ? 3 : 2); else if (name === 'lake') this.lake(Math.min(room - 1500, this.rr(3200, 5600))); else if (name === 'rapids') this.rapids(Math.min(room - 900, this.rr(2200, 3400)));
@@ -93,13 +89,6 @@ class Gen {
     this.go(len);
   }
 
-  /** A row of surprises right across calm water: everybody gets one, provided they aim for it. */
-  private parcels() {
-    this.grow(this.rr(190, 240)); const g = new G(this, this.trunk, this.y, 460, 0), h = this.h, n = clamp(Math.floor((h * 1.9) / 96), 3, 5), shape = Math.floor(this.r() * 3), s = this.side();
-    for (let i = 0; i < n; i++) { const q = i - (n - 1) / 2; g.at('gift', (q * 96) / h, 200 + (shape === 0 ? 0 : shape === 1 ? Math.abs(q) * 48 * s : (i % 2) * 70), GIFT_R, 0, 0, i); }
-    this.go(430);
-  }
-
   /** Two or three paths far apart. The one you do not take stays out of sight. */
   private fork(K: number) {
     const r = this.r, H = this.rr(225, 255); this.grow(H); this.go(260);
@@ -112,7 +101,7 @@ class Gen {
     });
     this.split(y0, y1, lanes);
     const yA = y0 + D * 0.62, yB = y1 - D * 0.62, gate = Math.round(y0 + D * 0.84), id = this.l.forks.length;
-    let kinds = shuffle<LaneKind>(r, this.capsule ? ['letters', 'turbo', 'pinball', 'pipe', 'shield', 'gifts', 'calm'] : ['capsule', 'turbo', 'letters', 'pinball', 'pipe', 'gifts']).slice(0, K);
+    let kinds = shuffle<LaneKind>(r, this.capsule ? ['letters', 'turbo', 'pinball', 'pipe', 'shield', 'calm'] : ['capsule', 'turbo', 'letters', 'pinball', 'pipe', 'calm']).slice(0, K);
     // Now and then one outer path hides behind a skin that only speed can break.
     const seal = this.w.diff > 0.05 && r() < 0.42 ? this.side() : 0; if (seal) kinds = kinds.map((k, i) => (i === (seal < 0 ? 0 : K - 1) ? 'sealed' : k));
     if (seal) { const h = this.l.holes[this.l.holes.length - (seal < 0 ? K - 1 : 1)]; h.seal = seal as -1 | 1; }
@@ -193,7 +182,6 @@ class Gen {
     switch (kind) {
       case 'letters': { let n = 0; this.fill(f, y0, y1, d, false, () => (n++ < 3 ? 'nuc' : null)); break; }
       case 'capsule': { let n = 0; this.capsule = true; this.fill(f, y0, y1, d + 0.15, false, () => (n++ === 1 ? 'gene' : null)); if (n < 2) g.give('gene', 0, len * 0.8); break; }
-      case 'gifts': { let n = 0; for (const u of [-0.55, 0, 0.55]) g.at('gift', u, 170 + Math.abs(u) * 60, GIFT_R, 0, 0, u > 0 ? 1 : u < 0 ? 2 : 0); this.fill(f, y0 + 460, y1, Math.max(0, d - 0.1), false, () => (++n === 2 ? 'gift' : null)); break; }
       case 'shield': { let n = 0; this.shields++; this.fill(f, y0, y1, Math.max(0, d - 0.15), false, () => (n++ === 0 ? 'shield' : null)); break; }
       case 'turbo': g.band('rail', 60, len - 100, 24, (q) => 0.5 * Math.sin(ph + (q * len) / 230)); for (let i = 0; i < 3; i++) g.at('ring', 0, len * (0.25 + i * 0.25), 40); break;
       case 'pinball': for (let y = y0, i = 0; y < y1 - 500 && i < 4; i++) { const q = new G(this, f, y, y1 - y, d); y += CHUNKS.bumpers(q) + 260; if (i < 2) q.give('nuc', q.spot[0], q.spot[1]); } break;
@@ -234,7 +222,7 @@ class G {
   at(k: Kind, u: number, dy: number, r: number, a = 0, b = 0, ph = this.r() * 6.28) {
     const y = this.y + dy, c = this.f.c(y), h = this.f.h(y); return this.gen.l.add(k, c + u * h, y, r, a, b, ph, c - h, c + h);
   }
-  give(k: Kind, u: number, dy: number) { if (k === 'nuc') { const n = this.gen.nextLetter(); this.at('nuc', u, dy, 19, n % 4, 0, n); } else this.at(k, u, dy, k === 'gift' ? GIFT_R : 20); }
+  give(k: Kind, u: number, dy: number) { if (k === 'nuc') { const n = this.gen.nextLetter(); this.at('nuc', u, dy, 19, n % 4, 0, n); } else this.at(k, u, dy, 20); }
   prize(u: number, dy: number, or: Kind | '' = '') { this.gen.prize(this, u, dy, or); }
   turn(dy: number, len: number, d: number, dir = 0) {
     const off = this.gen.bend(1e9), s = dir || (Math.abs(off) > 160 ? -Math.sign(off) : this.side()); this.gen.turns.push({ y0: this.y + dy, len, d: s * d }); return s;

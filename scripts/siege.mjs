@@ -4,7 +4,7 @@ import { boot, launch, phone, player, robot } from './lib.mjs';
 const url = process.argv[2] ?? 'http://localhost:8787/', pace = Number(process.argv[3] ?? 7), b = await launch(), pics = []; let bad = 0;
 const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m); };
 const one = async (name, trip, hz, shots, o = {}) => {
-  const p = await phone(b, { dpr: 1.5, ...o }); await boot(p, player({ music: false }), url); await p.evaluate((t) => { G.run(G.trip(t)); const r = window.R = G.stage.race; r.t = -0.05; }, { theme: 2, seed: 11, ...trip }); await robot(p); await p.waitForFunction(() => G.stage.race.t > 0.2);
+  const p = await phone(b, { dpr: 1.5, ...o }); await boot(p, player({ music: false }), url); await p.evaluate((t) => { G.run(G.trip(t)); const r = window.R = G.stage.race; r.t = -0.05; }, { theme: 2, seed: 11, egg: 'plain', ...trip }); await robot(p); await p.waitForFunction(() => G.stage.race.t > 0.2);
   await p.evaluate(() => { const r = G.stage.race, L = r.level; r.racers.forEach((x, i) => { x.y = L.len - 2900 - (x === r.me ? 0 : 60 + i * 95); x.x = x.tx = x.px = L.cx(x.y) + (x === r.me ? 0 : ((i * 37) % 200) - 100); x.v = 700; x.rush = 1.5; x.gate = 1e9; }); G.stage.cam.y = r.me.y; });
   const snap = async (label) => { pics.push([`${name}, ${label}`, (await p.screenshot()).toString('base64')]); }, // Gives up at once when the race closes: whatever was awaited will not come.
     closed = p.waitForFunction(() => G.stage.race !== R, null, { timeout: 90000, polling: 100 }).then(() => false, () => false),

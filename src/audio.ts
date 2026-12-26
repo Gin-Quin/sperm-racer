@@ -104,14 +104,6 @@ export const fx = {
   dash() { noise(0.36, 500, { to: 3600, g: 0.36, q: 0.8 }); tone(180, 0.3, { type: 'sawtooth', to: 720, g: 0.12 }); buzz(24); },
   spin() { for (let i = 0; i < 4; i++) tone(420 + i * 130, 0.12, { type: 'triangle', to: 760 + i * 130, g: 0.15, at: ac ? ac.currentTime + i * 0.065 : 0 }); buzz(18); },
   slap() { noise(0.16, 1400, { to: 280, g: 0.5 }); tone(320, 0.13, { type: 'square', to: 100, g: 0.17 }); buzz(26); },
-  power(p: string) {
-    const T = ac ? ac.currentTime : 0;
-    if (p === 'octo') noise(0.6, 1600, { to: 180, g: 0.42 }); else if (p === 'frog') tone(150, 0.45, { type: 'square', to: 1300, g: 0.17 });
-    else if (p === 'hen') [0, 0.1, 0.2].forEach((d, i) => tone(700 + i * 210, 0.09, { type: 'sawtooth', to: 500 + i * 300, g: 0.15, at: T + d }));
-    else if (p === 'cactus') for (let i = 0; i < 5; i++) noise(0.06, 3300, { g: 0.26, at: T + i * 0.028 }); else if (p === 'eel') { noise(0.4, 4200, { to: 700, g: 0.4 }); tone(1500, 0.3, { type: 'sawtooth', to: 90, g: 0.2 }); }
-    else if (p === 'tardi') [48, 55, 60].forEach((m) => tone(hz(m), 0.6, { type: 'square', g: 0.09 })); else [76, 72, 79].forEach((m, i) => tone(hz(m), 0.2, { type: 'triangle', g: 0.2, at: T + i * 0.1 }));
-    buzz([20, 20, 30]);
-  },
   /** Each ricochet of a chain rings one step higher. */
   strike(n: number) { const m = 64 + [0, 2, 4, 7, 9][(n - 1) % 5] + 12 * Math.floor((n - 1) / 5); tone(150, 0.14, { to: 50, g: 0.5 }); noise(0.1, 2600, { g: 0.3 }); [0, 7, 12].forEach((d, i) => tone(hz(m + d), 0.2, { type: 'square', g: 0.12, at: ac ? ac.currentTime + i * 0.035 : 0 })); buzz([22, 12, 14]); },
   letter(n: number) { [0, 4, 7, 12].forEach((d, i) => tone(hz(65 + n * 2 + d), 0.34, { type: 'triangle', g: 0.24, at: ac ? ac.currentTime + i * 0.05 : 0 })); tone(hz(89 + n * 2), 0.5, { g: 0.12, at: ac ? ac.currentTime + 0.2 : 0 }); noise(0.35, 2500, { to: 7000, g: 0.14 }); buzz([18, 20, 26]); },
@@ -132,6 +124,12 @@ export const fx = {
   layer(n: number) { noise(0.55, 2600, { to: 300, g: 0.6, q: 0.5 }); tone(140, 0.6, { to: 32, g: 0.8 }); for (let i = 0; i < 7; i++) noise(0.05, 2200 + Math.random() * 4200, { g: 0.24, q: 6, at: ac ? ac.currentTime + 0.05 + i * 0.05 : 0 }); [0, 7, 12].forEach((d, i) => tone(hz(71 + n * 5 + d), 0.4, { type: 'square', g: 0.1, at: ac ? ac.currentTime + 0.06 + i * 0.06 : 0 })); buzz([70, 30, 110]); },
   inhale() { noise(1.35, 260, { to: 2600, g: 0.3, q: 2.4 }); tone(110, 1.3, { type: 'triangle', to: 420, g: 0.1, a: 0.4 }); },
   blow() { noise(1.8, 1900, { to: 240, g: 0.62, q: 0.6 }); tone(170, 1.5, { type: 'sawtooth', to: 62, g: 0.13, a: 0.08 }); buzz([20, 10, 20, 10, 20, 10, 60]); },
+  /** The Egg is up to something. */
+  menace(k: string) { const T = ac ? ac.currentTime : 0; if (k === 'guard') { tone(hz(76), 0.3, { type: 'triangle', g: 0.24 }); return; } if (k === 'jar') { noise(0.4, 900, { to: 3200, g: 0.24, q: 3 }); return; } for (let i = 0; i < (k === 'urchin' ? 7 : 4); i++) tone((k === 'urchin' ? 620 : 210) + i * (k === 'urchin' ? 90 : 60), 0.1, { type: k === 'urchin' ? 'square' : 'triangle', to: 300 + i * 120, g: 0.13, at: T + i * 0.12 }); buzz([20, 40, 20, 40, 20]); },
+  attack(k: string) { if (k === 'urchin') { for (const f of [1900, 2500, 3100]) tone(f, 0.24, { type: 'sawtooth', to: f * 0.5, g: 0.08 }); noise(0.25, 5200, { to: 1500, g: 0.45 }); } else if (k === 'jar') { for (const f of [523, 787, 1170]) tone(f, 0.55, { type: 'square', to: f * 0.98, g: 0.08 }); noise(0.12, 3000, { g: 0.5 }); tone(110, 0.3, { to: 50, g: 0.6 }); } else if (k === 'guard') { for (const m of [64, 67, 70, 73]) tone(hz(m), 0.7, { type: 'sawtooth', g: 0.09 }); tone(80, 0.4, { to: 40, g: 0.6 }); } else for (let i = 0; i < 3; i++) tone(180 + i * 70, 0.16, { type: 'sine', to: 420 + i * 90, g: 0.24, at: ac ? ac.currentTime + i * 0.07 : 0 }); buzz([60, 30, 60]); },
+  squish(n: number) { tone(260 + n * 70, 0.16, { type: 'triangle', to: 900 + n * 120, g: 0.24 }); noise(0.16, 1100, { to: 320, g: 0.4, q: 1.6 }); buzz(22); },
+  bosswin() { [72, 76, 79, 84, 88].forEach((m, i) => tone(hz(m), 0.22, { type: 'square', g: 0.11, at: ac ? ac.currentTime + i * 0.045 : 0 })); noise(0.4, 900, { to: 5200, g: 0.3 }); buzz([20, 20, 60]); },
+  laugh() { for (let i = 0; i < 4; i++) tone(330 - i * 28, 0.13, { type: 'sawtooth', to: 230 - i * 22, g: 0.13, at: ac ? ac.currentTime + 0.22 + i * 0.15 : 0 }); },
   through() { [71, 66].forEach((m, i) => tone(hz(m), 0.2, { type: 'square', g: 0.1, at: ac ? ac.currentTime + i * 0.1 : 0 })); noise(0.2, 1400, { to: 400, g: 0.2 }); },
   win() { noise(1.2, 700, { to: 6500, g: 0.4, q: 0.5 }); tone(90, 0.9, { to: 34, g: 0.7 }); [59, 63, 66, 71, 66, 71, 75, 83].forEach((m, i) => tone(hz(m), 0.26, { type: 'square', g: 0.12, at: ac ? ac.currentTime + i * 0.09 : 0 })); buzz([30, 30, 30, 30, 80]); },
   lose() { [60, 59, 58, 53].forEach((m, i) => tone(hz(m), 0.4, { type: 'triangle', g: 0.2, at: ac ? ac.currentTime + i * 0.2 : 0 })); },
@@ -140,16 +138,8 @@ export const fx = {
   scatter() { [88, 83, 79, 74, 71].forEach((m, i) => tone(hz(m), 0.09, { type: 'triangle', to: hz(m + 5), g: 0.12, at: ac ? ac.currentTime + 0.05 + i * 0.05 : 0 })); },
   /** Another hand of cards. */
   shuffle() { noise(0.12, 1500, { to: 3800, g: 0.32, q: 0.8 }); tone(260, 0.09, { type: 'square', to: 520, g: 0.13 }); buzz(12); },
-  /** Paper torn off, then a little fanfare. */
-  gift() { const T = ac ? ac.currentTime : 0; noise(0.14, 2400, { to: 5200, g: 0.3 }); [72, 76, 79, 84].forEach((m, i) => tone(hz(m), i === 3 ? 0.3 : 0.08, { type: 'square', g: 0.12, at: T + 0.04 + i * 0.05 })); buzz([14, 12, 26]); },
-  /** A power set free. */
-  unleash() { const T = ac ? ac.currentTime : 0; noise(0.4, 600, { to: 5200, g: 0.4, q: 0.7 }); tone(110, 0.3, { to: 44, g: 0.5 }); [67, 74, 79, 86].forEach((m, i) => tone(hz(m), 0.2, { type: 'sawtooth', g: 0.1, at: T + i * 0.035 })); buzz([30, 15, 45]); },
   /** Letting go of the spring: lighter than a dash. */
   relaunch() { noise(0.24, 700, { to: 2800, g: 0.22, q: 0.9 }); tone(260, 0.2, { type: 'triangle', to: 620, g: 0.13 }); buzz(14); },
-  toot(n: number, me: boolean) { const g = me ? 0.3 : 0.08; tone(118 - n * 12, 0.34 + n * 0.05, { type: 'sawtooth', to: 62 + n * 9, g }); noise(0.3, 240, { to: 130, g: g * 1.1, q: 5 }); if (me) buzz([18, 8, 18, 8, 30]); },
-  quack(me: boolean) { const T = ac ? ac.currentTime : 0, g = me ? 0.2 : 0.05; for (const d of [0, 0.11]) tone(520, 0.09, { type: 'sawtooth', to: 330, g, at: T + d }); if (me) buzz(16); },
-  boing(n: number, me: boolean) { const g = me ? 0.28 : 0.07; tone(150 + n * 40, 0.42, { type: 'triangle', to: 720 + n * 120, g }); tone(90, 0.12, { to: 50, g }); if (me) buzz(22); },
-  honk() { const T = ac ? ac.currentTime : 0; for (const [d, l] of [[0, 0.12], [0.16, 0.34]]) for (const f of [233, 294, 349]) tone(f, l, { type: 'sawtooth', to: f * 0.985, g: 0.1, at: T + d }); buzz([30, 20, 60]); },
   tick(f: number) { tone(hz(72 + Math.round(f * 19)), 0.07, { type: 'square', g: 0.07 }); },
   pipe() { noise(0.7, 260, { to: 3400, g: 0.42, q: 1.4 }); tone(90, 0.6, { type: 'sawtooth', to: 620, g: 0.14 }); buzz([30, 20, 60]); },
   pipeout() { tone(140, 0.18, { to: 50, g: 0.5 }); noise(0.34, 3200, { to: 500, g: 0.36 }); buzz(40); },

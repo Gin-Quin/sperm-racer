@@ -9,7 +9,7 @@ for (const root of roots) {
   for (const hard of [0, 0.2, 0.4, 0.7, 1, 1.5]) {
     const rng = mulberry(99), speed: number[] = [], time: number[] = [], spread: number[] = [], wins: number[] = []; let top = 0, fast = 0, slow = 0, n = 0, swaps = 0;
     for (let i = 0; i < N; i++) {
-      const world = makeWorld({ seed: Math.floor(rng() * 1e9), diff: Math.min(1, hard * 0.85), gold: i % 5 === 4 }), level = trackOf({ world }), me = makeRacer('me', 'me', 'me', { pack: 'AQAAAAAA', trail: 0 }, {});
+      const world = makeWorld({ egg: 'plain', seed: Math.floor(rng() * 1e9), diff: Math.min(1, hard * 0.85), gold: i % 5 === 4 }), level = trackOf({ world }), me = makeRacer('me', 'me', 'me', { pack: 'AQAAAAAA', trail: 0 }, {});
       const race = new Race({ level, racers: [...soloBots({ world, hard }), me] }), bots = race.racers.filter((r: any) => r !== me); race.t = 0; race.started = true;
       race.racers.forEach((r: any, k: number) => { r.y = level.len - 60 - k * 12; r.x = r.tx = r.px = level.cx(r.y); r.v = 600; r.gate = 1e9; });
       const from = new Map<any, [number, number]>(), mean = new Map<any, [number, number]>(); let next = 0, eye = 0, first: any = null;

@@ -21,7 +21,7 @@ import { rivalGenes, train } from '../solo';
 import { EMOTES } from '../stage';
 import { current, levelOf, persist, save } from '../store';
 import { TWIST_TXT } from '../text';
-import { makeWorld, TUNE_OF } from '../world';
+import { EGGS, makeWorld, TUNE_OF } from '../world';
 import { shareBeast } from './share';
 import { backdropRace, introOf } from './solo';
 import { tutorial } from './tutorial';
@@ -138,10 +138,10 @@ function race(info: RaceInfo, back?: Back) {
   if (!info.racers.includes(n.you)) { // too late for this one
     const b = current()!; show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Course en cours', 'Race in progress')), close(nav.home)), h('p', null, info.index + 1 < info.of ? tr(`${b.name} entre en piste à la prochaine.`, `${b.name} joins the next one.`) : tr('C’est la dernière de la coupe. Reste pour la revanche !', 'It is the last one of the cup. Stay for the rematch!')),
       h('div', { class: 'window' }, beastView(Math.min(ui.clientWidth - 36, 420), Math.min(230, ui.clientHeight * 0.28), () => b.pack, { home: true, pad: 10 })), h('div', { class: 'players' }, room.players.filter((p) => info.racers.includes(p.id)).map((p) => row(p, tr('en piste', 'racing')))), h('div', { class: 'grow' }), btn(tr('Quitter le salon', 'Leave the room'), nav.home, 's'))); return; }
-  const world = makeWorld({ seed: info.seed, theme: info.theme, diff: info.hard * 0.85, gold: info.egg, gentle: info.index === 0 }), r = mulberry(info.seed);
+  const world = makeWorld({ seed: info.seed, theme: info.theme, diff: info.hard * 0.85, gold: info.egg, egg: EGGS[info.boss ?? -1], gentle: info.index === 0 }), r = mulberry(info.seed);
   audio.unlock(); void keepAwake(true); audio.play(TUNE_OF[world.theme]);
   const players = info.racers.map((id) => { const p = room.players.find((x) => x.id === id); return makeRacer(id, id === n.you ? 'me' : 'net', p?.name ?? '?', { pack: p?.pack ?? 'AQALAAEA', trail: p?.trail ?? 0 }, unpackGenome(p?.genes ?? '')); });
-  const bots = info.bots.map((b, i) => { const x = train(makeRacer(b.id, 'bot', b.name, { pack: rivalPack(b.name, b.level), trail: 0 }, rivalGenes(r, b.level, b.kind)), b.kind, info.hard, strength(i, info.bots.length), r); if (!n.host) x.kind = 'net'; return x; });
+  const bots = info.bots.map((b, i) => { const x = train(makeRacer(b.id, 'bot', b.name, { pack: rivalPack(b.name, b.level), trail: 0 }, rivalGenes(r, b.level)), b.kind, info.hard, strength(i, info.bots.length), r); if (!n.host) x.kind = 'net'; return x; });
   const it = new Race({ level: new Level(world), racers: [...players, ...bots], multi: true, emit: stage.handle, send: (e: GameEvent) => n.send({ t: 'ev', e }) });
   const now = () => (n.now() - info.startAt) / 1000; it.t = now(); if (back) { it.catchUp(back, true); mp.close = back.close; mp.acked = new Set(Object.keys(back.fins)); } stage.begin(it); stage.podium = podiumOf(it.racers.length); stage.clock = now; mp.race = it; const self = it.me, sent = new Map<string, number>(); let acc = 0;
   if (it.t > 1) it.started = true;

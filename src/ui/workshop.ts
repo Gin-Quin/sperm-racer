@@ -15,7 +15,7 @@ import { habitat } from '../draw/habitat';
 import { Pen } from '../draw/ink';
 import { drawSwimmer } from '../draw/swimmer';
 import { bi, tr } from '../i18n';
-import { current, keepSafe, levelOf, meet, mutationsDue, newBeast, newSeed, persist, save, type Beast } from '../store';
+import { dueLevel, current, keepSafe, levelOf, meet, mutationsDue, newBeast, newSeed, persist, save, type Beast } from '../store';
 import { CLADE_NAME, geneDesc, geneName, geneShort, INSTINCT, SLOT_NAME } from '../text';
 import { editor } from './editor';
 import { syncShelf } from './share';
@@ -66,9 +66,9 @@ export const geneStars = (lv: number) => lv > 1 && h('span', { class: 'stars r2'
 /** At levels 10, 25 and 50 a creature hands out a mutation, to itself or to any other creature. This one is for good. */
 export function mutate(from: Beast, then: () => void, leave = then) {
   if (!mutationsDue(from)) return then(); audio.play(-1);
-  const level = MILESTONES[from.given], many = save.beasts.length > 1, [W, H] = room(many ? 384 : 290); let to = from, sel = 0, done = false, popped = -9;
+  const level = dueLevel(from), many = save.beasts.length > 1, [W, H] = room(many ? 384 : 290); let to = from, sel = 0, done = false, popped = -9;
   // Same creature, same level, same cards: coming back later changes nothing.
-  const deal3 = () => rollOffers(mulberry(hash(`${from.id}:${level}`)), unpackGenome(to.genes), 3); let offers = deal3();
+  const deal3 = () => rollOffers(mulberry(hash(`${from.id}:${level}${from.given < 0 ? from.given : ''}`)), unpackGenome(to.genes), 3); let offers = deal3();
   const shown = () => (done || !offers[sel] ? unpackGenome(to.genes) : applyOffer(unpackGenome(to.genes), offers[sel]));
   let back: HTMLCanvasElement | null = null, home = '';
   const cv = live(W, H, (c, t, boil) => {
@@ -84,13 +84,13 @@ export function mutate(from: Beast, then: () => void, leave = then) {
     panel.replaceChildren(
       many ? h('div', { class: 'strip' }, [from, ...save.beasts.filter((b) => b !== from)].map((b) => h('button', { type: 'button', class: 'chip' + (b === to ? ' on' : ''), 'aria-label': b.name, 'aria-pressed': String(b === to), onclick: () => { audio.fx.ui(); to = b; offers = deal3(); sel = 0; pop(); draw(); } }, beastView(44, 44, () => b.pack, { still: true, pad: 2 })))) : '',
       o ? h('div', { class: 'cards genes' }, offers.map((x, i) => h('button', { type: 'button', class: 'mini' + (i === sel ? ' on' : ''), 'aria-label': geneName(x.c, x.slot), 'aria-pressed': String(i === sel), onclick: () => { audio.unlock(); audio.fx.ui(); sel = i; pop(); draw(); } }, emblemView(48, x.c), h('i', null, bi(SLOT_NAME[x.slot]))))) : '',
-      h('div', { class: 'about' }, o ? [h('h3', null, geneName(o.c, o.slot), geneStars(o.lv)), h('p', { class: 'sm' }, geneDesc(o.c, o.slot)), o.slot === 'power' && h('p', { class: 'sm' }, h('b', null, tr('En course : tape sur ta créature quand il est prêt.', 'In a race: tap your creature when it is ready.'))), wakes.length > has && h('p', { class: 'sm' }, h('b', null, tr(`Famille ${wakes[wakes.length - 1].name} : `, `${wakes[wakes.length - 1].name} family: `)), wakes[wakes.length - 1].text, '.')] : h('p', null, tr(`${to.name} a déjà toutes les mutations possibles.`, `${to.name} already has every possible mutation.`))),
+      h('div', { class: 'about' }, o ? [h('h3', null, geneName(o.c, o.slot), geneStars(o.lv)), h('p', { class: 'sm' }, geneDesc(o.c, o.slot)), wakes.length > has && h('p', { class: 'sm' }, h('b', null, tr(`Famille ${wakes[wakes.length - 1].name} : `, `${wakes[wakes.length - 1].name} family: `)), wakes[wakes.length - 1].text, '.')] : h('p', null, tr(`${to.name} a déjà toutes les mutations possibles.`, `${to.name} already has every possible mutation.`))),
       btn([tr('Greffer', 'Graft it'), many && h('small', null, tr(`à ${to.name}, niveau ${levelOf(to)}`, `onto ${to.name}, level ${levelOf(to)}`))], graft, 'go', { disabled: !o }));
   };
   const graft = () => {
     const o = offers[sel]; if (!o || done) return; to.genes = packGenome(applyOffer(unpackGenome(to.genes), o)); from.given++; done = true; persist(); syncShelf(); pop(); audio.fx.graft(); party(80); const left = mutationsDue(from);
     top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, to.name)));
-    panel.replaceChildren(h('div', { class: 'about center' }, h('div', { class: 'big pop' }, geneName(o.c, o.slot)), h('p', null, h('b', null, geneShort(o.c, o.slot)), tr(', dès la prochaine course.', ', from the next race on.')), !left && from.given < MILESTONES.length && h('p', { class: 'sm dim' }, tr(`${from.name} en gagnera une autre au niveau ${MILESTONES[from.given]}`, `${from.name} will win another one at level ${MILESTONES[from.given]}`))),
+    panel.replaceChildren(h('div', { class: 'about center' }, h('div', { class: 'big pop' }, geneName(o.c, o.slot)), h('p', null, h('b', null, geneShort(o.c, o.slot)), tr(', dès la prochaine course.', ', from the next race on.')), !left && from.given > 0 && from.given < MILESTONES.length && h('p', { class: 'sm dim' }, tr(`${from.name} en gagnera une autre au niveau ${MILESTONES[from.given]}`, `${from.name} will win another one at level ${MILESTONES[from.given]}`))),
       left ? btn([tr('Mutation suivante', 'Next mutation'), h('small', null, tr(`Encore ${left} à choisir`, `${left} more to choose`))], () => mutate(from, then, leave), 'go') : btn(tr('Continuer', 'Continue'), then, 'go'));
   };
   draw(); show(screen('solid workshop splice', h('div', { class: 'stand' }, cv, top), panel));

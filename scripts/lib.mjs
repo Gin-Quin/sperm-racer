@@ -15,7 +15,7 @@ const ready = JSON.parse(readFileSync(new URL('./saves.json', import.meta.url), 
 /** Six creatures, from level 1 to level 91. */
 export const zoo = () => structuredClone(ready.many);
 /** A save of somebody who already plays, with one creature of level 4 (or `beasts`). */
-export const player = (o = {}) => { const b = { ...zoo()[2], name: 'Gustave' }; return { key: hex() + hex(), name: 'Robot', lang: 'fr', music: true, sound: true, haptics: true, nuc: 340, own: [], trail: 0, beasts: [b], cur: (o.beasts ?? [b])[0]?.id ?? '', skill: 0.2, runs: 6, seed: 4242, seen: ready.seen, homes: [0, 2, 5], tuto: true, v3: true, v4: true, shelf: '', ...o }; };
+export const player = (o = {}) => { const b = { ...zoo()[2], name: 'Gustave' }; return { key: hex() + hex(), name: 'Robot', lang: 'fr', music: true, sound: true, haptics: true, nuc: 340, own: [], trail: 0, beasts: [b], cur: (o.beasts ?? [b])[0]?.id ?? '', skill: 0.2, runs: 6, seed: 4242, seen: ready.seen, homes: [0, 2, 5], tuto: true, v3: true, v4: true, v5: true, lazy: false, shelf: '', ...o }; };
 /** Safari keeps the sound off until a first touch: the game then opens on its title screen. */
 export const enter = async (p) => { await p.locator('.screen').first().waitFor({ timeout: 15000 }); const t = p.locator('.screen.title'); if (await t.count()) await t.click(); };
 /** Starts a page from a save. It survives reloads. */
@@ -38,19 +38,27 @@ export const robot = (p) => p.evaluate(() => {
   const loop = (now) => {
     if (!on) return; requestAnimationFrame(loop); const dt = (now - last) / 1000; last = now; const R = window.robot;
     if (!down) { send('pointerdown', cx, R.y); down = true; }
+    // With `duel`, the thumb answers the attacks of the Egg, after a human delay.
+    const D = window.G?.stage.race?.duel; if (R.duel && D?.on) {
+      const k = D.kind, up = () => { if (down) { send('pointerup', cx, R.y); down = false; } }; R.wait = D.asks || D.phase === 'warn' ? (R.wait ?? 0) + dt : 0;
+      if (k === 'urchin' && R.wait > 0.45) { send('pointermove', cx, R.y + Math.min(1, (R.wait - 0.45) / 0.12) * 110); R.pulled = true; return; } if (R.pulled) { send('pointerup', cx, R.y + 110); down = R.pulled = false; return; }
+      if (k === 'jar' && D.asks && D.t > 0.35) { const a = now / 1000 * 11; send('pointermove', cx + Math.cos(a) * 42, R.y + Math.sin(a) * 42); return; }
+      if (k === 'guard' && R.wait > 0.5) return;
+      if (k === 'spots' && D.asks && D.t > 0.3) { if (now - (R.poked ?? 0) > 330) { R.poked = now; const s = D.spots.find((x) => !x.hit), b = cv.getBoundingClientRect(); up(); if (s) { send('pointerdown', b.left + s.u * b.width, b.top + s.v * b.height); send('pointerup', b.left + s.u * b.width, b.top + s.v * b.height); } } return; }
+    }
+    if (R.idle) { if (down) { send('pointerup', cx, R.y); down = false; } return; }
     const q = queue[0];
     if (q) {
       q.t += dt; const f = q.t;
       if (q.g === 'dash') { send('pointermove', cx, R.y - Math.min(1, f / 0.12) * 130); if (f > 0.16) queue.shift(); }
       else if (q.g === 'back') { const y = R.y + Math.min(1, f / 0.12) * 110; if (f < 0.9) send('pointermove', cx, y); else { send('pointerup', cx, y); down = false; queue.shift(); } }
       else if (q.g === 'hold') { if (f > 1.1) queue.shift(); }
-      else if (q.g === 'tap') { const [x, y] = R.me(); send('pointerup', cx, R.y); send('pointerdown', x, y); send('pointerup', x, y); down = false; queue.shift(); }
       return;
     }
     const s = window.G?.stage.race; if (s && R.steer) { const m = s.me, L = s.level, v = Math.max(200, m.v), look = 150 + v * 0.7, X = (y) => m.x + L.flow(m.x, m.y) * Math.min(260, y - m.y), yl = m.y + look * 0.6, [a, b] = L.span(X(yl), yl), w = Math.max(60, b - a), st = Math.min(0.1, 64 / w), u0 = Math.max(0.08 + 4 * st, Math.min(0.92 - 4 * st, (m.x - a) / w)); let best = u0, bc = 1e9;
       for (let i = 0; i < 9; i++) { const u = u0 + (i - 4) * st; let c = Math.abs(a + u * w - m.x) * 0.006;
         L.near(m.y + 5, m.y + look, (e) => { const eta = s.t + (e.y - m.y) / v, [p, q] = L.span(X(e.y), e.y), lx = p + u * (q - p), ex = e.a && ['spike', 'bact'].includes(e.k) ? e.x + e.a * Math.sin(eta * e.b + e.ph) : e.k === 'gate' ? e.x + e.a * Math.sin(eta * e.b + e.ph) : e.x, d = Math.abs(lx - ex);
-          if (['spike', 'bact', 'bubble', 'pillar', 'rotor', 'acid', 'curtain'].includes(e.k) && d < e.r + 24) c += 3; if (['nuc', 'gene', 'shield', 'gift'].includes(e.k)) c += d < 34 ? -1.6 : Math.min(0.8, d / 900); if (e.k === 'gate' && d > e.r - 14 && lx > e.lo && lx < e.hi) c += 1 + d * 0.012; if (e.k === 'whirl' && d < 50) c += 2; });
+          if (['spike', 'bact', 'bubble', 'pillar', 'rotor', 'acid', 'curtain'].includes(e.k) && d < e.r + 24) c += 3; if (['nuc', 'gene', 'shield'].includes(e.k)) c += d < 34 ? -1.6 : Math.min(0.8, d / 900); if (e.k === 'gate' && d > e.r - 14 && lx > e.lo && lx < e.hi) c += 1 + d * 0.012; if (e.k === 'whirl' && d < 50) c += 2; });
         for (const o of s.mobs) if (o.y > m.y && o.y < m.y + look * 1.4 && Math.abs(a + u * w - o.x) < o.r + 26) c += 3;
         if (c < bc) { bc = c; best = u; } }
       const [p, q] = L.span(m.x, m.y + 60); cx += Math.max(-420 * dt, Math.min(420 * dt, (p + best * (q - p) - m.x) * 0.09)); cx = Math.max(50, Math.min(innerWidth - 50, cx)); }

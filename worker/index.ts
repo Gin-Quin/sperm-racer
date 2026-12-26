@@ -1,7 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { goodPack, levelOfPack, MAX_EXHIBITS, rivalLevel, strength, type Exhibit, type Shelf } from '../shared/beast';
-import { BARE, CLADES, goodGenes } from '../shared/genes';
-import { GIFTS } from '../shared/gifts';
+import { BARE, goodGenes } from '../shared/genes';
 import { mulberry, shuffle } from '../shared/rng';
 import {
   MAX_PLAYERS, POINTS,
@@ -177,11 +176,9 @@ export class Room extends DurableObject<Env> {
         const e = m.e as GameEvent | undefined; if (!e || typeof e !== 'object') return;
         const isBot = (x?: string) => !!s.race?.bots.some((b) => b.id === x);
         if (e.from !== id && !(host && isBot(e.from))) return;
-        const out: GameEvent = { k: e.k, from: e.from, a: num(e.a, -80, 40, 0), x: num(e.x, -4000, 4000), y: num(e.y, 0, 200_000) };
-        if (e.k === 'fx') { if (!(CLADES as readonly string[]).includes(String(e.p))) return; out.p = e.p; this.cast({ t: 'ev', e: out }, id); return; }
-        if (e.k === 'gift') { if (!(GIFTS as readonly string[]).includes(String(e.p))) return; out.p = e.p; this.cast({ t: 'ev', e: out }, id); return; }
+        const out: GameEvent = { k: e.k, from: e.from, a: num(e.a, -80, 40, 0) };
         if (e.k === 'emote') { this.cast({ t: 'ev', e: out }, id); return; }
-        if (!['stun', 'slow', 'ink', 'push'].includes(e.k) || typeof e.to !== 'string') return;
+        if (!['stun', 'push'].includes(e.k) || typeof e.to !== 'string') return;
         out.to = e.to; this.to(isBot(e.to) ? s.host : e.to, { t: 'ev', e: out }); return;
       }
       case 'fin': {
@@ -269,8 +266,8 @@ export class Room extends DurableObject<Env> {
     const r = mulberry(s.seed + s.index * 977), on = s.players.filter((p) => !this.gone(p, LATE)), want = s.bots ? Math.min(MAX_PLAYERS, Math.max(6, on.length + 1)) - on.length : 0, level = on.reduce((a, p) => a + levelOfPack(p.pack), 0) / Math.max(1, on.length);
     const names = shuffle(r, [['Jean-Michel', 0], ['Gros Robert', 2], ['Mamie Sieste', 3], ['Kévin Triche', 5], ['Tata Valise', 4], ['Turbo Dédé', 0], ['Bob Tongs', 4], ['Maître Filou', 5]] as [string, number][]);
     const bots: BotInfo[] = Array.from({ length: Math.max(0, want) }, (_, i) => ({ id: 'b' + i, name: names[i][0], kind: names[i][1], level: rivalLevel(level, strength(i, want)) }));
-    // Every race ends at the Egg, the last one of a cup at a golden one.
-    s.race = { index: s.index, of: s.races, theme: s.themes[s.index], seed: Math.floor(r() * 1e9), hard: 0.16 + (0.34 * s.index) / Math.max(1, s.races - 1), egg: s.index === s.races - 1, startAt: now + LEAD_IN, racers: shuffle(r, on.map((p) => p.id)), bots };
+    // Every race ends at the Egg, the last one of a cup at a golden one. Five in a row are all different.
+    s.race = { index: s.index, of: s.races, theme: s.themes[s.index], seed: Math.floor(r() * 1e9), hard: 0.16 + (0.34 * s.index) / Math.max(1, s.races - 1), egg: s.index === s.races - 1, boss: (s.themes[0] + s.index) % 5, startAt: now + LEAD_IN, racers: shuffle(r, on.map((p) => p.id)), bots };
     for (const p of s.players) p.ready = false; s.host = this.leader(s.players.filter((p) => p.online));
     s.due = now + LEAD_IN + RACE_MAX; await this.save(); await this.arm(); this.castRoom(); this.cast({ t: 'race', race: s.race, now });
   }

@@ -29,7 +29,7 @@ export interface RoomInfo {
 export interface BotInfo { id: string; name: string; kind: number; level: number }
 
 export interface RaceInfo {
-  index: number; of: number; theme: number; seed: number; hard: number; egg: boolean; startAt: number;
+  index: number; of: number; theme: number; seed: number; hard: number; /** The Egg is a golden one. */ egg: boolean; /** Which Egg it is, as a number in `EGGS`. */ boss?: number; startAt: number;
   racers: string[]; bots: BotInfo[];
 }
 
@@ -39,13 +39,13 @@ export interface ResultRow { id: string; time: number | null; points: number; bo
 export type StateRow = [string, number, number, number, number, number, number, number];
 
 export const F = {
-  spin: 1, dash: 2, stun: 4, fly: 8, ball: 16, still: 64, transe: 128, inked: 256, shield: 512, mega: 2048,
+  spin: 1, dash: 2, stun: 4, still: 64, transe: 128, shield: 512, mega: 2048,
 } as const;
 
 /** Effects one racer causes on another, or that everybody should see. */
 export interface GameEvent {
-  k: 'stun' | 'slow' | 'ink' | 'push' | 'fx' | 'emote' | 'gift';
-  to?: string; from: string; p?: string; x?: number; y?: number; a?: number;
+  k: 'stun' | 'push' | 'emote';
+  to?: string; from: string; a?: number;
 }
 
 /** What somebody who drops back into a race has missed: finish times, their own last known place, and when the race closes (0: not yet). */

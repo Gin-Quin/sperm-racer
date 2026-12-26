@@ -1,7 +1,7 @@
 {
   "name": "sperm-racer",
   "private": true,
-  "version": "3.0.0",
+  "version": "4.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite build && wrangler dev --port 8787",
@@ -17,7 +17,8 @@
     "field": "bun scripts/field.ts",
     "gestures": "bun scripts/gestures.ts",
     "test:solo": "node scripts/solo.mjs",
-    "test:gifts": "node scripts/gifts.mjs",
+    "test:bosses": "node scripts/bosses.mjs",
+    "test:mutations": "node scripts/mutations.mjs",
     "test:multi": "node scripts/multi.mjs",
     "test:net": "node scripts/net.mjs",
     "test:tuto": "node scripts/tuto.mjs http://localhost:8787/",
