@@ -7,7 +7,7 @@ import { makeRacer, Race, type Input } from '../src/race';
 import { afterRace, trackOf, PODIUM, soloBots, trips, type Trip } from '../src/solo';
 
 const EGG = packBody({ shape: 0, col: 0, seed: 1, home: 0, layers: [] });
-export interface Skill { name: string; rate: number; jitter: number; react: number; blunder: number; /** Strokes per second against the Egg, with nothing else to do. */ sprint: number; /** Plays in easy mode: steers, taps, and nothing else. */ lazy?: boolean }
+export interface Skill { name: string; rate: number; jitter: number; react: number; blunder: number; /** Strokes per second against the Egg, with nothing else to do. */ sprint: number; /** Plays in easy mode: steers, taps, and nothing else. */ lazy?: boolean; /** Knows the track by heart: heads for the secret passages, and flicks through them. */ knows?: boolean }
 export const SKILLS: Skill[] = [
   { name: 'debutant', rate: 3.0, jitter: 0.3, react: 0.32, blunder: 0.32, sprint: 4.8 },
   { name: 'moyen', rate: 3.8, jitter: 0.16, react: 0.22, blunder: 0.13, sprint: 6.3 },
@@ -15,9 +15,9 @@ export const SKILLS: Skill[] = [
   { name: 'tranquille', rate: 3.8, jitter: 0.16, react: 0.22, blunder: 0.13, sprint: 6.3, lazy: true },
 ];
 
-export function play(trip: Trip, sk: Skill, salt = 7) {
+export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
   const level = trackOf(trip), rng = mulberry(trip.world.seed + salt), me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {}), count: Record<string, number> = {}, marks: number[] = [];
-  const race = new Race({ level, racers: [...soloBots(trip), me], emit: (e) => { if (e.r === me || !e.r) count[e.k] = (count[e.k] ?? 0) + 1; if (e.r === me && STRONG.includes(e.k)) marks.push(race.t); } });
+  const race = new Race({ level, racers: [...bots, me], emit: (e) => { if (e.r === me || !e.r) count[e.k] = (count[e.k] ?? 0) + 1; if (e.r === me && STRONG.includes(e.k)) marks.push(race.t); } });
   let next = -1, think = 0, goal = 0.5, danger = false, still = 0, eye = 0, top = 0, sum = 0, n = 0, wave = 0, off = 0, aimed = 0.5, swaps = 0, rank = 0, rest = 0, tap = 0, noticed = 0, sure = true; const late: [number, number][] = [], dt = 1 / 50;
   while (race.t < 260 && me.fin === null) {
     const inp: Input = { dx: 0, strokes: [], moves: [], still: 0 };
@@ -61,6 +61,7 @@ export function play(trip: Trip, sk: Skill, salt = 7) {
       inp.dx = (Math.max(-10, Math.min(10, tx - (me.tx - off))) + o - off) / 1.4; off = o;
       if ((next -= dt) <= 0) { inp.strokes.push({ amp: 60, dt: 0 }); next = (1 / sk.rate) * (1 + (rng() - 0.5) * 2 * sk.jitter); }
     }
+    if (sk.knows && race.t > 0) for (const h of level.holesNear(me.y)) if (h.seal && !h.open && me.y > h.y0 - 900 && me.y < h.y0 - 20) { const [a, b] = level.span(me.x, me.y + 40); aimed = h.seal < 0 ? -0.12 : 1.12; late.length = 0; if (me.y > h.y0 - 330 && me.rush < 1.6 && me.energy >= 1 && Math.min(me.x - a, b - me.x) < 40) { inp.moves = ['dash']; inp.aim = h.seal * 0.5; } }
     // Ricochets: notice a target, then flick at it, missing now and then.
     if (me.energy >= 1 && !me.strike && race.t > 0) {
       const t = race.aimAt(null);

@@ -94,7 +94,7 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
   /** Time left to enjoy a soft spot of the Egg. Rivals: time left to answer its attack, and whether they will manage. Easy mode: strokes due, and what is left of the last tap. */
   open: number; trial: number; pass: boolean; auto: number; kick: number;
   lastStroke: number; ema: number; strike: Target | null; strikeT: number;
-  ai: { kind: number; /** Where this rival likes to sit compared with the best human. */ gap: number; base: number; cap: number; pace: number; skill: number; /** Strokes per second against the Egg. */ wrist: number; /** What it is up to there (sprint, cruise or slump, as a share of its usual pace), for how long, and how moody it is, from 0 to 1. */ gear: number; gearT: number; nerve: number; peck: number; goal: number; think: number; wob: number; cd: number; /** Time left reversing. */ back: number };
+  ai: { kind: number; /** Where this rival likes to sit compared with the best human. */ gap: number; /** How closely it follows that place: 1 as usual, 0 for a rival who runs its own race and waits for nobody. */ tie: number; base: number; cap: number; pace: number; skill: number; /** Strokes per second against the Egg. */ wrist: number; /** What it is up to there (sprint, cruise or slump, as a share of its usual pace), for how long, and how moody it is, from 0 to 1. */ gear: number; gearT: number; nerve: number; peck: number; goal: number; think: number; wob: number; cd: number; /** Time left reversing. */ back: number };
   net: { y: number; x: number; v: number; t: number; dig: number; /** Off the ground, over there. */ air?: boolean };
   /** Circuits: the flight under way and the height above the ground; the cannon it sits in, since when, and the last one it used; time left between the jaws of Josiane. */
   hop: Hop | null; z: number; gun: Ent | null; gunT: number; gunId: number; gulp: number;
@@ -116,7 +116,7 @@ export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: S
     babies: 0, shield: st.featherCd > 0, shieldT: 0, spinHit: false, freeHits: st.freeHits,
     nuc: 0, letters: 0, goo: 0, rubbing: false,
     dig: 0, fin: null, rank: 1, hits: 0, rate: 0, beat: 0.25, spot: 0, turn: 0, slip: 0, docked: 0, open: 0, trial: 0, pass: true, auto: 0, kick: 0, lastStroke: -9, ema: 0.25, strike: null, strikeT: 0,
-    ai: { kind: 0, gap: 0, base: 0.9, cap: 2, pace: 1, skill: 0.6, wrist: 5, gear: 1, gearT: 0.8 + Math.random() * 2, nerve: Math.random(), peck: 0, goal: 0.5, think: Math.random() * 0.2, wob: Math.random() * 6, cd: 5 + Math.random() * 6, back: 0 },
+    ai: { kind: 0, gap: 0, tie: 1, base: 0.9, cap: 2, pace: 1, skill: 0.6, wrist: 5, gear: 1, gearT: 0.8 + Math.random() * 2, nerve: Math.random(), peck: 0, goal: 0.5, think: Math.random() * 0.2, wob: Math.random() * 6, cd: 5 + Math.random() * 6, back: 0 },
     net: { y: 0, x: 0, v: 0, t: 0, dig: 0 }, hop: null, z: 0, gun: null, gunT: 0, gunId: -1, gulp: 0,
   };
 }
@@ -150,7 +150,7 @@ export class Race {
     this.level = o.level; this.racers = o.racers; this.multi = !!o.multi; this.tuto = !!o.tuto; this.drill = !!o.drill;
     this.emit = o.emit ?? (() => {}); this.send = o.send ?? (() => {});
     this.me = o.racers.find((r) => r.kind === 'me')!; this.shell = this.level.world.gold ? SHELL_GOLD : SHELL; this.hold = 4.2 + 2.6 * this.level.diff;
-    this.duel = new Duel(this.level.world.egg, { me: this.me, racers: this.racers, bite: (r, a) => this.bite(r, a), ev: (k, r, a, s) => { const [x, y] = r ? standing(this.level, r) : [0, 0]; this.ev(k, r, a, s, x, y); } }); if (this.duel.kind !== 'plain') this.shell *= THICK;
+    this.duel = new Duel(this.level.world.egg, { me: this.me, racers: this.racers, bite: (r, a) => this.bite(r, a), ev: (k, r, a, s) => { const [x, y] = r ? standing(this.level, r) : [0, 0]; this.ev(k, r, a, s, x, y); } }); if (this.duel.kind !== 'plain') this.shell *= THICK; this.shell *= this.level.world.story?.shell ?? 1;
     const n = o.racers.length, per = 5;
     o.racers.forEach((r, i) => {
       const row = Math.floor(i / per), cols = Math.min(per, n - row * per);
@@ -159,7 +159,7 @@ export class Race {
       r.net.x = r.x; r.net.y = r.y;
     });
     this.order = [...o.racers];
-    if (o.level.world.circuit !== undefined) { const race = this; this.stunts = new Stunts({ me: this.me, racers: this.racers, level: this.level, get t() { return race.t; }, gain: (r, a) => this.gain(r, a), hit: (r, x, why) => this.hit(r, x, why), ev: (k, r, a, s, x, y) => this.ev(k, r, a, s, x, y), take: (r, e) => this.take(r, e) }); }
+    if (o.level.world.circuit !== undefined || o.level.world.story) { const race = this; this.stunts = new Stunts({ me: this.me, racers: this.racers, level: this.level, get t() { return race.t; }, gain: (r, a) => this.gain(r, a), hit: (r, x, why) => this.hit(r, x, why), ev: (k, r, a, s, x, y) => this.ev(k, r, a, s, x, y), take: (r, e) => this.take(r, e) }); }
   }
 
   private ev(k: string, r: Racer | null, a?: number, s?: string, x?: number, y?: number) {
@@ -273,7 +273,7 @@ export class Race {
   // ---------------------------------------------------------------- the siege
   private digging(r: Racer) { return r.dig > 0 && r.fin === null; }
   /** Lungs of the Egg: see `breath`. */
-  get air() { return this.woke === null || this.duel.kind !== 'plain' ? 0 : breath(this.t - this.woke); }
+  get air() { return this.woke === null || this.duel.kind !== 'plain' || this.level.world.story?.calm ? 0 : breath(this.t - this.woke); }
 
   /** Nose against the shell. The faster you come in, the deeper you go. */
   private dock(r: Racer) {
@@ -661,7 +661,7 @@ export class Race {
     r.rush = r.rush < cap ? Math.min(cap, r.rush + dt * 0.15 * (1.3 - r.rush / 3)) : r.rush - 0.1 * dt;
     // Keeps the pack around the best human, then lets go for the final sprint.
     let lead = -1e9; for (const o of this.racers) if (!o.bot) lead = Math.max(lead, o.y);
-    if (lead > -1e8) { const d = lead + ai.gap * Math.min(1, t / 9) - r.y, k = r.y > L.len - 9000 ? 0.55 : 1; ai.pace = 1 + k * (d > 0 ? Math.min(0.36, d / 1300) : -Math.min(0.3, -d / 1500)); }
+    if (lead > -1e8) { const d = lead + ai.gap * Math.min(1, t / 9) - r.y, k = (r.y > L.len - 9000 ? 0.55 : 1) * ai.tie; ai.pace = 1 + k * (d > 0 ? Math.min(0.36, d / 1300) : -Math.min(0.3, -d / 1500)); }
     r.drive += (want - r.drive) * Math.min(1, 2.2 * dt); r.groove = 0.6;
     if (r.stun > 0 || r.pipe || r.gun || r.gulp > 0) return;
     ai.think -= dt; ai.cd -= dt;

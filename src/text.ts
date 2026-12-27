@@ -71,7 +71,7 @@ export const geneDesc = (c: Clade, s: Slot) => bi(GENE[c][s].d);
 
 /** The special rule of a place, and how to make the most of it. */
 /** The one thing to know about a place before the start. */
-export const ruleOf = (w: World) => bi(w.circuit === undefined ? TWIST_TXT[w.twist].d : CIRCUITS[w.circuit].line);
+export const ruleOf = (w: World) => bi(w.story ? w.story.line : w.circuit === undefined ? TWIST_TXT[w.twist].d : CIRCUITS[w.circuit].line);
 export const TWIST_TXT: Record<Twist, { n: Bi; d: Bi }> = {
   none: { n: ['Tout est calme', 'All quiet'], d: ['Rien de spécial. C’est louche.', 'Nothing special. Suspicious.'] },
   night: { n: ['Nuit noire', 'Pitch dark'], d: ['On ne voit que toi. Et des yeux. Beaucoup d’yeux.', 'You can only see yourself. And eyes. Lots of eyes.'] },
@@ -103,6 +103,9 @@ export const EGG_TXT: Record<EggKind, { n: Bi; how: Bi; say: Bi[] }> = {
   jar: { n: ['L’Ovule en bocal', 'The Pickle Jar Egg'], how: ['Quand le couvercle claque, dessine des ronds pour le dévisser.', 'When the lid slams shut, draw circles to unscrew it.'], say: [['À conserver au frais !', 'Keep refrigerated!'], ['Demande à ton père.', 'Go and ask your dad.'], ['Je suis sous vide !', 'I am vacuum-packed!']] },
   guard: { n: ['L’Ovule soleil', 'The Red Light Egg'], how: ['Un, deux, trois, soleil ! Quand il regarde, ne bouge plus.', 'Red light, green light! When it looks, freeze.'], say: [['Un, deux…', 'One, two…'], ['Je t’ai entendu.', 'I heard that.'], ['Quelqu’un a bougé ?', 'Did somebody move?']] },
 };
+
+/** How to beat the Egg of a world. The very first one never blows. */
+export const howOf = (w: Pick<World, 'egg'> & { story?: { calm: boolean } }) => (w.story?.calm ? tr('Frétille à fond, et c’est tout.', 'Wiggle like mad, and that is all.') : bi(EGG_TXT[w.egg].how));
 
 export const LATE: Bi[] = [
   ['Trop tard. Le buffet était déjà vide.', 'Too late. The buffet was already empty.'], ['Pas assez vite. L’évolution ne rembourse pas.', 'Not fast enough. Evolution offers no refunds.'],

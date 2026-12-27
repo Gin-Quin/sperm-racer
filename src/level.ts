@@ -72,12 +72,12 @@ export class Level {
 
   constructor(public world: World, public empty = false) {
     // A circuit is the same for ever: that is how you get to know it by heart. Its colours change along the way, hence the copy.
-    if (world.circuit !== undefined) this.world = { ...world };
-    this.len = world.len; this.diff = world.diff; this.seed = world.circuit === undefined ? world.seed : 4100 + world.circuit;
+    if (world.circuit !== undefined || world.story) this.world = { ...world };
+    this.len = world.len; this.diff = world.diff; this.seed = world.story ? 7300 + world.story.id : world.circuit === undefined ? world.seed : 4100 + world.circuit;
     const n = Math.ceil((this.len + 5000) / DS);
     this.mid = new Float32Array(n); this.lo = new Float32Array(n); this.hi = new Float32Array(n);
     if (empty) for (let i = 0; i < n; i++) { const m = Math.sin((i * DS) / 900) * 18, h = 168 + Math.sin((i * DS) / 610) * 8; this.mid[i] = m; this.lo[i] = m - h; this.hi[i] = m + h; }
-    else if (world.circuit !== undefined) compose(this); else generate(this);
+    else if (world.story) world.story.lay(this); else if (world.circuit !== undefined) compose(this); else generate(this);
     for (const z of this.zones) (this.by[z.k] ??= []).push(z);
     for (const e of this.ents) (this.buckets[Math.floor(e.y / BUCKET)] ??= []).push(e);
     const spread = <T extends { y0: number; y1: number }>(l: T[], out: T[][]) => { for (const o of l) for (let b = Math.floor(o.y0 / WIDE); b <= Math.floor(o.y1 / WIDE); b++) (out[b] ??= []).push(o); };

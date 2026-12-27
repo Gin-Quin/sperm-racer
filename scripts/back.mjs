@@ -12,7 +12,7 @@ const open = async (n) => { const c = await chromium.launchPersistentContext(`${
   const sw = c.serviceWorkers()[0] ?? await c.waitForEvent('serviceworker'), p = c.pages()[0]; p.errs = []; p.on('pageerror', (e) => { if (here(p)) p.errs.push(e.message); }); await p.goto('about:blank');
   p.back = async (wait = 500) => { const r = await sw.evaluate(async () => { const [t] = await chrome.tabs.query({ active: true }); try { await chrome.tabs.goBack(t.id); return true; } catch { return false; } }); await p.waitForTimeout(wait); return r; }; return p; };
 const tap = (p, n, exact = true) => p.getByRole('button', { name: n, exact }).first().tap({ timeout: 15000 }), here = (p) => p.url().startsWith(url), t = (p) => p.evaluate(() => G.stage.race.t), racing = (p) => p.evaluate(() => G.stage.mode === 'race' && !!history.state?.held);
-const go = async (p) => { await tap(p, 'Scénario'); await tap(p, 'En piste !'); await p.waitForFunction(() => G.stage.mode === 'race' && G.stage.race.t > 0.2, null, { timeout: 15000 }); };
+const go = async (p) => { await tap(p, 'Scénario'); await tap(p, 'Courses libres'); await tap(p, 'En piste !'); await p.waitForFunction(() => G.stage.mode === 'race' && G.stage.race.t > 0.2, null, { timeout: 15000 }); };
 const story = async (n, f) => { const p = await open(n); try { await f(p); } catch (e) { ok(false, n + ': ' + e.message.split('\n')[0]); await p.screenshot({ path: `shots/back-fail-${n}.png` }).catch(() => 0); } ok(!p.errs.length, n + ': no page errors ' + p.errs.slice(0, 3)); await p.context().close(); };
 
 const all = [story('solo', async (p) => {

@@ -17,6 +17,8 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/world.ts` | Tirage d'une piste : lieu, forme, règle spéciale, nom |
 | `src/generate.ts` | Construction de la piste : rives, îles, chemins, obstacles, bonus |
 | `src/tracks.ts` | Les cinq circuits, dessinés à la main avec les outils de `generate.ts` |
+| `src/story.ts`, `src/chapters.ts` | Le scénario : textes, nouveautés, rivaux et Ovule de chaque niveau, puis les pistes dessinées à la main |
+| `src/ui/story.ts` | Le choix d'un niveau et l'explication de ses nouveautés |
 | `src/level.ts` | Géométrie de la piste, utilisée par la course et le dessin |
 | `src/race.ts` | Simulation d'une course, sans affichage |
 | `src/stunts.ts` | Ce que seuls les circuits ont : sauts, canons, voitures, Josiane, piste de danse, double, pièces |
@@ -43,6 +45,11 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 - Une créature qui atteint le niveau 10, 25 ou 50 (`MILESTONES`) offre une mutation, à elle-même ou à une autre. La mutation est définitive et rangée dans `beast.genes` ; `beast.given` compte celles que la créature a déjà offertes. Les rivaux en reçoivent aux mêmes niveaux (`rivalGenes` dans `src/solo.ts`).
 - Le jeu n'a aucun pouvoir ni colis : en pleine course, personne n'a le temps de les regarder. Les deux derniers caractères de `beast.genes`, l'ancienne place du pouvoir, restent à `--`. Une créature qui avait choisi un pouvoir récupère son choix de mutation (`src/store.ts`).
 - Cinq Ovules (`EGGS` dans `src/world.ts`, `Duel` dans `src/boss.ts`) : `plain` (frétiller à fond), `spots` (taper ses boutons), `urchin` (pouce vers le bas quand il se hérisse), `jar` (dessiner des ronds pour dévisser le couvercle), `guard` (ne plus bouger quand il regarde). Chaque attaque s'annonce avant de frapper. La réussir perce la coquille, la rater coûte un peu d'avance, jamais la course. Les deux premières courses gardent l'Ovule simple. En ligne, tous les téléphones ont le même Ovule, et chacun dirige son propre combat.
+- Le scénario : douze niveaux qu'on feuillette du pouce, un par page. Tous sont ouverts dès le début, sauf le 12, réservé et sans piste (`locked` dans `src/story.ts`).
+  - Trois nouveautés par niveau, expliquées avant la première course (`LESSONS`), puis à la demande.
+  - `save.feats` garde pour chacun la part parcourue au mieux (90 % pour la piste, 10 % pour l'Ovule), la meilleure place et le meilleur temps.
+  - Un podium y donne une évolution comme ailleurs. Les rivaux dépendent du niveau, jamais des résultats passés du joueur, et une course du scénario ne change pas la difficulté des courses libres.
+  - Les pistes au hasard et les circuits sont derrière « Courses libres ».
 - Cinq circuits (`CIRCUITS` dans `src/world.ts`), toujours les mêmes, avec chacun ses nouveautés :
   - Le Cirque Volant : trampolines, cibles où atterrir, cerceaux de feu, canons, balles de jonglage ;
   - Le Périph' : voitures dans les deux sens, tremplins sur les camions, rond-point, péage, radars ;
@@ -83,6 +90,7 @@ Mesures sans navigateur :
 - `pnpm balance [créatures] [courses]` : podiums, durée et rythme obtenus par des joueurs simulés
 - `pnpm rivals [frétillements par seconde] [courses] [copie du projet à comparer]` : vitesse des rivaux contre l'Ovule, sprints et coups de mou
 - `pnpm field [courses] [copie du projet à comparer]` : écart entre rivaux faibles, moyens et forts, et qui bat qui selon la vitesse du pouce
+- `pnpm story [plan|open|play|all] [courses] [niveau]` : le scénario : chaque nouveauté expliquée avant d'apparaître, un passage toujours ouvert, et les podiums de joueurs simulés
 - `pnpm gestures` : reconnaissance des gestes
 
 Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
@@ -92,6 +100,7 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 - `pnpm test:mutations` : la marche arrière, les mutations des niveaux 10, 25 et 50, et l'absence de pouvoirs
 - `pnpm test:beat` : écoute la Boîte à Rythme et vérifie que chaque partie tombe sur les temps de la course, même après une pause
 - `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:back`
+- `pnpm test:story` : le choix d'un niveau du scénario, ses explications, une victoire, une défaite et un abandon
 - `pnpm test:training` : le menu, la traînée de chaque créature et les trois entraînements (`node scripts/training.mjs http://localhost:8787/ speed,eggs` pour choisir)
 - `pnpm test:safari [solo|multi|net|prod]` : la même chose dans le moteur de Safari, avec Docker
 - `pnpm perf` : temps de calcul et de dessin par image (`node scripts/perf.mjs http://localhost:8787/ glaces` pour choisir)
@@ -100,6 +109,7 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 Dessins, après `pnpm exec vite --port 5199` :
 
 - `/play.html?seed=3&theme=5&twist=night&shape=open` : une piste au choix (`&at=70000` pour partir près de l'Ovule, `&gold=1` pour l'Ovule en or, `&egg=jar` pour choisir l'Ovule, `&lazy=1` pour le pouce tranquille)
+- `/play.html?story=0` à `10` : un niveau du scénario
 - `/play.html?circuit=0` à `4` : un circuit. Dans la console, `G.at(20000, 2)` y avance un robot de 2 secondes à partir de la hauteur 20000, puis fige l'image
 - `/zoo.html` : des créatures au hasard
 - `pnpm test:siege http://127.0.0.1:5199/ 7` : le combat contre l'Ovule à 7 frétillements par seconde, en images

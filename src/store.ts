@@ -5,6 +5,8 @@ import type { Todo } from './beast/deal';
 import { getLang, setLang, type Lang } from './i18n';
 import { CIRCUIT_THEME, CIRCUITS, COINS, type EggKind } from './world';
 
+/** What the player has done on a level of the story. `far`: how much of it was covered at best, out of 100. `place` and `time`: best ones, 0 before the first finish. */
+export interface Feat { met: boolean; far: number; place: number; time: number }
 /** One creature of the collection. Its level is the number of layers in `pack`: one per race won. */
 export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** Mutations its own levels have already handed out, to itself or to another creature. Below zero, it has some to choose again. */ given: number; /** What it leaves behind: see `draw/trail.ts`. */ trail: number; /** Speed training: best speed (km/h), best acceleration (km/h per second), kilometres covered in all. */ speed: { top: number; acc: number; km: number } }
 interface Save {
@@ -17,15 +19,18 @@ interface Save {
   seen: number[]; homes: number[];
   /** For each circuit: best time, and coins found, one bit each. `tab`: races at random (0) or circuits (1). */
   laps: (number | null)[]; coins: number[]; tab: 0 | 1;
+  /** The story, level by level. */ feats: Feat[];
   /** Eggs already met, and the best time against each of them in training, 0 before the first one. */
   eggs: Partial<Record<EggKind, number>>;
   /** `v3` to `v6`: knows the third version, the reverse gear, the five Eggs, the five circuits. */
   tuto: boolean; v3: boolean; v4: boolean; v5: boolean; v6: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string;
 }
 const KEY = 'sperm-racer-1';
+/** Levels of the story, the last one included. */
+export const LEVELS = 12;
 const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 export const newSeed = () => Math.floor(Math.random() * 1e9);
-const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, eggs: {}, tuto: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });
+const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, feats: [], eggs: {}, tuto: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });
 
 export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, given: 0, trail: 0, speed: { top: 0, acc: 0, km: 0 } });
 export const levelOf = (b: Beast) => b.pack.length / 8 - 1;
@@ -38,7 +43,7 @@ export const mutationsDue = (b: Beast) => Math.max(0, mutationsAt(levelOf(b)) - 
 function upgrade(j: Partial<Save> & { trail?: number }): Save {
   const s: Save = { ...fresh(), ...j };
   if (!j.beasts) { s.own = (j.own ?? []).filter((x) => x.startsWith('3:')); s.runs = 0; }
-  s.laps = CIRCUITS.map((_, i) => s.laps[i] ?? null); s.coins = CIRCUITS.map((_, i) => s.coins[i] ?? 0);
+  s.laps = CIRCUITS.map((_, i) => s.laps[i] ?? null); s.coins = CIRCUITS.map((_, i) => s.coins[i] ?? 0); s.feats = Array.from({ length: LEVELS }, (_, i) => s.feats[i] ?? { met: false, far: 0, place: 0, time: 0 });
   // Before 27 December 2026 nobody kept track of the Eggs met: the plain one waits at the end of the first races, and a finished circuit gives its own away.
   if (!j.eggs) { s.eggs = s.runs ? { plain: 0 } : {}; CIRCUITS.forEach((c, i) => { if (s.laps[i] !== null || s.homes.includes(CIRCUIT_THEME + i)) s.eggs[c.egg] = 0; }); }
   // The trail used to be the same for the whole collection.

@@ -12,9 +12,11 @@ import { Level } from '../level';
 import { makeRacer, Race } from '../race';
 import { afterRace, PODIUM, rewardOf, soloBots, tours, trackOf, trips, type Guest, type Trip } from '../solo';
 import { allCoins, current, levelOf, meetEgg, mutationsDue, newSeed, persist, save } from '../store';
+import { storyBots } from '../story';
 import { EGG_TXT, LATE, ruleOf, SHAPE_TXT, TWIST_TXT } from '../text';
 import { CIRCUITS, COINS, PLACES, TUNE_OF } from '../world';
 import { lazySwitch, moves } from './extras';
+import { chapters, storyBack } from './story';
 import { create, evolve, mutate } from './workshop';
 import { tutorial } from './tutorial';
 import { unpackGenome } from '../../shared/genes';
@@ -34,14 +36,14 @@ function glimpse(w: number, hh: number, t: Trip) {
   }, true);
 }
 
-/** First things first: an egg, a warm-up, evolutions to place; then the choice of a track. */
-export function play(guests: Guest[] = []) {
-  const b = current(), again = () => play(guests);
+/** First things first: an egg, a warm-up, evolutions to place; then the choice of a level, or of a track (`free`). */
+export function play(guests: Guest[] = [], free = guests.length > 0) {
+  const b = current(), again = () => play(guests, free);
   if (!b) return create(again);
   if (!save.tuto) return tutorial(again);
   if (b.todo.length) return evolve(again, nav.home);
   if (mutationsDue(b)) return mutate(b, again, nav.home);
-  destinations(guests);
+  if (free) destinations(guests); else chapters();
 }
 const BRAVE = () => [tr('Tranquille', 'Easy-going'), tr('Corsé', 'Spicy'), tr('Déraisonnable', 'Unreasonable')];
 /** The coins of a circuit: those already found, and the gaps left by the others. */
@@ -61,7 +63,7 @@ function destinations(guests: Guest[], sel = save.tab ? Math.max(0, lap) : 1) {
   const mark = () => { if (set) lap = sel; cards.forEach((c, i) => { c.classList.toggle('on', i === sel); c.setAttribute('aria-pressed', String(i === sel)); }); }, go = () => run(list[sel], guests);
   const tab = (k: 0 | 1, n: string) => btn(n, () => { if (save.tab === k) return; save.tab = k; persist(); destinations(guests); }, save.tab === k ? 'pink' : '', { 'aria-pressed': String(save.tab === k) });
   box.append(...cards); mark();
-  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Où court-on ?', 'Where to?')), close(nav.home)), h('div', { class: 'tabs' }, tab(0, tr('Au hasard', 'At random')), tab(1, tr('Les circuits', 'The circuits'))),
+  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Où court-on ?', 'Where to?')), close(guests.length ? nav.home : chapters)), h('div', { class: 'tabs' }, tab(0, tr('Au hasard', 'At random')), tab(1, tr('Les circuits', 'The circuits'))),
     list[0].world.gold ? h('p', { class: 'sm' }, h('span', { class: 'tag y' }, tr('Ovule en or', 'Golden egg')), ' ', tr('Coquille plus épaisse, cartes plus chanceuses.', 'Thicker shell, luckier cards.')) : h('p', { class: 'sm' }, guests.length ? tr('Tes invités sont déjà sur la ligne de départ.', 'Your guests are already on the start line.') : set ? tr('Toujours les mêmes, avec trois pièces cachées dans chacun.', 'Always the same, with three coins hidden in each.') : tr('Un podium, et ta créature gagne une évolution de ce genre.', 'Reach the podium and your creature wins an evolution of that kind.')),
     box, h('div', { class: 'grow' }), btn(tr('En piste !', 'Let’s race!'), go, 'go')));
   if (set && sel > 1) cards[sel].scrollIntoView({ block: 'center' });
@@ -80,10 +82,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 /** Name of the place and its special rule, read during the countdown. */
 export function introOf(tag: string, name: string, rule: string) { return h('div', { class: 'screen center intro' }, h('div', { class: 'paper' }, tag ? h('span', { class: 'tag y' }, tag) : '', h('h2', null, name), h('p', { class: 'sm' }, rule))); }
 export function run(t: Trip, guests: Guest[] = []) {
-  audio.unlock(); void keepAwake(true); const b = current()!, me = makeRacer('me', 'me', b.name, mySkin(), myGenes()), racers = soloBots(t, guests); racers.splice(Math.floor(racers.length * 0.78), 0, me);
-  const race = new Race({ level: trackOf(t), racers, emit: stage.handle }), W = t.world; if (race.stunts) race.stunts.had = save.coins[W.circuit!];
+  audio.unlock(); void keepAwake(true); const b = current()!, me = makeRacer('me', 'me', b.name, mySkin(), myGenes()), racers = t.world.story ? storyBots(t.world.story.id, t.world.seed) : soloBots(t, guests); racers.splice(Math.floor(racers.length * 0.78), 0, me);
+  const race = new Race({ level: trackOf(t), racers, emit: stage.handle }), W = t.world; if (race.stunts) race.stunts.had = save.coins[W.circuit ?? -1] ?? 0;
   let end = 0, late = 0; stage.begin(race); stage.podium = PODIUM; audio.play(TUNE_OF[W.theme]);
-  const intro = introOf(W.gold ? tr('Ovule en or', 'Golden egg') : '', bi(W.name), ruleOf(W)); show(pauseUi(() => over(t, race, guests))); ui.append(intro);
+  const intro = introOf(W.story ? tr(`Niveau ${W.story.id + 1}`, `Level ${W.story.id + 1}`) : W.gold ? tr('Ovule en or', 'Golden egg') : '', bi(W.name), ruleOf(W)); show(pauseUi(() => over(t, race, guests))); ui.append(intro);
   const done = () => race.racers.filter((x) => x.fin !== null).length;
   stage.onTick = (_, dt) => {
     if (intro.isConnected && race.t > -0.25) intro.remove();
@@ -100,16 +102,17 @@ export function run(t: Trip, guests: Guest[] = []) {
 const COIN = 25;
 const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 function over(t: Trip, race: Race, guests: Guest[]) {
-  stage.onTick = stage.onEvent = null; stage.banner = ''; stage.paused = false; void keepAwake(false); const b = current()!, me = race.me, top = stage.topSpeed, won = me.fin !== null && me.rank <= PODIUM, kids = me.babies * 3, prize = won ? [50, 30, 20][me.rank - 1] : 0, at = t.world.circuit ?? -1, had = save.coins[at] ?? 0, found = race.stunts?.coins ?? 0, loot = tally(found & ~had), nuc = Math.round(me.nuc) + kids + prize + loot * COIN, place = t.world.theme, fresh = won && !save.homes.includes(place) && place > 0;
-  if (me.dig > 0) meetEgg(t.world.egg); b.races++; save.runs++; save.nuc += nuc; save.skill = afterRace(save.skill, me.fin === null ? 99 : me.rank); if (won) { b.wins++; if (me.rank === 1) b.firsts++; b.todo.push(rewardOf(t, me.rank, race.gotGene)); save.seed = newSeed(); if (!save.homes.includes(place)) save.homes.push(place); }
-  const best = save.laps[at] ?? null, record = at >= 0 && me.fin !== null && (best === null || me.fin < best); if (at >= 0) { save.coins[at] = had | found; if (record) save.laps[at] = me.fin; if (won) lap = (at + 1) % CIRCUITS.length; }
+  stage.onTick = stage.onEvent = null; stage.banner = ''; stage.paused = false; void keepAwake(false); const b = current()!, me = race.me, top = stage.topSpeed, won = me.fin !== null && me.rank <= PODIUM, kids = me.babies * 3, prize = won ? [50, 30, 20][me.rank - 1] : 0, at = t.world.circuit ?? -1, had = save.coins[at] ?? 0, found = race.stunts?.coins ?? 0, loot = tally(found & ~had), nuc = Math.round(me.nuc) + kids + prize + loot * COIN, place = t.world.theme, fresh = won && !save.homes.includes(place) && place > 0, tale = t.world.story;
+  if (me.dig > 0) meetEgg(t.world.egg); b.races++; save.runs++; save.nuc += nuc; if (!tale) save.skill = afterRace(save.skill, me.fin === null ? 99 : me.rank); if (won) { b.wins++; if (me.rank === 1) b.firsts++; b.todo.push(rewardOf(t, me.rank, race.gotGene)); save.seed = newSeed(); if (!save.homes.includes(place)) save.homes.push(place); }
+  const feat = tale && save.feats[tale.id], best = feat ? feat.time || null : save.laps[at] ?? null, record = (at >= 0 || !!feat) && me.fin !== null && (best === null || me.fin < best); if (at >= 0) { save.coins[at] = had | found; if (record) save.laps[at] = me.fin; if (won) lap = (at + 1) % CIRCUITS.length; }
+  const was = feat?.far ?? 0; if (tale) storyBack(tale.id, race, won);
   persist(); audio.play(-1); backdropRace(t);
-  const third = race.racers.filter((r) => r.fin !== null).sort((x, y) => x.fin! - y.fin!)[PODIUM - 1], gap = me.fin !== null && third ? me.fin - third.fin! : 0, next = () => play(guests);
+  const third = race.racers.filter((r) => r.fin !== null).sort((x, y) => x.fin! - y.fin!)[PODIUM - 1], gap = me.fin !== null && third ? me.fin - third.fin! : 0, next = () => play(guests, !tale);
   const wig = race.peak.toFixed(1), stats = [me.fin !== null && tr(`${clock(me.fin)}, pointe à ${top} km/h`, `${clock(me.fin)}, top speed ${top} km/h`), race.peak > 0 && tr(`Record face à l’Ovule : ${wig.replace('.', ',')} frétillements par seconde`, `Best against the Egg: ${wig} wiggles per second`), [me.letters > 0 && tr(`${me.letters} lettre${me.letters > 1 ? 's' : ''}`, `${me.letters} letter${me.letters > 1 ? 's' : ''}`), me.babies > 0 && tr(`${me.babies} petit${me.babies > 1 ? 's' : ''} à bon port`, `${me.babies} little one${me.babies > 1 ? 's' : ''} brought home`), race.best > 1 && tr(`${race.best} ricochets d’affilée`, `${race.best} ricochets in a row`)].filter(Boolean).join(', ')].filter(Boolean) as string[];
-  const card = h('div', { class: 'paper mid center' }, h('div', { class: 'big pop' }, ordinal(me.rank)), h('h3', null, won ? (me.rank === 1 ? tr('Personne devant. Que des regrets derrière.', 'Nobody ahead. Only regrets behind.') : tr('Sur le podium. L’évolution hausse un sourcil.', 'On the podium. Evolution raises an eyebrow.')) : bi(pick(Math.random, LATE))),
+  const card = h('div', { class: 'paper mid center' }, tale && h('span', { class: 'tag' }, tr(`Niveau ${tale.id + 1} : ${feat!.far} %`, `Level ${tale.id + 1}: ${feat!.far}%`), feat!.far > was && was > 0 && tr(', record', ', new best')), h('div', { class: 'big pop' }, ordinal(me.rank)), h('h3', null, won ? (me.rank === 1 ? tr('Personne devant. Que des regrets derrière.', 'Nobody ahead. Only regrets behind.') : tr('Sur le podium. L’évolution hausse un sourcil.', 'On the podium. Evolution raises an eyebrow.')) : bi(pick(Math.random, LATE))),
     beastView(170, 138, () => b.pack, { pad: 4 }), stats.map((s, i) => h('p', { class: i ? 'sm' : '' }, s)), !won && gap > 0 && h('p', null, h('span', { class: 'tag' }, tr(`À ${gap.toFixed(1).replace('.', ',')} s du podium`, `${gap.toFixed(1)} s short of the podium`))),
     record && best !== null && h('span', { class: 'tag y' }, tr(`Record battu de ${(best - me.fin!).toFixed(1).replace('.', ',')} s`, `Best time beaten by ${(best - me.fin!).toFixed(1)} s`)),
     nuc > 0 && h('p', { class: 'row', style: 'justify-content:center' }, coin(nuc), tr('nucléotides', 'nucleotides'), at >= 0 && coinsOf(save.coins[at])), race.gotGene && won && h('span', { class: 'tag y' }, tr('Capsule : une carte rare t’attend', 'Capsule: a rare card awaits')), loot > 0 && allCoins(at) && h('span', { class: 'tag t' }, tr('Les trois pièces : un décor de plus', 'All three coins: one more habitat')), fresh && h('span', { class: 'tag t' }, tr(`Nouveau décor : ${bi(PLACES[place][0])}`, `New habitat: ${bi(PLACES[place][0])}`)));
   if (won) { show(screen('veil center', card, btn([tr(`Faire évoluer ${b.name}`, `Evolve ${b.name}`), h('small', null, tr(`Niveau ${levelOf(b) + 1}`, `Level ${levelOf(b) + 1}`))], next, 'go'), btn(tr('Accueil', 'Home'), nav.home, 's'))); if (me.rank === 1) party(60); return; }
-  show(screen('veil center', card, btn([tr('Revanche !', 'Rematch!'), h('small', null, tr('Même piste, mêmes têtes', 'Same track, same faces'))], () => run({ ...t, hard: Math.max(0, t.hard - 0.05) }, guests), 'go'), h('div', { class: 'row' }, btn(tr('Autre course', 'Another race'), () => { save.seed = newSeed(); persist(); next(); }, 's'), btn(tr('Accueil', 'Home'), nav.home, 's'))));
+  show(screen('veil center', card, btn([tr('Revanche !', 'Rematch!'), h('small', null, tr('Même piste, mêmes têtes', 'Same track, same faces'))], () => run({ ...t, hard: Math.max(0, t.hard - 0.05) }, guests), 'go'), h('div', { class: 'row' }, btn(tale ? tr('Autre niveau', 'Another level') : tr('Autre course', 'Another race'), () => { save.seed = newSeed(); persist(); next(); }, 's'), btn(tr('Accueil', 'Home'), nav.home, 's'))));
 }

@@ -10,5 +10,5 @@ while (Date.now() - t0 < 60000) {
   if (['dash', 'back'].includes(s.g)) await p.evaluate((g) => window.robot.do(g), s.g);
   await p.waitForTimeout(s.g === 'back' ? 1900 : 700);
 }
-const ok = await p.evaluate(() => G.save.tuto) && await p.waitForSelector('.trip', { timeout: 5000 }).then(() => true, () => false);
-console.log(ok && !p.errs.length ? 'TUTORIAL DONE, first races on offer' : 'TUTORIAL STUCK at ' + last, p.errs.slice(0, 5)); await b.close(); process.exit(ok && !p.errs.length ? 0 : 1);
+const ok = await p.evaluate(() => G.save.tuto) && await p.waitForSelector('.level', { timeout: 5000 }).then(() => true, () => false);
+console.log(ok && !p.errs.length ? 'TUTORIAL DONE, the levels are on offer' : 'TUTORIAL STUCK at ' + last, p.errs.slice(0, 5)); await b.close(); process.exit(ok && !p.errs.length ? 0 : 1);
