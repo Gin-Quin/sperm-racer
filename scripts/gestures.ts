@@ -26,3 +26,10 @@ const N = 1500, table = (name: string, f: () => Path | null, want: string | null
 };
 table('frétiller', () => null, null); table('déplacer', drift, null); table('dash', () => flick(true), 'dash'); table('dash visé', () => flick(true, 1.2), 'dash'); table('recul', () => pull(), 'recul'); table('pouce posé', rest, 'recul');
 { let ok = 0; for (let i = 0; i < N; i++) { for (const k of Object.keys(H)) H[k] = []; const T = new Thumb(el, () => ({ k: 1, left: 0, top: 0 })); T.enabled = true; const x = 200, y = 600, p = pull(0.4); fire('pointerdown', x, y); for (let t = 0; ; t += 1 / 60) { const q = p(t); if (!q) break; clock += 1000 / 60; fire('pointermove', x + q[0], y + q[1]); T.read(1 / 60); } const was = T.read(1 / 60).still; fire('pointerup', x, y); if (was && !T.read(1 / 60).still) ok++; clock += 2000; } console.log('pouce levé'.padEnd(12), `repart aussitôt ${(ok / N * 100).toFixed(1)}%`); }
+// Very fast thumbs, on a 60 Hz screen that bundles its touches four by four: every wiggle has to be counted.
+for (const hz of [8, 12, 16, 20, 24]) {
+  let n = 0; const secs = 40; for (const k of Object.keys(H)) H[k] = []; const T = new Thumb(el, () => ({ k: 1, left: 0, top: 0 })); T.enabled = true; fire('pointerdown', 200, 600);
+  const at = (ms: number) => ({ pointerId: 1, pointerType: 'touch', clientX: 200 + Math.sin((ms / 1000) * hz * Math.PI) * 24 + rr(-0.8, 0.8), clientY: 600 + rr(-3, 3), timeStamp: ms, preventDefault() {} });
+  for (let f = 0; f < secs * 60; f++) { clock += 1000 / 60; const all = [3, 2, 1, 0].map((q) => at(clock - (q * 1000) / 240)); H.pointermove.forEach((g) => g({ ...all[3], getCoalescedEvents: () => all })); n += T.read(1 / 60).strokes.length; }
+  const got = n / secs; console.log(`${hz} par seconde`.padEnd(16), `compté ${got.toFixed(1)}`); if (Math.abs(got / hz - 1) > 0.05) { console.log('RATÉ : des frétillements se perdent'); process.exitCode = 1; }
+}

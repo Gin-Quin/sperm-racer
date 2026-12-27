@@ -61,7 +61,7 @@ const CHEERS: Bi[] = [['Allez !', 'Go go go!'], ['Plus vite !', 'Faster!'], ['Câ
 /** Banks are made of jelly: they bulge where a racer brushes past, and ripple behind. */
 function jelly(race: Race, y: number, wall: number, side: number): number {
   const m = race.me, d = y - m.y; if (d > 220 || d < -520) return 0; const amp = race.level.world.twist === 'spring' ? 1.9 : 1, near = Math.max(0, 1 - Math.abs(wall - m.x) / (m.mega > 0 ? 190 : 110)), go = Math.min(1.3, m.v / 700);
-  const push = near * go * (m.mega > 0 ? 30 : 17) * Math.exp(-((d / 75) ** 2)), wake = d < 0 ? Math.exp(d / 190) * (1.2 + m.rush * 1.9) * Math.sin(d / 21 + race.t * 24 + side) * Math.max(0.35, near) : 0;
+  const push = near * go * (m.mega > 0 ? 30 : 17) * Math.exp(-((d / 75) ** 2)), wake = d < 0 ? Math.exp(d / 190) * (1.2 + Math.min(4, m.rush) * 1.9) * Math.sin(d / 21 + race.t * 24 + side) * Math.max(0.35, near) : 0;
   return (push + wake) * amp;
 }
 function bank(v: View, race: Race, f: (y: number) => number, y0: number, y1: number, side: number, st: number, cap?: (y: number) => number): P[] {

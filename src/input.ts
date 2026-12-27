@@ -65,6 +65,8 @@ export class Thumb {
     if (!this.enabled || (this.pressed ? e.pointerId !== this.id : e.pointerType !== 'mouse')) return;
     const p = this.pt(e);
     if (!this.last || p.t - this.last.t > 400 && !this.pressed) this.restart(p);
+    // A screen may bundle several touches into one event: the quickest wiggles hide in there.
+    const all = e.getCoalescedEvents?.() ?? []; for (let i = 0; i < all.length - 1; i++) this.wiggle({ ...this.pt(all[i]), t: p.t - Math.max(0, e.timeStamp - all[i].timeStamp) });
     this.dx += p.x - this.last!.x; this.last = p;
     this.hist.push(p); while (this.hist.length && p.t - this.hist[0].t > 950) this.hist.shift();
     this.trail.push(p);

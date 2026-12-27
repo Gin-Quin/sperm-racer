@@ -11,7 +11,7 @@ export interface Fault { y: number; kind: string; path: boolean }
 
 /** Every place where a path that was open turns out to be a dead end. `lost`: forks where one side could not be chosen. */
 export function faults(l: Level, v: number, t0: number) {
-  const dt = DY / v, reach = SIDE * dt, rush = Math.max(0, (v / BASE.vmax - 1) / RUSH), slip = Math.max(0, Math.min(0.5, (rush - 0.5) * 0.24));
+  const dt = DY / v, reach = SIDE * Math.max(1, v / 1100) * dt /* past 275 km/h, the thumb has to be a little livelier */, rush = Math.max(0, (v / BASE.vmax - 1) / RUSH), slip = Math.max(0, Math.min(0.5, (rush - 0.5) * 0.24));
   let ok: Iv[] = [], out: Fault[] = [], last = ''; const alive = new Map<string, boolean>(); let choices = 0, lost = 0;
   { const [a, b] = l.span(l.cx(400), 400); ok = [[a + R, b - R]]; }
   for (let y = 400 + DY; y < l.len; y += DY) {
@@ -75,12 +75,12 @@ if (import.meta.main) {
   }
   if (process.argv[2] === 'circuits') { // the five circuits, met at many different moments
     const out: { i: number; n: number; bad: number; why: Record<string, number>; ex: string[] }[] = [];
-    for (let i = 0; i < CIRCUITS.length; i++) for (const v of [450, 600, 750, 900, 1100]) { let n = 0, bad = 0; const why: Record<string, number> = {}, ex: string[] = []; for (let k = Number(shard); k < 24; k += of) { const f = faults(new Level(makeCircuit(i, 1)), v, k * 0.73); n++; f.out = f.out.filter((q) => q.kind !== 'toll' || !q.path); // a barrier shuts one booth, not the road
+    for (let i = 0; i < CIRCUITS.length; i++) for (const v of [450, 600, 750, 900, 1100, 1400]) { let n = 0, bad = 0; const why: Record<string, number> = {}, ex: string[] = []; for (let k = Number(shard); k < 24; k += of) { const f = faults(new Level(makeCircuit(i, 1)), v, k * 0.73); n++; f.out = f.out.filter((q) => q.kind !== 'toll' || !q.path); // a barrier shuts one booth, not the road
       if (f.out.length) bad++; for (const q of f.out) { why[q.kind] = (why[q.kind] ?? 0) + 1; ex.push(`${CIRCUITS[i].name[0]} v ${v} y ${q.y} ${q.kind}${q.path ? ' (chemin)' : ''}`); } } out.push({ i, n, bad, why, ex }); }
     console.log(JSON.stringify(out)); process.exit(0);
   }
   const res: Record<string, unknown> = {};
-  for (const v of [400, 600, 800, 950, 1100]) {
+  for (const v of [400, 600, 800, 950, 1100, 1400]) {
     let n = 0, bad = 0, ch = 0, lost = 0; const why: Record<string, number> = {}, ex: string[] = [];
     for (let i = Number(shard); i < N * 6; i += of) { const diff = [0, 0.15, 0.3, 0.5, 0.75, 1][i % 6], w = makeWorld({ seed: i * 7919 + 13, diff, gentle: diff === 0, gold: i % 5 === 0 }), l = new Level(w), f = faults(l, v, i * 0.37); n++; ch += f.choices; lost += f.lost; if (f.out.length) { bad++; const q = f.out[0], k = q.kind + (q.path ? ' (chemin)' : ''); why[k] = (why[k] ?? 0) + 1; ex.push(`graine ${w.seed} diff ${diff} v ${v} y ${q.y} ${q.kind}`); } }
     res[v] = { n, bad, ch, lost, why, ex };

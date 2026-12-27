@@ -13,7 +13,7 @@ import { puffCols, ribbonCol, shapeOf } from './draw/trail';
 import { bi, ordinal, tr, type Bi } from './i18n';
 import { Thumb } from './input';
 import { at, type Fork } from './level';
-import { BROOD, gust, layerOf, Race, standing, WARN, waveY, wavesPast, type Ev, type Input, type Racer } from './race';
+import { BROOD, calm, gust, layerOf, Race, standing, WARN, waveY, wavesPast, type Ev, type Input, type Racer } from './race';
 import { EGG_TXT, LANE_TXT, LEAD, PASS, PASSED } from './text';
 
 interface Part { x: number; y: number; vx: number; vy: number; g: number; t: number; life: number; r: number; k: number; c: string; rot: number; world: boolean }
@@ -142,7 +142,7 @@ export class Stage {
       case 'noenergy': this.hot('noenergy'); f.bump(); break;
       case 'warn': f.siren(); audio.boss(); this.warned = this.t; break;
       case 'egg': if (me) { f.impact(); audio.boss(); this.shake = 20; this.flashIt('#fff', 0.7); this.burst(e.x, e.y + 20, 44, ['#ff9ec4', '#ffb3d0', '#fff'], 520, 9); this.pop(this.thumb.lazy ? tr('TAPE EN RYTHME !', 'TAP ALONG!') : tr('FRÉTILLE À FOND !', 'WIGGLE LIKE MAD!'), '#ffe45c', true); } else { f.touch(); this.burst(e.x, e.y + 20, 10, ['#ff9ec4', '#fff'], 280, 6); const l = this.race!; if (l.stunts && r.fin === null && l.racers.every((x) => x === e.r || (x.dig <= 0 && x.fin === null))) this.say(tr(`${e.r!.name} attaque l’Ovule !`, `${e.r!.name} is at the Egg!`), true, true); /* what the tune leaps for */ } break;
-      case 'dig': { const n = layerOf(e.a ?? 0), rate = e.r!.rate; if (me) { f.dig(e.a ?? 0, rate); this.shake = Math.max(this.shake, 2 + rate * 0.45); this.burst(e.x, e.y + 22, 2 + Math.round(rate / 2.5), [LAYER_COL[n], '#fff'], 170 + rate * 28, 6, n ? 3 : 0); } else if (Math.random() < 0.3) this.burst(e.x, e.y + 16, 1, [LAYER_COL[n]], 170, 5, n ? 3 : 0); break; }
+      case 'dig': { const n = layerOf(e.a ?? 0), rate = calm(e.r!.rate); if (me) { f.dig(e.a ?? 0, rate); this.shake = Math.max(this.shake, 2 + rate * 0.45); this.burst(e.x, e.y + 22, 2 + Math.round(rate / 2.5), [LAYER_COL[n], '#fff'], 170 + rate * 28, 6, n ? 3 : 0); } else if (Math.random() < 0.3) this.burst(e.x, e.y + 16, 1, [LAYER_COL[n]], 170, 5, n ? 3 : 0); break; }
       case 'layer': { const n = e.a ?? 1; if (!me) { this.burst(e.x, e.y, 9, [LAYER_COL[n - 1], '#fff'], 330, 6, 3); break; } f.layer(n); this.shake = 22; this.flashIt(LAYER_COL[n - 1], 0.75); this.burst(e.x, e.y, 34, [LAYER_COL[n - 1], '#fff'], 620, 11, 3); this.burst(e.x, e.y, 16, ['#ffe45c', '#fff'], 480, 9, 1); this.pop(n === 1 ? tr('Première couche !', 'First layer down!') : tr('Plus qu’une couche !', 'One layer left!'), LAYER_COL[n], true); break; }
       case 'held': f.perfect(); this.pop(tr('Même pas décoiffé !', 'Not a hair out of place!'), '#8ee06a', true); break;
       case 'swept': this.pop(tr('Reviens vite !', 'Hurry back!'), '#ff8fa3'); break;

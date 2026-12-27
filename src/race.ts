@@ -16,6 +16,9 @@ export const NO_INPUT: Input = { dx: 0, strokes: [], moves: [], still: 0 };
 export const BOT_KINDS = ['sprinter', 'clever', 'brute', 'sleeper', 'tourist', 'cheat'] as const;
 /** Extra speed per point of rush. */
 export const RUSH = 0.38;
+/** Rush has no ceiling, but it gets harder and harder to come by: past `EASY` (as a share of `rushMax`) every gain shrinks, and never down to nothing. */
+const EASY = 0.8;
+export const ease = (q: number) => (q <= EASY ? 1 : 0.5 / (0.5 + q - EASY));
 /** How long the thumb must rest before it counts as reversing. */
 export const HOLD = 0.22;
 /** Reversing: turns per second, how soon after its start a dodge is perfect, and how long the tail needs between two lashes. */
@@ -43,10 +46,12 @@ export const LAYERS = 3;
 export const layerOf = (dig: number) => Math.min(LAYERS - 1, Math.floor(dig * LAYERS));
 /** Where racers stand, measured from its centre: nose on the shell, then right through it. */
 export const EGG_OUT = 440, EGG_IN = 290;
-/** Wiggling, in strokes per second: the fastest that counts. */
-export const TOP_RATE = 12;
-/** A rival in full sprint may beat the fastest thumb by a hair, never by more. */
-export const BOT_TOP = TOP_RATE * 1.05;
+/** Wiggling, in strokes per second: the fastest that counts. Far beyond any thumb, so that nobody ever feels a limit. */
+export const TOP_RATE = 48;
+/** Rivals stay within human reach, even in full sprint. */
+export const BOT_TOP = 12.6;
+/** Pictures and noises stop growing there: beyond, they would only be a blur. */
+export const calm = (rate: number) => Math.min(14, rate);
 /** How far ahead the Egg makes itself heard. */
 export const WARN = 2400;
 /** Strokes needed at five per second, for a plain Egg and for a golden one. */
@@ -69,7 +74,7 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
   genome: Genome; st: Stats;
   x: number; y: number; v: number; tx: number; px: number; lean: number;
   drive: number; groove: number; phase: number;
-  /** 0 to 3 and beyond: builds up while wiggling, collapses on a shock. */
+  /** 0 to 3 and beyond, without end: builds up while wiggling, slower and slower (see `ease`), and collapses on a shock. */
   rush: number; transe: boolean;
   /** Seconds spent reversing: the racer spins on the spot, slow but out of reach, and springs forward on release. `twirl` is the angle of the spin. */
   brake: number; twirl: number;
@@ -126,7 +131,7 @@ export interface RaceOpts {
 export class Race {
   level: Level; racers: Racer[]; me: Racer;
   t = -3.2; started = false;
-  multi: boolean; tuto: boolean; /** Speed training: nothing but wiggling, and the pace of the thumb sets the speed, with no ceiling. */ drill: boolean;
+  multi: boolean; tuto: boolean; /** Speed training: nothing but wiggling, and speed also follows the pace of the thumb at every moment. */ drill: boolean;
   mines: Mine[] = []; shots: Shot[] = []; mobs: Mob[] = [];
   order: Racer[] = [];
   gotGene = false; drafting = false; stretch = false;
@@ -169,7 +174,7 @@ export class Race {
   }
 
   step(dt: number, inp: Input) {
-    const n = Math.max(1, Math.ceil(dt / 0.02));
+    const n = Math.max(1, Math.ceil(dt / 0.02), Math.ceil((dt * this.me.v) / 24)); // small steps at high speed: nothing thin may be jumped over
     for (let i = 0; i < n; i++) this.sub(dt / n, i === 0 ? inp : { dx: 0, strokes: [], moves: [], still: inp.still, k: inp.k, auto: inp.auto, held: inp.held });
   }
 
@@ -198,7 +203,7 @@ export class Race {
   }
 
   // ---------------------------------------------------------------- player
-  private gain(r: Racer, a: number) { r.rush = Math.min(r.st.rushMax, r.rush + a); }
+  private gain(r: Racer, a: number) { r.rush += a * ease(r.rush / r.st.rushMax); }
 
   private control(r: Racer, dt: number, inp: Input) {
     const t = this.t; if (this.drill) inp = { ...inp, moves: [], still: 0 };
@@ -250,16 +255,16 @@ export class Race {
   }
 
   private stroke(r: Racer, s: Stroke, t: number) {
-    const f = clamp(s.amp / 55, 0.45, 1), iv = clamp(t - r.lastStroke, 0.04, 1);
-    r.drive = Math.min(1.12, r.drive + 0.275 * f); r.lastStroke = t; r.beat += (clamp(s.dt > 0 ? s.dt : iv, 1 / TOP_RATE, 0.7) - r.beat) * 0.24;
+    const f = clamp(s.amp / 55, 0.45, 1), iv = clamp(s.dt > 0 ? s.dt : t - r.lastStroke, 1 / TOP_RATE, 1);
+    r.drive = Math.min(1.12, r.drive + 0.275 * f); r.lastStroke = t; r.beat += (Math.min(iv, 0.7) - r.beat) * 0.24;
     if (this.digging(r)) { this.ev('stroke', r, 1); this.duel.moved(r); this.headbutt(r); return; }
-    if (iv > 0.09 && iv < 0.62) {
+    if (iv < 0.62) {
       const err = Math.abs(iv - r.ema) / r.ema; r.ema += (iv - r.ema) * 0.35;
       if (err < r.st.grooveTol) r.groove = Math.min(1, r.groove + r.st.grooveGain); else r.groove = Math.max(0, r.groove - 0.1);
     } else r.ema += (0.25 - r.ema) * 0.3;
     if (t > 0 && r.fin === null) {
       r.energy = Math.min(r.st.energy, r.energy + r.st.energyGain * (0.5 + r.groove * 0.5));
-      this.gain(r, r.st.rushGain * (0.45 + 0.55 * r.groove) * (1.3 - r.rush / r.st.rushMax));
+      this.gain(r, r.st.rushGain * (0.45 + 0.55 * r.groove) * (1.3 - Math.min(EASY, r.rush / r.st.rushMax)));
     }
     if (r.stun > 0) r.stun -= 0.05;
     this.ev('stroke', r, r.groove);
@@ -439,7 +444,7 @@ export class Race {
     const L = this.level, s = r.st, twist = L.world.twist, me = r.kind === 'me';
     for (const q of ['inv', 'stun', 'dash', 'boost', 'panic', 'lash', 'spin', 'mega', 'goo', 'surf', 'whirl'] as const) if (r[q] > 0) r[q] -= dt;
     if (s.featherCd && !r.shield) { r.shieldT += dt; if (r.shieldT > s.featherCd) { r.shield = true; this.ev('shieldup', r); } }
-    r.phase += dt * (this.digging(r) ? 3 + r.rate * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * r.rush + (r.dash > 0 ? 14 : 0));
+    r.phase += dt * (this.digging(r) ? 3 + calm(r.rate) * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * Math.min(4, r.rush) + (r.dash > 0 ? 14 : 0));
     if (r.fin !== null) return;
     if (r.dig > 0) { this.siege(r, dt); return; }
     if (this.t < 0) { r.x += (r.tx - r.x) * (1 - Math.exp(-6 * dt)); this.walls(r, dt); return; }
@@ -700,7 +705,7 @@ export class Race {
 
   // ---------------------------------------------------------------- network
   private stepNet(r: Racer, dt: number) {
-    const n = r.net; r.phase += dt * (this.digging(r) ? 3 + r.rate * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * r.rush);
+    const n = r.net; r.phase += dt * (this.digging(r) ? 3 + calm(r.rate) * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * Math.min(4, r.rush));
     if (r.inv > 0) r.inv -= dt; if (r.spin > 0) r.spin -= dt; this.twirl(r, dt); r.z += ((n.air ? 95 : 0) - r.z) * (1 - Math.exp(-9 * dt));
     if (r.fin !== null) return;
     if (n.dig > 0) { if (r.dig <= 0) { r.x = n.x; this.dock(r); } this.siege(r, dt); return; }
