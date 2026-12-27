@@ -7,12 +7,11 @@ import { btn, h, live } from '../dom';
 import { eggView } from '../draw/egg';
 import { enterWorld } from '../draw/ink';
 import { renderRace } from '../draw/world';
-import { fsButton } from '../fullscreen';
 import { bi, ordinal, tr } from '../i18n';
 import { Level } from '../level';
 import { makeRacer, Race } from '../race';
 import { afterRace, PODIUM, rewardOf, soloBots, tours, trackOf, trips, type Guest, type Trip } from '../solo';
-import { allCoins, current, levelOf, mutationsDue, newSeed, persist, save } from '../store';
+import { allCoins, current, levelOf, meetEgg, mutationsDue, newSeed, persist, save } from '../store';
 import { EGG_TXT, LATE, ruleOf, SHAPE_TXT, TWIST_TXT } from '../text';
 import { CIRCUITS, COINS, PLACES, TUNE_OF } from '../world';
 import { lazySwitch, moves } from './extras';
@@ -21,7 +20,7 @@ import { tutorial } from './tutorial';
 import { unpackGenome } from '../../shared/genes';
 import { pick } from '../../shared/rng';
 
-const mySkin = () => ({ pack: current()!.pack, trail: save.trail }), myGenes = () => unpackGenome(current()!.genes);
+export const mySkin = () => ({ pack: current()!.pack, trail: current()!.trail }), myGenes = () => unpackGenome(current()!.genes);
 /** The home screen's moving picture: a real race, on a real track. */
 export function backdropRace(t?: Trip) {
   const trip = t ?? { ...pick(Math.random, trips({ seed: newSeed(), races: save.runs, skill: save.skill, pack: current()?.pack ?? 'AQAAAAAA' })), level: 14 }, b = current(), bots = soloBots(trip), me = b ? makeRacer('me', 'me', b.name, mySkin(), myGenes()) : Object.assign(makeRacer('me', 'me', '', bots[0].skin), {});
@@ -69,10 +68,10 @@ function destinations(guests: Guest[], sel = save.tab ? Math.max(0, lap) : 1) {
 }
 
 // ------------------------------------------------------------------ race
-export function pauseUi(onQuit: () => void) {
+export function pauseUi(onQuit: () => void, quit = tr('Abandonner la course', 'Give up the race')) {
   const open = () => {
     if (stage.race?.multi) return; stage.paused = true;
-    show(screen('veil center', h('div', { class: 'paper mid' }, h('div', { class: 'row between' }, h('h2', null, tr('Pause pipette', 'Pipette break')), fsButton()), lazySwitch(open), moves(), btn(tr('Reprendre', 'Resume'), () => { stage.paused = false; show(b); }, 'go'), btn(tr('Abandonner la course', 'Give up the race'), onQuit, 's'))));
+    show(screen('veil center', h('div', { class: 'paper mid' }, h('h2', null, tr('Pause pipette', 'Pipette break')), lazySwitch(open), moves(), btn(tr('Reprendre', 'Resume'), () => { stage.paused = false; show(b); }, 'go'), btn(quit, onQuit, 's'))));
   };
   const b = btn('II', open, 'round s pause', { 'aria-label': 'Pause' }); return b;
 }
@@ -102,7 +101,7 @@ const COIN = 25;
 const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 function over(t: Trip, race: Race, guests: Guest[]) {
   stage.onTick = stage.onEvent = null; stage.banner = ''; stage.paused = false; void keepAwake(false); const b = current()!, me = race.me, top = stage.topSpeed, won = me.fin !== null && me.rank <= PODIUM, kids = me.babies * 3, prize = won ? [50, 30, 20][me.rank - 1] : 0, at = t.world.circuit ?? -1, had = save.coins[at] ?? 0, found = race.stunts?.coins ?? 0, loot = tally(found & ~had), nuc = Math.round(me.nuc) + kids + prize + loot * COIN, place = t.world.theme, fresh = won && !save.homes.includes(place) && place > 0;
-  b.races++; save.runs++; save.nuc += nuc; save.skill = afterRace(save.skill, me.fin === null ? 99 : me.rank); if (won) { b.wins++; if (me.rank === 1) b.firsts++; b.todo.push(rewardOf(t, me.rank, race.gotGene)); save.seed = newSeed(); if (!save.homes.includes(place)) save.homes.push(place); }
+  if (me.dig > 0) meetEgg(t.world.egg); b.races++; save.runs++; save.nuc += nuc; save.skill = afterRace(save.skill, me.fin === null ? 99 : me.rank); if (won) { b.wins++; if (me.rank === 1) b.firsts++; b.todo.push(rewardOf(t, me.rank, race.gotGene)); save.seed = newSeed(); if (!save.homes.includes(place)) save.homes.push(place); }
   const best = save.laps[at] ?? null, record = at >= 0 && me.fin !== null && (best === null || me.fin < best); if (at >= 0) { save.coins[at] = had | found; if (record) save.laps[at] = me.fin; if (won) lap = (at + 1) % CIRCUITS.length; }
   persist(); audio.play(-1); backdropRace(t);
   const third = race.racers.filter((r) => r.fin !== null).sort((x, y) => x.fin! - y.fin!)[PODIUM - 1], gap = me.fin !== null && third ? me.fin - third.fin! : 0, next = () => play(guests);

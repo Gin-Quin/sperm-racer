@@ -8,8 +8,6 @@ import { CLADE_COLOR } from './clades';
 import { INK, Pen, sprite, type C2, type P } from './ink';
 
 export type Mood = 'go' | 'hurt' | 'sleep' | 'happy';
-/** What is left behind while wiggling. */
-export const TRAILS = 6;
 /** Body radius on the track, against 62 in the workshop. */
 const K = 0.285, BOX = 116;
 

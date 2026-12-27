@@ -1,0 +1,37 @@
+// The menu, the trail of each creature and the three kinds of training: node scripts/training.mjs [baseUrl] [menu,trail,speed,eggs,small,new]
+import { boot, launch, phone, player, robot, zoo } from './lib.mjs';
+const url = process.argv[2] ?? 'http://localhost:8787/', only = process.argv[3]?.split(','), b = await launch(), all = []; let bad = 0;
+const ok = (v, s) => { console.log((v ? 'ok   ' : 'FAIL ') + s); if (!v) bad++; };
+const calm = () => zoo().map((x) => ({ ...x, todo: [], given: 3 }));
+/** Every story has a phone of its own: they run side by side. */
+const story = (name, save, f, o) => { if (!only || only.includes(name)) all.push(tell(name, save, f, o)); };
+const tell = async (name, save, f, o) => { const p = await phone(b, o), tap = (n, exact = false) => p.getByRole('button', { name: n, exact }).first().click({ timeout: 9000 }), snap = (n) => p.screenshot({ path: `shots/${n}.png` }); try { await boot(p, player(save), url); await p.waitForTimeout(500); await f(p, tap, snap); ok(!p.errs.length, `${name}: no page errors ${p.errs}`); } catch (e) { ok(false, `${name}: ${e.message.split('\n')[0]}`); await snap('fail-' + name); } await p.context().close(); };
+const cur = (p) => p.evaluate(() => G.current().name);
+
+story('menu', { beasts: calm(), cur: 'bbbbbbbbbb' }, async (p, tap, snap) => {
+  await snap('menu'); const names = await p.locator('.menu .btn').allInnerTexts(); ok(names.map((x) => x.split('\n')[0]).join() === 'Jouer avec des amis,Scénario,Entraînement,Vitrine,Réglages', 'five entries: ' + names); ok(await p.locator('.menu .btn canvas').count() === 5, 'each with a drawing');
+  const a = await cur(p); await tap('Créature suivante'); const c = await cur(p); ok(a !== c && await p.locator('.hero .plate b').innerText() === c, `next creature: ${a}, then ${c}`); await tap('Créature précédente'); ok(await cur(p) === a, 'and back');
+  await tap('Vitrine'); await p.locator('.case').nth(3).click(); await p.waitForTimeout(500); await snap('menu-sheet'); await p.evaluate(() => document.querySelector('.screen').scrollTo(0, 9999)); await p.waitForTimeout(200); await snap('menu-sheet2');
+  ok(!/Cri|Régime|Peur|Montrer/.test(await p.locator('.inner').innerText()), 'no call, diet or fear'); const n = await p.locator('.sheet h2').innerText(); await tap(/Courir avec/); await p.locator('.menu').waitFor(); ok(await cur(p) === n && await p.locator('.hero .plate b').innerText() === n, `"race with" goes back to the menu with ${n}`);
+  await tap('Réglages'); ok(!/lein écran/.test(await p.locator('.screen').innerText()), 'no full screen in the settings');
+});
+story('trail', { beasts: calm(), cur: 'bbbbbbbbbb', trail: 2, own: ['3:2'], nuc: 120 }, async (p, tap, snap) => {
+  ok(await p.evaluate(() => G.save.beasts.every((x) => x.trail === 2)), 'the old trail went to every creature'); await p.evaluate(() => G.sheet(G.current())); await tap('Traînée'); await p.locator('.swatch').nth(9).click(); await tap(/^Étincelles/); await p.waitForTimeout(400); await snap('trail');
+  ok(await p.evaluate(() => { const [x, ...l] = [G.current(), ...G.save.beasts.filter((q) => q !== G.current())]; return x.trail === (1 | (10 << 3)) && l.every((q) => q.trail === 2) && G.save.nuc === 20; }), 'colour and shape for this one only'); await tap(/^Musique/); ok(await p.evaluate(() => G.save.nuc === 20 && (G.current().trail & 7) === 1), 'too dear: nothing changes');
+  await p.reload(); await p.waitForFunction(() => !!window.G); ok(await p.evaluate(() => G.current().trail === 81), 'kept after a reload'); await p.evaluate(() => G.run(G.trip({}))); await p.waitForFunction(() => G.stage.race.t > 0, null, { timeout: 20000 }); await robot(p); await p.waitForTimeout(7000); await snap('trail-race');
+});
+story('speed', { beasts: calm(), cur: 'bbbbbbbbbb', lazy: true }, async (p, tap, snap) => {
+  await tap('Entraînement'); await p.waitForTimeout(400); await snap('training'); await tap('Frétiller', true); await p.waitForTimeout(700); await snap('speed0'); await robot(p); await p.waitForTimeout(11000); await snap('speed1'); await p.waitForTimeout(9000); await snap('speed2');
+  const m = await p.evaluate(() => { const r = G.stage.race; return { v: r.me.v / 4, rate: r.me.rate, rush: r.me.rush, brake: r.me.brake, lazy: G.stage.thumb.lazy }; }); console.log(JSON.stringify(m)); ok(m.v > 60 && !m.lazy, 'it moves, by thumb only');
+  await tap('Terminer'); await p.waitForTimeout(900); await snap('speed3'); const s = await p.evaluate(() => ({ ...G.current().speed, lazy: G.stage.thumb.lazy, runs: G.save.runs, mode: G.stage.mode })); console.log(JSON.stringify(s)); ok(s.top > 60 && s.acc > 20 && s.km > 0.3 && s.lazy && s.runs === 6 && s.mode === 'attract', 'records kept, races untouched, easy thumb back'); await p.evaluate(() => window.robot?.stop());
+  await tap('Entraînement'); await p.waitForTimeout(400); await snap('training2');
+});
+story('eggs', { beasts: calm(), cur: 'bbbbbbbbbb', laps: [71, null, null, null, null] }, async (p, tap, snap) => {
+  ok(await p.evaluate(() => Object.keys(G.save.eggs).sort().join() === 'jar,plain'), 'an older save: the plain Egg, and that of the circuit it finished'); await tap('Entraînement'); ok(await p.locator('.foeline.off').count() === 3, 'three still to meet'); await p.locator('.foeline.off').first().click(); ok(await p.evaluate(() => G.stage.mode === 'attract'), 'locked ones do not start');
+  await tap('L’Ovule'); await p.waitForTimeout(1500); await snap('egg1'); await robot(p); await p.waitForFunction(() => G.stage.race.me.dig > 0.2, null, { timeout: 40000 }); await snap('egg2'); await p.waitForFunction(() => G.stage.race.me.fin !== null, null, { timeout: 90000 }); await p.getByRole('button', { name: 'Recommencer' }).waitFor({ timeout: 9000 }); await p.waitForTimeout(500); await snap('egg3');
+  const s = await p.evaluate(() => ({ t: G.save.eggs.plain, runs: G.save.runs, todo: G.current().todo.length })); ok(s.t > 5 && s.runs === 6 && !s.todo, 'timed, nothing won ' + JSON.stringify(s)); await p.evaluate(() => window.robot?.stop());
+  await tap('Recommencer'); await tap('Pause'); await tap('Arrêter le combat'); await p.locator('.foeline').first().waitFor(); ok(await p.evaluate(() => G.stage.mode === 'attract' && !G.stage.paused), 'stopping goes back to the list'); await tap('Rejouer le tutoriel'); await tap('Passer'); await p.locator('.foeline').first().waitFor(); ok(true, 'tutorial, then back to the list');
+});
+story('small', { beasts: calm().map((x) => ({ ...x, todo: [{ cat: 'hat', stars: 2, seed: 5, first: true, gift: true, egg: false }] })) }, async (p, tap, snap) => { await snap('menu-small'); await p.evaluate(() => G.training()); await p.waitForTimeout(400); await snap('training-small'); const [a, z] = await p.evaluate(() => { G.home(); const s = document.querySelector('.screen'); return [s.scrollHeight, s.clientHeight]; }); ok(a <= z + 1, `the menu fits a small phone (${a} in ${z})`); }, { w: 360, h: 620 });
+story('new', { beasts: [], cur: '', runs: 0, eggs: undefined, tuto: false }, async (p, tap, snap) => { await tap('Éclosion'); await p.locator('.menu').waitFor(); ok(!await p.getByRole('button', { name: 'Créature suivante' }).count(), 'one creature: no arrows'); await tap('Entraînement'); await p.waitForTimeout(400); await snap('training-new'); ok(await p.locator('.foeline.off').count() === 5, 'no Egg met yet'); });
+await Promise.all(all); await b.close(); process.exit(bad ? 1 : 0);

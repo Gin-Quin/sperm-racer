@@ -69,10 +69,10 @@ async function link(text: string, beast?: string) {
 const note = () => h('p', { class: 'sm dim' }, save.shelf ? tr('Ta vitrine est en ligne et se met à jour toute seule.', 'Your showcase is online and updates by itself.') : tr('Le lien montre ta vitrine à qui le reçoit. Tu peux la refermer quand tu veux.', 'The link shows your showcase to whoever gets it. You can close it whenever you like.'));
 export function shareBeast(b: Beast) {
   const n = b.pack.length / 8 - 1, text = tr(`Voici ${b.name}, niveau ${n}. Fais mieux !`, `Meet ${b.name}, level ${n}. Beat that!`);
-  const shut = dialog(h('h2', null, tr(`Montrer ${b.name}`, `Show off ${b.name}`)), btn(tr('Envoyer une image', 'Send a picture'), () => { shut(); void sendPicture(portrait(b), b.name, text); }, 'go'), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text, b.id); }, 'teal'), note(), btn(tr('Annuler', 'Cancel'), () => shut(), 's'));
+  const shut = dialog(h('h2', null, tr(`Partager ${b.name}`, `Share ${b.name}`)), btn(tr('Envoyer une image', 'Send a picture'), () => { shut(); void sendPicture(portrait(b), b.name, text); }, 'go'), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text, b.id); }, 'teal'), note(), btn(tr('Annuler', 'Cancel'), () => shut(), 's'));
 }
 export function shareShelf(again: () => void) {
   const text = tr('Viens voir mes créatures !', 'Come and see my creatures!');
-  const shut = dialog(h('h2', null, tr('Montrer la vitrine', 'Show the showcase')), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text).then(again); }, 'go'), btn(tr('Photo de famille', 'Family photo'), () => { shut(); void sendPicture(family(ownerName(), save.beasts), 'famille', text); }, 'teal'), note(),
+  const shut = dialog(h('h2', null, tr('Partager la vitrine', 'Share the showcase')), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text).then(again); }, 'go'), btn(tr('Photo de famille', 'Family photo'), () => { shut(); void sendPicture(family(ownerName(), save.beasts), 'famille', text); }, 'teal'), note(),
     save.shelf && btn(tr('Refermer la vitrine', 'Close the showcase'), () => { shut(); void withdraw().then(() => { toast(tr('Vitrine refermée : le lien ne mène plus nulle part', 'Showcase closed: the link leads nowhere now')); again(); }, () => toast(tr('Le serveur ne répond pas. Réessaie dans un instant.', 'The server is not answering. Try again in a moment.'))); }, 's'), btn(tr('Annuler', 'Cancel'), () => shut(), 's'));
 }

@@ -9,6 +9,7 @@ import { LAYER_COL } from './draw/egg';
 import { LIFT } from './draw/circuit';
 import { alarm, dial, lid, pimples, pulse, shout, standings, type Board } from './draw/siege';
 import { baby, shieldIcon } from './draw/things';
+import { puffCols, ribbonCol, shapeOf } from './draw/trail';
 import { bi, ordinal, tr, type Bi } from './i18n';
 import { Thumb } from './input';
 import { at, type Fork } from './level';
@@ -27,8 +28,10 @@ const HONKS: Bi[] = [['Tuut !', 'Honk!'], ['Et le clignotant ?', 'Ever heard of 
 const BROKEN: Bi[] = [['Sept ans de malheur !', 'Seven years’ bad luck!'], ['C’était un miroir.', 'That was a mirror.'], ['Bonjour, moi.', 'Hello, me.'], ['Tu paieras la vitre !', 'You are paying for that!']];
 const ESCAPED: Bi[] = [['Elle boude.', 'She is sulking.'], ['Semée !', 'Lost her!'], ['Elle fait une pause.', 'She is taking a break.']];
 const SPAT: Bi[] = [['Beurk, trop salé !', 'Yuck, too salty!'], ['Ptouh !', 'Ptooey!'], ['Pas assez cuit !', 'Undercooked!']];
-const HEARTS = ['#ff7aa8', '#ff4f6d'], CONF = ['#ff5d6c', '#4aa8ff', '#ffc93c', '#4fd08a', '#b78bff'];
+const CONF = ['#ff5d6c', '#4aa8ff', '#ffc93c', '#4fd08a', '#b78bff'];
 
+/** A kilometre, in units of the track: a racer at v is shown at v / 4 km/h. */
+export const KM = 14_400;
 const clampTo = (d: number, m: number) => Math.max(-m, Math.min(m, d));
 
 export class Stage {
@@ -75,7 +78,7 @@ export class Stage {
   // ---------------------------------------------------------------- setup
   attract(race: Race) { this.begin(race); audio.egg(null); this.mode = 'attract'; race.t = 0; this.thumb.enabled = false; hold(false); }
   begin(race: Race) {
-    this.race = race; this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3 }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
+    this.race = race; this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3 }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
     this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true); audio.egg(race.tuto ? null : race.level.world.egg);
   }
   spectate(r: Racer | null) { this.rel = r; }
@@ -90,7 +93,7 @@ export class Stage {
     const r = this.race!.me, on = me || (Math.abs(e.y - r.y) < 700 && Math.abs(e.x - r.x) < 420);
     const accent = this.race!.level.world.look;
     switch (e.k) {
-      case 'stroke': if (me) { if (e.r!.dig <= 0) f.stroke(); if (e.r!.skin.trail) this.trailPuff(e.r!); } break;
+      case 'stroke': if (me) { if (e.r!.dig <= 0) f.stroke(); if (shapeOf(e.r!.skin.trail)) this.trailPuff(e.r!); } break;
       case 'nuc': { const n = (e.r!.letters - 1) % 4; f.letter(n); this.letters[n] = e.a ?? 0; this.hot('letter' + n); if (n === 3) break; this.shake = 5; this.flashIt(NUC[(e.a ?? 0) % 4], 0.3); this.burst(e.x, e.y, 18, [NUC[(e.a ?? 0) % 4], '#fff'], 330, 7, 1); break; }
       case 'sequence': f.sequence(); this.shake = 12; this.flashIt('#ffe45c', 0.65); this.burst(e.x, e.y, 40, CONF, 480, 8, 1); this.pop(tr('GÉANT !', 'GIANT!'), '#ffe45c', true); break;
       case 'gene': f.gene(); this.shake = 6; this.burst(e.x, e.y, 30, CONF, 330, 6, 1); this.pop(tr('Capsule rare !', 'Rare capsule!'), '#ffc93c', true); break;
@@ -201,8 +204,8 @@ export class Stage {
   }
   confetti() { this.parts.push({ x: Math.random() * this.W, y: -20 - Math.random() * 200, vx: (Math.random() - 0.5) * 90, vy: 160 + Math.random() * 160, g: 40, t: 0, life: 3.4, r: 5 + Math.random() * 4, k: 3, c: CONF[Math.floor(Math.random() * 5)], rot: Math.random() * 6, world: false }); }
   private trailPuff(r: Racer) {
-    const k = r.skin.trail % 6, cols = [['#ffffff'], ['#ffe45c', '#fff'], HEARTS, CONF, ['#5fd3f3', '#b78bff'], ['#ff8a3c', '#ffe45c']][k];
-    for (let i = 0; i < 2; i++) this.parts.push({ x: r.x + (Math.random() - 0.5) * 16, y: r.y - 56, vx: (Math.random() - 0.5) * 70, vy: -40, g: 0, t: 0, life: 0.55, r: k ? 5 : 3.4, k: [0, 1, 2, 3, 4, 0][k], c: cols[Math.floor(Math.random() * cols.length)], rot: Math.random() * 6, world: true });
+    const k = shapeOf(r.skin.trail), cols = puffCols(r.skin.trail);
+    for (let i = 0; i < 2; i++) this.parts.push({ x: r.x + (Math.random() - 0.5) * 16, y: r.y - 56, vx: (Math.random() - 0.5) * 70, vy: -40, g: 0, t: 0, life: 0.55, r: 5, k: [0, 1, 2, 3, 4, 0][k], c: cols[Math.floor(Math.random() * cols.length)], rot: Math.random() * 6, world: true });
   }
 
   // ---------------------------------------------------------------- loop
@@ -296,7 +299,7 @@ export class Stage {
     // Turned over like a page: only the race, never what is written on top.
     const turn = Math.cos(this.turned * Math.PI), over = this.mode === 'race' && turn < 0.999; if (over) { if (Math.abs(turn) < 0.9) { c.fillStyle = INK; c.fillRect(-40, -40, W + 80, H + 80); } c.translate(W / 2, 0); c.scale(Math.sign(turn || 1) * Math.max(0.05, Math.abs(turn)), 1); c.translate(-W / 2, 0); }
     const v = this.view(boil); v.hush = this.pops.length > 0 || this.toast.t > 0 || !!this.banner;
-    renderRace(c, r, v, () => { if (this.mode === 'race') { this.speedFx(r, v); this.brood(r, v); } }); if (this.mode === 'race') this.streaks(r, dt); this.particles(v, dt);
+    renderRace(c, r, v, () => { if (this.mode === 'race') { if (r.drill) this.milestones(r, v); this.speedFx(r, v); this.brood(r, v); } }); if (this.mode === 'race') this.streaks(r, dt); this.particles(v, dt);
     for (const z of this.zaps) { z.t += dt; const [x0, y0] = project(v, z.x0, z.y0), [x1, y1] = project(v, z.x1, z.y1); for (const [w, col] of [[9, INK], [5, '#ffe94a'], [2, '#fff']] as const) { c.strokeStyle = col; c.lineWidth = w * v.S; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= 6; i++) c.lineTo(x0 + ((x1 - x0) * i) / 6 + (i % 6 ? Math.sin(i * 47 + Math.floor(z.t * 30) * 9) * 13 : 0), y0 + ((y1 - y0) * i) / 6); c.stroke(); } }
     this.zaps = this.zaps.filter((z) => z.t < 0.22);
     if (this.mode === 'race') this.meGauges(r, v);
@@ -337,7 +340,7 @@ export class Stage {
     // Rush on the right
     arc(-0.8, 0.8, 10, INK); const g = Math.min(1, m.rush / m.st.rushMax); if (g > 0.02) arc(0.8 - 1.6 * g, 0.8, 5.6, m.rush > 2.6 ? CONF[Math.floor(this.t * 12) % 5] : rushColor(m.rush + 0.75));
     // Energy pips on the left
-    const n = m.st.energy, gap = 1.4 / n;
+    const n = r.drill ? 0 : m.st.energy, gap = 1.4 / n;
     for (let i = 0; i < n; i++) {
       const a = Math.PI + 0.7 - gap * (i + 0.5), f = Math.max(0, Math.min(1, m.energy - i)), px = x + Math.cos(a) * R, py = y + Math.sin(a) * R, q = 6.4 * Z;
       c.fillStyle = no ? '#ff4f6d' : INK; c.beginPath(); c.arc(px, py, q, 0, 7); c.fill();
@@ -346,19 +349,34 @@ export class Stage {
     // Reversing: a spring being wound up
     if (m.brake > 0) { const q = Math.min(1, m.brake / 0.6); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 11 * Z; c.beginPath(); c.arc(x, y, R + 16 * Z, Math.PI * 0.5 - 0.8 * q, Math.PI * 0.5 + 0.8 * q); c.stroke(); c.strokeStyle = q >= 1 ? '#ffe45c' : '#fff'; c.lineWidth = 6 * Z; c.stroke(); }
     // What a flick would hit
-    if (m.energy >= 1 && !m.strike && m.stun <= 0) { const t = r.aimAt(null); if (t) {
+    if (m.energy >= 1 && !m.strike && m.stun <= 0 && !r.drill) { const t = r.aimAt(null); if (t) {
       const [tx, ty] = r.posOf(t), [px, py] = project(v, tx, ty), q = (30 + Math.sin(this.t * 12) * 3) * Z, hot = r.rico > 0; c.save(); c.translate(px, py); c.rotate(this.t * (hot ? 4 : 1.6)); c.lineCap = 'round';
       for (const [w, col] of [[8, INK], [4, hot ? '#ffe45c' : '#fff']] as const) { c.strokeStyle = col; c.lineWidth = w * Z; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, q, i * 2.094, i * 2.094 + 1.1); c.stroke(); } } c.restore();
     } }
   }
 
+  /** Speed training: a line across the water every 250 metres. */
+  private milestones(r: Race, v: View) {
+    const step = KM / 4, c = this.c, y0 = r.level.start;
+    for (let i = Math.max(1, Math.floor((r.me.y - y0 - 700) / step)); y0 + i * step < r.me.y + 1600; i++) {
+      const wy = y0 + i * step, [a, b] = r.level.span(r.level.cx(wy), wy), [x0, y] = project(v, a, wy), [x1] = project(v, b, wy), big = i % 4 === 0, z = v.S * (big ? 1.5 : 1);
+      c.lineCap = 'butt'; for (const [w, col, dash] of [[12, INK, []], [7, '#fff', []], [7, big ? '#ff4f6d' : '#ffc93c', [22 * v.S, 22 * v.S]]] as const) { c.setLineDash([...dash]); c.strokeStyle = col; c.lineWidth = w * z; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); } c.setLineDash([]);
+      this.text(big ? `${i / 4} km` : `${i * 250} m`, (x0 + x1) / 2, y - 26 * z, 27 * z, { f: big ? '#ffe45c' : '#fff' });
+    }
+  }
   /** Ribbon of light behind the player, longer and hotter with the rush. */
   private speedFx(r: Race, v: View) {
-    const m = r.me, c = this.c, f = Math.max(0, Math.min(1, (m.v - 480) / 560)); if (r.t <= 0 || !r.started || m.dig > 0) return; this.topSpeed = Math.max(this.topSpeed, Math.round(m.v / 4));
+    const m = r.me, f = Math.max(0, Math.min(1, (m.v - 480) / 560)); if (r.t <= 0 || !r.started || m.dig > 0) return; this.topSpeed = Math.max(this.topSpeed, Math.round(m.v / 4));
     if (!this.paused) { this.path.push([m.x, m.y - 30 + m.z * LIFT]); while (this.path.length > 60) this.path.shift(); }
-    const n = Math.round(6 + 20 * f), p = this.path.slice(-n);
+    this.ribbon(v, m, this.path, f);
+    // Friends leave theirs too.
+    for (const o of r.racers) if (o.kind === 'net' && !o.bot && o.dig <= 0 && o.fin === null) { let p = this.wakes.get(o.id); if (!p) this.wakes.set(o.id, (p = [])); if (!this.paused) { p.push([o.x, o.y - 30 + o.z * LIFT]); if (p.length > 26) p.shift(); } if (Math.abs(o.y - m.y) < 1400) this.ribbon(v, o, p, Math.max(0, Math.min(1, (o.v - 480) / 560))); }
+  }
+  private wakes = new Map<string, [number, number][]>();
+  private ribbon(v: View, m: Racer, path: [number, number][], f: number) {
+    const c = this.c, n = Math.round(6 + 20 * f), p = path.slice(-n);
     if (m.rush > 0.5 && p.length > 3) {
-      const col = m.mega > 0 ? CONF[Math.floor(this.t * 10) % 5] : rushColor(m.rush), L: number[][] = [], q: number[][] = [];
+      const col = m.mega > 0 ? CONF[Math.floor(this.t * 10) % 5] : ribbonCol(m.skin.trail, rushColor(m.rush)), L: number[][] = [], q: number[][] = [];
       p.forEach(([x, y], i) => { const [sx, sy] = project(v, x, y), w = (i / p.length) * (7 + 9 * f) * v.S * (m.mega > 0 ? 1.8 : 1); L.push([sx - w, sy]); q.push([sx + w, sy]); });
       c.globalAlpha = 0.3 + 0.35 * f; c.fillStyle = col; c.beginPath(); for (const [x, y] of L) c.lineTo(x, y); for (const [x, y] of q.reverse()) c.lineTo(x, y); c.fill(); c.globalAlpha = 1;
     }
@@ -402,21 +420,22 @@ export class Stage {
   private thumbSprite() { sprite(this.c, 'thumb', 90, 130, Math.floor(this.t * 7) % 3, (q) => { q.shape([[-17, 58], [-20, 10], [-17, -18], [0, -30], [17, -18], [20, 10], [17, 58]], { f: '#ffd0b0', lw: 3.6 }); q.shape([[-10, -8], [-8, -20], [0, -23], [8, -20], [10, -8], [0, -3]], { f: '#fff0e4', lw: 2.4 }); q.line([[-9, 16], [0, 19], [9, 16]], 2.4); }); }
   private hud(r: Race, boil: number) {
     const c = this.c, W = this.W, H = this.H, k = W / 400, m = r.me, top = 12 + this.safeTop, bot = H - 14 - this.safeBot, siege = m.dig > 0, board: Board = { c, W, H, k, top, t: this.t, boil, text: (...a) => this.text(...a) }; if (siege && m.fin === null) pulse(board, r);
+    const alone = !r.multi && r.racers.length < 2; // training against an Egg: nobody to rank
     if (!r.tuto) {
       const ok = !this.podium || m.rank <= this.podium, z = 1 + Math.max(0, 0.35 - (this.t - this.rankPop)) * 0.9;
-      this.text(ordinal(m.rank), 16 * k, top + 26 * k, 44 * k * z, { a: 'left', f: ok ? '#ffe45c' : '#ff8fa3' });
-      this.text(tr(`sur ${r.racers.length}`, `of ${r.racers.length}`), 18 * k, top + 58 * k, 13 * k, { a: 'left', font: BODY, f: ok ? '#fff' : '#ffc0cc' });
-      if (siege) { standings(board, r); if (m.fin === null) { this.text(bi(EGG_TXT[r.level.world.egg].n), W - 14 * k, top + 26 * k, 27 * k, { a: 'right', f: '#ff7aa8', w: 142 * k }); this.text(tr(`couche ${layerOf(m.dig) + 1} sur 3`, `layer ${layerOf(m.dig) + 1} of 3`), W - 14 * k, top + 51 * k, 13 * k, { a: 'right', font: BODY }); } } else this.progress(r, k, top);
+      if (!alone) this.text(ordinal(m.rank), 16 * k, top + 26 * k, 44 * k * z, { a: 'left', f: ok ? '#ffe45c' : '#ff8fa3' });
+      if (!alone) this.text(tr(`sur ${r.racers.length}`, `of ${r.racers.length}`), 18 * k, top + 58 * k, 13 * k, { a: 'left', font: BODY, f: ok ? '#fff' : '#ffc0cc' });
+      if (siege) { standings(board, r); if (m.fin === null) { this.text(bi(EGG_TXT[r.level.world.egg].n), W - 14 * k, top + 26 * k, 27 * k, { a: 'right', f: '#ff7aa8', w: 142 * k }); this.text(tr(`couche ${layerOf(m.dig) + 1} sur 3`, `layer ${layerOf(m.dig) + 1} of 3`), W - 14 * k, top + 51 * k, 13 * k, { a: 'right', font: BODY }); } } else if (!alone) this.progress(r, k, top);
     }
     // The four letters of the current sequence
-    if (!siege && (!r.tuto || m.letters > 0)) {
+    if (!siege && !alone && (!r.tuto || m.letters > 0)) {
       const done = m.mega > 0 && m.letters && m.letters % 4 === 0 ? 4 : m.letters % 4;
       for (let i = 0; i < 4; i++) { const x = W - (122 - i * 34) * k, y = top + 24 * k, age = this.t - (this.hudHot['letter' + i] ?? -9), full = i < done; c.fillStyle = INK; c.globalAlpha = full ? 1 : 0.4; c.beginPath(); c.arc(x, y, 16 * k, 0, 7); c.fill(); c.globalAlpha = 1; if (!full) { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2 * k; c.stroke(); }
         if (full) { c.save(); c.translate(x, y + (m.mega > 0 ? Math.sin(this.t * 14 + i) * 4 * k : 0)); const q = k * (1.12 + Math.max(0, 0.4 - age) * 2.4); c.scale(q, q); nucSprite(c, this.letters[i], boil); c.restore(); } }
       if (m.mega > 0) { const w = 134 * k * Math.min(1, m.mega / 3.4); c.fillStyle = INK; c.beginPath(); c.roundRect(W - 141 * k, top + 45 * k, 138 * k, 9 * k, 5 * k); c.fill(); c.fillStyle = '#ffe45c'; c.beginPath(); c.roundRect(W - 139 * k, top + 47 * k, Math.max(5 * k, w), 5 * k, 3 * k); c.fill(); }
     }
     // Speed, growing with the rush
-    if (r.t > 0 && !siege) { const q = Math.min(1, m.rush / 3), v = Math.round(m.v / 4); this.speedSeen += (v - this.speedSeen) * 0.2; const j = q > 0.6 ? (q - 0.6) * 6 : 0; this.text(`${Math.round(this.speedSeen)} km/h`, (r.tuto ? 18 * k : W / 2) + (Math.random() - 0.5) * j, (r.tuto ? bot - 24 * k : top + 84 * k) + (Math.random() - 0.5) * j, (21 + 19 * q) * k, { a: r.tuto ? 'left' : 'center', f: m.brake > 0 ? '#a8c8ff' : rushColor(m.rush + 0.25) }); }
+    if (r.t > 0 && !siege && !r.drill) { const q = Math.min(1, m.rush / 3), v = Math.round(m.v / 4); this.speedSeen += (v - this.speedSeen) * 0.2; const j = q > 0.6 ? (q - 0.6) * 6 : 0; this.text(`${Math.round(this.speedSeen)} km/h`, (r.tuto ? 18 * k : W / 2) + (Math.random() - 0.5) * j, (r.tuto ? bot - 24 * k : top + 84 * k) + (Math.random() - 0.5) * j, (21 + 19 * q) * k, { a: r.tuto ? 'left' : 'center', f: m.brake > 0 ? '#a8c8ff' : rushColor(m.rush + 0.25) }); }
     if (this.fork && r.t > 0 && !siege) this.choices(this.fork, k, top, boil);
     this.waveCall(r, k, bot);
     // Ricochet chain
@@ -426,7 +445,7 @@ export class Stage {
       if (jar && !lazy && Math.abs(d.turned) < 4) this.ghost('turn', px, py + 100 * k, k); else if (d.kind === 'urchin' && d.on && (d.phase === 'warn' || d.asks) && m.brake <= 0) this.ghost('back', W / 2, H * 0.84, k); else if (!lazy && !d.asks && r.t - m.docked > 0.9 && m.rate < 1.8 && m.stun <= 0) this.ghost('wiggle', W / 2, H * 0.87, k); } alarm(board, this.t - this.warned, r.level.world.gold, bi(EGG_TXT[r.level.world.egg].n), bi(EGG_TXT[r.level.world.egg].how));
     let py = H * (siege ? 0.31 : r.tuto ? 0.43 : 0.3); const busy = this.t - this.warned < 2.4; for (const q of this.pops) { q.t += 1 / 60; const a = Math.min(1, (1.25 - q.t) * 3.4), s = (q.big ? 32 : 21) * k * (1 + Math.max(0, 0.14 - q.t) * 2.6); if (a > 0 && !busy) { c.globalAlpha = a; this.text(q.s, W / 2, py - q.t * 24, s, { f: q.c, w: W - 40 * k }); } py -= (q.big ? 52 : 40) * k; }
     c.globalAlpha = 1; this.pops = this.pops.filter((q) => q.t < 1.25);
-    if (this.toast.t > 0 && this.toast.s && !this.fork && !busy) { c.globalAlpha = Math.min(1, this.toast.t * 2.4); c.font = `700 ${13.5 * k}px ${BODY}`; const w = Math.min(W - 24, c.measureText(this.toast.s).width + 26 * k), y = top + (siege ? 172 : 124) * k; c.fillStyle = INK; c.beginPath(); c.roundRect(W / 2 - w / 2, y - 14 * k, w, 28 * k, 14 * k); c.fill(); this.text(this.toast.s, W / 2, y + 1, 13.5 * k, { font: BODY, lw: 0, f: '#ffe9d2', w: w - 20 * k }); c.globalAlpha = 1; }
+    if (this.toast.t > 0 && this.toast.s && !this.fork && !busy) { c.globalAlpha = Math.min(1, this.toast.t * 2.4); c.font = `700 ${13.5 * k}px ${BODY}`; const w = Math.min(W - 24, c.measureText(this.toast.s).width + 26 * k), y = busy ? H * 0.27 + 92 * k : top + (siege ? 172 : 124) * k; c.fillStyle = INK; c.beginPath(); c.roundRect(W / 2 - w / 2, y - 14 * k, w, 28 * k, 14 * k); c.fill(); this.text(this.toast.s, W / 2, y + 1, 13.5 * k, { font: BODY, lw: 0, f: '#ffe9d2', w: w - 20 * k }); c.globalAlpha = 1; }
     // Countdown
     if (r.t < 0.6 && !r.tuto) {
       const n = Math.ceil(-r.t), f = r.t < 0 ? -r.t - Math.floor(-r.t) : 0.9;

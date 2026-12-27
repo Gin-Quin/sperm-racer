@@ -5,8 +5,8 @@ const open = async (strict, path = '', extra = {}) => { const b = await launch(s
 const playing = (p) => p.evaluate(() => on > 0 && ctx.state === 'running');
 await Promise.all([(async () => {
   const [b, p] = await open(true), touch = p.getByText('Touche l’écran'); ok(await touch.isVisible() && !await playing(p), 'held back: title screen, silent'); await p.screenshot({ path: 'shots/title.png' });
-  await p.touchscreen.tap(195, 420); await p.waitForTimeout(300); ok(await playing(p), 'one tap anywhere: music'); ok(await p.getByRole('button', { name: 'Courir', exact: true }).isVisible(), 'and the menu is open'); ok(await p.evaluate(() => on) === 1, 'tune started once'); ok(!p.errs.length, 'no page errors ' + p.errs); await b.close();
-})(), (async () => { const [b, p] = await open(false); ok(await playing(p) && await p.getByRole('button', { name: 'Courir', exact: true }).isVisible(), 'allowed: menu and music at once'); await b.close(); })(),
-(async () => { const [b, p] = await open(true, '', { music: false, sound: false }); ok(await p.getByRole('button', { name: 'Courir', exact: true }).isVisible(), 'sound off in settings: straight to the menu'); await b.close(); })(),
+  await p.touchscreen.tap(195, 420); await p.waitForTimeout(300); ok(await playing(p), 'one tap anywhere: music'); ok(await p.getByRole('button', { name: 'Scénario', exact: true }).isVisible(), 'and the menu is open'); ok(await p.evaluate(() => on) === 1, 'tune started once'); ok(!p.errs.length, 'no page errors ' + p.errs); await b.close();
+})(), (async () => { const [b, p] = await open(false); ok(await playing(p) && await p.getByRole('button', { name: 'Scénario', exact: true }).isVisible(), 'allowed: menu and music at once'); await b.close(); })(),
+(async () => { const [b, p] = await open(true, '', { music: false, sound: false }); ok(await p.getByRole('button', { name: 'Scénario', exact: true }).isVisible(), 'sound off in settings: straight to the menu'); await b.close(); })(),
 (async () => { const [b, p] = await open(true, '?r=ABCD'); ok(await p.getByRole('button', { name: 'Rejoindre la course' }).isVisible(), 'invitation: straight to the room page'); await b.close(); })()]);
 console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); process.exit(bad ? 1 : 0);

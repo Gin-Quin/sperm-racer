@@ -3,13 +3,13 @@ import { BARE, goodGenes, MILESTONES, mutationsAt } from '../shared/genes';
 import { prefs } from './audio';
 import type { Todo } from './beast/deal';
 import { getLang, setLang, type Lang } from './i18n';
-import { CIRCUIT_THEME, CIRCUITS, COINS } from './world';
+import { CIRCUIT_THEME, CIRCUITS, COINS, type EggKind } from './world';
 
 /** One creature of the collection. Its level is the number of layers in `pack`: one per race won. */
-export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** Mutations its own levels have already handed out, to itself or to another creature. Below zero, it has some to choose again. */ given: number }
+export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** Mutations its own levels have already handed out, to itself or to another creature. Below zero, it has some to choose again. */ given: number; /** What it leaves behind: see `draw/trail.ts`. */ trail: number; /** Speed training: best speed (km/h), best acceleration (km/h per second), kilometres covered in all. */ speed: { top: number; acc: number; km: number } }
 interface Save {
   key: string; name: string; lang: Lang; music: boolean; sound: boolean; haptics: boolean; /** Easy mode: the creature wiggles by itself. */ lazy: boolean;
-  nuc: number; own: string[]; trail: number;
+  nuc: number; own: string[];
   beasts: Beast[]; /** The one that races. */ cur: string;
   /** How rivals adapt, races run so far, seed of the destinations on offer. */
   skill: number; runs: number; seed: number;
@@ -17,15 +17,17 @@ interface Save {
   seen: number[]; homes: number[];
   /** For each circuit: best time, and coins found, one bit each. `tab`: races at random (0) or circuits (1). */
   laps: (number | null)[]; coins: number[]; tab: 0 | 1;
+  /** Eggs already met, and the best time against each of them in training, 0 before the first one. */
+  eggs: Partial<Record<EggKind, number>>;
   /** `v3` to `v6`: knows the third version, the reverse gear, the five Eggs, the five circuits. */
   tuto: boolean; v3: boolean; v4: boolean; v5: boolean; v6: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string;
 }
 const KEY = 'sperm-racer-1';
 const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 export const newSeed = () => Math.floor(Math.random() * 1e9);
-const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], trail: 0, beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, tuto: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });
+const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, eggs: {}, tuto: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });
 
-export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, given: 0 });
+export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, given: 0, trail: 0, speed: { top: 0, acc: 0, km: 0 } });
 export const levelOf = (b: Beast) => b.pack.length / 8 - 1;
 /** The level behind the next mutation to choose. */
 export const dueLevel = (b: Beast) => MILESTONES[Math.max(0, b.given)];
@@ -33,11 +35,14 @@ export const dueLevel = (b: Beast) => MILESTONES[Math.max(0, b.given)];
 export const mutationsDue = (b: Beast) => Math.max(0, mutationsAt(levelOf(b)) - b.given);
 
 /** Nobody is given a creature: every one of them hatches from an egg its player chose. Saves from the first two versions had species instead; those stay in the save, unused, and their player starts with an egg too. */
-function upgrade(j: Partial<Save> & { style?: number[] }): Save {
+function upgrade(j: Partial<Save> & { trail?: number }): Save {
   const s: Save = { ...fresh(), ...j };
-  if (!j.beasts) { s.trail = j.style?.[3] ?? 0; s.own = (j.own ?? []).filter((x) => x.startsWith('3:')); s.runs = 0; }
+  if (!j.beasts) { s.own = (j.own ?? []).filter((x) => x.startsWith('3:')); s.runs = 0; }
   s.laps = CIRCUITS.map((_, i) => s.laps[i] ?? null); s.coins = CIRCUITS.map((_, i) => s.coins[i] ?? 0);
-  for (const b of s.beasts) { if (!goodGenes(b.genes)) b.genes = BARE; b.given ??= 0; if (b.genes.slice(8) !== '--') { b.given -= Number(b.genes[9]); b.genes = b.genes.slice(0, 8) + '--'; } } // powers are gone: whoever carried one chooses again
+  // Before 27 December 2026 nobody kept track of the Eggs met: the plain one waits at the end of the first races, and a finished circuit gives its own away.
+  if (!j.eggs) { s.eggs = s.runs ? { plain: 0 } : {}; CIRCUITS.forEach((c, i) => { if (s.laps[i] !== null || s.homes.includes(CIRCUIT_THEME + i)) s.eggs[c.egg] = 0; }); }
+  // The trail used to be the same for the whole collection.
+  for (const b of s.beasts) { b.trail ??= j.trail ?? 0; b.speed ??= { top: 0, acc: 0, km: 0 }; if (!goodGenes(b.genes)) b.genes = BARE; b.given ??= 0; if (b.genes.slice(8) !== '--') { b.given -= Number(b.genes[9]); b.genes = b.genes.slice(0, 8) + '--'; } } // powers are gone: whoever carried one chooses again
   return s;
 }
 function load(): Save { try { const j = localStorage.getItem(KEY); return j ? upgrade(JSON.parse(j) as Partial<Save>) : upgrade({ beasts: [] }); } catch { return upgrade({ beasts: [] }); } }
@@ -48,10 +53,12 @@ syncPrefs(); persist();
 
 export const current = () => save.beasts.find((b) => b.id === save.cur) ?? save.beasts[0] ?? null;
 export function meet(ids: number[]) { const s = new Set(save.seen); let n = 0; for (const i of ids) if (!s.has(i)) { s.add(i); n++; } if (n) save.seen = [...s]; return n; }
+/** The player stood in front of this Egg: it can now be fought in training. */
+export const meetEgg = (k: EggKind) => { save.eggs[k] ??= 0; };
 export const allCoins = (i: number) => save.coins[i] === (1 << COINS) - 1;
 /** Habitats, two per place. A podium wins both, except in the circuits, where the second one takes all the coins. */
 export const ownsHome = (id: number) => { const i = id >> 1; return i === 0 || (id % 2 && i >= CIRCUIT_THEME ? allCoins(i - CIRCUIT_THEME) : save.homes.includes(i)); };
-/** Prices of the trails, in nucleotides. */
+/** Prices of the shapes of trail, in nucleotides. Colours are free. */
 export const TRAIL_PRICES = [0, 100, 150, 200, 250, 350];
 export const ownsTrail = (i: number) => !TRAIL_PRICES[i] || save.own.includes('3:' + i);
 /** Asks the browser not to throw the collection away when space runs low. */

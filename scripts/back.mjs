@@ -12,7 +12,7 @@ const open = async (n) => { const c = await chromium.launchPersistentContext(`${
   const sw = c.serviceWorkers()[0] ?? await c.waitForEvent('serviceworker'), p = c.pages()[0]; p.errs = []; p.on('pageerror', (e) => { if (here(p)) p.errs.push(e.message); }); await p.goto('about:blank');
   p.back = async (wait = 500) => { const r = await sw.evaluate(async () => { const [t] = await chrome.tabs.query({ active: true }); try { await chrome.tabs.goBack(t.id); return true; } catch { return false; } }); await p.waitForTimeout(wait); return r; }; return p; };
 const tap = (p, n, exact = true) => p.getByRole('button', { name: n, exact }).first().tap({ timeout: 15000 }), here = (p) => p.url().startsWith(url), t = (p) => p.evaluate(() => G.stage.race.t), racing = (p) => p.evaluate(() => G.stage.mode === 'race' && !!history.state?.held);
-const go = async (p) => { await tap(p, 'Courir'); await tap(p, 'En piste !'); await p.waitForFunction(() => G.stage.mode === 'race' && G.stage.race.t > 0.2, null, { timeout: 15000 }); };
+const go = async (p) => { await tap(p, 'Scénario'); await tap(p, 'En piste !'); await p.waitForFunction(() => G.stage.mode === 'race' && G.stage.race.t > 0.2, null, { timeout: 15000 }); };
 const story = async (n, f) => { const p = await open(n); try { await f(p); } catch (e) { ok(false, n + ': ' + e.message.split('\n')[0]); await p.screenshot({ path: `shots/back-fail-${n}.png` }).catch(() => 0); } ok(!p.errs.length, n + ': no page errors ' + p.errs.slice(0, 3)); await p.context().close(); };
 
 const all = [story('solo', async (p) => {
@@ -30,15 +30,10 @@ story('again', async (p) => {
   await tap(p, 'Revanche !', false); await p.waitForFunction(() => G.stage.mode === 'race' && G.stage.race.t > 0.2, null, { timeout: 15000 }); await p.back(); await p.back(); ok(here(p) && await racing(p), 'a second race is protected as well');
   await p.reload(); await p.waitForFunction(() => !!window.G); await p.waitForTimeout(600); ok(here(p) && !await p.evaluate(() => history.state?.held), 'reloaded in a race: home, extra step gone');
 }),
-story('fullscreen', async (p) => {
-  await boot(p, player(), url); await tap(p, 'Plein écran'); await p.waitForFunction(() => !!document.fullscreenElement); await go(p); await p.evaluate(() => document.exitFullscreen()); await p.waitForTimeout(300);
-  ok(!await p.evaluate(() => !!document.fullscreenElement), 'full screen lost in a race'); await p.touchscreen.tap(195, 600); ok(await p.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 }).then(() => true, () => false), 'it returns as the thumb lifts');
-  await tap(p, 'Pause'); await tap(p, 'Quitter le plein écran'); await p.waitForTimeout(400); await tap(p, 'Reprendre'); await p.touchscreen.tap(195, 600); await p.waitForTimeout(400); ok(!await p.evaluate(() => !!document.fullscreenElement), 'turned off by hand, it stays off');
-}),
 // A cup of three: nobody touches the second phone between the first two races.
 (async () => { const [a, b] = [await open('host'), await open('guest')];
 try {
-  await boot(a, player({ name: 'Un' }), url); await tap(a, 'À plusieurs'); await tap(a, 'Créer'); await a.waitForSelector('.codebig'); const code = await a.locator('.codebig').innerText();
+  await boot(a, player({ name: 'Un' }), url); await tap(a, 'Jouer avec des amis'); await tap(a, 'Créer'); await a.waitForSelector('.codebig'); const code = await a.locator('.codebig').innerText();
   await boot(b, player({ name: 'Deux' }), url + '?r=' + code); await tap(b, 'Rejoindre la course'); await tap(b, 'En position !'); await a.getByText('1 sur 1 en position').waitFor(); await tap(a, 'Lancer la course', false);
   const start = () => Promise.all([a, b].map((x) => x.waitForFunction(() => G.stage.mode === 'race' && G.stage.race.t > 0.5, null, { timeout: 60000 }))); await start(); await a.back(); await b.back(); await b.back(); ok(await racing(a) && await racing(b) && b.url().endsWith('?r=' + code), 'cup, race 1: both stay, the room stays in the address');
   await Promise.all([finish(a), finish(b)]); await Promise.all([a, b].map((x) => x.waitForFunction(() => G.stage.mode === 'attract' && (G.save.beasts[0].todo.length = 0, G.persist(), true), null, { timeout: 90000 })));

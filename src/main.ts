@@ -6,13 +6,15 @@ import { keepAwake, nav, screen, show, stage, ui } from './app';
 import { holding } from './back';
 import { beastView } from './beast/view';
 import { btn, h } from './dom';
-import { fsButton } from './fullscreen';
 import { tr } from './i18n';
 import { current, dueLevel, levelOf, mutationsDue, persist, save } from './store';
-import { news, settings, trails } from './ui/extras';
+import { news, settings } from './ui/extras';
+import { ibtn, icon } from './ui/icons';
 import { invited, join, leaveRoom, multi, pending } from './ui/multi';
 import { sheet, showcase, visit } from './ui/showcase';
-import { backdropRace, play, run } from './ui/solo';
+import { backdropRace, mySkin, play, run } from './ui/solo';
+import { trails } from './ui/trail';
+import { fight, speed, training } from './ui/training';
 import { makeCircuit, makeWorld, type Order } from './world';
 import { tutorial } from './ui/tutorial';
 import { create, evolve, mutate, replay, retouch } from './ui/workshop';
@@ -26,14 +28,20 @@ function title() {
   home(); if (audio.awake() || (!save.music && !save.sound)) return;
   show(h('button', { type: 'button', class: 'screen title', onclick: () => { audio.unlock(); audio.fx.ui(); menu(); } }, logo(), h('span', { class: 'grow' }), h('b', { class: 'touch' }, tr('Touche l’écran', 'Tap the screen'))));
 }
+/** The creature that races, between two arrows that call in the others. */
 function menu() {
   const b = current(); if (!b) return create(home); // no way around the first egg
-  const due = b.todo.length, w = Math.min(270, ui.clientWidth * 0.66), hh = Math.max(104, Math.min(240, ui.clientHeight - 590 - Math.max(0, ui.clientWidth - 390) * 0.66 - stage.safeTop - stage.safeBot));
-  show(screen('home', fsButton('corner'), logo(), h('div', { class: 'grow' }),
-    h('button', { type: 'button', class: 'case hero', 'aria-label': tr(`Voir ${b.name}`, `See ${b.name}`), onclick: () => { audio.unlock(); audio.fx.ui(); news(() => sheet(b)); } }, h('div', { class: 'window' }, beastView(w, hh, () => b.pack, { home: true, pad: 10 })), h('div', { class: 'plate' }, h('b', null, b.name), h('small', null, tr(`niveau ${levelOf(b)}`, `level ${levelOf(b)}`)))),
-    btn(due ? [tr(`Poser l’évolution n° ${levelOf(b) + 1}`, `Place evolution no. ${levelOf(b) + 1}`), h('small', null, due > 1 ? tr(`${due} évolutions t’attendent`, `${due} evolutions are waiting`) : tr('et retour en piste', 'then back to the track'))] : mutationsDue(b) ? [tr('Choisir une mutation', 'Choose a mutation'), h('small', null, tr(`Cadeau du niveau ${dueLevel(b)}`, `Level ${dueLevel(b)} gift`))] : tr('Courir', 'Race'), () => news(() => play()), 'go'),
-    btn(tr('À plusieurs', 'With friends'), () => news(multi), 'pink'),
-    h('div', { class: 'row' }, btn(tr('Vitrine', 'Showcase'), () => news(showcase), 's'), btn(tr('Traînées', 'Trails'), () => trails(home), 's'), btn(tr('Réglages', 'Settings'), () => settings(home), 's'))));
+  const due = b.todo.length, many = save.beasts.length > 1, w = Math.min(230, ui.clientWidth * 0.54), hh = Math.max(84, Math.min(220, ui.clientHeight - (ui.clientHeight > 690 ? 566 : 490) - Math.max(0, ui.clientWidth - 390) * 0.66 - stage.safeTop - stage.safeBot));
+  const turn = (d: number) => { const l = save.beasts, n = l[(l.indexOf(b) + d + l.length) % l.length]; save.cur = n.id; persist(); if (stage.race) stage.race.me.skin = mySkin(); menu(); ui.querySelector('.screen')?.classList.add('still'); };
+  const note = due ? tr(`Évolution n° ${levelOf(b) + 1} à poser`, `Evolution no. ${levelOf(b) + 1} to place`) : mutationsDue(b) ? tr(`Mutation du niveau ${dueLevel(b)} à choisir`, `Level ${dueLevel(b)} mutation to choose`) : '';
+  show(screen('home', logo(), h('div', { class: 'grow' }),
+    h('div', { class: 'row pickone' }, many && btn(icon('back', 26), () => turn(-1), 'round s', { 'aria-label': tr('Créature précédente', 'Previous creature') }),
+      h('button', { type: 'button', class: 'case hero', 'aria-label': tr(`Voir ${b.name}`, `See ${b.name}`), onclick: () => { audio.unlock(); audio.fx.ui(); news(() => sheet(b)); } }, h('div', { class: 'window' }, beastView(w, hh, () => b.pack, { home: true, pad: 10 })), h('div', { class: 'plate' }, h('b', null, b.name), h('small', null, tr(`niveau ${levelOf(b)}`, `level ${levelOf(b)}`)))),
+      many && btn(icon('next', 26), () => turn(1), 'round s', { 'aria-label': tr('Créature suivante', 'Next creature') })),
+    h('div', { class: 'menu' }, ibtn('friends', tr('Jouer avec des amis', 'Play with friends'), () => news(multi), 'pink'),
+      ibtn('story', [tr('Scénario', 'Story'), note && h('small', null, note)], () => news(() => play()), 'yel'),
+      ibtn('train', tr('Entraînement', 'Training'), () => news(training), 'teal'),
+      h('div', { class: 'row' }, ibtn('shelf', tr('Vitrine', 'Showcase'), () => news(showcase), 's'), ibtn('gear', tr('Réglages', 'Settings'), () => settings(home), 's')))));
 }
 
 async function boot() {
@@ -46,6 +54,6 @@ async function boot() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   const code = new URLSearchParams(location.search).get('r')?.toUpperCase(), shelf = location.pathname.match(/^\/v\/([a-z2-7]{10})(?:\/([a-z0-9]{4,24}))?\/?$/);
   if (shelf) { backdropRace(); audio.play(-1); void visit(shelf[1], shelf[2]); } else if (code && /^[A-Z]{4}$/.test(code)) { backdropRace(); if (current() && pending() === code) join(code, racing); else invited(code); } else title();
-  if (import.meta.env.DEV || import.meta.env.MODE === 'test') Object.assign(window, { G: { stage, save, home, play, run, evolve, mutate, create, retouch, replay, showcase, sheet, tutorial, multi, settings, trails, news, persist, current, trip: (o: Partial<Order> & { circuit?: number }) => ({ world: o.circuit === undefined ? makeWorld({ seed: 1, diff: 0.2, ...o }) : makeCircuit(o.circuit, o.seed ?? 1), hard: 0.25, stars: 2, prize: 'hat', level: 12 }) } });
+  if (import.meta.env.DEV || import.meta.env.MODE === 'test') Object.assign(window, { G: { stage, save, home, play, run, evolve, mutate, create, retouch, replay, showcase, sheet, tutorial, multi, settings, trails, training, speed, fight, news, persist, current, trip: (o: Partial<Order> & { circuit?: number }) => ({ world: o.circuit === undefined ? makeWorld({ seed: 1, diff: 0.2, ...o }) : makeCircuit(o.circuit, o.seed ?? 1), hard: 0.25, stars: 2, prize: 'hat', level: 12 }) } });
 }
 void boot();

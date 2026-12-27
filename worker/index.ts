@@ -95,7 +95,7 @@ interface State {
 }
 /** Places drawn at random, then the five circuits with the Egg of each: `THEMES` and `CIRCUITS` in src/world.ts. */
 const THEMES = 12, HOSTS = [3, 4, 2, 0, 1], NAKED = 'AQALAAEA';
-const look = (m: Partial<Me>) => ({ name: clean(m.name, 14, 'Anonyme'), beast: clean(m.beast, 22, '?'), pack: goodPack(m.pack) ? m.pack : NAKED, genes: goodGenes(m.genes) ? m.genes : BARE, trail: Math.floor(num(m.trail, 0, 12)) });
+const look = (m: Partial<Me>) => ({ name: clean(m.name, 14, 'Anonyme'), beast: clean(m.beast, 22, '?'), pack: goodPack(m.pack) ? m.pack : NAKED, genes: goodGenes(m.genes) ? m.genes : BARE, trail: Math.floor(num(m.trail, 0, 511)) });
 
 export class Room extends DurableObject<Env> {
   private s: State | null = null;

@@ -1,17 +1,14 @@
-// The smaller screens: gestures, settings, trails, and what has changed since last time.
+// The smaller screens: gestures, settings, and what has changed since last time.
 import * as audio from '../audio';
-import { coin, close, head, nameInput, nav, screen, setLazy, show, stage, toast } from '../app';
+import { head, nameInput, screen, setLazy, show, stage } from '../app';
 import { btn, h, live } from '../dom';
-import { TRAILS } from '../draw/swimmer';
-import { fsSwitch } from '../fullscreen';
 import { bi, getLang, tr } from '../i18n';
-import { ownsTrail, persist, save, syncPrefs, TRAIL_PRICES } from '../store';
+import { persist, save, syncPrefs } from '../store';
 import { EGG_TXT } from '../text';
 import { CIRCUIT_THEME, CIRCUITS, EGGS } from '../world';
 import { habitat } from '../draw/habitat';
 import { eggView } from '../draw/egg';
 import { syncShelf } from './share';
-import { tutorial } from './tutorial';
 
 const line = (id: string, a: string, b: string) => h('div', { class: 'row', style: 'text-align:left' }, live(42, 42, (c) => stage.glyph(id, 0, 0, 1.15, c), true), h('p', { class: 'sm' }, h('b', null, a), h('br', null), b));
 export function moves() {
@@ -42,16 +39,7 @@ export function news(then: () => void) {
 export function settings(back: () => void) {
   const sw = (n: string, k: 'music' | 'sound' | 'haptics') => h('button', { type: 'button', class: 'sw' + (save[k] ? ' on' : ''), 'aria-pressed': String(save[k]), onclick: () => { save[k] = !save[k]; persist(); syncPrefs(); audio.unlock(); audio.applyPrefs(); audio.fx.ui(); settings(back); } }, n, h('i', null, save[k] ? tr('oui', 'on') : tr('non', 'off')));
   show(screen('solid', head(tr('Réglages', 'Settings'), back),
-    h('div', { class: 'paper' }, h('label', { class: 'sm' }, h('b', null, tr('Ton nom, pour les amis et la vitrine', 'Your name, for friends and the showcase'))), nameInput(() => { persist(); syncShelf(); }), sw(tr('Musique', 'Music'), 'music'), sw(tr('Bruitages', 'Sound effects'), 'sound'), sw(tr('Vibrations', 'Vibration'), 'haptics'), fsSwitch(), h('button', { type: 'button', class: 'sw on', onclick: () => { save.lang = getLang() === 'fr' ? 'en' : 'fr'; persist(); syncPrefs(); settings(back); } }, tr('Langue', 'Language'), h('i', null, tr('français', 'English')))),
+    h('div', { class: 'paper' }, h('label', { class: 'sm' }, h('b', null, tr('Ton nom, pour les amis et la vitrine', 'Your name, for friends and the showcase'))), nameInput(() => { persist(); syncShelf(); }), sw(tr('Musique', 'Music'), 'music'), sw(tr('Bruitages', 'Sound effects'), 'sound'), sw(tr('Vibrations', 'Vibration'), 'haptics'), h('button', { type: 'button', class: 'sw on', onclick: () => { save.lang = getLang() === 'fr' ? 'en' : 'fr'; persist(); syncPrefs(); settings(back); } }, tr('Langue', 'Language'), h('i', null, tr('français', 'English')))),
     h('div', { class: 'paper' }, h('h3', null, tr('Confort', 'Comfort')), lazySwitch(() => settings(back))),
-    h('div', { class: 'paper' }, h('h3', null, tr('Les figures', 'The moves')), moves()), h('div', { class: 'paper' }, h('h3', null, tr('Les cinq Ovules', 'The five Eggs')), eggs()), btn(tr('Refaire l’échauffement', 'Replay the warm-up'), () => tutorial(nav.home), 's')));
-}
-
-const TRAIL_COL = ['#b9a8d8', '#ffc93c', '#ff4f6d', '#4fd08a', '#5fd3f3', '#ff8a3c'], TRAIL_TXT = () => [tr('Bulles', 'Bubbles'), tr('Étincelles', 'Sparks'), tr('Cœurs', 'Hearts'), tr('Confettis', 'Confetti'), tr('Musique', 'Music'), tr('Braise', 'Embers')];
-/** What the player leaves behind: the one thing nucleotides buy for good. */
-export function trails(back: () => void) {
-  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Traînées', 'Trails')), coin(save.nuc), close(back)), h('p', { class: 'sm' }, tr('Ce que tu sèmes derrière toi quand tu frétilles. Les nucléotides paient aussi d’autres cartes à l’atelier.', 'What you scatter behind you as you wiggle. Nucleotides also pay for more cards in the workshop.')),
-    h('div', { class: 'cases' }, Array.from({ length: TRAILS }, (_, i) => { const own = ownsTrail(i), price = TRAIL_PRICES[i]; return h('button', { type: 'button', class: 'case trail' + (save.trail === i ? ' on' : ''), 'aria-pressed': String(save.trail === i), onclick: () => {
-      if (!own) { if (save.nuc < price) { audio.fx.bump(); return toast(tr(`Il te manque ${price - save.nuc} nucléotides`, `You need ${price - save.nuc} more nucleotides`)); } save.nuc -= price; save.own.push('3:' + i); audio.fx.gene(); } else audio.fx.ui(); save.trail = i; persist(); trails(back); } },
-      live(96, 96, (c, t) => { c.fillStyle = TRAIL_COL[i]; for (let k = 0; k < 9; k++) { const x = Math.sin(t * 3 + k * 0.8) * 16, y = -36 + k * 9, r = 9 - k * 0.8; c.save(); c.translate(x, y); c.beginPath(); if (i === 2) { c.moveTo(0, r); c.bezierCurveTo(-r * 1.8, -r * 0.4, -r * 0.7, -r * 1.5, 0, -r * 0.4); c.bezierCurveTo(r * 0.7, -r * 1.5, r * 1.8, -r * 0.4, 0, r); } else if (i === 3) { c.rotate(t * 3 + k); c.rect(-r * 0.8, -r * 0.4, r * 1.6, r * 0.8); } else if (i === 1) for (let q = 0; q < 8; q++) { const a = (q * Math.PI) / 4, z = q % 2 ? r * 0.45 : r * 1.2; c.lineTo(Math.cos(a) * z, Math.sin(a) * z); } else if (i === 4) { c.ellipse(0, r * 0.6, r * 0.7, r * 0.5, -0.3, 0, 7); c.rect(r * 0.45, -r * 1.4, r * 0.3, r * 2); } else c.arc(0, 0, r, 0, 7); c.fill(); c.restore(); } }), h('div', { class: 'plate' }, h('b', null, TRAIL_TXT()[i]), h('small', null, own ? (save.trail === i ? tr('choisie', 'chosen') : tr('à toi', 'yours')) : tr(`${price} nucléotides`, `${price} nucleotides`)))); }))));
+    h('div', { class: 'paper' }, h('h3', null, tr('Les figures', 'The moves')), moves()), h('div', { class: 'paper' }, h('h3', null, tr('Les cinq Ovules', 'The five Eggs')), eggs())));
 }

@@ -1,4 +1,4 @@
-// What is said about a creature: its name, its kitchen-Latin species, its rank, its habits.
+// What is said about a creature: its name, its kitchen-Latin species, its rank.
 import type { Body } from '../../shared/beast';
 import { hash, mulberry, pick } from '../../shared/rng';
 import { bi, getLang, type Bi } from '../i18n';
@@ -38,9 +38,3 @@ const TITLES: [number, Bi][] = [[0, ['Œuf tout nu', 'Bare egg']], [1, ['Têtard
 export const title = (level: number) => bi([...TITLES].reverse().find(([n]) => level >= n)![1]);
 /** Next rank to reach, for those who like to have a goal. */
 export const nextTitle = (level: number) => { const t = TITLES.find(([n]) => n > level); return t ? { at: t[0], n: bi(t[1]) } : null; };
-
-const CRY: Bi[] = [['pouêt', 'honk'], ['blorp', 'blorp'], ['« Excusez-moi »', '“Excuse me”'], ['miaou, à l’envers', 'meow, backwards'], ['un soupir de vieux frigo', 'an old fridge sighing'], ['la sonnette des voisins', 'the neighbours’ doorbell'], ['glouglou majeur', 'gurgle in C major'], ['« Encore ? »', '“Again?”'], ['un tout petit klaxon', 'a very small horn'], ['un sac plastique froissé', 'a crumpled plastic bag'], ['hihihi, sans raison', 'hee-hee, for no reason'], ['« C’est pas moi »', '“It wasn’t me”'], ['bzzt', 'bzzt'], ['un rot distingué', 'a distinguished burp'], ['la note interdite', 'the forbidden note'], ['un silence gêné', 'an awkward silence']];
-const DIET: Bi[] = [['miettes de clavier', 'keyboard crumbs'], ['chaussettes dépareillées', 'odd socks'], ['tout ce qui traîne', 'whatever is lying around'], ['soupe, à la fourchette', 'soup, with a fork'], ['les idées des autres', 'other people’s ideas'], ['gommes, plutôt bleues', 'erasers, preferably blue'], ['bougies d’anniversaire', 'birthday candles'], ['le dessert avant le plat', 'dessert before dinner'], ['tickets de caisse', 'till receipts'], ['nuages bien cuits', 'well-done clouds'], ['croûtes de pizza', 'pizza crusts'], ['poussière de télécommande', 'remote-control dust'], ['piles usagées, al dente', 'used batteries, al dente'], ['salade, sous la menace', 'salad, under threat'], ['yaourts de collection', 'vintage yoghurts'], ['les restes du lundi', 'Monday’s leftovers']];
-const FEAR: Bi[] = [['les aspirateurs', 'vacuum cleaners'], ['le mot « réunion »', 'the word “meeting”'], ['son propre reflet', 'its own reflection'], ['les pigeons qui savent', 'pigeons who know'], ['les portes à tambour', 'revolving doors'], ['le dimanche à 18 heures', 'Sundays at 6 pm'], ['les biscottes trop fines', 'thin crackers'], ['les escalators', 'escalators'], ['la lumière du frigo', 'the fridge light'], ['les ballons de baudruche', 'balloons'], ['les formulaires', 'paperwork'], ['les coiffeurs bavards', 'chatty hairdressers'], ['la pluie horizontale', 'sideways rain'], ['les chaises pliantes', 'folding chairs'], ['le silence des chèvres', 'silent goats'], ['les notices de montage', 'assembly instructions']];
-/** Habits are drawn once and for all from the creature's identity. */
-export function habits(id: string) { const r = mulberry(hash(id)); return { cry: bi(pick(r, CRY)), diet: bi(pick(r, DIET)), fear: bi(pick(r, FEAR)) }; }

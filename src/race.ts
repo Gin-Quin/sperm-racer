@@ -119,14 +119,14 @@ export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: S
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
 export interface RaceOpts {
-  level: Level; racers: Racer[]; multi?: boolean; tuto?: boolean;
+  level: Level; racers: Racer[]; multi?: boolean; tuto?: boolean; drill?: boolean;
   emit?: (e: Ev) => void; send?: (e: GameEvent) => void;
 }
 
 export class Race {
   level: Level; racers: Racer[]; me: Racer;
   t = -3.2; started = false;
-  multi: boolean; tuto: boolean;
+  multi: boolean; tuto: boolean; /** Speed training: nothing but wiggling, and the pace of the thumb sets the speed, with no ceiling. */ drill: boolean;
   mines: Mine[] = []; shots: Shot[] = []; mobs: Mob[] = [];
   order: Racer[] = [];
   gotGene = false; drafting = false; stretch = false;
@@ -142,7 +142,7 @@ export class Race {
   private send: (e: GameEvent) => void;
 
   constructor(o: RaceOpts) {
-    this.level = o.level; this.racers = o.racers; this.multi = !!o.multi; this.tuto = !!o.tuto;
+    this.level = o.level; this.racers = o.racers; this.multi = !!o.multi; this.tuto = !!o.tuto; this.drill = !!o.drill;
     this.emit = o.emit ?? (() => {}); this.send = o.send ?? (() => {});
     this.me = o.racers.find((r) => r.kind === 'me')!; this.shell = this.level.world.gold ? SHELL_GOLD : SHELL; this.hold = 4.2 + 2.6 * this.level.diff;
     this.duel = new Duel(this.level.world.egg, { me: this.me, racers: this.racers, bite: (r, a) => this.bite(r, a), ev: (k, r, a, s) => { const [x, y] = r ? standing(this.level, r) : [0, 0]; this.ev(k, r, a, s, x, y); } }); if (this.duel.kind !== 'plain') this.shell *= THICK;
@@ -201,7 +201,7 @@ export class Race {
   private gain(r: Racer, a: number) { r.rush = Math.min(r.st.rushMax, r.rush + a); }
 
   private control(r: Racer, dt: number, inp: Input) {
-    const t = this.t;
+    const t = this.t; if (this.drill) inp = { ...inp, moves: [], still: 0 };
     if (inp.auto) this.glide(r, dt, inp); else for (const s of inp.strokes) this.stroke(r, s, t);
     if (t - r.lastStroke > 0.6) r.groove = Math.max(0, r.groove - 0.55 * dt);
     r.drive *= Math.exp(-0.85 * dt * (r.st.coast / 0.95));
@@ -213,6 +213,7 @@ export class Race {
     if (braking) this.reverse(r, dt); else if (r.brake > 0) this.relaunch(r);
     if (!r.transe && r.rush >= 1.5) { r.transe = true; this.ev('transe', r); } else if (r.transe && r.rush < 1.2) { r.transe = false; this.ev('transeOff', r); }
     r.tx += inp.dx * 1.4 * (r.stun > 0 ? 0.25 : 1);
+    if (this.drill) { r.rate = 1 / Math.max(r.beat, t - r.lastStroke); r.tx += (this.level.cx(r.y) - r.tx) * Math.min(1, 5 * dt); } // kept off the banks
     if (r.gun && r.gunT > 0.12 && (inp.moves.length || (inp.auto && inp.tap))) { this.stunts!.fire(r); return; }
     for (const m of inp.moves) this.doMove(r, m, inp.aim ?? 0);
   }
@@ -430,6 +431,7 @@ export class Race {
     if (r.surf > 0) v = Math.max(v, WAVE);
     if (r.brake > 0) v = Math.min(v, s.vmax * (0.5 + s.stealth * 0.3));
     if (r.stun > 0) v *= 0.3;
+    if (this.drill && r.kind === 'me') v *= 0.55 + 0.1 * r.rate;
     return v;
   }
 

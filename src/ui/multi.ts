@@ -12,14 +12,13 @@ import { beastView } from '../beast/view';
 import { rivalPack } from '../beast/wild';
 import { species } from '../beast/words';
 import { btn, h } from '../dom';
-import { fsButton } from '../fullscreen';
 import { bi, ordinal, tr } from '../i18n';
 import { Level } from '../level';
 import { createRoom, Net, within, type NetEvent } from '../net';
 import { makeRacer, Race } from '../race';
 import { rivalGenes, train } from '../solo';
 import { EMOTES } from '../stage';
-import { current, levelOf, persist, save } from '../store';
+import { current, levelOf, meetEgg, persist, save } from '../store';
 import { ruleOf } from '../text';
 import { CIRCUIT_THEME, EGGS, makeCircuit, makeWorld, TUNE_OF } from '../world';
 import { shareBeast } from './share';
@@ -40,7 +39,7 @@ async function upToDate(code: string) {
   const mine = document.querySelector<HTMLScriptElement>('script[type=module][src*="/assets/"]')?.getAttribute('src'); if (!mine) return;
   try { const page = await (await fetch('/', { cache: 'no-store', signal: within(5000) })).text(); if (page.includes('/assets/') && !page.includes(mine) && net?.code === code && net.room?.phase === 'lobby' && sessionStorage.getItem('reloaded') !== mine) { sessionStorage.setItem('reloaded', mine); location.reload(); } } catch { /* no network, or private mode */ }
 }
-const me = () => { const b = current()!; return { name: save.name || tr('Anonyme', 'Anonymous'), beast: b.name, genes: b.genes, pack: b.pack, trail: save.trail }; };
+const me = () => { const b = current()!; return { name: save.name || tr('Anonyme', 'Anonymous'), beast: b.name, genes: b.genes, pack: b.pack, trail: b.trail }; };
 
 /** The creature that will race, and a way to send another one. */
 function racer(again: () => void) {
@@ -55,7 +54,7 @@ function choose(again: () => void) {
 export function multi() {
   if (!current()) return create(multi);
   const code = h('input', { class: 'code', maxLength: 4, placeholder: 'CODE', 'aria-label': tr('Code du salon', 'Room code'), autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, oninput: () => { code.value = code.value.toUpperCase().replace(/[^A-Z]/g, ''); if (code.value.length === 4) code.blur(); } });
-  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('À plusieurs', 'With friends')), close(nav.home)),
+  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Jouer avec des amis', 'Play with friends')), close(nav.home)),
     h('p', null, tr('De 2 à 8 joueurs, chacun sur son téléphone. Le podium de chaque course fait évoluer sa créature, et la dernière compte double.', '2 to 8 players, each on their own phone. The podium of every race evolves its creatures, and the last one counts double.')),
     h('div', { class: 'paper' }, nameInput(persist), racer(multi)),
     h('div', { class: 'paper' }, h('h3', null, tr('Créer un salon', 'Create a room')), btn(tr('Créer', 'Create'), async () => { try { join(await createRoom()); } catch { lost(); } }, 'go')),
@@ -64,7 +63,7 @@ export function multi() {
 /** Opened from a friend's link. */
 export function invited(code: string) {
   const again = () => invited(code); if (!current()) return create(() => { backdropRace(); again(); });
-  show(screen('solid', fsButton('corner'), h('div', { class: 'center', style: 'padding-inline:54px' }, h('h2', null, tr('On t’attend sur la ligne de départ', 'They are waiting on the start line'))), h('div', { class: 'codebig' }, code),
+  show(screen('solid', h('div', { class: 'center' }, h('h2', null, tr('On t’attend sur la ligne de départ', 'They are waiting on the start line'))), h('div', { class: 'codebig' }, code),
     h('div', { class: 'paper' }, nameInput(persist), racer(again), !save.tuto && btn(tr('S’échauffer d’abord (30 s)', 'Warm up first (30 s)'), () => tutorial(() => { backdropRace(); again(); }), 's teal')), h('div', { class: 'grow' }), btn(tr('Rejoindre la course', 'Join the race'), () => join(code), 'go'), btn(tr('Accueil', 'Home'), nav.home, 's')));
 }
 export function join(code: string, racing = false) {
@@ -108,7 +107,7 @@ function lobby(room: RoomInfo) {
   const host = n.host, mine = room.players.find((p) => p.id === n.you), others = room.players.filter((p) => p.id !== room.host && p.online), ready = others.filter((p) => p.ready).length;
   const opts = (o: { races?: number; bots?: boolean; tour?: boolean }) => n.send({ t: 'opts', races: room.races, bots: room.bots, tour: !!room.tour, ...o });
   const invite = async () => { const d = { title: 'Sperm Racer', text: tr('Rejoins ma course de spermatozoïdes !', 'Join my sperm race!'), url: link(room.code) }; try { if (navigator.share) { await navigator.share(d); return; } await navigator.clipboard.writeText(d.url); toast(tr('Lien copié', 'Link copied')); } catch (e) { if ((e as Error).name !== 'AbortError') toast(d.url); } };
-  show(screen('solid', h('div', { class: 'row between' }, h('h2', { class: 'grow' }, tr('Salon', 'Room')), fsButton(), close(nav.home)),
+  show(screen('solid', h('div', { class: 'row between' }, h('h2', { class: 'grow' }, tr('Salon', 'Room')), close(nav.home)),
     h('div', { class: 'paper' }, h('div', { class: 'row between' }, h('div', { class: 'grow' }, h('p', { class: 'sm center' }, tr('Code à donner', 'Share this code')), h('div', { class: 'codebig' }, room.code)), qr(room.code)), btn(tr('Inviter des amis', 'Invite friends'), () => void invite(), 's teal')),
     h('div', { class: 'players' }, room.players.map((p) => row(p, !p.online ? tr('pas là', 'away') : p.id === room.host ? tr('Hôte', 'Host') : p.ready ? tr('Prêt', 'Ready') : '…'))), save.beasts.length > 1 && btn(tr('Changer de créature', 'Change creature'), () => choose(() => n.send({ t: 'me', ...me() })), 's'), h('div', { class: 'grow' }),
     host ? [h('div', { class: 'tabs' }, [false, true].map((k) => btn(k ? tr('Les circuits', 'The circuits') : tr('Au hasard', 'At random'), () => opts({ tour: k }), !!room.tour === k ? 'pink' : '', { 'aria-pressed': String(!!room.tour === k) }))),
@@ -161,7 +160,7 @@ function results() {
   const n = net!, rows = mp.rows!, room = n.room!, info = mp.info; stage.onTick = stage.onEvent = null; stage.clock = null; stage.banner = ''; const it = mp.race; mp.race = null; const mine = rows.findIndex((r) => r.id === n.you) + 1, last = !!info && info.index === info.of - 1 && info.of > 1;
   // One podium, one evolution: for the real creature, here as in solo.
   if (it && info && mine && mp.paid !== info.seed) {
-    mp.paid = info.seed; const b = current()!, won = rows[mine - 1].time !== null && mine <= podiumOf(rows.length); b.races++; save.nuc += Math.round(it.me.nuc) + it.me.babies * 3; if (it.stunts) save.coins[it.level.world.circuit!] |= it.stunts.coins;
+    mp.paid = info.seed; if (it.me.dig > 0) meetEgg(it.level.world.egg); const b = current()!, won = rows[mine - 1].time !== null && mine <= podiumOf(rows.length); b.races++; save.nuc += Math.round(it.me.nuc) + it.me.babies * 3; if (it.stunts) save.coins[it.level.world.circuit!] |= it.stunts.coins;
     if (won) { b.wins++; if (mine === 1) b.firsts++; b.todo.push({ cat: prizes(unpackBody(b.pack), mulberry(info.seed + b.wins), 1)[0], stars: 2, seed: info.seed + b.wins, first: mine === 1, gift: it.gotGene, egg: info.egg }); if (!save.homes.includes(info.theme)) save.homes.push(info.theme); } persist();
   }
   backdropRace(); hold(true); /* until the end of the cup */ audio.play(-1); clearTimeout(mp.hold); const go = () => { clearTimeout(mp.hold); mp.hold = 0; if (net && net.room && net.room.phase !== 'race' && net.room.phase !== 'lobby') after(net.room); }; mp.hold = window.setTimeout(go, 9000);
@@ -172,6 +171,6 @@ function podium(room: RoomInfo) {
   hold(false); const n = net!, list = [...room.players].sort((a, b) => b.points - a.points), w = list[0], key = `${room.code}${room.players.map((p) => p.wins).join()}`, first = document.querySelector('[data-podium]')?.getAttribute('data-podium') !== key; if (first) party(90);
   const root = screen('night', h('div', { class: 'center' }, h('span', { class: 'tag y' }, tr('La coupe est à', 'The cup goes to')), h('h2', null, w.name)), h('div', { class: 'window' }, beastView(Math.min(ui.clientWidth - 36, 420), Math.min(270, ui.clientHeight * 0.32), () => w.pack, { home: true, pad: 12 })), h('p', { class: 'center' }, h('b', null, w.beast), h('br', null), h('small', { class: 'latin' }, species(unpackBody(w.pack)))),
     h('div', { class: 'players' }, list.map((p) => row(p, tr(`${p.points} pts`, `${p.points} pts`)))), h('div', { class: 'grow' }),
-    h('div', { class: 'row' }, btn(tr('Montrer ma créature', 'Show my creature'), () => shareBeast(current()!), 's teal'), btn(tr('Quitter', 'Leave'), nav.home, 's')), n.host ? btn(tr('Revanche', 'Rematch'), () => n.send({ t: 'again' }), 'go') : h('p', { class: 'center sm' }, tr('L’hôte peut lancer une revanche.', 'The host can start a rematch.')));
+    h('div', { class: 'row' }, btn(tr('Partager ma créature', 'Share my creature'), () => shareBeast(current()!), 's teal'), btn(tr('Quitter', 'Leave'), nav.home, 's')), n.host ? btn(tr('Revanche', 'Rematch'), () => n.send({ t: 'again' }), 'go') : h('p', { class: 'center sm' }, tr('L’hôte peut lancer une revanche.', 'The host can start a rematch.')));
   root.setAttribute('data-podium', key); show(root);
 }

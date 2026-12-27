@@ -25,7 +25,8 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/stage.ts` | Boucle de jeu, caméra, effets, affichage en course |
 | `src/draw/` | Dessin des pistes et des nageurs |
 | `src/beast/` | Les 237 morceaux de créature, leur placement et leur dessin |
-| `src/ui/` | Écrans : atelier, vitrine, courses, salons, partage |
+| `src/ui/` | Écrans : atelier, vitrine, courses, entraînement (`training.ts`), salons, partage. Les icônes des boutons sont dans `icons.ts` |
+| `src/draw/trail.ts` | La traînée d'une créature : forme et couleur, dans un seul nombre |
 | `src/input.ts` | Reconnaissance des gestes du pouce |
 | `src/back.ts` | Le « retour » du téléphone, sans effet pendant une course |
 | `src/draw/egg.ts`, `src/draw/siege.ts` | L'Ovule, et l'affichage du combat contre lui |
@@ -53,6 +54,10 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 - Une zone de circuit (`Zone` dans `src/level.ts`) couvre un bout de piste : `mood` y change les couleurs et la partie musicale. Tout ce qui bouge dépend de la seule horloge de la course, donc tous les téléphones voient la même chose. Seule Josiane est propre à chaque joueur.
 - Un podium sur un circuit ouvre son premier décor de vitrine, ses trois pièces ouvrent le second (`ownsHome` dans `src/store.ts`). Une pièce trouvée est gardée même si la course est perdue.
 - En ligne, l'hôte choisit entre pistes au hasard et circuits. Les thèmes 12 à 16 désignent les circuits, et l'Ovule de chacun est recopié dans `HOSTS` (`worker/index.ts`).
+- L'entraînement ne rapporte rien et ne compte pas comme une course. Il garde seulement des records :
+  - la vitesse (`drill` dans `src/race.ts`) : une ligne droite sans fin, sans dash ni marche arrière. En course, la vitesse plafonne vers 217 km/h pour tout le monde. Ici, elle suit en plus la cadence du pouce, sinon le record serait le même pour tous. Records et kilomètres sont rangés par créature (`beast.speed`) ;
+  - les Ovules déjà rencontrés (`save.eggs`), seul à seul. Un Ovule compte comme rencontré dès que la créature a touché sa coquille, en solo ou en ligne.
+- La traînée appartient à chaque créature (`beast.trail`) : la couleur est libre, les formes s'achètent une fois pour toute la vitrine. En ligne, chacun voit le ruban de ses amis.
 - Pouce tranquille (`lazy` dans la sauvegarde, `auto` dans `src/race.ts`) : la créature nage seule, le pouce ne fait que la diriger. Face à l'Ovule, une tape par seconde suffit. Se règle dans les réglages, en pause ou pendant l'échauffement.
 - Marche arrière (`reverse`, `relaunch`) : pouce tiré vers le bas ou immobile. La créature tourne sur elle-même, ralentit et devient intouchable. Pouce levé, ou frétillement repris, elle repart avec une petite poussée. Son flagelle freine au passage les rivaux juste derrière, au plus toutes les 3 s. Elle remplace la vrille en cercle, le coup de flagelle et l'ancien frein. Reculer ne doit jamais faire gagner de vitesse.
 - Contre l'Ovule, la vitesse de frétillement perce la coquille entre deux attaques (`siege` et `headbutt` dans `src/race.ts`). Les couches percées le restent. Chaque rival y alterne au hasard sprints, allure normale et coups de mou (`shift`), sans jamais dépasser de plus de 5 % le maximum du joueur (`BOT_TOP`). Une course sur cinq, et la dernière d'une coupe, a un Ovule en or : plus épais, cartes plus chanceuses.
@@ -84,7 +89,8 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 - `pnpm test:bosses` : les cinq combats, avec les bons gestes, sans y répondre, puis en pouce tranquille (`node scripts/bosses.mjs http://localhost:8787/ jar,easy-jar` pour choisir), avec une planche dans `shots/`
 - `pnpm test:mutations` : la marche arrière, les mutations des niveaux 10, 25 et 50, et l'absence de pouvoirs
 - `pnpm test:beat` : écoute la Boîte à Rythme et vérifie que chaque partie tombe sur les temps de la course, même après une pause
-- `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:fullscreen`, `pnpm test:back`
+- `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:back`
+- `pnpm test:training` : le menu, la traînée de chaque créature et les trois entraînements (`node scripts/training.mjs http://localhost:8787/ speed,eggs` pour choisir)
 - `pnpm test:safari [solo|multi|net|prod]` : la même chose dans le moteur de Safari, avec Docker
 - `pnpm perf` : temps de calcul et de dessin par image (`node scripts/perf.mjs http://localhost:8787/ glaces` pour choisir)
 - `pnpm test:prod` : contrôle rapide du site en ligne

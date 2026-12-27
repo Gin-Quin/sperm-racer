@@ -28,7 +28,7 @@ const story = async (label, races, fn) => {
   try {
     for (let i = 0; i < 3; i++) { N.push(await line()); P.push(await phone(b, { dpr: 0.5 })); }
     const save = (i) => player({ name: names[i], music: false, sound: false, beasts: [{ ...zoo()[i], todo: [] }] });
-    await boot(P[0], save(0), N[0].url); await btn(P[0], 'À plusieurs').click(); await btn(P[0], 'Créer', true).click(); await P[0].waitForSelector('.codebig'); const code = await P[0].locator('.codebig').innerText();
+    await boot(P[0], save(0), N[0].url); await btn(P[0], 'Jouer avec des amis').click(); await btn(P[0], 'Créer', true).click(); await P[0].waitForSelector('.codebig'); const code = await P[0].locator('.codebig').innerText();
     const enter = async (i) => { await boot(P[i], save(i), N[i].url + '?r=' + code); await btn(P[i], 'Rejoindre la course').click(); await P[i].waitForSelector('.qr'); };
     await enter(1); await enter(2); await btn(P[0], races > 1 ? `${races} courses` : '1 course', true).click(); await P[0].waitForFunction(() => document.querySelectorAll('.player').length === 3);
     await fn({ P, N, all, btn, log, sure, me, together, start, nearEnd, blow, code });

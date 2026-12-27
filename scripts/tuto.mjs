@@ -1,7 +1,7 @@
 // A first visit: hatch an egg, go through the whole warm-up with a robot thumb, reach the first races.
 import { launch, phone, robot } from './lib.mjs';
 const url = process.argv[2] ?? 'http://localhost:8787/', b = await launch(), p = await phone(b), t0 = Date.now();
-await p.goto(url); await p.waitForFunction(() => !!window.G); await p.getByRole('button', { name: 'Éclosion' }).click(); await p.getByRole('button', { name: 'Courir', exact: true }).click(); await robot(p);
+await p.goto(url); await p.waitForFunction(() => !!window.G); await p.getByRole('button', { name: 'Éclosion' }).click(); await p.getByRole('button', { name: 'Scénario', exact: true }).click(); await robot(p);
 let last = '', n = 0;
 while (Date.now() - t0 < 60000) {
   const s = await p.evaluate(() => ({ h: document.querySelector('#ui h3')?.textContent, g: G.stage.guide, done: G.save.tuto }));

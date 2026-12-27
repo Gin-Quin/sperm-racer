@@ -8,7 +8,7 @@ export const PODIUM = 3;
 /** Small races have small podiums: one step for two racers, two for four. */
 export const podiumOf = (racers: number) => Math.min(PODIUM, Math.ceil(racers / 2));
 
-/** What a racer looks like: a packed creature (see beast.ts) and the trail it leaves. */
+/** What a racer looks like: a packed creature (see beast.ts) and the trail it leaves, shape and colour (see src/draw/trail.ts). */
 export interface Skin { pack: string; trail: number }
 
 export interface PlayerInfo extends Skin {

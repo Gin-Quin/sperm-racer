@@ -13,7 +13,7 @@ import { blankWorld } from '../world';
 export function tutorial(then: () => void) {
   const restart = () => { setLazy(!save.lazy); stage.onTick = stage.onEvent = null; tutorial(then); };
   audio.unlock(); void keepAwake(true); audio.play(0);
-  const b = current(), level = new Level(blankWorld(0, 400_000), true), me = makeRacer('me', 'me', b?.name ?? '', { pack: b?.pack ?? rivalPack('?', 3), trail: save.trail }), pal = makeRacer('b1', 'bot', 'Jean-Michel', { pack: rivalPack('Jean-Michel', 6), trail: 0 });
+  const b = current(), level = new Level(blankWorld(0, 400_000), true), me = makeRacer('me', 'me', b?.name ?? '', { pack: b?.pack ?? rivalPack('?', 3), trail: b?.trail ?? 0 }), pal = makeRacer('b1', 'bot', 'Jean-Michel', { pack: rivalPack('Jean-Michel', 6), trail: 0 });
   me.st.rushGain = 0.075; pal.st.vmax = 1; pal.ai.base = 0.001;
   const race = new Race({ level, racers: [me, pal], tuto: true, emit: stage.handle }); stage.begin(race); race.t = 0.7; race.started = true; pal.y = me.y - 5000; me.energy = 0;
   const seen: Record<string, number> = {}; stage.onEvent = (e: Ev) => { if (e.r === me || !e.r) seen[e.k] = (seen[e.k] ?? 0) + 1; };
