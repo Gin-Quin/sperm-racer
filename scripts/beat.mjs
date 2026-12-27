@@ -19,7 +19,7 @@ const phase = (s) => p.evaluate(([s, BEAT]) => {
 }, [s, BEAT]);
 const say = (name, r) => ok(Math.abs(r.ms) <= 15 && r.sharp > 2 && r.kick > 1, `${name} : ${r.ms} ms du temps (grosse caisse ${r.kick} dB au-dessus du contretemps, netteté ${r.sharp}, gigue de l’horloge ${r.jitter} ms, latence ${r.late} ms)`);
 await p.waitForFunction(() => G.stage.race.t > 4.6, null, { timeout: 30000 }); say('couplet, juste après le départ', await phase(4));
-const names = ['couplet', 'groove', 'silence', 'explosion', 'retour', 'fin'], hold = (n) => p.evaluate((n) => { const s = G.stage; s.race.me.inv = 99; clearInterval(window.keep); window.keep = setInterval(() => { s.part = n; }, 5); s.part = n; }, n);
-for (const n of [2, 3, 4, 5, 6]) { await hold(n); await p.waitForTimeout(6000); const r = await phase(4); if (n === 3) console.log('     ', names[2], ':', JSON.stringify(r), '(pas de grosse caisse)'); else say(names[n - 1], r); }
+const names = ['couplet', 'groove', 'silence', 'explosion', 'retour', 'dernière ligne', 'final'], hold = (n) => p.evaluate((n) => { const s = G.stage; s.race.me.inv = 99; clearInterval(window.keep); window.keep = setInterval(() => { s.part = n; }, 5); s.part = n; }, n);
+for (const n of [2, 3, 4, 5, 6, 7]) { await hold(n); await p.waitForTimeout(6000); const r = await phase(4); if (n === 3) console.log('     ', names[2], ':', JSON.stringify(r), '(pas de grosse caisse)'); else say(names[n - 1], r); }
 for (const ms of [730, 1390]) { await p.evaluate(() => { G.stage.paused = true; }); await p.waitForTimeout(ms); await p.evaluate(() => { G.stage.paused = false; }); await p.waitForTimeout(4600); say(`après une pause de ${ms} ms`, await phase(4)); }
 ok(!p.errs.length, 'aucune erreur ' + p.errs.slice(0, 3).join(' | ')); await b.close(); console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); process.exit(bad ? 1 : 0);

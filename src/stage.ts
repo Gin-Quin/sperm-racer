@@ -45,7 +45,7 @@ export class Stage {
   onTick: ((r: Race, dt: number) => void) | null = null;
   onEvent: ((e: Ev) => void) | null = null;
   clock: (() => number) | null = null;
-  private parts: Part[] = []; private pops: Pop[] = []; private toast = { s: '', t: 0, cd: 0 };
+  private parts: Part[] = []; private pops: Pop[] = []; private toast = { s: '', t: 0, cd: 0, top: false };
   private cam = { x: 0, y: 0, z: 1 }; private low = 0.62; private shake = 0; private flash = 0; private flashC = '#fff';
   private last = 0; private t = 0; private dpr = 1; private q = 1; private slowN = 0; private rankSeen = 0; private rankPop = 0; private count = 9; private auto = 0;
   private hudHot: Record<string, number> = {}; private rel: Racer | null = null;
@@ -78,8 +78,8 @@ export class Stage {
   // ---------------------------------------------------------------- setup
   attract(race: Race) { this.begin(race); audio.egg(null); this.mode = 'attract'; race.t = 0; this.thumb.enabled = false; hold(false); }
   begin(race: Race) {
-    this.race = race; this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3 }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
-    this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true); audio.egg(race.tuto ? null : race.level.world.egg);
+    this.race = race; this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3, top: false }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
+    this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true); audio.egg(race.tuto || race.level.world.circuit !== undefined ? null : race.level.world.egg); // the tune of a circuit has its own ending
   }
   spectate(r: Racer | null) { this.rel = r; }
 
@@ -141,7 +141,7 @@ export class Stage {
       case 'bounce': f.ring(); this.burst(e.x, e.y, 8, ['#7ed957'], 160, 4); break;
       case 'noenergy': this.hot('noenergy'); f.bump(); break;
       case 'warn': f.siren(); audio.boss(); this.warned = this.t; break;
-      case 'egg': if (me) { f.impact(); audio.boss(); this.shake = 20; this.flashIt('#fff', 0.7); this.burst(e.x, e.y + 20, 44, ['#ff9ec4', '#ffb3d0', '#fff'], 520, 9); this.pop(this.thumb.lazy ? tr('TAPE EN RYTHME !', 'TAP ALONG!') : tr('FRÉTILLE À FOND !', 'WIGGLE LIKE MAD!'), '#ffe45c', true); } else { f.touch(); this.burst(e.x, e.y + 20, 10, ['#ff9ec4', '#fff'], 280, 6); } break;
+      case 'egg': if (me) { f.impact(); audio.boss(); this.shake = 20; this.flashIt('#fff', 0.7); this.burst(e.x, e.y + 20, 44, ['#ff9ec4', '#ffb3d0', '#fff'], 520, 9); this.pop(this.thumb.lazy ? tr('TAPE EN RYTHME !', 'TAP ALONG!') : tr('FRÉTILLE À FOND !', 'WIGGLE LIKE MAD!'), '#ffe45c', true); } else { f.touch(); this.burst(e.x, e.y + 20, 10, ['#ff9ec4', '#fff'], 280, 6); const l = this.race!; if (l.stunts && r.fin === null && l.racers.every((x) => x === e.r || (x.dig <= 0 && x.fin === null))) this.say(tr(`${e.r!.name} attaque l’Ovule !`, `${e.r!.name} is at the Egg!`), true, true); /* what the tune leaps for */ } break;
       case 'dig': { const n = layerOf(e.a ?? 0), rate = e.r!.rate; if (me) { f.dig(e.a ?? 0, rate); this.shake = Math.max(this.shake, 2 + rate * 0.45); this.burst(e.x, e.y + 22, 2 + Math.round(rate / 2.5), [LAYER_COL[n], '#fff'], 170 + rate * 28, 6, n ? 3 : 0); } else if (Math.random() < 0.3) this.burst(e.x, e.y + 16, 1, [LAYER_COL[n]], 170, 5, n ? 3 : 0); break; }
       case 'layer': { const n = e.a ?? 1; if (!me) { this.burst(e.x, e.y, 9, [LAYER_COL[n - 1], '#fff'], 330, 6, 3); break; } f.layer(n); this.shake = 22; this.flashIt(LAYER_COL[n - 1], 0.75); this.burst(e.x, e.y, 34, [LAYER_COL[n - 1], '#fff'], 620, 11, 3); this.burst(e.x, e.y, 16, ['#ffe45c', '#fff'], 480, 9, 1); this.pop(n === 1 ? tr('Première couche !', 'First layer down!') : tr('Plus qu’une couche !', 'One layer left!'), LAYER_COL[n], true); break; }
       case 'held': f.perfect(); this.pop(tr('Même pas décoiffé !', 'Not a hair out of place!'), '#8ee06a', true); break;
@@ -196,7 +196,8 @@ export class Stage {
   private bubbles: { r: Racer; s: string; t: number }[] = [];
   private hot(k: string) { this.hudHot[k] = this.t; }
   pop(s: string, c = '#fff', big = false) { this.pops = this.pops.filter((p) => p.s !== s && (!big || p.big)).slice(-1); this.pops.push({ s, t: 0, c, big }); }
-  say(s: string, force = false) { if (this.toast.cd > 0 && !force) return; this.toast = { s, t: 2.4, cd: 9 }; }
+  /** `top`: worth reading even during the alarm, right under it. */
+  say(s: string, force = false, top = false) { if (this.toast.cd > 0 && !force) return; this.toast = { s, t: 2.4, cd: 9, top }; }
   flashIt(c: string, a: number) { this.flash = a; this.flashC = c; }
   private burst(x: number, y: number, n: number, cols: string[], sp: number, r: number, k = 0) {
     if (this.parts.length > 260) return;
@@ -226,7 +227,7 @@ export class Stage {
       if (this.mode === 'race') { this.listen(r, dt); this.watchForks(r); }
       if (this.mode === 'race' && r.me.fin === null) audio.siege(r.me.dig > 0 ? layerOf(r.me.dig) : -1, r.me.rate, r.me.stun > 0 || (r.duel.kind === 'guard' && r.duel.asks)); // under the gaze of the Egg, even the band freezes
       if (this.mode === 'race') audio.setGroove(Math.min(1, r.me.groove), r.t > 0 && r.me.fin === null ? r.me.rush : 0, r.t > 0 ? r.me.v : 0);
-      this.onTick?.(r, dt); if (this.mode === 'race') audio.beat(r.t, this.part);
+      this.onTick?.(r, dt); if (this.mode === 'race') audio.beat(r.t, this.part, r.woke !== null);
     }
     this.turned += clampTo((this.mirror && r.me.dig <= 0 ? 1 : 0) - this.turned, dt / 0.32);
     this.draw(r, dt);
@@ -445,7 +446,7 @@ export class Stage {
       if (jar && !lazy && Math.abs(d.turned) < 4) this.ghost('turn', px, py + 100 * k, k); else if (d.kind === 'urchin' && d.on && (d.phase === 'warn' || d.asks) && m.brake <= 0) this.ghost('back', W / 2, H * 0.84, k); else if (!lazy && !d.asks && r.t - m.docked > 0.9 && m.rate < 1.8 && m.stun <= 0) this.ghost('wiggle', W / 2, H * 0.87, k); } alarm(board, this.t - this.warned, r.level.world.gold, bi(EGG_TXT[r.level.world.egg].n), bi(EGG_TXT[r.level.world.egg].how));
     let py = H * (siege ? 0.31 : r.tuto ? 0.43 : 0.3); const busy = this.t - this.warned < 2.4; for (const q of this.pops) { q.t += 1 / 60; const a = Math.min(1, (1.25 - q.t) * 3.4), s = (q.big ? 32 : 21) * k * (1 + Math.max(0, 0.14 - q.t) * 2.6); if (a > 0 && !busy) { c.globalAlpha = a; this.text(q.s, W / 2, py - q.t * 24, s, { f: q.c, w: W - 40 * k }); } py -= (q.big ? 52 : 40) * k; }
     c.globalAlpha = 1; this.pops = this.pops.filter((q) => q.t < 1.25);
-    if (this.toast.t > 0 && this.toast.s && !this.fork && !busy) { c.globalAlpha = Math.min(1, this.toast.t * 2.4); c.font = `700 ${13.5 * k}px ${BODY}`; const w = Math.min(W - 24, c.measureText(this.toast.s).width + 26 * k), y = busy ? H * 0.27 + 92 * k : top + (siege ? 172 : 124) * k; c.fillStyle = INK; c.beginPath(); c.roundRect(W / 2 - w / 2, y - 14 * k, w, 28 * k, 14 * k); c.fill(); this.text(this.toast.s, W / 2, y + 1, 13.5 * k, { font: BODY, lw: 0, f: '#ffe9d2', w: w - 20 * k }); c.globalAlpha = 1; }
+    if (this.toast.t > 0 && this.toast.s && !this.fork && (!busy || this.toast.top)) { c.globalAlpha = Math.min(1, this.toast.t * 2.4); c.font = `700 ${13.5 * k}px ${BODY}`; const w = Math.min(W - 24, c.measureText(this.toast.s).width + 26 * k), y = busy ? H * 0.27 + 92 * k : top + (siege ? 172 : 124) * k; c.fillStyle = INK; c.beginPath(); c.roundRect(W / 2 - w / 2, y - 14 * k, w, 28 * k, 14 * k); c.fill(); this.text(this.toast.s, W / 2, y + 1, 13.5 * k, { font: BODY, lw: 0, f: '#ffe9d2', w: w - 20 * k }); c.globalAlpha = 1; }
     // Countdown
     if (r.t < 0.6 && !r.tuto) {
       const n = Math.ceil(-r.t), f = r.t < 0 ? -r.t - Math.floor(-r.t) : 0.9;
