@@ -2,7 +2,7 @@
 import { launch, phone, player } from './lib.mjs';
 const url = process.argv[2] ?? 'http://localhost:8787/', part = process.argv[3]; let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m); };
 const film = (p) => p.locator('.cinema'), kept = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('sperm-racer-1')));
-const spy = () => { const s = AudioBufferSourceNode.prototype.start; window.starts = []; AudioBufferSourceNode.prototype.start = function (at, from) { if (this.buffer?.duration > 5) window.starts.push([Math.round(this.buffer.duration), at, from ?? 0]); window.ctx = this.context; return s.apply(this, arguments); }; };
+const spy = () => { const s = AudioBufferSourceNode.prototype.start; window.starts = []; window.plocs = []; AudioBufferSourceNode.prototype.start = function (at, from) { if (this.buffer?.duration > 5) window.starts.push([Math.round(this.buffer.duration), at, from ?? 0]); else if (this.buffer?.duration > 3) window.plocs.push([this.buffer.duration, at - this.context.currentTime, from]); window.ctx = this.context; return s.apply(this, arguments); }; };
 /** Chrome sometimes takes a moment to allow sound: the title screen then waits for a touch. */
 const begin = (p) => Promise.any([film(p).waitFor(), p.getByText('Touche l’écran').click({ timeout: 20000 }).then(() => film(p).waitFor())]);
 const parts = { full: async () => {
@@ -24,7 +24,13 @@ const parts = { full: async () => {
   const heard = (from) => p.evaluate((n) => window.starts.slice(n).map((x) => x[0]), from), count = () => p.evaluate(() => window.starts.length), race = (l) => l.some((d) => ![84, 96, 97].includes(d)), held = (n) => p.getByRole('button', { name: n, exact: true }).getAttribute('aria-pressed'); let n = await count();
   ok(await held('Son 1') === 'true' && await held('Course') === 'true', 'to begin with, the first tune and the one of the race'); const t1 = await at(); await p.getByRole('button', { name: 'Son 2' }).click(); await p.waitForTimeout(600); let l = await heard(n); const t2 = await at(); ok(l.includes(96) && !l.includes(97) && l.includes(84) && race(l) && t2 > t1 && t2 < t1 + 3, `the second tune takes over where the film is (${t1}, ${t2})`);
   n = await count(); await p.getByRole('button', { name: 'Même son' }).click(); await p.waitForTimeout(600); l = await heard(n); ok(l.filter((d) => d === 96).length === 1 && !race(l) && await held('Même son') === 'true', 'and may keep on during the race, in one piece'); ok(/son=2/.test(p.url()) && /course=0/.test(p.url()), 'the address remembers: ' + p.url().split('?')[1]); await p.screenshot({ path: 'shots/film-options.png' });
-  await p.getByRole('button', { name: 'Pause' }).click(); const c = await at(); await p.waitForTimeout(500); ok(await at() === c, 'pause holds the picture'); ok(await p.evaluate(() => JSON.parse(localStorage.getItem('sperm-racer-1')).beasts.length === 0 && !JSON.parse(localStorage.getItem('sperm-racer-1')).intro), 'the save is left alone'); ok(!p.errs.length, 'no error ' + p.errs.join(' | ')); await b.close();
+  await p.getByRole('button', { name: 'Pause' }).click(); const c = await at(); await p.waitForTimeout(500); ok(await at() === c, 'pause holds the picture');
+  const take = (i) => p.getByRole('group', { name: 'Ploc' }).getByRole('button', { name: String(i), exact: true }).click();
+  await take(2); await p.waitForFunction(() => window.plocs.length, null, { timeout: 5000 });
+  ok(await p.evaluate(() => { const [[duration, delay, offset]] = window.plocs; return duration < 4 && delay > 1 && delay < 1.4 && offset === 0 && +document.querySelector('.deck input').max > 90; }), 'the chosen drop plays from the beginning with the whole film');
+  ok(await held('2') === 'true' && await held('Son 2') === 'true' && await held('Même son') === 'true' && /ploc=2/.test(p.url()), 'the address keeps the drop and both music choices');
+  await take(0); await p.waitForTimeout(500); ok(await held('0') === 'true' && await p.evaluate(() => window.plocs.length === 1), 'the original drop uses no recording');
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('sperm-racer-1')).beasts.length === 0 && !JSON.parse(localStorage.getItem('sperm-racer-1')).intro), 'the save is left alone'); ok(!p.errs.length, 'no error ' + p.errs.join(' | ')); await b.close();
 } };
 await Promise.all(Object.entries(parts).filter(([k]) => !part || k === part).map(([k, f]) => f().catch((e) => ok(false, `${k}: ${e.message.split('\n')[0]}`))));
 console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); process.exit(bad ? 1 : 0);

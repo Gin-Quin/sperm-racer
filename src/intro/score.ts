@@ -13,7 +13,7 @@ import { PLOP } from './valley';
 const VOICE = Object.values(import.meta.glob<string>('./voice.mp3', { eager: true, query: '?url', import: 'default' }))[0];
 type Cue = [number, (at: number, S: Studio) => void];
 /** What is chosen on the review page. `race`: the tune of the first race, from the start to the stage. */
-export interface Mix { tune: 0 | 1; race: boolean }
+export interface Mix { tune: 0 | 1; race: boolean; drop?: string; solo?: boolean }
 export const MIX: Mix = { tune: 0, race: true };
 
 /** A stretch of a recording: from, to, both in the film, then where it starts in the recording, how long it takes to come in and to go. */
@@ -24,15 +24,17 @@ const RUN = M.go + 0.06, HALT = M.stage - 0.05, POOL = M.pool - 1.35;
 const TUNES: { url: string; key: number; skip: number }[] = [{ url: TUNE1, key: 87, skip: 0.3 }, { url: TUNE2, key: 83, skip: 0 }];
 
 /** Every noise of the film. The tunes are recordings: nothing here plays a melody over them. */
-function score(key: number): Cue[] {
+function score(key: number, recordedDrop: boolean): Cue[] {
   const l: Cue[] = [], on = (t: number, f: Cue[1]) => { l.push([t, f]); };
   const every = (a: number, b: number, d: number, f: (t: number, i: number) => void) => { for (let i = 0, t = a; t < b - 0.01; t = a + ++i * d) f(t, i); };
   const slide = (t: number, d: number, f: number, to: number, g: number, type: OscillatorType = 'sine') => on(t, (at, S) => S.tone(f, d, { type, to, g, at }));
   const puffs = (t: number, d: number, f: number, g: number, o: { to?: number; q?: number; type?: BiquadFilterType } = {}) => on(t, (at, S) => S.noise(d, f, { ...o, g, at }));
   const ting = (t: number, g = 0.1) => { for (const [i, d] of [0, 7, 12].entries()) on(t + i * 0.045, (at, S) => S.tone(S.hz(key + d), 0.7, { type: 'triangle', g, at })); };
 
-  // Silence, but for the first sentence. Then the drop lands. A last little one follows.
-  slide(PLOP, 0.16, 190, 620, 0.5); slide(PLOP + 0.05, 0.3, 480, 150, 0.35, 'triangle'); puffs(PLOP, 0.22, 420, 0.5, { to: 1500, q: 3 }); puffs(PLOP + 0.2, 0.35, 900, 0.2, { to: 260, q: 5 }); slide(PLOP + 0.94, 0.09, 330, 980, 0.2); puffs(PLOP + 0.94, 0.12, 700, 0.1, { to: 1700, q: 4 });
+  // The recorded takes already include the little bead that falls back 0.94 s later.
+  if (!recordedDrop) {
+    slide(PLOP, 0.16, 190, 620, 0.5); slide(PLOP + 0.05, 0.3, 480, 150, 0.35, 'triangle'); puffs(PLOP, 0.22, 420, 0.5, { to: 1500, q: 3 }); puffs(PLOP + 0.2, 0.35, 900, 0.2, { to: 260, q: 5 }); slide(PLOP + 0.94, 0.09, 330, 980, 0.2); puffs(PLOP + 0.94, 0.12, 700, 0.1, { to: 1700, q: 4 });
+  }
   // Birds. Then somebody leaves, step by step, and everything goes under.
   const A = M.all - 0.2; for (const t of [A + 0.5, A + 0.62, A + 1.7, A + 1.8, A + 1.92]) slide(t, 0.07, 2500, 3300, 0.03); for (let i = 0; i < 4; i++) slide(M.pearl - 0.2 + i * 0.3, 0.12, 95, 50, 0.22);
   every(M.pearl + 1.2, M.pool, 0.27, (t, i) => { const f = 180 + ((i * 97) % 260); slide(t, 0.13, f, f * 2.3, 0.07); }); puffs(M.pool - 2, 1, 260, 0.26, { to: 1500, q: 1.4 }); slide(POOL, 0.5, 520, 120, 0.2);
@@ -80,11 +82,14 @@ function get(url: string, ch: number) { let b = shelf.get(url); if (!b) { b = fe
 /** Everything that is heard. The film asks it what time it is: the voice cannot wait, so the pictures follow it. */
 export class Sound {
   private cues: Cue[]; private next = 0; private S: Studio | null = null; private zero = 0; private desk: AudioNode[] = []; private voice: AudioBuffer | null = null; private race: AudioBuffer | null = null; private tune: AudioBuffer | null = null; private live = new Set<AudioBufferSourceNode>(); private over = false;
-  constructor(private mix: Mix = MIX) { this.cues = score(TUNES[mix.tune].key); }
+  private drop: AudioBuffer | null = null;
+  constructor(private mix: Mix = MIX) { this.cues = mix.solo ? [] : score(TUNES[mix.tune].key, !!mix.drop); }
   /** Fetches the recordings. Never fails: offline, the film is silent. */
   async load() {
     const put = (url: string | undefined, ch: number, f: (b: AudioBuffer) => void) => (url ? get(url, ch).then(f, () => { /* the rest plays on */ }) : null);
-    await Promise.all([put(VOICE, 1, (b) => { this.voice = b; }), put(TUNES[this.mix.tune].url, 2, (b) => { this.tune = b; }), this.mix.race ? put(audio.FIRST_TUNE, 2, (b) => { this.race = b; }) : null]);
+    const drop = put(this.mix.drop, 2, (b) => { this.drop = b; });
+    if (this.mix.solo) { await drop; return; }
+    await Promise.all([drop, put(VOICE, 1, (b) => { this.voice = b; }), put(TUNES[this.mix.tune].url, 2, (b) => { this.tune = b; }), this.mix.race ? put(audio.FIRST_TUNE, 2, (b) => { this.race = b; }) : null]);
   }
   /** Plays a stretch of a recording, or what is left of it at the moment `t`. */
   private spin(b: AudioBuffer | null, [from, to, start, rise = 0.015, fall = 0.015]: Part, t: number, out: AudioNode, g: number) {
@@ -99,6 +104,7 @@ export class Sound {
       music.gain.value = LEVEL * G.music.gain.value; music.connect(hollow); hollow.connect(G.ac.destination); sfx.connect(G.sfx); this.desk = [music, hollow, sfx]; // of its own, to be cut at once
       this.S = { ...G, music, sfx, tone: (f, d, o) => G.tone(f, d, { out: sfx, ...o }), noise: (d, f, o) => G.noise(d, f, { out: sfx, ...o }) }; this.zero = now - t; while (this.next < this.cues.length && this.cues[this.next][0] < t) this.next++;
       for (const [a, b, at] of PIECES) this.spin(this.voice, [at, at + b - a, a], t, sfx, VOICED);
+      if (this.drop) this.spin(this.drop, [PLOP, PLOP + this.drop.duration, 0, 0.002], t, sfx, 1);
       // The tune, from end to end. If the race has its own, it takes the place of the other, which is found again further on, as if it had never stopped.
       const { skip } = TUNES[this.mix.tune], own = this.mix.race && this.race, main = (from: number, to: number, rise: number, fall: number) => this.spin(this.tune, [from, to, from - PLOP + skip, rise, fall], t, music, 1);
       if (own) { main(PLOP, RUN + 0.04, 0.01, 0.12); this.spin(this.race, [RUN, HALT + 0.3, 0, 0.005, 0.3], t, music, RACE); main(HALT, END, 0.3, 0.3); } else main(PLOP, END, 0.01, 0.3);

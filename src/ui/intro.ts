@@ -8,8 +8,14 @@ import { frameOf } from '../beast/view';
 import { h } from '../dom';
 import { tr } from '../i18n';
 import { draw, lasts, prepare, shotName, strike, type Page } from '../intro/film';
+import velours from '../intro/gouttes/01-velours.mp3';
+import ventouse from '../intro/gouttes/02-ventouse.mp3';
+import flan from '../intro/gouttes/03-flan.mp3';
+import gouffre from '../intro/gouttes/04-gouffre.mp3';
+import fil from '../intro/gouttes/05-fil-de-glu.mp3';
 import { EGG, END } from '../intro/marks';
 import { MIX, Sound, type Mix } from '../intro/score';
+import { PLOP } from '../intro/valley';
 import { newSeed } from '../store';
 
 export interface Film { /** The creature to hatch in the last shot. */ egg?: Egg; /** Opens the screen that comes after. */ next(): void; /** Over, or skipped. */ done(): void }
@@ -50,22 +56,67 @@ export function film(o: Film) {
 }
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+const drops = [
+  { name: 'Original', url: undefined },
+  { url: velours, name: 'Velours' }, { url: ventouse, name: 'Ventouse' }, { url: flan, name: 'Flan' },
+  { url: gouffre, name: 'Gouffre' }, { url: fil, name: 'Fil de glu' },
+];
 /** The page behind /?intro : the film over and over, with a clock and the name of the shot, to talk about it, and its tunes to compare. /?intro=36 starts at that second, &son=2 with the second tune, &course=0 without the tune of the race. */
 export function review(ask: URLSearchParams) {
-  const mix: Mix = { tune: ask.get('son') === '2' ? 1 : ask.get('son') === '1' ? 0 : MIX.tune, race: ask.has('course') ? ask.get('course') !== '0' : MIX.race }, from = Number(ask.get('intro'));
-  const pack = () => packBody({ ...plainEgg(newSeed()), layers: [] }), r = reel(pack()), long = lasts(r.page.hatch); let t = Math.min(long - 0.1, Math.max(0, from || 0)), last = 0, on = false, play = true, busy = false, seen = -1, sound = new Sound({ ...mix });
+  const audition = ask.has('goutte'), mix: Mix = { tune: ask.get('son') === '2' ? 1 : ask.get('son') === '1' ? 0 : MIX.tune, race: ask.has('course') ? ask.get('course') !== '0' : MIX.race };
+  // "ploc" chooses the take for the whole film. "goutte" loops just the first shot.
+  mix.drop = drops[Number(ask.get(audition ? 'goutte' : 'ploc'))]?.url ?? (audition ? drops[1].url : MIX.drop);
+  if (audition) { mix.solo = ask.get('solo') === '1'; mix.race = false; }
+  const take = () => drops.findIndex((d) => d.url === mix.drop);
+  const start = () => PLOP - (mix.solo ? 0.5 : 1.3), from = audition ? start() : Number(ask.get('intro'));
+  const pack = () => packBody({ ...plainEgg(newSeed()), layers: [] }), r = reel(pack()), long = audition ? PLOP + 5 : lasts(r.page.hatch); let t = Math.min(long - 0.1, Math.max(0, from || 0)), last = 0, on = false, play = true, busy = false, seen = -1, sound = new Sound({ ...mix });
   /** The sound starts over, from where the picture is, once its recordings are there. */
   const cut = () => { sound.stop(); const s = sound = new Sound({ ...mix }); busy = true; void s.load().then(() => { if (s === sound) busy = false; }); }, label = h('b', null, ''), bar = h('input', { type: 'range', min: '0', max: String(long), step: '0.1', 'aria-label': 'Moment du film' }), key = h('button', { type: 'button', class: 'key' }, '❚❚');
   const run = (go: boolean) => { audio.unlock(); if (go === play) return; play = go; cut(); key.textContent = go ? '❚❚' : '▶'; key.setAttribute('aria-label', go ? 'Pause' : 'Lecture'); }, go = (to: number) => { t = Math.min(long - 0.1, Math.max(0, to)); seen = -1; cut(); };
   key.setAttribute('aria-label', 'Pause'); key.addEventListener('click', () => run(!play)); r.cv.addEventListener('click', () => { if (audio.awake()) run(!play); else audio.unlock(); }); bar.addEventListener('input', () => go(Number(bar.value)));
   const pick = (name: string, on: () => boolean, choose: () => void) => { const b = h('button', { type: 'button', class: 'pick', onclick: () => { audio.unlock(); choose(); } }, name); marks.push(() => b.setAttribute('aria-pressed', String(on()))); return b; }, marks: (() => void)[] = [];
-  const set = (o: Partial<Mix>) => { Object.assign(mix, o); for (const m of marks) m(); cut(); const q = new URLSearchParams(location.search); q.set('son', String(mix.tune + 1)); q.set('course', mix.race ? '1' : '0'); history.replaceState(null, '', `?${q}`); };
-  const tunes = h('div', { class: 'picks', role: 'group', 'aria-label': 'Musique' }, pick('Son 1', () => mix.tune === 0, () => set({ tune: 0 })), pick('Son 2', () => mix.tune === 1, () => set({ tune: 1 }))), runs = h('div', { class: 'picks', role: 'group', 'aria-label': 'Musique pendant la course' }, pick('Course', () => mix.race, () => set({ race: true })), pick('Même son', () => !mix.race, () => set({ race: false }))); for (const m of marks) m();
-  const hint = h('div', { class: 'hint' }, 'Touche l’image pour le son'), box = h('div', { class: 'cinema review' }, r.cv, hint, h('div', { class: 'deck' }, h('div', { class: 'row' }, key, h('div', { class: 'grow' }, label, bar)), h('div', { class: 'row' }, tunes, h('i', null, 'Départ :'), runs)));
+  const row = h('div', { class: 'row' }), ploc = h('div', { class: 'row' });
+  const set = (o: Partial<Mix>) => {
+    Object.assign(mix, o); for (const m of marks) m();
+    const q = new URLSearchParams(location.search), replay = audition || 'drop' in o;
+    if (audition) {
+      q.set('goutte', String(take())); q.set('solo', mix.solo ? '1' : '0');
+    } else {
+      q.set('son', String(mix.tune + 1)); q.set('course', mix.race ? '1' : '0');
+      if (replay) { q.set('intro', ''); q.set('ploc', String(take())); }
+    }
+    history.replaceState(null, '', `?${q}`);
+    // Let the film carry on after the impact. Changing just the music keeps the current time.
+    if (replay) t = start();
+    if (replay && !play) run(true); else cut();
+  };
+  const takes = h('div', { class: 'picks takes', role: 'group', 'aria-label': 'Ploc' });
+  drops.forEach(({ url, name }, i) => {
+    if (audition && !i) return;
+    const button = pick(String(i), () => mix.drop === url, () => set({ drop: url }));
+    button.title = name; takes.append(button);
+  });
+  if (audition) {
+    row.append(takes, pick('Isoler', () => !!mix.solo, () => set({ solo: !mix.solo })));
+  } else {
+    const tunes = h('div', { class: 'picks', role: 'group', 'aria-label': 'Musique' }, pick('Son 1', () => mix.tune === 0, () => set({ tune: 0 })), pick('Son 2', () => mix.tune === 1, () => set({ tune: 1 })));
+    const runs = h('div', { class: 'picks', role: 'group', 'aria-label': 'Musique pendant la course' }, pick('Course', () => mix.race, () => set({ race: true })), pick('Même son', () => !mix.race, () => set({ race: false })));
+    row.append(tunes, h('i', null, 'Départ :'), runs);
+    const name = h('span', { 'aria-live': 'polite' });
+    marks.push(() => { name.textContent = drops[take()].name; });
+    ploc.append(h('div', { class: 'ploc' }, h('i', null, 'Ploc'), name), takes);
+  }
+  for (const m of marks) m();
+  const hint = h('div', { class: 'hint' }, 'Touche l’image pour le son'), box = h('div', { class: 'cinema review' }, r.cv, h('div', { class: 'deck' }, h('div', { class: 'row' }, key, h('div', { class: 'grow' }, label, bar)), row, !audition && ploc, hint));
   window.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); run(!play); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(t + (e.key === 'ArrowLeft' ? -2 : 2)); } });
   const step = (ts: number) => {
-    requestAnimationFrame(step); const took = last ? (ts - last) / 1000 : 0; last = ts; if (!on) return; hint.hidden = !!audio.awake(); if (play && !busy) t = sound.sync(t + Math.min(0.1, took));
-    if (t >= long) { t = 0; cut(); r.page.hatch!.pack = pack(); } if (play || t !== seen) { r.show(t); seen = t; if (play) r.pace(took); label.textContent = `${clock(t)}  ·  ${shotName(t)}`; bar.value = String(t); }
+    requestAnimationFrame(step); const took = last ? (ts - last) / 1000 : 0; last = ts; if (!on) return; hint.hidden = !!audio.awake(); if (play && !busy && (!audition || hint.hidden)) t = sound.sync(t + Math.min(0.1, took));
+    if (t >= long) { t = audition ? start() : 0; cut(); if (!audition) r.page.hatch!.pack = pack(); }
+    if (play || t !== seen) {
+      r.show(t); seen = t; if (play) r.pace(took);
+      const name = audition ? `${take()}. ${drops[take()].name}` : shotName(t);
+      label.textContent = `${clock(t)}  ·  ${name}`; bar.value = String(t);
+    }
   };
-  show(screen('solid')); ui.append(box); void keepAwake(true); requestAnimationFrame(step); void ready(sound).then(() => { on = true; for (const tune of [0, 1] as const) void new Sound({ tune, race: true }).load(); });
+  show(screen('solid')); ui.append(box); void keepAwake(true); requestAnimationFrame(step); void ready(sound).then(() => { on = true; if (!audition) for (const tune of [0, 1] as const) void new Sound({ tune, race: true }).load(); });
 }
