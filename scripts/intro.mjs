@@ -1,0 +1,8 @@
+// Contact sheet of the opening film: node scripts/intro.mjs <from> <to> <step> [out.png] [width height] (needs `vite --port 5199`; PORT= for another one, L=en for English).
+import { launch } from './lib.mjs';
+const [from, to, step, out = 'shots/intro.png', w = 390, h = 844] = process.argv.slice(2), port = process.env.PORT ?? 5199, b = await launch(), p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
+p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error') console.log('ERROR', m.text()); });
+await p.goto(`http://127.0.0.1:${port}/intro.html?lang=${process.env.L ?? 'fr'}`); await p.waitForFunction(() => document.title === 'ok', null, { timeout: 20000 });
+const ms = await p.evaluate(([a, b, s, w, h]) => { const l = [], o = []; for (let t = a; t < b + 1e-6; t += s) l.push(t); const n = Math.min(8, l.length), k = 200 / w, cw = 204, ch = h * k + 18, cv = document.createElement('canvas'); cv.width = n * cw; cv.height = Math.ceil(l.length / n) * ch; const x = cv.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#fff'; x.font = '13px sans-serif';
+  for (const [i, t] of l.entries()) { window.at(t, w, h); o.push([+t.toFixed(2), Math.round(window.at(t + 0.001, w, h))]); const X = (i % n) * cw, Y = Math.floor(i / n) * ch; x.drawImage(document.getElementById('c'), X, Y + 16, w * k, h * k); x.fillText(t.toFixed(2), X + 4, Y + 12); } document.body.replaceChildren(cv); return o; }, [+from, +to, +step, +w, +h]);
+await p.locator('canvas').screenshot({ path: out }); console.log('ms', ms.map(([t, m]) => `${t}:${m}`).join(' ')); await b.close();

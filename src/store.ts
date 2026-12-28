@@ -23,14 +23,14 @@ interface Save {
   /** Eggs already met, and the best time against each of them in training, 0 before the first one. */
   eggs: Partial<Record<EggKind, number>>;
   /** `v3` to `v6`: knows the third version, the reverse gear, the five Eggs, the five circuits. */
-  tuto: boolean; v3: boolean; v4: boolean; v5: boolean; v6: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string;
+  tuto: boolean; /** Has seen the opening film, or skipped it. */ intro: boolean; v3: boolean; v4: boolean; v5: boolean; v6: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string;
 }
 const KEY = 'sperm-racer-1';
 /** Levels of the story, the last one included. */
 export const LEVELS = 12;
 const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 export const newSeed = () => Math.floor(Math.random() * 1e9);
-const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, feats: [], eggs: {}, tuto: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });
+const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, feats: [], eggs: {}, tuto: false, intro: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });
 
 export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, given: 0, trail: 0, speed: { top: 0, acc: 0, km: 0 } });
 export const levelOf = (b: Beast) => b.pack.length / 8 - 1;

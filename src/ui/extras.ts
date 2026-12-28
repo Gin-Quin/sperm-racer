@@ -8,6 +8,7 @@ import { EGG_TXT } from '../text';
 import { CIRCUIT_THEME, CIRCUITS, EGGS } from '../world';
 import { habitat } from '../draw/habitat';
 import { eggView } from '../draw/egg';
+import { film } from './intro';
 import { syncShelf } from './share';
 
 const line = (id: string, a: string, b: string) => h('div', { class: 'row', style: 'text-align:left' }, live(42, 42, (c) => stage.glyph(id, 0, 0, 1.15, c), true), h('p', { class: 'sm' }, h('b', null, a), h('br', null), b));
@@ -39,7 +40,8 @@ export function news(then: () => void) {
 export function settings(back: () => void) {
   const sw = (n: string, k: 'music' | 'sound' | 'haptics') => h('button', { type: 'button', class: 'sw' + (save[k] ? ' on' : ''), 'aria-pressed': String(save[k]), onclick: () => { save[k] = !save[k]; persist(); syncPrefs(); audio.unlock(); audio.applyPrefs(); audio.fx.ui(); settings(back); } }, n, h('i', null, save[k] ? tr('oui', 'on') : tr('non', 'off')));
   show(screen('solid', head(tr('Réglages', 'Settings'), back),
-    h('div', { class: 'paper' }, h('label', { class: 'sm' }, h('b', null, tr('Ton nom, pour les amis et la vitrine', 'Your name, for friends and the showcase'))), nameInput(() => { persist(); syncShelf(); }), sw(tr('Musique', 'Music'), 'music'), sw(tr('Bruitages', 'Sound effects'), 'sound'), sw(tr('Vibrations', 'Vibration'), 'haptics'), h('button', { type: 'button', class: 'sw on', onclick: () => { save.lang = getLang() === 'fr' ? 'en' : 'fr'; persist(); syncPrefs(); settings(back); } }, tr('Langue', 'Language'), h('i', null, tr('français', 'English')))),
+    h('div', { class: 'paper' }, h('label', { class: 'sm' }, h('b', null, tr('Ton nom, pour les amis et la vitrine', 'Your name, for friends and the showcase'))), nameInput(() => { persist(); syncShelf(); }), sw(tr('Musique', 'Music'), 'music'), sw(tr('Bruitages', 'Sound effects'), 'sound'), sw(tr('Vibrations', 'Vibration'), 'haptics'), h('button', { type: 'button', class: 'sw on', onclick: () => { save.lang = getLang() === 'fr' ? 'en' : 'fr'; persist(); syncPrefs(); settings(back); } }, tr('Langue', 'Language'), h('i', null, tr('français', 'English'))),
+      btn(tr('Revoir l’intro', 'Watch the intro again'), () => film({ next: () => settings(back), done: () => audio.play(-1) }), 's')),
     h('div', { class: 'paper' }, h('h3', null, tr('Confort', 'Comfort')), lazySwitch(() => settings(back))),
     h('div', { class: 'paper' }, h('h3', null, tr('Les figures', 'The moves')), moves()), h('div', { class: 'paper' }, h('h3', null, tr('Les cinq Ovules', 'The five Eggs')), eggs())));
 }

@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><canvas id="c"></canvas><script type="module">
+// Development page: any moment of the opening film, as a still. scripts/intro.mjs makes contact sheets out of it.
+import '@fontsource/shrikhand/latin-400.css'; import '@fontsource-variable/grandstander/index.css';
+import { setSpriteRes } from '/src/draw/ink.ts'; import { draw } from '/src/intro/film.ts'; import { packBody } from '/shared/beast.ts'; import { setLang } from '/src/i18n.ts'; setLang(new URLSearchParams(location.search).get('lang') ?? 'fr');
+const cv = document.getElementById('c'), c = cv.getContext('2d'); await document.fonts.load('40px Shrikhand'); await document.fonts.load('800 20px "Grandstander Variable"'); setSpriteRes(2);
+window.at = (t, w = 390, h = 844) => { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const t0 = performance.now(); draw(c, t, { W: w, H: h, still: false, low: 0, hatch: { pack: packBody({ shape: 4, col: 5, seed: 3, home: 0, layers: [] }), x: 0, y: -90, s: 1 } }); c.getImageData(0, 0, 1, 1); return performance.now() - t0; };
+document.title = 'ok';
+</script>

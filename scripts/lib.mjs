@@ -8,6 +8,8 @@ export const launch = (strict = false) => process.env.ENGINE === 'webkit' ? webk
 export async function phone(b, o = {}) {
   const c = await b.newContext({ viewport: { width: o.w ?? 390, height: o.h ?? 844 }, deviceScaleFactor: o.dpr ?? 2, hasTouch: true, isMobile: true, locale: o.lang ?? 'fr-FR', /* to listen in from a check */ bypassCSP: !!o.free });
   const p = await c.newPage(); p.errs = [];
+  // Newcomers are shown the opening film: every check but its own skips it.
+  if (!o.film) await p.addInitScript(() => new MutationObserver(() => document.querySelector('.cinema .skip')?.click()).observe(document, { childList: true, subtree: true }));
   p.on('pageerror', (e) => p.errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
   return p;
 }

@@ -15,10 +15,11 @@ import { sheet, showcase, visit } from './ui/showcase';
 import { backdropRace, mySkin, play, run } from './ui/solo';
 import { trails } from './ui/trail';
 import { fight, speed, training } from './ui/training';
+import { film } from './ui/intro';
 import { chapters, briefing, storyTrip } from './ui/story';
 import { makeCircuit, makeWorld, type Order } from './world';
 import { tutorial } from './ui/tutorial';
-import { create, evolve, mutate, replay, retouch } from './ui/workshop';
+import { create, evolve, mutate, newEgg, replay, retouch } from './ui/workshop';
 
 function home() { leaveRoom(); void keepAwake(false); backdropRace(); audio.play(-1); menu(); }
 Object.assign(nav, { home, play });
@@ -26,12 +27,14 @@ Object.assign(nav, { home, play });
 const logo = () => h('h1', { class: 'logo' }, h('span', { 'data-t': 'Sperm' }, 'Sperm'), h('span', { 'data-t': 'Racer' }, 'Racer'));
 /** Browsers keep the sound off until a first touch, so that touch opens the menu and the music together. */
 function title() {
-  home(); if (audio.awake() || (!save.music && !save.sound)) return;
+  if (audio.awake() || (!save.music && !save.sound)) return home(); backdropRace(); audio.play(-1);
   show(h('button', { type: 'button', class: 'screen title', onclick: () => { audio.unlock(); audio.fx.ui(); menu(); } }, logo(), h('span', { class: 'grow' }), h('b', { class: 'touch' }, tr('Touche l’écran', 'Tap the screen'))));
 }
+/** The very first time: the film, whose last picture is the screen where the first creature hatches. */
+function opening() { const egg = newEgg(); film({ egg, next: () => create(home, undefined, egg), done: () => { save.intro = true; persist(); audio.play(-1); } }); }
 /** The creature that races, between two arrows that call in the others. */
 function menu() {
-  const b = current(); if (!b) return create(home); // no way around the first egg
+  const b = current(); if (!b) return save.intro ? create(home) : opening(); // no way around the first egg
   const due = b.todo.length, many = save.beasts.length > 1, w = Math.min(230, ui.clientWidth * 0.54), hh = Math.max(84, Math.min(220, ui.clientHeight - (ui.clientHeight > 690 ? 566 : 490) - Math.max(0, ui.clientWidth - 390) * 0.66 - stage.safeTop - stage.safeBot));
   const turn = (d: number) => { const l = save.beasts, n = l[(l.indexOf(b) + d + l.length) % l.length]; save.cur = n.id; persist(); if (stage.race) stage.race.me.skin = mySkin(); menu(); ui.querySelector('.screen')?.classList.add('still'); };
   const note = due ? tr(`Évolution n° ${levelOf(b) + 1} à poser`, `Evolution no. ${levelOf(b) + 1} to place`) : mutationsDue(b) ? tr(`Mutation du niveau ${dueLevel(b)} à choisir`, `Level ${dueLevel(b)} mutation to choose`) : '';
@@ -55,6 +58,6 @@ async function boot() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   const code = new URLSearchParams(location.search).get('r')?.toUpperCase(), shelf = location.pathname.match(/^\/v\/([a-z2-7]{10})(?:\/([a-z0-9]{4,24}))?\/?$/);
   if (shelf) { backdropRace(); audio.play(-1); void visit(shelf[1], shelf[2]); } else if (code && /^[A-Z]{4}$/.test(code)) { backdropRace(); if (current() && pending() === code) join(code, racing); else invited(code); } else title();
-  if (import.meta.env.DEV || import.meta.env.MODE === 'test') Object.assign(window, { G: { stage, save, home, play, run, evolve, mutate, create, retouch, replay, showcase, sheet, tutorial, multi, settings, trails, training, speed, fight, news, persist, current, chapters, briefing, trip: (o: Partial<Order> & { circuit?: number; story?: number }) => o.story !== undefined ? storyTrip(o.story) : ({ world: o.circuit === undefined ? makeWorld({ seed: 1, diff: 0.2, ...o }) : makeCircuit(o.circuit, o.seed ?? 1), hard: 0.25, stars: 2, prize: 'hat', level: 12 }) } });
+  if (import.meta.env.DEV || import.meta.env.MODE === 'test') Object.assign(window, { G: { stage, save, home, play, run, evolve, mutate, create, retouch, replay, showcase, sheet, tutorial, multi, settings, trails, training, speed, fight, news, film, persist, current, chapters, briefing, trip: (o: Partial<Order> & { circuit?: number; story?: number }) => o.story !== undefined ? storyTrip(o.story) : ({ world: o.circuit === undefined ? makeWorld({ seed: 1, diff: 0.2, ...o }) : makeCircuit(o.circuit, o.seed ?? 1), hard: 0.25, stars: 2, prize: 'hat', level: 12 }) } });
 }
 void boot();

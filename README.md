@@ -19,6 +19,8 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/tracks.ts` | Les cinq circuits, dessinés à la main avec les outils de `generate.ts` |
 | `src/story.ts`, `src/chapters.ts` | Le scénario : textes, nouveautés, rivaux et Ovule de chaque niveau, puis les pistes dessinées à la main |
 | `src/ui/story.ts` | Le choix d'un niveau et l'explication de ses nouveautés |
+| `src/intro/` | La cinématique d'intro : `marks.ts` (instants de la voix et sous-titres), `film.ts` (ordre des plans), les plans, `score.ts` (sons et musique) |
+| `src/ui/intro.ts` | Lecture du film, bouton Passer, raccord avec l'éclosion de la première créature |
 | `src/level.ts` | Géométrie de la piste, utilisée par la course et le dessin |
 | `src/race.ts` | Simulation d'une course, sans affichage |
 | `src/stunts.ts` | Ce que seuls les circuits ont : sauts, canons, voitures, Josiane, piste de danse, double, pièces |
@@ -41,6 +43,10 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 ## Bon à savoir
 
 - Personne ne reçoit de créature : un nouveau joueur en a zéro et fait éclore un œuf avant d'arriver à l'accueil. L'écran de l'œuf n'a pas de bouton Fermer tant que la collection est vide (`create` dans `src/ui/workshop.ts`). Les sauvegardes des deux premières versions ne sont plus converties en créatures.
+- La cinématique passe une seule fois, juste après « Touche l'écran », chez qui n'a aucune créature (`save.intro`). On la revoit depuis les Réglages.
+  - Tout est dessiné en direct, sans vidéo. Les images suivent la voix, jamais l'inverse.
+  - Pour changer la voix : `sh scripts/voice.sh enregistrement.wav`, puis recopier les instants des phrases dans `src/intro/marks.ts`. `src/intro/voice.mp3` n'est pas dans le dépôt tant que la voix est provisoire : sans lui, le film passe avec ses sous-titres.
+  - Pour vérifier : `pnpm test:film` (le parcours), `node scripts/intro.mjs 10 20 1` (planche d'images), `node scripts/mix.mjs` (la voix contre le reste). Les deux derniers demandent `vite --port 5199`.
 - Un podium donne exactement une évolution, en solo comme en ligne. Elle attend dans `beast.todo` tant qu'elle n'est pas posée.
 - Une créature qui atteint le niveau 10, 25 ou 50 (`MILESTONES`) offre une mutation, à elle-même ou à une autre. La mutation est définitive et rangée dans `beast.genes` ; `beast.given` compte celles que la créature a déjà offertes. Les rivaux en reçoivent aux mêmes niveaux (`rivalGenes` dans `src/solo.ts`).
 - Le jeu n'a aucun pouvoir ni colis : en pleine course, personne n'a le temps de les regarder. Les deux derniers caractères de `beast.genes`, l'ancienne place du pouvoir, restent à `--`. Une créature qui avait choisi un pouvoir récupère son choix de mutation (`src/store.ts`).

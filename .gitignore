@@ -8,3 +8,5 @@ dist/
 .DS_Store
 dist-test/
 /archives/
+# a rough recording: the final one will be kept
+/src/intro/voice.mp3

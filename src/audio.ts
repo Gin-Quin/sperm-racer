@@ -58,6 +58,12 @@ function noise(dur: number, f: number, o: { q?: number; g?: number; to?: number;
   s.connect(b); b.connect(g); g.connect(o.out ?? sfx); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
 }
 
+/** For whoever writes a score of its own (the opening film): the two buses and the two instruments. Null before the first touch. */
+export interface Studio { ac: AudioContext; music: AudioNode; sfx: AudioNode; hz: typeof hz; tone: typeof tone; noise: typeof noise }
+export const studio = (): Studio | null => ac && { ac, music, sfx, hz, tone, noise };
+/** The tune of the very first races. */
+export const FIRST_TUNE = stampede;
+
 // ------------------------------------------------------------------ music
 /** Tunes of each world, in stage order. A world with several plays them in turn. */
 const TUNES = [[stampede], [toxicMarsh, marshRace], [underwood], [midnight], [takeoff]];
