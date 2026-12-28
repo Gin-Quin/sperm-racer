@@ -44,6 +44,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 
 - Personne ne reçoit de créature : un nouveau joueur en a zéro et fait éclore un œuf avant d'arriver à l'accueil. L'écran de l'œuf n'a pas de bouton Fermer tant que la collection est vide (`create` dans `src/ui/workshop.ts`). Les sauvegardes des deux premières versions ne sont plus converties en créatures.
 - La cinématique passe une seule fois, juste après « Touche l'écran », chez qui n'a aucune créature (`save.intro`). On la revoit depuis les Réglages.
+  - `/?intro` la joue en boucle, avec le temps, le nom du plan et une barre pour s'y déplacer ; `/?intro=36` commence à la 36e seconde.
   - Tout est dessiné en direct, sans vidéo. Les images suivent la voix, jamais l'inverse.
   - Pour changer la voix : `sh scripts/voice.sh enregistrement.wav`, puis recopier les instants des phrases dans `src/intro/marks.ts`. `src/intro/voice.mp3` n'est pas dans le dépôt tant que la voix est provisoire : sans lui, le film passe avec ses sous-titres.
   - Pour vérifier : `pnpm test:film` (le parcours), `node scripts/intro.mjs 10 20 1` (planche d'images), `node scripts/mix.mjs` (la voix contre le reste). Les deux derniers demandent `vite --port 5199`.

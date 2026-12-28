@@ -71,25 +71,29 @@ function score(): Cue[] {
 const RUNS: [number, number, number][] = [[M.go + 0.06, M.done - 0.28, 0], [M.fight - 0.2, M.egg - 0.32, 2.4], [M.crowd - 0.15, M.heir - 0.22, 6]];
 const AHEAD = 0.25;
 
+/** Fetched once, however many times the film is played. */
+const shelf = new Map<string, Promise<AudioBuffer>>();
+function get(url: string, ch: number) { let b = shelf.get(url); if (!b) { b = fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }).then((d) => new OfflineAudioContext(ch, 1, 32000).decodeAudioData(d)); shelf.set(url, b); b.catch(() => shelf.delete(url)); } return b; }
+
 /** Everything that is heard. The film asks it what time it is: the voice cannot wait, so the pictures follow it. */
 export class Sound {
-  private cues = score(); private next = 0; private S: Studio | null = null; private zero = 0; private out: GainNode | null = null; private voice: AudioBuffer | null = null; private race: AudioBuffer | null = null; private runs = 0; private live = new Set<AudioBufferSourceNode>(); private over = false;
+  private cues = score(); private next = 0; private S: Studio | null = null; private zero = 0; private desk: GainNode[] = []; private voice: AudioBuffer | null = null; private race: AudioBuffer | null = null; private runs = 0; private live = new Set<AudioBufferSourceNode>(); private over = false;
   /** Fetches the recordings. Never fails: offline, the film is silent. */
   async load() {
-    const get = async (url: string, ch: number) => { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status}`); return new OfflineAudioContext(ch, 1, 32000).decodeAudioData(await r.arrayBuffer()); };
     await Promise.all([VOICE ? get(VOICE, 1).then((b) => { this.voice = b; }, () => { /* subtitles */ }) : null, get(audio.FIRST_TUNE, 2).then((b) => { this.race = b; }, () => { /* synths */ })]);
   }
   private spin(b: AudioBuffer, at: number, from: number, to: AudioNode, g: number, until?: number) { const S = this.S!, s = S.ac.createBufferSource(), v = S.ac.createGain(); s.buffer = b; v.gain.value = g; s.connect(v); v.connect(to); s.start(at, from); if (until) { v.gain.setValueAtTime(g, Math.max(at, until - 0.03)); v.gain.linearRampToValueAtTime(0, until); s.stop(until + 0.02); } this.live.add(s); s.onended = () => this.live.delete(s); }
   /** To be called with every picture, with the time the film believes it is. Returns the time it really is. */
   sync(t: number): number {
     if (this.over) return t; if (!this.S) { // sound may only be allowed later: it then joins in where the film is
-      const S = studio(); if (!S || S.ac.state !== 'running') return t; const now = S.ac.currentTime + 0.03; this.S = S; this.zero = now - t; this.out = S.ac.createGain(); this.out.connect(S.sfx); while (this.next < this.cues.length && this.cues[this.next][0] < t) this.next++;
-      if (this.voice && t < this.voice.duration) this.spin(this.voice, now, t, this.out, 1.25);
+      const G = studio(); if (!G || G.ac.state !== 'running') return t; const now = G.ac.currentTime + 0.03, music = G.ac.createGain(), sfx = G.ac.createGain(); music.connect(G.music); sfx.connect(G.sfx); this.desk = [music, sfx]; // of its own, to be cut at once
+      this.S = { ...G, music, sfx, tone: (f, d, o) => G.tone(f, d, { out: sfx, ...o }), noise: (d, f, o) => G.noise(d, f, { out: sfx, ...o }) }; this.zero = now - t; while (this.next < this.cues.length && this.cues[this.next][0] < t) this.next++;
+      if (this.voice && t < this.voice.duration) this.spin(this.voice, now, t, sfx, 1.25);
     }
     const S = this.S, real = S.ac.currentTime - this.zero;
     while (this.next < this.cues.length && this.cues[this.next][0] < real + AHEAD) { const [k, f] = this.cues[this.next++]; if (k > real - 0.1) f(Math.max(S.ac.currentTime, this.zero + k), S); }
     while (this.runs < RUNS.length && RUNS[this.runs][0] < real + AHEAD) { const [a, b, from] = RUNS[this.runs++]; if (this.race && b > real) this.spin(this.race, Math.max(S.ac.currentTime, this.zero + a), from + Math.max(0, real - a), S.music, 0.95, this.zero + b); }
     return Math.max(0, real);
   }
-  stop() { this.over = true; for (const s of this.live) { try { s.stop(); } catch { /* already over */ } } this.live.clear(); }
+  stop() { this.over = true; for (const s of this.live) { try { s.stop(); } catch { /* already over */ } } this.live.clear(); for (const g of this.desk) g.disconnect(); }
 }
