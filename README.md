@@ -51,7 +51,10 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 - Une créature qui atteint le niveau 10, 25 ou 50 (`MILESTONES`) offre une mutation, à elle-même ou à une autre. La mutation est définitive et rangée dans `beast.genes` ; `beast.given` compte celles que la créature a déjà offertes. Les rivaux en reçoivent aux mêmes niveaux (`rivalGenes` dans `src/solo.ts`).
 - Le jeu n'a aucun pouvoir ni colis : en pleine course, personne n'a le temps de les regarder. Les deux derniers caractères de `beast.genes`, l'ancienne place du pouvoir, restent à `--`. Une créature qui avait choisi un pouvoir récupère son choix de mutation (`src/store.ts`).
 - Cinq Ovules (`EGGS` dans `src/world.ts`, `Duel` dans `src/boss.ts`) : `plain` (frétiller à fond), `spots` (taper ses boutons), `urchin` (pouce vers le bas quand il se hérisse), `jar` (dessiner des ronds pour dévisser le couvercle), `guard` (ne plus bouger quand il regarde). Chaque attaque s'annonce avant de frapper. La réussir perce la coquille, la rater coûte un peu d'avance, jamais la course. Les deux premières courses gardent l'Ovule simple. En ligne, tous les téléphones ont le même Ovule, et chacun dirige son propre combat.
-- Le scénario : douze niveaux qu'on feuillette du pouce, un par page. Tous sont ouverts dès le début, sauf le 12, réservé et sans piste (`locked` dans `src/story.ts`).
+- Le scénario compte douze niveaux qu'on feuillette du pouce, un par page. Seul le premier est ouvert au départ.
+  - Finir un niveau, quelle que soit la place, révèle le suivant. Les niveaux verrouillés affichent un « ? ». Le 12 reste réservé et sans piste (`locked` dans `src/story.ts`).
+  - Les anciens résultats sont conservés. Si un niveau a été sauté, il faut le terminer pour retrouver la suite.
+  - Les niveaux ouverts proposent chacun une catégorie d'évolution différente. Le dernier niveau ouvert a la priorité sur les morceaux de base qui manquent à la créature.
   - Trois nouveautés par niveau, expliquées avant la première course (`LESSONS`), puis à la demande.
   - `save.feats` garde pour chacun la part parcourue au mieux (90 % pour la piste, 10 % pour l'Ovule), la meilleure place et le meilleur temps.
   - Un podium y donne une évolution comme ailleurs. Les rivaux dépendent du niveau, jamais des résultats passés du joueur, et une course du scénario ne change pas la difficulté des courses libres.
@@ -106,7 +109,7 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 - `pnpm test:mutations` : la marche arrière, les mutations des niveaux 10, 25 et 50, et l'absence de pouvoirs
 - `pnpm test:beat` : écoute la Boîte à Rythme et vérifie que chaque partie tombe sur les temps de la course, même après une pause
 - `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:back`
-- `pnpm test:story` : le choix d'un niveau du scénario, ses explications, une victoire, une défaite et un abandon
+- `pnpm test:story` vérifie le déblocage des niveaux, les explications, les récompenses, une victoire, une arrivée hors podium, une défaite et un abandon
 - `pnpm test:training` : le menu, la traînée de chaque créature et les trois entraînements (`node scripts/training.mjs http://localhost:8787/ speed,eggs` pour choisir)
 - `pnpm test:safari [solo|multi|net|prod]` : la même chose dans le moteur de Safari, avec Docker
 - `pnpm perf` : temps de calcul et de dessin par image (`node scripts/perf.mjs http://localhost:8787/ glaces` pour choisir)

@@ -22,14 +22,30 @@ import { mulberry } from '../../shared/rng';
 import { icon } from './icons';
 import { myGenes, mySkin, play, run } from './solo';
 
-/** A level as a race on offer. The rivals never depend on the player's form; the prize changes after every win. */
-export function storyTrip(i: number): Trip {
-  const seed = (save.seed + i * 7919) >>> 0; return { world: makeStory(i, seed), hard: 0, stars: i < 3 ? 1 : i < 7 ? 2 : 3, prize: prizes(unpackBody(current()!.pack), mulberry(seed), 1)[0], level: 2 + i * 3 };
+/** A finish in any place counts. Older saves can have gaps, so stop at the first unfinished level. */
+function lastOpen() {
+  let i = 0;
+  while (save.feats[i].place > 0 && playable(i + 1)) i++;
+  return i;
 }
-/** A race is over: what it adds to the record of its level. Winning turns the page to the next one. */
-export function storyBack(i: number, race: Race, won: boolean) {
+/** One draw for all open levels. The newest level gets first pick of missing basics. */
+const storyPrizes = (last: number) => prizes(unpackBody(current()!.pack), mulberry(save.seed), last + 1).reverse();
+
+/** Use the same draw as the level cards, keeping a separate seed for each race. */
+export function storyTrip(i: number): Trip {
+  const last = lastOpen(); if (!playable(i) || i > last) throw new Error(`level ${i + 1} is locked`);
+  const seed = (save.seed + i * 7919) >>> 0;
+  return { world: makeStory(i, seed), hard: 0, stars: i < 3 ? 1 : i < 7 ? 2 : 3, prize: storyPrizes(last)[i], level: 2 + i * 3 };
+}
+/** A race is over: what it adds to the record of its level. Finishing turns the page. */
+export function storyBack(i: number, race: Race) {
   const f = save.feats[i], me = race.me, L = race.level.len; f.far = Math.max(f.far, me.fin !== null ? 100 : Math.min(99, Math.floor(90 * Math.max(0, Math.min(1, me.y / L)) + 10 * me.dig)));
-  if (me.fin !== null) { f.place = Math.min(f.place || 99, me.rank); f.time = Math.min(f.time || 1e9, me.fin); } page = won && playable(i + 1) ? i + 1 : i;
+  page = i;
+  if (me.fin !== null) {
+    const firstFinish = !f.place;
+    f.place = Math.min(f.place || 99, me.rank); f.time = Math.min(f.time || 1e9, me.fin);
+    page = firstFinish ? lastOpen() : Math.min(i + 1, lastOpen());
+  }
 }
 
 // ------------------------------------------------------------------ pictures
@@ -53,7 +69,7 @@ function closeUp(w: number, hh: number, i: number, k: Lesson, zoom = 1) {
 }
 
 // ------------------------------------------------------------------ the twelve levels
-/** The page last looked at. At first: the level after the last podium. */
+/** The page last looked at. At first, the newest open level. */
 let page = -1;
 /** What stands for each level on its page. */
 const POSTER: Lesson[] = ['ring', 'rail', 'tramp', 'spike', 'bact', 'gate', 'whirl', 'car', 'chase', 'pane', 'against'];
@@ -72,29 +88,39 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padSta
 
 export function chapters() {
   stage.onTick = stage.onEvent = null; stage.banner = ''; stage.paused = false; void keepAwake(false); audio.play(-1);
-  if (page < 0) { page = STORY.findIndex((_, i) => playable(i) && !(save.feats[i].place && save.feats[i].place <= 3)); if (page < 0) page = 0; }
+  const last = lastOpen(), rewards = storyPrizes(last);
+  if (page < 0) page = last;
   const w = ui.clientWidth - 78, drawn = new Set<number>(); let at = -1, hh = 0, dragged = false;
   const slots = STORY.map(() => h('div', { class: 'view' })), pages = STORY.map((c, i) => {
-    const f = save.feats[i], ok = playable(i), trip = ok && storyTrip(i), g = GRADES[grade(i)];
-    return h('div', { class: 'page', 'data-level': i + 1 }, h('button', { type: 'button', class: 'level' + (ok ? '' : ' shut'), onclick: () => { if (dragged) return; if (i !== at) return turn(i); launch(); } },
-      h('span', { class: 'num' }, i + 1), slots[i], h('span', { class: 'grade', style: `background:${ok ? g.f : '#cfc6d8'}` }, ok && face(grade(i), 34), ok ? bi(g.n) : tr('Bientôt', 'Coming soon')),
-      h('b', { class: 'name' }, bi(c.name)), h('span', { class: 'line' }, bi(c.line)),
+    const f = save.feats[i], prize = rewards[i], ok = i <= last, g = GRADES[grade(i)];
+    const status = c.locked ? tr('Bientôt', 'Coming soon') : tr('Verrouillé', 'Locked');
+    const hint = c.locked ? tr('Niveau en préparation', 'Level in progress') : tr(`Termine le niveau ${i}`, `Finish level ${i}`);
+    return h('div', { class: 'page', 'data-level': i + 1 }, h('button', { type: 'button', class: 'level' + (ok ? '' : ' shut'), 'aria-disabled': !ok && 'true', onclick: () => { if (dragged) return; if (i !== at) return turn(i); launch(); } },
+      h('span', { class: 'num' }, i + 1), slots[i], h('span', { class: 'grade', style: `background:${ok ? g.f : '#cfc6d8'}` }, ok && face(grade(i), 34), ok ? bi(g.n) : status),
+      h('b', { class: 'name' }, ok ? bi(c.name) : hint), ok && h('span', { class: 'line' }, bi(c.line)),
       ok && h('span', { class: 'bar', role: 'img', 'aria-label': tr(`${f.far} % parcourus`, `${f.far}% covered`) }, h('i', { style: `width:${f.far}%` }), h('em', null, `${f.far} %`)),
       ok && h('span', { class: 'done' }, stars(f.place ? Math.max(0, 4 - f.place) : 0), h('small', null, f.place ? `${ordinal(f.place)}, ${clock(f.time)}` : f.met ? tr('Pas encore fini', 'Not finished yet') : tr('Jamais couru', 'Never raced'))),
-      trip && h('span', { class: 'loot' }, h('span', null, eggView(34, c.egg), bi(EGG_TXT[c.egg].n)), h('span', null, catView(34, trip.prize), bi(CAT_TXT[trip.prize].n)))));
+      ok && h('span', { class: 'loot' }, h('span', null, eggView(34, c.egg), bi(EGG_TXT[c.egg].n)), h('span', null, catView(34, prize), bi(CAT_TXT[prize].n)))));
   });
-  const track = h('div', { class: 'track' }, pages), reel = h('div', { class: 'reel' }, track), dots = STORY.map((_, i) => h('button', { type: 'button', class: 'dot', 'aria-label': tr(`Niveau ${i + 1}`, `Level ${i + 1}`), onclick: () => turn(i) }));
+  const track = h('div', { class: 'track' }, pages), reel = h('div', { class: 'reel' }, track);
+  const dots = STORY.map((_, i) => {
+    const place = save.feats[i].place, state = i > last ? ' shut' : place > 0 && place <= 3 ? ' won' : '';
+    const label = i > last ? tr(`Niveau ${i + 1}, verrouillé`, `Level ${i + 1}, locked`) : tr(`Niveau ${i + 1}`, `Level ${i + 1}`);
+    return h('button', { type: 'button', class: 'dot' + state, 'aria-label': label, onclick: () => turn(i) });
+  });
   const prev = btn(icon('back', 24), () => turn(at - 1), 'round s', { 'aria-label': tr('Niveau précédent', 'Previous level') }), next = btn(icon('next', 24), () => turn(at + 1), 'round s', { 'aria-label': tr('Niveau suivant', 'Next level') });
   const go = btn(tr('En piste !', 'Let’s race!'), () => launch(), 'go'), learn = btn(tr('Les nouveautés', 'What is new'), () => briefing(at), 's');
   const box = screen('levels', h('div', { class: 'row between' }, h('h2', null, tr('Scénario', 'Story')), close(nav.home)), reel, h('div', { class: 'row between flip' }, prev, h('div', { class: 'dots' }, dots), next), go, h('div', { class: 'row' }, learn, btn(tr('Courses libres', 'Free races'), () => play([], true), 's')));
-  const launch = () => { audio.unlock(); if (!playable(at)) return audio.fx.bump(); audio.fx.ui(); enter(at); };
+  const launch = () => { audio.unlock(); if (at > last) return audio.fx.bump(); audio.fx.ui(); enter(at); };
   const turn = (i: number) => { settle(Math.max(0, Math.min(STORY.length - 1, i))); place(0); }, place = (dx: number) => { track.style.transform = `translateX(${dx - at * (reel.clientWidth - 44)}px)`; };
   /** The place takes the colours of the level in front, and only the pages about to be seen get their picture. */
   const settle = (i: number) => {
-    if (i === at) return; const first = at < 0; at = page = i; const ok = playable(i), l = LOOKS[STORY[i].theme][0]; if (!first) audio.fx.ui();
+    if (i === at) return; const first = at < 0; at = page = i; const ok = i <= last, l = LOOKS[STORY[i].theme][0]; if (!first) audio.fx.ui();
     box.style.setProperty('--bg', ok ? l.bg : '#2c1a54'); box.style.setProperty('--dot', ok ? l.bg2 : '#3b2670'); box.classList.toggle('dusk', !ok || l.dark);
-    dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('won', save.feats[k].place > 0 && save.feats[k].place <= 3); }); pages.forEach((p, k) => { p.classList.toggle('front', k === i); (p.firstChild as HTMLButtonElement).tabIndex = k === i ? 0 : -1; }); prev.disabled = i === 0; next.disabled = i === STORY.length - 1; go.disabled = learn.disabled = !ok;
-    for (const k of [i, i + 1, i - 1]) if (slots[k] && !drawn.has(k)) { drawn.add(k); slots[k].append(playable(k) ? closeUp(w, hh, k, POSTER[k], w / 118 > 2 ? 0.62 : 0.8) : h('b', { class: 'big' }, '?')); }
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+    pages.forEach((p, k) => { p.classList.toggle('front', k === i); (p.firstChild as HTMLButtonElement).tabIndex = k === i ? 0 : -1; });
+    prev.disabled = i === 0; next.disabled = i === STORY.length - 1; go.disabled = learn.disabled = !ok;
+    for (const k of [i, i + 1, i - 1]) if (slots[k] && k <= last && !drawn.has(k)) { drawn.add(k); slots[k].append(closeUp(w, hh, k, POSTER[k], w / 118 > 2 ? 0.62 : 0.8)); }
   };
   // The cards follow the finger, and a short flick is enough to turn one page.
   let from: { id: number; x: number; t: number } | null = null;
@@ -110,14 +136,16 @@ export function chapters() {
   reel.addEventListener('pointerup', drop); reel.addEventListener('pointercancel', drop);
   box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); turn(at + (e.key === 'ArrowLeft' ? -1 : 1)); } });
   // The picture takes whatever height the tallest page leaves free.
-  const start = page; show(box); hh = Math.max(70, Math.min(300, reel.clientHeight - 20 - Math.max(...pages.map((p) => p.offsetHeight)))); for (const s of slots) s.style.height = `${hh + 6}px`; turn(start);
+  const start = page; show(box); hh = Math.max(70, Math.min(300, reel.clientHeight - 20 - Math.max(...pages.map((p) => p.offsetHeight))));
+  slots.forEach((s, i) => { s.style.height = `${hh + 6}px`; if (i > last) s.append(h('b', { class: 'big' }, '?')); }); turn(start);
 }
 /** The first time, the level is explained. After that, straight to the start line. */
 const enter = (i: number) => { if (lessonsFor(i, save.feats[i].met).length) briefing(i); else start(i); };
-function start(i: number) { save.feats[i].met = true; persist(); run(storyTrip(i)); }
+function start(i: number) { const trip = storyTrip(i); save.feats[i].met = true; persist(); run(trip); }
 
 /** Everything new in a level, shown where it stands on its track, then the Egg that waits at the end. */
 export function briefing(i: number) {
+  if (!playable(i) || i > lastOpen()) return;
   const c = STORY[i], w = Math.min(132, ui.clientWidth * 0.32), hh = Math.min(132, Math.max(78, (ui.clientHeight - 410) / 3.3)); void keepAwake(false);
   show(screen('solid', h('div', { class: 'row between' }, h('h2', null, bi(c.name)), close(chapters)), h('p', { class: 'sm' }, h('span', { class: 'tag y' }, tr(`Niveau ${i + 1}`, `Level ${i + 1}`)), ' ', bi(c.line)),
     h('div', { class: 'trips' }, c.news.map((k) => h('div', { class: 'trip', style: 'cursor:default', 'data-lesson': k }, h('div', { class: 'peek' }, closeUp(w, hh, i, k)), h('div', { class: 'grow' }, h('b', null, bi(LESSONS[k].n)), h('p', { style: 'font-size:15px' }, bi(LESSONS[k].d)))))),

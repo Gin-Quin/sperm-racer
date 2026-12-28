@@ -18,6 +18,8 @@ const ready = JSON.parse(readFileSync(new URL('./saves.json', import.meta.url), 
 export const zoo = () => structuredClone(ready.many);
 /** A save of somebody who already plays, with one creature of level 4 (or `beasts`). */
 export const player = (o = {}) => { const b = { ...zoo()[2], name: 'Gustave' }; return { key: hex() + hex(), name: 'Robot', lang: 'fr', music: true, sound: true, haptics: true, nuc: 340, own: [], trail: 0, beasts: [b], cur: (o.beasts ?? [b])[0]?.id ?? '', skill: 0.2, runs: 6, seed: 4242, seen: ready.seen, homes: [0, 2, 5], tuto: true, v3: true, v4: true, v5: true, v6: true, lazy: false, shelf: '', ...o }; };
+/** Story progress from level 1 up to and including n. */
+export const finishedLevels = (n) => Array.from({ length: n }, () => ({ met: true, place: 1, far: 100, time: 45 }));
 /** Safari keeps the sound off until a first touch: the game then opens on its title screen. */
 export const enter = async (p) => { await p.locator('.screen').first().waitFor({ timeout: 15000 }); const t = p.locator('.screen.title'); if (await t.count()) await t.click(); };
 /** Starts a page from a save. It survives reloads. */

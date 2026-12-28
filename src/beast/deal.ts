@@ -20,7 +20,7 @@ export function deal(b: Body, t: Todo, seen: ReadonlySet<number>): Card[] {
   return out.map((part, i) => ({ part, layer: settle(b, part, Math.floor(r() * 1e9) + i) }));
 }
 
-/** Rewards on offer at three destinations: the basics first, then anything goes. */
+/** Distinct categories for the races on offer, starting with missing basics. */
 const BASIC: Cat[] = ['eyes', 'mouth', 'legs', 'arms'], WEIGHT: Partial<Record<Cat, number>> = { aura: 0.45, skin: 0.8, body: 0.9, thing: 1.2 };
 export function prizes(b: Body, r: Rng, n: number): Cat[] {
   const has = new Set(b.layers.map((l) => partOf(l.p).cat)), last = b.layers.length ? partOf(b.layers[b.layers.length - 1].p).cat : null, need = b.layers.length < 6 ? BASIC.filter((c) => !has.has(c)) : [], out: Cat[] = [];

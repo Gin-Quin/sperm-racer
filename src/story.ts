@@ -1,4 +1,4 @@
-// The story: twelve levels in a fixed order, from a paddling pool to a furnace. Any of them can be played at any time (`ui/story.ts`).
+// The story: twelve levels in a fixed order, from a paddling pool to a furnace. Finishing one opens the next (`ui/story.ts`).
 // Each level brings three new things, first alone and harmless, then in company, then all at once. The tracks are in `chapters.ts`.
 // The twelfth level is only a slot: its owner has plans for it.
 import { mulberry, shuffle } from '../shared/rng';
@@ -77,6 +77,7 @@ export const STORY: Chapter[] = [
   { name: ['La Fournaise sans Frein', 'The Brakeless Furnace'], line: ['Apprends-la par cœur, ou apprends à perdre.', 'Learn it by heart, or learn to lose.'], news: ['drift', 'against', 'radar'], theme: 8, len: 90500, diff: 0.8, egg: 'guard', shell: 1.1, foes: { n: 9, hard: 0.9, gap: [-600, 900], wrist: [6.4, 10.8], tie: 0, pace: 0.09 } },
   { name: ['???', '???'], line: ['Pas encore.', 'Not yet.'], news: [], theme: 9, len: 0, diff: 1, egg: 'plain', shell: 1, foes: { n: 9, hard: 1, gap: [0, 0], wrist: [5, 9], tie: 0, pace: 0 }, locked: true },
 ];
+/** Whether there is a track, independently of the player's progress. */
 export const playable = (i: number) => !!STORY[i] && !STORY[i].locked;
 
 /** `seed`: who turns up. The track itself never changes. */
