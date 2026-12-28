@@ -15,15 +15,17 @@ const say = (f: Shot, s: string, x: number, y: number, px: number, fill: string,
 /** The masterpiece of the picture of shared links. */
 export const HEIR = () => local(302, 91);
 
-/** Nothing but its outline, before the light comes on. */
-export const silhouette = (c: C2) => sprite(c, '@heirdark', 540, 540, 0, (_p, x) => { drawBeast(x, HEIR(), { t: 1, boil: 0, float: true, calm: true, bare: true }); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#0c0620'; x.fillRect(-300, -300, 600, 600); }, 0.7);
-/** When the species steps out of the shadow: not before its name is said for the second time. */
-export const STEP = M.anyway - 0.2, LIGHT = STEP + 0.95;
-/** A stage that waits for a magnificent species. Then the species. */
+/** Nothing but its shape, in one colour. */
+const shape = (c: C2, name: string, col: string) => sprite(c, name, 540, 540, 0, (_p, x) => { drawBeast(x, HEIR(), { t: 1, boil: 0, float: true, calm: true, bare: true }); x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(-300, -300, 600, 600); }, 0.7);
+/** Before the light comes on: a shadow, with a thin edge of light on its shoulders. */
+export const silhouette = (c: C2) => { for (const [x, y] of [[-3.4, -2.6], [3.4, -2.6], [0, -4]]) { c.save(); c.translate(x, y); shape(c, '@heirrim', '#d9b8ff'); c.restore(); } shape(c, '@heirdark', '#0c0620'); };
+/** When the light comes on: not before the species is named for the second time. */
+export const LIGHT = M.anyway + 0.1;
+/** A magnificent species, to judge by its shadow. Then the light. */
 export function heir(f: Shot) {
-  const { c, t, H, s } = f, p = new Pen(c, 33, f.boil), out = ease(span(t, STEP, STEP + 1.05)), lit = ease(span(t, LIGHT - 0.35, LIGHT + 0.25)), e = t - LIGHT, z = lerp(0.96, 1.08, ease(span(s, 0, STEP - M.stage))) - 0.03 * lit;
+  const { c, t, H, s } = f, p = new Pen(c, 33, f.boil), lit = ease(span(t, LIGHT - 0.2, LIGHT + 0.3)), e = t - LIGHT, z = lerp(0.96, 1.08, ease(span(t, M.stage, LIGHT))) - 0.03 * lit;
   c.save(); c.translate(0, -24); c.scale(z, z);
-  // The same stage twice: waiting in the dark, then in a light that hides nothing, growing from the pedestal.
+  // The same stage twice: in the dark, then in a light that hides nothing, growing from the pedestal.
   const stage = (day: boolean) => {
     flat(f, day ? '#ffe3c9' : '#150b30', day ? '#ffcfa8' : 'rgba(255,255,255,.06)'); if (!day) {
       const g = c.createRadialGradient(0, 30, 20, 0, 30, 330); g.addColorStop(0, '#3d2675'); g.addColorStop(1, 'rgba(21,11,48,0)'); c.fillStyle = g; c.fillRect(-300, -H - 60, 600, H * 2 + 120);
@@ -33,23 +35,21 @@ export function heir(f: Shot) {
     p.shape([[-500, 250], [-150, 236], [0, 240], [160, 235], [500, 250], [500, H + 200], [-500, H + 200]], { f: day ? '#ff6f61' : '#2c1c58', dots: day ? '#f0564a' : '#37256a', dr: 2.4, lw: 4.4 });
     p.shape([[-150, 208], [-140, 190], [0, 182], [140, 190], [150, 208], [120, 240], [-120, 240]], { f: day ? '#ffc93c' : '#e0a93a', dots: '#ffb52e', dr: 2, lw: 4.4 });
   };
-  stage(false); if (lit > 0) { c.save(); c.beginPath(); c.arc(0, 60, lit * 900, 0, 7); c.clip(); stage(true); c.restore(); }
-  // Dust of gold over an empty pedestal: everybody holds their breath.
-  if (lit < 1) for (let i = 0; i < 12; i++) { const u = (t * 0.45 + n2(i, 3)) % 1, x = (n2(i, 2) - 0.5) * 250; p.star(x, 176 - u * 210, 9 * sin(u * PI) * (1 - out), { f: '#fff3c0', s: false, n: 4, in: 0.2 }); }
-  // It walks up from the back in three bounces, black at first, and does what it can.
-  if (t > STEP) {
-    const b = HEIR(), g = groundOf(b), hop = abs(sin(span(t, STEP, STEP + 1.05) * PI * 3)) * 24 * (1 - out * 0.5), k = lerp(0.72, 1.2, out), y = lerp(150, 200, out) - hop, wob = max(0, e - 0.25), tilt = e > 0.25 ? 0.17 * (1 - Math.exp(-wob * 9) * cos(wob * 22)) : sin(span(t, STEP, LIGHT) * PI * 6) * 0.05, blink = e > 0.75 && e < 0.9 ? 0.96 : 1;
-    c.save(); c.translate(0, y); c.rotate(tilt); c.scale(k / blink, k * blink); c.translate(0, -g); layer(f, span(t, STEP, STEP + 0.12), (f2) => { creature(f2.c, 'heir', b, 0, 1); const dark = 1 - ease(span(t, STEP + 0.4, LIGHT + 0.1)); if (dark > 0) { f2.c.save(); f2.c.globalAlpha = dark; silhouette(f2.c); f2.c.restore(); } }); c.restore();
-    if (e > 0.55) { const u = clamp((e - 0.55) / 0.5), hy = lerp(-150, 186, u * u) - (u >= 1 ? abs(sin((e - 1.05) * 9)) * 30 * Math.exp(-(e - 1.05) * 4) : 0); at(c, 132 + u * 14, hy, 1, u * 3 + (u >= 1 ? 0.3 : 0), () => { p.shape([[-13, 10], [-15, -6], [0, -16], [15, -6], [13, 10]], { f: '#5a4a8c', lw: 3.4 }); p.limb([[-20, 11], [20, 11]], 5, '#41346b', 2.6); }); }
-  }
-  c.restore(); veil(f, '#05030c', 1 - span(s, 0, 0.3));
+  // It holds the pose, black against the light, and then does what it can.
+  const b = HEIR(), g = groundOf(b), wob = max(0, e - 0.25), tilt = e > 0.25 ? 0.17 * (1 - Math.exp(-wob * 9) * cos(wob * 22)) : 0, blink = e > 0.75 && e < 0.9 ? 0.96 : 1 - 0.012 * sin(s * 3.4) * (1 - lit), pose = (it: () => void) => { c.save(); c.translate(0, 200); c.rotate(tilt); c.scale(1.2 / blink, 1.2 * blink); c.translate(0, -g); it(); c.restore(); };
+  if (lit < 1) { stage(false); for (let i = 0; i < 18; i++) { const u = (t * 0.45 + n2(i, 3)) % 1, x = (n2(i, 2) - 0.5) * 330; p.star(x, 176 - u * 330, 9 * sin(u * PI), { f: '#fff3c0', s: false, n: 4, in: 0.2 }); } pose(() => silhouette(c)); }
+  if (lit > 0) { c.save(); c.beginPath(); c.arc(0, 60, lit * 900, 0, 7); c.clip(); stage(true); pose(() => creature(c, 'heir', b, 0, 1)); c.restore(); }
+  if (e > 0.55) { const u = clamp((e - 0.55) / 0.5), hy = lerp(-150, 186, u * u) - (u >= 1 ? abs(sin((e - 1.05) * 9)) * 30 * Math.exp(-(e - 1.05) * 4) : 0); at(c, 132 + u * 14, hy, 1, u * 3 + (u >= 1 ? 0.3 : 0), () => { p.shape([[-13, 10], [-15, -6], [0, -16], [15, -6], [13, 10]], { f: '#5a4a8c', lw: 3.4 }); p.limb([[-20, 11], [20, 11]], 5, '#41346b', 2.6); }); }
+  c.restore(); veil(f, '#05030c', 1 - span(s, 0, 0.12));
 }
 
 /** A cloud to stand on, or to look through. */
 const cloud = (p: Pen, x: number, y: number, k: number, f: string, edge: string) => p.shape([[-120, 26], [-112, -6], [-74, -14], [-52, -46], [-8, -50], [18, -28], [52, -40], [88, -16], [122, -2], [124, 28], [0, 36]].map(([a, b]) => [x + a * k, y + b * k] as P), { f, s: edge, lw: 3 });
+/** When the sunglasses fall, and when they are caught: at the very last moment. */
+export const FALL = M.luck + 0.52, CATCH = M.luck + 1;
 /** The memory of an old race, as sweet as memories are: a podium in the clouds, golden light, and the first step has a name on it. */
 export function you(f: Shot) {
-  const { c, t, H, s } = f, p = new Pen(c, 53, f.boil), halt = ease(span(s, 0, 0.75)), turn = span(t, M.you + 0.5, M.you + 0.95), show = ease(span(t, M.won - 0.6, M.won + 0.6)), close = ease(span(t, M.luck - 0.7, M.luck + 0.5)), cool = t > M.luck + 0.55, past = ease(span(t, M.won + 0.1, M.won + 1)) * (1 - ease(span(t, M.luck - 0.9, M.luck - 0.1)));
+  const { c, t, H, s } = f, p = new Pen(c, 53, f.boil), halt = ease(span(s, 0, 0.75)), turn = ease(span(t, CATCH - 0.24, CATCH)), show = ease(span(t, M.won - 0.6, M.won + 0.6)), close = ease(span(t, M.luck - 0.7, M.luck + 0.5)), cool = t > CATCH, past = ease(span(t, M.won + 0.1, M.won + 1)) * (1 - ease(span(t, M.luck - 0.9, M.luck - 0.1)));
   backdrop(f, 'dream', ({ c }) => { const g = c.createLinearGradient(0, -H, 0, H); g.addColorStop(0, '#8c86e4'); g.addColorStop(0.42, '#f0a9d2'); g.addColorStop(0.7, '#ffd9ae'); g.addColorStop(1, '#ffc6b8'); c.fillStyle = g; c.fillRect(-300, -H - 140, 600, H * 2 + 280); c.fillStyle = dots('rgba(255,255,255,.2)', 2.2, 11); c.fillRect(-300, -H - 140, 600, H * 2 + 280); });
   c.save(); const z = lerp(1.28, 1, show) + close * 0.75; c.scale(z, z); c.translate(-close * 44, lerp(-70, -44, show) - close * 74);
   // The light of that day.
@@ -67,13 +67,16 @@ export function you(f: Shot) {
   c.fillStyle = '#fff1f3'; c.fillRect(-600, 168, 1200, H + 300); for (const [x, y, k] of [[-178, 164, 1.1], [172, 168, 1.15], [0, 160, 1.25]] as const) cloud(p, x, y + sin(t * 0.7 + x) * 2, k, '#fff1f3', '#ebc3df'); c.fillStyle = '#fff1f3'; c.fillRect(-600, 192, 1200, H + 300); c.fillStyle = dots('rgba(240,196,224,.5)', 2.2, 11); c.fillRect(-600, 200, 1200, H + 300);
   // Out of focus: lights that drift by.
   for (let i = 0; i < 15; i++) { const u = (t * (0.035 + n2(i, 143) * 0.03) + n2(i, 141)) % 1, r = 9 + n2(i, 144) * 25, x = (n2(i, 142) - 0.5) * 430 + sin(t * 0.5 + i) * 16, y = lerp(H + 40, -H - 40, u); c.globalAlpha = 0.34 * sin(u * PI); c.fillStyle = i % 3 ? '#fff8df' : '#ffd3ec'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalAlpha *= 0.9; c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.stroke(); } c.globalAlpha = 1;
-  // Ours comes in at full speed, brakes, has a thought, and turns round.
-  const x = lerp(-60, 44, halt) + (1 - halt) * -190, y = lerp(-20, 196, halt), sq = turn < 1 ? abs(cos(turn * PI)) : 1, front = turn > 0.5, k = 0.98; shake(f, (1 - halt) * 3); c.fillStyle = 'rgba(150,80,150,.24)'; c.beginPath(); c.ellipse(x, 316, 62 * k, 11, 0, 0, 7); c.fill();
-  at(c, x, y + sin(t * 2.6) * 5, k, (1 - halt) * 0.9 + sin(halt * PI) * -0.2, () => { c.scale(0.12 + 0.88 * sq, 1); const drop = span(t, M.luck + 0.28, M.luck + 0.62); guy(p, { col: PINK, face: !front ? 'calm' : cool ? 'sly' : t > M.luck - 0.05 ? 'smile' : 'calm', look: front ? [0, 0] : [3, 0], tail: 'swim', phase: t * lerp(22, 5, halt), drive: lerp(0.8, 0.12, halt), wear: ['band'] }, front ? 1 : t); if (!front) { p.blob(0, -4, 52, 40, { f: TINTS[PINK].a, s: false }); } if (drop > 0) { c.save(); c.translate(0, lerp(-330, -9, drop * drop) - (drop >= 1 ? abs(sin((t - M.luck - 0.62) * 16)) * 7 * Math.exp(-(t - M.luck - 0.62) * 9) : 0)); c.rotate((1 - drop) * 2.4); shades(p, sin(span(t, M.luck + 0.72, M.luck + 1.2) * PI)); c.restore(); } });
+  // Ours comes in at full speed, brakes, and looks up at it, its back to us. It only turns round to catch what falls from the sky.
+  const x = lerp(-60, 44, halt) + (1 - halt) * -190, y = lerp(-20, 196, halt), sq = turn > 0 && turn < 1 ? abs(cos(turn * PI)) : 1, front = turn > 0.5, k = 0.98, awe = ease(span(t, M.you + 0.7, M.you + 1.4)) * (1 - turn), joy = past * abs(sin(t * 2.1)) * 7, leap = sin(span(t, CATCH - 0.26, CATCH + 0.16) * PI) * 30, fall = span(t, FALL, CATCH), Y = y + sin(t * 2.6) * 4 - joy - leap; shake(f, (1 - halt) * 3); c.fillStyle = 'rgba(150,80,150,.24)'; c.beginPath(); c.ellipse(x, 316, (62 - leap * 0.5) * k, 11, 0, 0, 7); c.fill();
+  at(c, x, Y, k, (1 - halt) * 0.9 + sin(halt * PI) * -0.2 - awe * (0.09 + 0.03 * sin(t * 1.7)), () => {
+    c.save(); c.scale(0.12 + 0.88 * sq, 1); guy(p, { col: PINK, back: !front, face: cool ? 'sly' : 'smile', look: [0, cool ? 0 : -0.8], tail: 'swim', phase: t * lerp(22, 5, halt), drive: lerp(0.8, 0.12, halt), wear: ['band'] }, front ? 1 : t); c.restore();
+    if (fall > 0) at(c, 0, lerp(-330, -9, fall * fall) - (cool ? abs(sin((t - CATCH) * 16)) * 7 * Math.exp(-(t - CATCH) * 9) : 0), 1, (1 - fall) * 2.4, () => shades(p, sin(span(t, CATCH + 0.12, CATCH + 0.62) * PI)));
+  });
   c.restore();
   // Soft white edges, as in any good memory.
   c.save(); c.globalAlpha = 0.92 - close * 0.4; backdrop(f, 'haze', ({ c }) => { c.scale(1, H / 200); const v = c.createRadialGradient(0, 0, 128, 0, 0, 262); v.addColorStop(0, 'rgba(255,246,250,0)'); v.addColorStop(1, 'rgb(255,246,250)'); c.fillStyle = v; c.fillRect(-300, -300, 600, 600); }); c.restore();
-  veil(f, '#fff8fb', 1 - span(s, 0, 0.7)); if (t > M.over + 0.6) flat(f, '#05030c');
+  veil(f, '#fff8fb', 1 - span(s, 0, 0.7)); if (t > M.over + 0.8) flat(f, '#05030c');
 }
 
 export interface Hatch { /** The creature that waits in the egg. */ pack: string; /** Where the next screen shows it, in units of the film. */ x: number; y: number; s: number }

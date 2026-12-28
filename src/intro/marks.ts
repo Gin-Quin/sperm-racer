@@ -4,7 +4,7 @@ import type { Bi } from '../i18n';
 
 /** Silences the film adds to the recording, for the pictures to breathe: where, and how long. Short ones, and between two sentences: in the middle of one, it sounds wrong. */
 const HOLDS: [number, number][] = [
-  [0, 1.9], /* the drop gathers */ [2.6, 2], /* it spreads */ [28.8, 0.3], [35.6, 0.3], [48.7, 0.5], /* that look */ [57.4, 0.25], [60.85, 1], /* the horizon */ [62.12, 0.6], /* "Tout au bout…" */ [63.35, 1.2], /* the Egg */ [66.1, 0.25], [70.6, 0.3], [74.3, 0.3], [76.4, 1.9], /* what a species */ [78, 0.5], [81.2, 0.9], /* the memory */
+  [0, 1.9], /* the drop gathers */ [2.6, 2], /* it spreads */ [28.8, 0.3], [35.6, 0.3], [48.7, 0.5], /* that look */ [57.4, 0.25], [60.85, 1], /* the horizon */ [62.12, 0.6], /* "Tout au bout…" */ [63.35, 1.2], /* the Egg */ [66.1, 0.25], [70.6, 1.7], /* the great ride over the pack */ [74.3, 0.3], [76.4, 0.5], /* what a species */ [78, 0.5], [81.2, 0.9], /* the memory */
 ];
 /** From the clock of the recording to the clock of the film. */
 const film = (r: number) => HOLDS.reduce((t, [a, d]) => (r >= a ? t + d : t), r);
@@ -16,7 +16,7 @@ const SAID = {
   /** "Un homme adulte produit…" */ count: 16.46, /** "Mais ces légionnaires…" */ raw: 25.54, /** "Ils suivent une période…" */ drill: 29.34, /** "formation intensive," */ pages: 30.3, /** "de 2,5 à 3 mois": the last word */ months: 32.92, /** "…des instructeurs" */ stern: 33.65,
   /** "N'importe qui…" */ samurai: 36.1, /** "Enfin…" */ ripe: 40.88, /** "Prêt… */ ready: 45.98, /** …à être *éjaculé*." */ sly: 47.48, /** "Il ne lui manque plus…" */ love: 49.3, /** "…et c'est parti !" */ go: 52.56,
   /** "Pour son créateur…" */ done: 55.12, /** "Mais pour lui…" */ fight: 57.7, /** "Tout au bout :" */ egg: 61.3, /** "l'Ovule." */ ovule: 62.4, /** "Des millions de candidats…" */ crowd: 63.66,
-  /** "Une seule chose à faire…" */ wiggle: 66.32, /** "Frétiller car sa vie en dépend." */ drone: 68.72, /** "Le vainqueur donnera…" */ heir: 70.92, /** "…à une espèce magnifique." */ stage: 72.2, /** "Une espèce, en tout cas." */ anyway: 74.78,
+  /** "Une seule chose à faire…" */ wiggle: 66.32, /** "Frétiller car sa vie en dépend." */ drone: 68.72, /** "Le vainqueur donnera…" */ heir: 70.92, /** "…magnifique." */ stage: 72.85, /** "Une espèce, en tout cas." */ anyway: 74.78,
   /** "Et toi, qui nous regardes…" */ you: 76.7, /** "cette course…" */ won: 78.54, /** "Voyons si c'était de la chance." */ luck: 81.54, /** The last word is over. */ over: 82.85,
 };
 export const M = Object.fromEntries(Object.entries(SAID).map(([k, r]) => [k, film(r)])) as typeof SAID;

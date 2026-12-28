@@ -4,9 +4,9 @@ import { studio, type Studio } from '../audio';
 import TUNE1 from '../music/intro-1.mp3';
 import TUNE2 from '../music/intro-2.mp3';
 import { dayAt } from './camp';
-import { LIGHT, STEP } from './finale';
+import { CATCH, FALL, LIGHT } from './finale';
 import { EGG, END, LOGO, M, PIECES } from './marks';
-import { LOOK, OUT } from './rush';
+import { DIVE, LOOK, MEET, OUT, RISE } from './rush';
 import { PLOP } from './valley';
 
 /** The voice is not in the repository until its final recording: without it, the film plays with its subtitles. */
@@ -54,14 +54,14 @@ function score(key: number): Cue[] {
   puffs(M.fight - 0.25, 0.8, 400, 0.4, { to: 3800, q: 0.7 }); for (const k of [1.9, 2.35, 2.7]) { slide(M.fight + k, 0.14, 240, 80, 0.26, 'sawtooth'); puffs(M.fight + k, 0.1, 1700, 0.24); }
   // The camera looks up, flies, comes out into something larger than all of us.
   puffs(LOOK, 1.3, 260, 0.2, { to: 900, q: 0.8 }); puffs(OUT - 1.3, 1.35, 420, 0.4, { to: 4200, q: 0.7 }); slide(OUT, 1.9, 66, 34, 0.4); puffs(OUT, 1.1, 2600, 0.14, { to: 500, q: 0.6 });
-  every(M.crowd, M.wiggle - 0.3, 0.31, (t, i) => { const f = 180 + ((i * 53) % 140); slide(t, 0.1, f, 70, 0.16, 'sawtooth'); puffs(t, 0.08, 1500 + ((i * 397) % 1300), 0.15); });
+  every(M.crowd - 0.1, M.wiggle - 0.3, 0.11, (t, i) => puffs(t, 0.1, i % 2 ? 620 : 860, 0.07, { to: i % 2 ? 1200 : 480, q: 1.4 }));
   // Tails, slowly, then not slowly at all.
-  for (let t = M.wiggle + 0.3, i = 0; t < M.stage - 0.2; i++) { const k = Math.min(1, Math.max(0, (t - M.wiggle - 0.8) / 0.8)); puffs(t, 0.09, i % 2 ? 700 : 1000, 0.1 + 0.1 * k, { to: i % 2 ? 1600 : 480, q: 1.6 }); t += 0.3 - 0.235 * k; } puffs(M.drone - 0.15, 1.9, 380, 0.3, { to: 1900, q: 0.8 }); puffs(M.heir - 0.1, 1.1, 500, 0.3, { to: 2600, q: 0.8 });
+  for (let t = M.wiggle + 0.3, i = 0; t < M.stage - 0.2; i++) { const k = Math.min(1, Math.max(0, (t - M.wiggle - 0.8) / 0.8)); puffs(t, 0.09, i % 2 ? 700 : 1000, 0.1 + 0.1 * k, { to: i % 2 ? 1600 : 480, q: 1.6 }); t += 0.3 - 0.235 * k; } puffs(M.drone - 0.15, 1.9, 380, 0.3, { to: 1900, q: 0.8 }); puffs(DIVE, MEET - DIVE + 0.1, 320, 0.42, { to: 3600, q: 0.8 }); slide(DIVE + 0.3, MEET - DIVE - 0.2, 70, 210, 0.16, 'triangle'); puffs(RISE, 1.3, 2800, 0.32, { to: 420, q: 0.7 });
   // A switch, a drum roll… two flat feet… and a light that hides nothing.
-  slide(M.stage - 0.05, 0.06, 900, 200, 0.3, 'square'); every(M.stage + 0.25, STEP - 0.45, 0.052, (t, i) => puffs(t, 0.06, 230, 0.05 + i * 0.003, { q: 1.4 }));
-  for (const k of [0.35, 0.7, 1.05]) { slide(STEP + k, 0.13, 150, 70, 0.34); puffs(STEP + k, 0.09, 420, 0.24, { to: 900, q: 4 }); } slide(LIGHT - 0.05, 0.07, 1100, 260, 0.26, 'square'); slide(LIGHT + 0.25, 0.34, 210, 520, 0.14, 'triangle'); slide(LIGHT + 1.05, 0.1, 900, 600, 0.12, 'square'); slide(LIGHT + 1.4, 0.07, 1000, 700, 0.07, 'square'); for (const k of [0.75, 1.3]) for (let i = 0; i < 4; i++) slide(LIGHT + k + i * 0.045, 0.03, 4300, 4500, 0.045, 'square');
+  slide(M.stage - 0.05, 0.06, 900, 200, 0.3, 'square'); every(M.stage + 0.2, LIGHT - 0.4, 0.052, (t, i) => puffs(t, 0.06, 230, 0.05 + i * 0.003, { q: 1.4 }));
+  slide(LIGHT - 0.05, 0.07, 1100, 260, 0.26, 'square'); slide(LIGHT + 0.25, 0.34, 210, 520, 0.14, 'triangle'); slide(LIGHT + 1.05, 0.1, 900, 600, 0.12, 'square'); slide(LIGHT + 1.4, 0.07, 1000, 700, 0.07, 'square'); for (const k of [0.75, 1.3]) for (let i = 0; i < 4; i++) slide(LIGHT + k + i * 0.045, 0.03, 4300, 4500, 0.045, 'square');
   // Alone with you.
-  puffs(M.you - 0.3, 1.2, 2600, 0.13, { to: 700, q: 0.8 }); slide(M.you - 0.05, 0.5, 1000, 420, 0.05, 'triangle'); slide(M.luck + 0.28, 0.33, 1700, 500, 0.06); slide(M.luck + 0.61, 0.07, 700, 260, 0.24, 'square'); ting(M.luck + 0.72);
+  puffs(M.you - 0.3, 1.2, 2600, 0.13, { to: 700, q: 0.8 }); slide(M.you - 0.05, 0.5, 1000, 420, 0.05, 'triangle'); slide(FALL, CATCH - FALL - 0.02, 1700, 500, 0.06); puffs(CATCH - 0.24, 0.22, 700, 0.2, { to: 2400, q: 1.2 }); slide(CATCH, 0.07, 700, 260, 0.24, 'square'); ting(CATCH + 0.12);
   // The name of the game, then an egg.
   for (const t of [LOGO + 0.08, LOGO + 0.34]) { slide(t, 0.6, 130, 34, 0.6); puffs(t, 0.5, 1800, 0.36, { to: 240, q: 0.5 }); }
   slide(EGG, 0.42, 1500, 260, 0.1); slide(EGG + 0.42, 0.22, 170, 60, 0.5); slide(EGG + 0.48, 0.3, 200, 560, 0.18, 'triangle'); for (const k of [1, 1.45, 1.85]) { puffs(EGG + k, 0.06, 3200, 0.5, { q: 1.2 }); puffs(EGG + k + 0.05, 0.05, 2300, 0.34, { q: 1.6 }); slide(EGG + k, 0.06, 320, 120, 0.2, 'square'); }

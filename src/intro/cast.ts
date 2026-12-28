@@ -33,7 +33,7 @@ export const strike = () => { sets.clear(); sheet = null; };
 
 export type Face = 'calm' | 'smile' | 'effort' | 'sly' | 'stars' | 'shout' | 'stern' | 'asleep' | 'gasp' | 'proud' | 'dizzy' | 'bliss';
 export type Wear = 'cap' | 'grad' | 'band' | 'beard' | 'tache' | 'whistle' | 'specs' | 'brows' | 'medal' | 'topknot';
-export interface Guy { col?: number; face?: Face; look?: P; /** Standing on a curled tail, swimming, or no tail at all. */ tail?: 'stand' | 'swim' | 'none'; phase?: number; drive?: number; wear?: Wear[]; sweat?: boolean; /** Arms, as points from the shoulder. */ arms?: P[][]; blush?: boolean }
+export interface Guy { col?: number; face?: Face; look?: P; /** Standing on a curled tail, swimming, or no tail at all. */ tail?: 'stand' | 'swim' | 'none'; phase?: number; drive?: number; wear?: Wear[]; sweat?: boolean; /** Arms, as points from the shoulder. */ arms?: P[][]; blush?: boolean; /** Seen from behind. */ back?: boolean }
 export const PINK = 11;
 
 /** A plain one, 62 units of radius like the creatures of the workshop. */
@@ -50,9 +50,15 @@ export function guy(p: Pen, o: Guy, t: number) {
     p.blob(0, 30, 40, 38, { f: q.c, s: false, a: 0.55 }); p.shape(sh.map(([x, y]) => [x * 1.02 + 9, y * 1.02 + 9] as P), { dots: q.b, dr: 1.15, s: false, a: 0.8 }); p.shape(sh.map(([x, y]) => [x * 0.93 - 5, y * 0.93 - 6] as P), { f: q.a, s: false, a: 0.86 });
     c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(-34, -34, 7, 14, 0.75, 0, 7); c.fill();
   });
-  p.paint(body, { lw: 4.4 }); face(p, o, t); for (const w of o.wear ?? []) dress(p, w, t, o.face);
+  p.paint(body, { lw: 4.4 }); if (o.back) { if (has('band')) nape(p, t); return; } face(p, o, t); for (const w of o.wear ?? []) dress(p, w, t, o.face);
   if (o.sweat) for (let i = 0; i < 3; i++) { const u = (t * 1.3 + i / 3) % 1, s = i % 2 ? 1 : -1; p.blob(s * (52 + u * 34), -34 - sin(u * PI) * 22 + u * 26, 5, 8, { f: '#8fe3ff', lw: 2.6, rot: s * -0.5, a: 1 - u * u }); }
   if (has('band')) p.limb([[56, -30], [78, -36 + sin(t * 9) * 5], [98, -26 + sin(t * 9 + 1) * 8]], 6, '#fff', 2.6);
+}
+/** The headband from behind: a knot, and two ends in the wind. */
+function nape(p: Pen, t: number) {
+  p.shape([[-61, -23], [-59, -36], [0, -26], [59, -36], [61, -23], [0, -12]], { f: '#fff', lw: 3.6 });
+  for (const [s, l] of [[-1, 40], [1, 52]] as const) p.limb([[s * 4, -18], [s * 17 + sin(t * 3.4 + s) * 3, 2], [s * 20 + sin(t * 3.4 + s + 0.9) * 7, l - 14]], 8, '#fff', 2.8);
+  p.blob(0, -19, 10, 8.5, { f: '#fff', lw: 3.4 });
 }
 function face(p: Pen, o: Guy, t: number) {
   const f = o.face ?? 'calm', [lx, ly] = o.look ?? [0, 0], x0 = lx * 7, y0 = ly * 6, ink = p.ink;
