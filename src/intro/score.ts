@@ -5,6 +5,7 @@ import TUNE1 from '../music/intro-1.mp3';
 import TUNE2 from '../music/intro-2.mp3';
 import { dayAt } from './camp';
 import { CATCH, FALL, LIGHT } from './finale';
+import gouffre from './gouttes/04-gouffre.mp3';
 import { EGG, END, LOGO, M, PIECES } from './marks';
 import { DIVE, LOOK, MEET, OUT, RISE } from './rush';
 import { PLOP } from './valley';
@@ -14,7 +15,7 @@ const VOICE = Object.values(import.meta.glob<string>('./voice.mp3', { eager: tru
 type Cue = [number, (at: number, S: Studio) => void];
 /** What is chosen on the review page. `race`: the tune of the first race, from the start to the stage. */
 export interface Mix { tune: 0 | 1; race: boolean; drop?: string; solo?: boolean }
-export const MIX: Mix = { tune: 0, race: true };
+export const MIX: Mix = { tune: 0, race: true, drop: gouffre };
 
 /** A stretch of a recording: from, to, both in the film, then where it starts in the recording, how long it takes to come in and to go. */
 type Part = [number, number, number, number?, number?];

@@ -2,7 +2,7 @@
 import { launch, phone, player } from './lib.mjs';
 const url = process.argv[2] ?? 'http://localhost:8787/', part = process.argv[3]; let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m); };
 const film = (p) => p.locator('.cinema'), kept = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('sperm-racer-1')));
-const spy = () => { const s = AudioBufferSourceNode.prototype.start; window.starts = []; window.plocs = []; AudioBufferSourceNode.prototype.start = function (at, from) { if (this.buffer?.duration > 5) window.starts.push([Math.round(this.buffer.duration), at, from ?? 0]); else if (this.buffer?.duration > 3) window.plocs.push([this.buffer.duration, at - this.context.currentTime, from]); window.ctx = this.context; return s.apply(this, arguments); }; };
+const spy = () => { const s = AudioBufferSourceNode.prototype.start; window.starts = []; window.plocs = []; AudioBufferSourceNode.prototype.start = function (at, from) { if (this.buffer?.duration > 5) window.starts.push([Math.round(this.buffer.duration), at, from ?? 0]); else if (!this.loop && this.buffer?.duration > 1) window.plocs.push([this.buffer.duration, at - this.context.currentTime, from]); window.ctx = this.context; return s.apply(this, arguments); }; };
 /** Chrome sometimes takes a moment to allow sound: the title screen then waits for a touch. */
 const begin = (p) => Promise.any([film(p).waitFor(), p.getByText('Touche l’écran').click({ timeout: 20000 }).then(() => film(p).waitFor())]);
 const parts = { full: async () => {
@@ -26,8 +26,10 @@ const parts = { full: async () => {
   n = await count(); await p.getByRole('button', { name: 'Même son' }).click(); await p.waitForTimeout(600); l = await heard(n); ok(l.filter((d) => d === 96).length === 1 && !race(l) && await held('Même son') === 'true', 'and may keep on during the race, in one piece'); ok(/son=2/.test(p.url()) && /course=0/.test(p.url()), 'the address remembers: ' + p.url().split('?')[1]); await p.screenshot({ path: 'shots/film-options.png' });
   await p.getByRole('button', { name: 'Pause' }).click(); const c = await at(); await p.waitForTimeout(500); ok(await at() === c, 'pause holds the picture');
   const take = (i) => p.getByRole('group', { name: 'Ploc' }).getByRole('button', { name: String(i), exact: true }).click();
+  ok(await held('4') === 'true' && await p.evaluate(() => window.plocs.some(([d]) => d > 2 && d < 2.5)), 'the short fourth drop is the default');
+  await p.evaluate(() => { window.plocs = []; });
   await take(2); await p.waitForFunction(() => window.plocs.length, null, { timeout: 5000 });
-  ok(await p.evaluate(() => { const [[duration, delay, offset]] = window.plocs; return duration < 4 && delay > 1 && delay < 1.4 && offset === 0 && +document.querySelector('.deck input').max > 90; }), 'the chosen drop plays from the beginning with the whole film');
+  ok(await p.evaluate(() => { const [[duration, delay, offset]] = window.plocs; return duration > 3.5 && duration < 4 && delay > 1 && delay < 1.4 && offset === 0 && +document.querySelector('.deck input').max > 90; }), 'the chosen drop plays from the beginning with the whole film');
   ok(await held('2') === 'true' && await held('Son 2') === 'true' && await held('Même son') === 'true' && /ploc=2/.test(p.url()), 'the address keeps the drop and both music choices');
   await take(0); await p.waitForTimeout(500); ok(await held('0') === 'true' && await p.evaluate(() => window.plocs.length === 1), 'the original drop uses no recording');
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('sperm-racer-1')).beasts.length === 0 && !JSON.parse(localStorage.getItem('sperm-racer-1')).intro), 'the save is left alone'); ok(!p.errs.length, 'no error ' + p.errs.join(' | ')); await b.close();

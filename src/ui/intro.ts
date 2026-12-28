@@ -65,7 +65,8 @@ const drops = [
 export function review(ask: URLSearchParams) {
   const audition = ask.has('goutte'), mix: Mix = { tune: ask.get('son') === '2' ? 1 : ask.get('son') === '1' ? 0 : MIX.tune, race: ask.has('course') ? ask.get('course') !== '0' : MIX.race };
   // "ploc" chooses the take for the whole film. "goutte" loops just the first shot.
-  mix.drop = drops[Number(ask.get(audition ? 'goutte' : 'ploc'))]?.url ?? (audition ? drops[1].url : MIX.drop);
+  const plocId = ask.get(audition ? 'goutte' : 'ploc');
+  mix.drop = !audition && plocId === '0' ? undefined : drops[Number(plocId)]?.url ?? MIX.drop;
   if (audition) { mix.solo = ask.get('solo') === '1'; mix.race = false; }
   const take = () => drops.findIndex((d) => d.url === mix.drop);
   const start = () => PLOP - (mix.solo ? 0.5 : 1.3), from = audition ? start() : Number(ask.get('intro'));
