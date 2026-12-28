@@ -33,7 +33,7 @@ export const strike = () => { sets.clear(); sheet = null; };
 
 export type Face = 'calm' | 'smile' | 'effort' | 'sly' | 'stars' | 'shout' | 'stern' | 'asleep' | 'gasp' | 'proud' | 'dizzy' | 'bliss';
 export type Wear = 'cap' | 'grad' | 'band' | 'beard' | 'tache' | 'whistle' | 'specs' | 'brows' | 'medal' | 'topknot';
-export interface Guy { col?: number; face?: Face; look?: P; /** 0 open, 1 shut: one eye, for a wink. */ wink?: number; /** Standing on a curled tail, swimming, or no tail at all. */ tail?: 'stand' | 'swim' | 'none'; phase?: number; drive?: number; wear?: Wear[]; sweat?: boolean; /** Arms, as points from the shoulder. */ arms?: P[][]; blush?: boolean }
+export interface Guy { col?: number; face?: Face; look?: P; /** Standing on a curled tail, swimming, or no tail at all. */ tail?: 'stand' | 'swim' | 'none'; phase?: number; drive?: number; wear?: Wear[]; sweat?: boolean; /** Arms, as points from the shoulder. */ arms?: P[][]; blush?: boolean }
 export const PINK = 11;
 
 /** A plain one, 62 units of radius like the creatures of the workshop. */
@@ -64,12 +64,10 @@ function face(p: Pen, o: Guy, t: number) {
     if (f === 'asleep' || f === 'bliss') { p.line(f === 'bliss' ? [[x - 9, y + 2], [x, y - 7], [x + 9, y + 2]] : [[x - 9, y], [x, y + 6], [x + 9, y]], 4.2); continue; }
     if (f === 'dizzy') { p.line([[x - 8, y - 8], [x + 8, y + 8]], 5); p.line([[x + 8, y - 8], [x - 8, y + 8]], 5); continue; }
     if (f === 'effort') { p.line([[x - s * 9, y - 8], [x + s * -1 + s * 5, y], [x - s * 9, y + 8]].map(([a, b]) => [a * 1, b] as P), 4.8); p.line([[x - s * 12, -30], [x + s * 12, -24]], 4.6); continue; }
-    const shut = s > 0 ? o.wink ?? 0 : 0;
     if (f === 'gasp' || f === 'shout') { p.blob(x, y - 3, 14, 16, { f: '#fff', lw: 3.4 }); p.dot(x + lx * 5, y - 2 + ly * 4, 5); if (f === 'shout') p.line([[x - s * 14, -20], [x + s * 15, -34]], 7); continue; }
     if (f === 'sly') {
-      if (shut > 0.5) p.line([[x - 14, y + 3], [x, y - 6], [x + 14, y + 3]], 5.4);
-      else { p.blob(x, y, 15, 15 * (1 - shut), { f: '#fff', lw: 3.4 }); p.dot(x + lx * 5, y + 2, 7); p.dot(x + lx * 5 - 2.4, y - 0.6, 2.2, '#fff'); p.shape([[x - 17, y - 17], [x + 17, y - 17], [x + 17, y - 3], [x - 17, y - 3]], { f: TINTS[o.col ?? PINK].a, s: false }); p.line([[x - 16, y - 3], [x + 16, y - 3]], 4); }
-      p.line(s > 0 ? [[x - 13, -34], [x, -43 - shut * 5], [x + 15, -36]] : [[x - 14, -27], [x, -30], [x + 13, -27]], 6); continue;
+      p.blob(x, y, 15, 15, { f: '#fff', lw: 3.4 }); p.dot(x + lx * 5, y + 2, 7); p.dot(x + lx * 5 - 2.4, y - 0.6, 2.2, '#fff'); p.shape([[x - 19, y - 20], [x + 19, y - 20], [x + 19, y - 3], [x - 19, y - 3]], { f: TINTS[o.col ?? PINK].a, s: false }); p.line([[x - 17, y - 3], [x + 17, y - 3]], 4.4);
+      p.line(s > 0 ? [[x - 13, -34], [x, -43], [x + 15, -36]] : [[x - 14, -27], [x, -30], [x + 13, -27]], 6); continue;
     }
     if (sin(t * 1.1 + (o.col ?? 0)) > 0.985) { p.line([[x - 6, y], [x + 6, y]], 3.6); continue; }
     if (f === 'stern') { p.dot(x + lx * 3, y + 2, 5.6); p.line([[x - s * 13, -15], [x + s * 13, -27]], 7.5); continue; }

@@ -73,7 +73,7 @@ export function you(f: Shot) {
   c.restore();
   // Soft white edges, as in any good memory.
   c.save(); c.globalAlpha = 0.92 - close * 0.4; backdrop(f, 'haze', ({ c }) => { c.scale(1, H / 200); const v = c.createRadialGradient(0, 0, 128, 0, 0, 262); v.addColorStop(0, 'rgba(255,246,250,0)'); v.addColorStop(1, 'rgb(255,246,250)'); c.fillStyle = v; c.fillRect(-300, -300, 600, 600); }); c.restore();
-  veil(f, '#fff8fb', 1 - span(s, 0, 0.7)); if (t > M.over + 0.5) flat(f, '#05030c');
+  veil(f, '#fff8fb', 1 - span(s, 0, 0.7)); if (t > M.over + 0.6) flat(f, '#05030c');
 }
 
 export interface Hatch { /** The creature that waits in the egg. */ pack: string; /** Where the next screen shows it, in units of the film. */ x: number; y: number; s: number }

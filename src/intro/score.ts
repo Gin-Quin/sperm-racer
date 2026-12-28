@@ -3,7 +3,7 @@ import * as audio from '../audio';
 import { studio, type Studio } from '../audio';
 import TUNE1 from '../music/intro-1.mp3';
 import TUNE2 from '../music/intro-2.mp3';
-import { dayAt, WINK } from './camp';
+import { dayAt } from './camp';
 import { LIGHT, STEP } from './finale';
 import { EGG, END, LOGO, M, PIECES } from './marks';
 import { LOOK, OUT } from './rush';
@@ -38,16 +38,14 @@ function score(key: number): Cue[] {
   every(M.pearl + 1.2, M.pool, 0.27, (t, i) => { const f = 180 + ((i * 97) % 260); slide(t, 0.13, f, f * 2.3, 0.07); }); puffs(M.pool - 2, 1, 260, 0.26, { to: 1500, q: 1.4 }); slide(POOL, 0.5, 520, 120, 0.2);
   // The whistle of the coach, and what is left of the fourth push-up.
   every(M.raw + 0.1, M.raw + 2.3, 0.84, (t) => { slide(t, 0.12, 2300, 2500, 0.05, 'square'); }); slide(M.raw + 2.5, 0.35, 170, 45, 0.55); puffs(M.raw + 2.5, 0.2, 500, 0.4, { to: 160 }); slide(M.raw + 2.75, 0.4, 700, 260, 0.08, 'triangle');
-  for (const k of [0.3, 1.09, 1.88]) slide(M.drill + k, 0.28, 240, 760, 0.1, 'triangle');
+  for (const k of [-0.49, 0.3]) slide(M.drill + k, 0.28, 240, 760, 0.1, 'triangle');
   // One page a day, then a pencil round the last one.
-  for (let t = M.pages, d = -1; t < M.pages + 2.4; t += 0.045) { const n = Math.floor(dayAt(t) * 89); if (n > d) puffs(t, 0.04, 2300 + (n % 5) * 180, 0.15, { q: 2 }); d = n; } puffs(M.pages + 2.32, 0.24, 1900, 0.2, { to: 3400, q: 3 }); slide(M.pages + 2.32, 0.3, 300, 900, 0.1, 'triangle');
+  for (let t = M.pages, d = -1; t < M.months + 0.1; t += 0.045) { const n = Math.floor(dayAt(t) * 89); if (n > d) puffs(t, 0.04, 2300 + (n % 5) * 180, 0.15, { q: 2 }); d = n; } puffs(M.months + 0.02, 0.24, 1900, 0.2, { to: 3400, q: 3 }); slide(M.months + 0.02, 0.3, 300, 900, 0.1, 'triangle');
   every(M.stern, M.stern + 1.7, 0.6, (t) => slide(t, 0.35, 95, 42, 0.42)); for (let i = 0; i < 9; i++) slide(M.stern + 1.25 + i * 0.05, 0.06, i % 2 ? 2700 : 2350, i % 2 ? 2350 : 2700, 0.07, 'square');
   // A blade.
   puffs(M.samurai + 2.35, 0.5, 5200, 0.16, { to: 8200, type: 'highpass' }); slide(M.samurai + 2.35, 0.8, 2900, 3300, 0.05, 'triangle');
   // A crowd, and its hats.
   every(M.ripe + 0.25, M.ready - 0.6, 0.42, (t, i) => { puffs(t, 0.9, 900 + (i % 3) * 260, 0.13, { to: 1300, q: 0.8 }); if (i % 2) slide(t + 0.1, 0.3, 620 + (i % 4) * 90, 1100, 0.025, 'triangle'); });
-  // That wink.
-  for (const k of [0, 0.24]) puffs(WINK + k, 0.16, 500, 0.1, { to: 1700, q: 7 }); ting(WINK + 0.08, 0.12);
   puffs(M.love - 0.76, 0.9, 1500, 0.24, { to: 300, q: 1 }); slide(M.love + 1.52, 0.16, 300, 900, 0.14, 'triangle'); slide(M.go - 0.72, 0.42, 400, 1500, 0.09, 'triangle');
   // On your marks.
   for (const k of [0, 0.13, 0.26]) slide(M.go - 0.24 + k, 0.08, 440, 440, 0.12, 'square'); slide(RUN, 0.4, 880, 880, 0.12, 'square'); puffs(M.go + 0.3, 1.1, 500, 0.34, { to: 3200, q: 0.6 }); slide(M.go + 0.3, 0.7, 90, 40, 0.34);
