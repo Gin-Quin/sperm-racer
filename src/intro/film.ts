@@ -5,7 +5,7 @@ import { bi } from '../i18n';
 import { creature, recruit, tad, type Shot } from './cast';
 import { descent, diploma, drill, line, pushUps, samurai, sly } from './camp';
 import { heir, HEIR, logo, silhouette, you, type Hatch } from './finale';
-import { END, LINES, LOGO, M } from './marks';
+import { END, LINES, LOGO, M, SHOW } from './marks';
 import { crowd, drone, fight, start, tails } from './rush';
 import { drop, intoLake, love, spent } from './valley';
 
@@ -13,7 +13,7 @@ type Draw = (f: Shot, h: Hatch | null) => void;
 /** From when each shot is on, until the next one, and its name on the review page. */
 const SHOTS: [number, Draw, string][] = [
   [0, drop, 'La goutte'], [M.all - 0.45, intoLake, 'La vallée et le lac'], [M.pool - 1.35, descent, 'La piscine'], [M.count - 0.2, line, 'La rangée'], [M.raw - 0.3, pushUps, 'Les pompes'], [M.drill - 0.6, drill, 'La formation'], [M.samurai - 0.35, samurai, 'Le samouraï'], [M.ripe - 0.4, diploma, 'Le diplôme'], [M.ready - 0.1, sly, 'Le regard'],
-  [M.love - 0.76, love, 'La rencontre'], [M.go - 0.24, start, 'Le départ'], [M.done - 0.25, spent, 'KO'], [M.fight - 0.2, fight, 'La course'], [M.egg - 0.3, fight, 'L’Ovule'], [M.crowd - 0.15, crowd, 'La marée'], [M.wiggle - 0.2, tails, 'Les flagelles'], [M.drone - 0.15, drone, 'Le drone'], [M.stage - 0.1, heir, 'L’espèce'], [M.you - 0.3, you, 'Le podium'], [LOGO - 0.1, logo, 'Le logo et l’œuf'],
+  [M.love - 0.76, love, 'La rencontre'], [M.go - 0.24, start, 'Le départ'], [M.done - 0.25, spent, 'KO'], [M.fight - 0.2, fight, 'La course'], [M.egg - 0.3, fight, 'L’Ovule'], [M.crowd - 0.15, crowd, 'La marée'], [M.wiggle - 0.2, tails, 'Les flagelles'], [M.drone - 0.15, drone, 'Le drone'], [M.stage - 0.1, heir, 'L’espèce'], [SHOW, you, 'Le podium'], [LOGO - 0.1, logo, 'Le logo et l’œuf'],
 ];
 const shotAt = (t: number) => { let i = SHOTS.length - 1; while (i && t < SHOTS[i][0]) i--; return i; };
 export const shotName = (t: number) => `${shotAt(t) + 1}. ${SHOTS[shotAt(t)][2]}`;

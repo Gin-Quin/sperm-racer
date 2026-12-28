@@ -6,7 +6,7 @@ import { TINTS } from '../beast/kit';
 import { tr } from '../i18n';
 import { DISPLAY, dots, INK, Pen, sprite, type C2, type P } from '../draw/ink';
 import { at, backdrop, clamp, creature, ease, guy, layer, lerp, local, PINK, pop, shades, shake, span, type Shot } from './cast';
-import { EGG, END, LOGO, M } from './marks';
+import { EGG, END, LIGHT, LOGO, M } from './marks';
 import { veil } from './valley';
 
 const { sin, cos, PI, max, abs } = Math;
@@ -19,8 +19,6 @@ export const HEIR = () => local(302, 91);
 const shape = (c: C2, name: string, col: string) => sprite(c, name, 540, 540, 0, (_p, x) => { drawBeast(x, HEIR(), { t: 1, boil: 0, float: true, calm: true, bare: true }); x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(-300, -300, 600, 600); }, 0.7);
 /** Before the light comes on: a shadow, with a thin edge of light on its shoulders. */
 export const silhouette = (c: C2) => { for (const [x, y] of [[-3.4, -2.6], [3.4, -2.6], [0, -4]]) { c.save(); c.translate(x, y); shape(c, '@heirrim', '#d9b8ff'); c.restore(); } shape(c, '@heirdark', '#0c0620'); };
-/** When the light comes on: not before the species is named for the second time. */
-export const LIGHT = M.anyway + 0.1;
 /** A magnificent species, to judge by its shadow. Then the light. */
 export function heir(f: Shot) {
   const { c, t, H, s } = f, p = new Pen(c, 33, f.boil), lit = ease(span(t, LIGHT - 0.2, LIGHT + 0.3)), e = t - LIGHT, z = lerp(0.96, 1.08, ease(span(t, M.stage, LIGHT))) - 0.03 * lit;
@@ -76,7 +74,7 @@ export function you(f: Shot) {
   c.restore();
   // Soft white edges, as in any good memory.
   c.save(); c.globalAlpha = 0.92 - close * 0.4; backdrop(f, 'haze', ({ c }) => { c.scale(1, H / 200); const v = c.createRadialGradient(0, 0, 128, 0, 0, 262); v.addColorStop(0, 'rgba(255,246,250,0)'); v.addColorStop(1, 'rgb(255,246,250)'); c.fillStyle = v; c.fillRect(-300, -300, 600, 600); }); c.restore();
-  veil(f, '#fff8fb', 1 - span(s, 0, 0.7)); if (t > M.over + 0.8) flat(f, '#05030c');
+  veil(f, '#fff8fb', 1 - span(s, 0, 0.45)); if (t > M.over + 0.8) flat(f, '#05030c');
 }
 
 export interface Hatch { /** The creature that waits in the egg. */ pack: string; /** Where the next screen shows it, in units of the film. */ x: number; y: number; s: number }

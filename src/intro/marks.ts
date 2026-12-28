@@ -4,7 +4,7 @@ import type { Bi } from '../i18n';
 
 /** Silences the film adds to the recording, for the pictures to breathe: where, and how long. Short ones, and between two sentences: in the middle of one, it sounds wrong. */
 const HOLDS: [number, number][] = [
-  [0, 1.9], /* the drop gathers */ [2.6, 2], /* it spreads */ [28.8, 0.3], [35.6, 0.3], [48.7, 0.5], /* that look */ [57.4, 0.25], [60.85, 1], /* the horizon */ [62.12, 0.6], /* "Tout au bout…" */ [63.35, 1.2], /* the Egg */ [66.1, 0.25], [70.6, 1.7], /* the great ride over the pack */ [74.3, 0.3], [76.4, 0.5], /* what a species */ [78, 0.5], [81.2, 0.9], /* the memory */
+  [0, 1.9], /* the drop gathers */ [2.6, 2], /* it spreads */ [28.8, 0.3], [35.6, 0.3], [48.7, 0.5], /* that look */ [57.4, 0.25], [60.85, 1], /* the horizon */ [62.12, 0.6], /* "Tout au bout…" */ [63.35, 1.2], /* the Egg */ [66.1, 0.25], [70.6, 1.7], /* the great ride over the pack */ [74.3, 0.3], [78, 0.5], [81.2, 0.9], /* the memory */
 ];
 /** From the clock of the recording to the clock of the film. */
 const film = (r: number) => HOLDS.reduce((t, [a, d]) => (r >= a ? t + d : t), r);
@@ -20,8 +20,10 @@ const SAID = {
   /** "Et toi, qui nous regardes…" */ you: 76.7, /** "cette course…" */ won: 78.54, /** "Voyons si c'était de la chance." */ luck: 81.54, /** The last word is over. */ over: 82.85,
 };
 export const M = Object.fromEntries(Object.entries(SAID).map(([k, r]) => [k, film(r)])) as typeof SAID;
-/** The end is not spoken: the logo, on the last great blow of the first tune, then the egg. */
-export const LOGO = M.over + 1.4, EGG = LOGO + 2.1, END = EGG + 3.5;
+/** The joke: the light comes on, the music stops dead, the species is named, and the last tune bursts in with the podium as soon as it is said. Short on purpose: under two seconds. */
+export const LIGHT = M.anyway - 0.46, SHOW = M.you - 0.7;
+/** The end is not spoken: the logo, on a beat of the last tune, then the egg. */
+export const LOGO = M.over + 1.32, EGG = LOGO + 2.1, END = EGG + 3.5;
 
 /** What is said, for those who watch without sound or do not speak French. From, to, text. */
 export const LINES = ([
@@ -47,7 +49,7 @@ export const LINES = ([
   [66.2, 68.4, ['Et une seule chose à faire : frétiller.', 'And only one thing to do: wiggle.']],
   [68.6, 70.5, ['Frétiller, car sa vie en dépend.', 'Wiggle, for dear life.']],
   [70.8, 74.1, ['Le vainqueur donnera naissance à une espèce magnifique.', 'The winner will give birth to a magnificent species.']],
-  [74.6, 76.3, ['… Une espèce, en tout cas.', '… Well, a species, anyway.']],
+  [74.5, 75.95, ['… Une espèce, en tout cas.', '… Well, a species, anyway.']],
   [76.6, 81.1, ['Et toi, qui nous regardes : cette course, tu l’as déjà gagnée une fois.', 'And you, watching us: you have already won this race once.']],
   [81.4, 83.3, ['Voyons si c’était de la chance.', 'Let’s see if it was luck.']],
 ] as [number, number, Bi][]).map(([a, b, l]): [number, number, Bi] => [film(a), film(b), l]);

@@ -1,36 +1,40 @@
-// The sound of the opening film: the voice, one of two tunes laid under it, the tune of the first race, and noises.
+// The sound of the opening film: the voice, a tune laid under it, the tune of the first race, the one of the end, and noises.
 import * as audio from '../audio';
 import { studio, type Studio } from '../audio';
-import TUNE1 from '../music/intro-1.mp3';
-import TUNE2 from '../music/intro-2.mp3';
 import { dayAt } from './camp';
-import { CATCH, FALL, LIGHT } from './finale';
+import { CATCH, FALL } from './finale';
 import gouffre from './gouttes/04-gouffre.mp3';
-import { EGG, END, LOGO, M, PIECES } from './marks';
+import { EGG, END, LIGHT, LOGO, M, PIECES, SHOW } from './marks';
 import { DIVE, LOOK, MEET, OUT, RISE } from './rush';
 import { PLOP } from './valley';
 
 /** The voice is not in the repository until its final recording: without it, the film plays with its subtitles. */
 const VOICE = Object.values(import.meta.glob<string>('./voice.mp3', { eager: true, query: '?url', import: 'default' }))[0];
 type Cue = [number, (at: number, S: Studio) => void];
-/** What is chosen on the review page. `race`: the tune of the first race, from the start to the stage. */
-export interface Mix { tune: 0 | 1; race: boolean; drop?: string; solo?: boolean }
-export const MIX: Mix = { tune: 0, race: true, drop: gouffre };
+/** What is chosen on the review page, and what players hear. `tune`, `end`: places in TUNES and ENDS. `race`: the tune of the first race, from the start to the species. */
+export interface Mix { tune: number; race: boolean; end: number; drop?: string; solo?: boolean }
+export const MIX: Mix = { tune: 0, race: true, end: 0, drop: gouffre };
 
 /** A stretch of a recording: from, to, both in the film, then where it starts in the recording, how long it takes to come in and to go. */
 type Part = [number, number, number, number?, number?];
-/** Where the race is run: from the green light to the empty stage. */
-const RUN = M.go + 0.06, HALT = M.stage - 0.05, POOL = M.pool - 1.35;
-/** Each tune is played in one piece, as it was recorded, always as loud, from the end of the first sentence. `skip`: the silence at the head of the recording. `key`: the note the bells are tuned to. */
-const TUNES: { url: string; key: number; skip: number }[] = [{ url: TUNE1, key: 87, skip: 0.3 }, { url: TUNE2, key: 83, skip: 0 }];
+/** The green light. */
+export const RUN = M.go + 0.06;
+const POOL = M.pool - 1.35;
+interface Tune { url: string; /** The note the bells are tuned to. */ key: number; /** Where it starts in the recording: just before its first blow. */ skip: number; /** To be as loud as the first one. */ gain: number }
+const files = import.meta.glob<string>('../music/{intro,outro}-*.mp3', { eager: true, query: '?url', import: 'default' });
+const tune = (name: string, key: number, skip: number, gain: number): Tune => ({ url: files[`../music/${name}.mp3`], key, skip, gain });
+/** Each tune is played as it was recorded, always as loud, from the end of the first sentence. */
+export const TUNES = [tune('intro-1', 87, 0.3, 1), tune('intro-2', 83, 0, 1), tune('intro-3', 85, 0.3, 0.92), tune('intro-4', 86, 0.32, 0.92), tune('intro-5', 84, 0, 0.94), tune('intro-6', 86, 0.32, 0.89), tune('intro-7', 86, 0.32, 0.99), tune('intro-8', 86, 0.32, 1.02)];
+/** The tunes of the end: a blow on the podium, another one on the logo. */
+export const ENDS = [tune('outro-1', 84, 0.16, 0.88), tune('outro-2', 89, 0.08, 0.93), tune('outro-3', 84, 0.22, 0.86)];
 
 /** Every noise of the film. The tunes are recordings: nothing here plays a melody over them. */
-function score(key: number, recordedDrop: boolean): Cue[] {
+function score(first: number, last: number, recordedDrop: boolean): Cue[] {
   const l: Cue[] = [], on = (t: number, f: Cue[1]) => { l.push([t, f]); };
   const every = (a: number, b: number, d: number, f: (t: number, i: number) => void) => { for (let i = 0, t = a; t < b - 0.01; t = a + ++i * d) f(t, i); };
   const slide = (t: number, d: number, f: number, to: number, g: number, type: OscillatorType = 'sine') => on(t, (at, S) => S.tone(f, d, { type, to, g, at }));
   const puffs = (t: number, d: number, f: number, g: number, o: { to?: number; q?: number; type?: BiquadFilterType } = {}) => on(t, (at, S) => S.noise(d, f, { ...o, g, at }));
-  const ting = (t: number, g = 0.1) => { for (const [i, d] of [0, 7, 12].entries()) on(t + i * 0.045, (at, S) => S.tone(S.hz(key + d), 0.7, { type: 'triangle', g, at })); };
+  const ting = (t: number, g = 0.1) => { for (const [i, d] of [0, 7, 12].entries()) on(t + i * 0.045, (at, S) => S.tone(S.hz((t < LIGHT ? first : last) + d), 0.7, { type: 'triangle', g, at })); };
 
   // The recorded takes already include the little bead that falls back 0.94 s later.
   if (!recordedDrop) {
@@ -60,11 +64,11 @@ function score(key: number, recordedDrop: boolean): Cue[] {
   every(M.crowd - 0.1, M.wiggle - 0.3, 0.11, (t, i) => puffs(t, 0.1, i % 2 ? 620 : 860, 0.07, { to: i % 2 ? 1200 : 480, q: 1.4 }));
   // Tails, slowly, then not slowly at all.
   for (let t = M.wiggle + 0.3, i = 0; t < M.stage - 0.2; i++) { const k = Math.min(1, Math.max(0, (t - M.wiggle - 0.8) / 0.8)); puffs(t, 0.09, i % 2 ? 700 : 1000, 0.1 + 0.1 * k, { to: i % 2 ? 1600 : 480, q: 1.6 }); t += 0.3 - 0.235 * k; } puffs(M.drone - 0.15, 1.9, 380, 0.3, { to: 1900, q: 0.8 }); puffs(DIVE, MEET - DIVE + 0.1, 320, 0.42, { to: 3600, q: 0.8 }); slide(DIVE + 0.3, MEET - DIVE - 0.2, 70, 210, 0.16, 'triangle'); puffs(RISE, 1.3, 2800, 0.32, { to: 420, q: 0.7 });
-  // A switch, a drum roll… two flat feet… and a light that hides nothing.
-  slide(M.stage - 0.05, 0.06, 900, 200, 0.3, 'square'); every(M.stage + 0.2, LIGHT - 0.4, 0.052, (t, i) => puffs(t, 0.06, 230, 0.05 + i * 0.003, { q: 1.4 }));
+  // A switch, a drum roll… and a light that hides nothing: no more music, only a creak and a hat.
+  slide(M.stage - 0.05, 0.06, 900, 200, 0.3, 'square'); every(M.stage + 0.2, LIGHT - 0.1, 0.052, (t, i) => puffs(t, 0.06, 230, 0.05 + i * 0.003, { q: 1.4 }));
   slide(LIGHT - 0.05, 0.07, 1100, 260, 0.26, 'square'); slide(LIGHT + 0.25, 0.34, 210, 520, 0.14, 'triangle'); slide(LIGHT + 1.05, 0.1, 900, 600, 0.12, 'square'); slide(LIGHT + 1.4, 0.07, 1000, 700, 0.07, 'square'); for (const k of [0.75, 1.3]) for (let i = 0; i < 4; i++) slide(LIGHT + k + i * 0.045, 0.03, 4300, 4500, 0.045, 'square');
   // Alone with you.
-  puffs(M.you - 0.3, 1.2, 2600, 0.13, { to: 700, q: 0.8 }); slide(M.you - 0.05, 0.5, 1000, 420, 0.05, 'triangle'); slide(FALL, CATCH - FALL - 0.02, 1700, 500, 0.06); puffs(CATCH - 0.24, 0.22, 700, 0.2, { to: 2400, q: 1.2 }); slide(CATCH, 0.07, 700, 260, 0.24, 'square'); ting(CATCH + 0.12);
+  puffs(SHOW, 1.2, 2600, 0.13, { to: 700, q: 0.8 }); slide(SHOW + 0.25, 0.5, 1000, 420, 0.05, 'triangle'); slide(FALL, CATCH - FALL - 0.02, 1700, 500, 0.06); puffs(CATCH - 0.24, 0.22, 700, 0.2, { to: 2400, q: 1.2 }); slide(CATCH, 0.07, 700, 260, 0.24, 'square'); ting(CATCH + 0.12);
   // The name of the game, then an egg.
   for (const t of [LOGO + 0.08, LOGO + 0.34]) { slide(t, 0.6, 130, 34, 0.6); puffs(t, 0.5, 1800, 0.36, { to: 240, q: 0.5 }); }
   slide(EGG, 0.42, 1500, 260, 0.1); slide(EGG + 0.42, 0.22, 170, 60, 0.5); slide(EGG + 0.48, 0.3, 200, 560, 0.18, 'triangle'); for (const k of [1, 1.45, 1.85]) { puffs(EGG + k, 0.06, 3200, 0.5, { q: 1.2 }); puffs(EGG + k + 0.05, 0.05, 2300, 0.34, { q: 1.6 }); slide(EGG + k, 0.06, 320, 120, 0.2, 'square'); }
@@ -76,21 +80,23 @@ function score(key: number, recordedDrop: boolean): Cue[] {
 const LEVEL = 0.68, RACE = 1.6, HOLLOW = -5, VOICED = 1.35;
 const AHEAD = 0.25;
 
-/** Fetched once, however many times the film is played. */
+/** The last recordings that were heard, ready to be played again. Not all of them: a phone has little memory. */
 const shelf = new Map<string, Promise<AudioBuffer>>();
-function get(url: string, ch: number) { let b = shelf.get(url); if (!b) { b = fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }).then((d) => new OfflineAudioContext(ch, 1, 32000).decodeAudioData(d)); shelf.set(url, b); b.catch(() => shelf.delete(url)); } return b; }
+function get(url: string, ch: number) { let b = shelf.get(url); if (!b) { b = fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }).then((d) => new OfflineAudioContext(ch, 1, 32000).decodeAudioData(d)); b.catch(() => shelf.delete(url)); } shelf.delete(url); shelf.set(url, b); for (const old of shelf.keys()) { if (shelf.size <= 8) break; shelf.delete(old); } return b; }
+/** For the review page: brings every tune closer, one after the other, so that a choice is heard at once. */
+export async function warm() { for (const { url } of [...ENDS, ...TUNES]) await fetch(url).then((r) => r.arrayBuffer()).catch(() => { /* it will be asked for again */ }); }
 
 /** Everything that is heard. The film asks it what time it is: the voice cannot wait, so the pictures follow it. */
 export class Sound {
-  private cues: Cue[]; private next = 0; private S: Studio | null = null; private zero = 0; private desk: AudioNode[] = []; private voice: AudioBuffer | null = null; private race: AudioBuffer | null = null; private tune: AudioBuffer | null = null; private live = new Set<AudioBufferSourceNode>(); private over = false;
+  private cues: Cue[]; private next = 0; private S: Studio | null = null; private zero = 0; private desk: AudioNode[] = []; private voice: AudioBuffer | null = null; private race: AudioBuffer | null = null; private tune: AudioBuffer | null = null; private end: AudioBuffer | null = null; private live = new Set<AudioBufferSourceNode>(); private over = false;
   private drop: AudioBuffer | null = null;
-  constructor(private mix: Mix = MIX) { this.cues = mix.solo ? [] : score(TUNES[mix.tune].key, !!mix.drop); }
+  constructor(private mix: Mix = MIX) { this.cues = mix.solo ? [] : score(TUNES[mix.tune].key, ENDS[mix.end].key, !!mix.drop); }
   /** Fetches the recordings. Never fails: offline, the film is silent. */
   async load() {
     const put = (url: string | undefined, ch: number, f: (b: AudioBuffer) => void) => (url ? get(url, ch).then(f, () => { /* the rest plays on */ }) : null);
     const drop = put(this.mix.drop, 2, (b) => { this.drop = b; });
     if (this.mix.solo) { await drop; return; }
-    await Promise.all([drop, put(VOICE, 1, (b) => { this.voice = b; }), put(TUNES[this.mix.tune].url, 2, (b) => { this.tune = b; }), this.mix.race ? put(audio.FIRST_TUNE, 2, (b) => { this.race = b; }) : null]);
+    await Promise.all([drop, put(VOICE, 1, (b) => { this.voice = b; }), put(TUNES[this.mix.tune].url, 2, (b) => { this.tune = b; }), put(ENDS[this.mix.end].url, 2, (b) => { this.end = b; }), this.mix.race ? put(audio.FIRST_TUNE, 2, (b) => { this.race = b; }) : null]);
   }
   /** Plays a stretch of a recording, or what is left of it at the moment `t`. */
   private spin(b: AudioBuffer | null, [from, to, start, rise = 0.015, fall = 0.015]: Part, t: number, out: AudioNode, g: number) {
@@ -106,9 +112,10 @@ export class Sound {
       this.S = { ...G, music, sfx, tone: (f, d, o) => G.tone(f, d, { out: sfx, ...o }), noise: (d, f, o) => G.noise(d, f, { out: sfx, ...o }) }; this.zero = now - t; while (this.next < this.cues.length && this.cues[this.next][0] < t) this.next++;
       for (const [a, b, at] of PIECES) this.spin(this.voice, [at, at + b - a, a], t, sfx, VOICED);
       if (this.drop) this.spin(this.drop, [PLOP, PLOP + this.drop.duration, 0, 0.002], t, sfx, 1);
-      // The tune, from end to end. If the race has its own, it takes the place of the other, which is found again further on, as if it had never stopped.
-      const { skip } = TUNES[this.mix.tune], own = this.mix.race && this.race, main = (from: number, to: number, rise: number, fall: number) => this.spin(this.tune, [from, to, from - PLOP + skip, rise, fall], t, music, 1);
-      if (own) { main(PLOP, RUN + 0.04, 0.01, 0.12); this.spin(this.race, [RUN, HALT + 0.3, 0, 0.005, 0.3], t, music, RACE); main(HALT, END, 0.3, 0.3); } else main(PLOP, END, 0.01, 0.3);
+      // The tune, up to the race if the race has its own. Then nothing at all, for as long as it takes to name the species. Then the end.
+      const main = TUNES[this.mix.tune], last = ENDS[this.mix.end], own = this.mix.race && this.race;
+      this.spin(this.tune, own ? [PLOP, RUN + 0.04, main.skip, 0.01, 0.12] : [PLOP, LIGHT, main.skip, 0.01, 0.02], t, music, main.gain); if (own) this.spin(this.race, [RUN, LIGHT, 0, 0.005, 0.02], t, music, RACE);
+      this.spin(this.end, [SHOW - 0.04, END, last.skip, 0.01, 0.3], t, music, last.gain);
     }
     const S = this.S, real = S.ac.currentTime - this.zero;
     while (this.next < this.cues.length && this.cues[this.next][0] < real + AHEAD) { const [k, f] = this.cues[this.next++]; if (k > real - 0.1) f(Math.max(S.ac.currentTime, this.zero + k), S); }
