@@ -96,7 +96,7 @@ export function lake(f: Shot, milk: number) {
 
 // ------------------------------------------------------------------ shots
 /** Black. One white drop gathers, hangs by a thread, lets go when the first words are said, and lands when they are over. */
-export const PLOP = M.title + 1.12, SNAP = M.title - 0.55;
+export const PLOP = M.hush, SNAP = M.title - 0.55;
 export function drop(f: Shot) {
   const { c, t, H } = f, y0 = 60, top = -H - 14, p = new Pen(c, 5, f.boil); box(f, '#05030c'); const milk = { f: '#fffaf0', s: '#d9c9ea', lw: 2.2 };
   if (t < PLOP) {

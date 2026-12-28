@@ -59,7 +59,7 @@ export function fight(f: Shot) {
   pipe(f, t - cut);
 }
 /** When the camera starts to look up, when it leaves the tunnel, and when the Egg opens its eyes. */
-export const LOOK = M.egg - 1.35, OUT = M.ovule - 0.2, EYES = M.ovule + 0.05;
+export const LOOK = M.egg - 1.6, OUT = M.ovule - 0.2, EYES = M.ovule + 0.05;
 /** Half of an arch, from the floor to the top, for a tunnel 150 wide on each side. */
 const ARCH: P[] = [[150, 0], [166, 60], [172, 140], [166, 230], [140, 315], [92, 385], [40, 420], [0, 428]];
 const F = 320, NEAR = 26, BAND = 92, FAR = 2700;

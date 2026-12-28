@@ -7,7 +7,7 @@ const mix = async (mode, tune, race) => {
   const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERROR', e.message)); await p.goto(`http://127.0.0.1:${port}/intro.html`); await p.waitForFunction(() => document.title === 'ok');
   const r = await p.evaluate(async ([mode, tune, race, keep]) => {
     // The game believes it plays live; in truth everything is computed at once.
-    const SR = 32000, LEN = 101; let clock = 0; const made = []; window.AudioContext = function () { const c = new OfflineAudioContext(2, LEN * SR, SR), go = c.startRendering.bind(c); Object.defineProperty(c, 'state', { get: () => 'running' }); Object.defineProperty(c, 'currentTime', { get: () => clock }); c.go = go; made.push(c); return c; };
+    const SR = 32000, LEN = 104; let clock = 0; const made = []; window.AudioContext = function () { const c = new OfflineAudioContext(2, LEN * SR, SR), go = c.startRendering.bind(c); Object.defineProperty(c, 'state', { get: () => 'running' }); Object.defineProperty(c, 'currentTime', { get: () => clock }); c.go = go; made.push(c); return c; };
     const audio = await import('/src/audio.ts'), { Sound } = await import('/src/intro/score.ts'), { LINES, END } = await import('/src/intro/marks.ts'); audio.unlock(); const c = made[0], s = new Sound({ tune: tune - 1, race: !!race }); await s.load(); const spoken = !!s.voice;
     if (mode === 'voice') { s.cues = []; s.race = s.tune = null; } if (mode !== 'voice' && mode !== 'all') s.voice = new AudioBuffer({ length: 1, sampleRate: SR }); if (mode === 'noises') s.race = s.tune = null; if (mode === 'music') s.cues = [];
     for (let t = 0; t < END; t += 0.05) { clock = t; s.sync(t); } const full = await c.go();

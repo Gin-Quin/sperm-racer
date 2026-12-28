@@ -59,7 +59,7 @@ function noise(dur: number, f: number, o: { q?: number; g?: number; to?: number;
 }
 
 /** For whoever writes a score of its own (the opening film): the two buses and the two instruments. Null before the first touch. */
-export interface Studio { ac: AudioContext; music: AudioNode; sfx: AudioNode; hz: typeof hz; tone: typeof tone; noise: typeof noise }
+export interface Studio { ac: AudioContext; music: GainNode; sfx: AudioNode; hz: typeof hz; tone: typeof tone; noise: typeof noise }
 export const studio = (): Studio | null => ac && { ac, music, sfx, hz, tone, noise };
 /** The tune of the very first races. */
 export const FIRST_TUNE = stampede;

@@ -4,7 +4,7 @@ import type { Bi } from '../i18n';
 
 /** Silences the film adds to the recording, for the pictures to breathe: where, and how long. Each one must fall between two words. */
 const HOLDS: [number, number][] = [
-  [0, 1.9], /* the drop gathers */ [2.6, 2], /* it spreads */ [31.75, 1.6], /* the calendar */ [48.7, 0.5], /* that look */ [60.85, 0.6], /* the horizon */ [62.12, 0.6], /* "Tout au bout…" */ [63.35, 0.9], /* the Egg */ [74.3, 0.3], [76.4, 1.4], /* what a species */
+  [0, 1.9], /* the drop gathers */ [2.6, 2], /* it spreads */ [31.75, 1.6], /* the calendar */ [48.7, 0.5], /* that look */ [60.85, 1], /* the horizon */ [62.12, 0.6], /* "Tout au bout…" */ [63.35, 1.2], /* the Egg */ [74.3, 0.3], [76.4, 1.9], /* what a species */ [78, 0.5], [81.2, 0.9], /* the memory */
 ];
 /** From the clock of the recording to the clock of the film. */
 const film = (r: number) => HOLDS.reduce((t, [a, d]) => (r >= a ? t + d : t), r);
@@ -12,7 +12,7 @@ const film = (r: number) => HOLDS.reduce((t, [a, d]) => (r >= a ? t + d : t), r)
 export const PIECES: [number, number, number][] = HOLDS.map(([a], i) => [a, HOLDS[i + 1]?.[0] ?? 1e3, film(a)]);
 
 const SAID = {
-  /** "Le sperme." */ title: 1.3, /** "On en vient tous." */ all: 3.14, /** "Cette substance…" */ pearl: 5.4, /** "…une piscine d'entraînement" */ pool: 11.32,
+  /** "Le sperme." */ title: 1.3, /** The first sentence is over: the drop lands, the music starts. */ hush: 2.1, /** "On en vient tous." */ all: 3.14, /** "Cette substance…" */ pearl: 5.4, /** "…une piscine d'entraînement" */ pool: 11.32,
   /** "Un homme adulte produit…" */ count: 16.46, /** "Mais ces légionnaires…" */ raw: 25.54, /** "Ils suivent une période…" */ drill: 29.34, /** The pause after "intensive," */ pages: 31.6, /** "de 2,5 à 3 mois" */ months: 32.3, /** "auprès des instructeurs…" */ stern: 33.22,
   /** "N'importe qui…" */ samurai: 36.1, /** "Enfin…" */ ripe: 40.88, /** "Prêt… */ ready: 45.98, /** …à être éjaculé." */ wink: 47.14, /** "Il ne lui manque plus…" */ love: 49.3, /** "…et c'est parti !" */ go: 52.56,
   /** "Pour son créateur…" */ done: 55.12, /** "Mais pour lui…" */ fight: 57.7, /** "Tout au bout :" */ egg: 61.3, /** "l'Ovule." */ ovule: 62.4, /** "Des millions de candidats…" */ crowd: 63.66,
@@ -20,8 +20,8 @@ const SAID = {
   /** "Et toi, qui nous regardes…" */ you: 76.7, /** "cette course…" */ won: 78.54, /** "Voyons si c'était de la chance." */ luck: 81.54, /** The last word is over. */ over: 82.85,
 };
 export const M = Object.fromEntries(Object.entries(SAID).map(([k, r]) => [k, film(r)])) as typeof SAID;
-/** The end is not spoken: the logo, then the egg. */
-export const LOGO = M.over + 0.75, EGG = LOGO + 2.1, END = EGG + 3.5;
+/** The end is not spoken: the logo, on the last great blow of the first tune, then the egg. */
+export const LOGO = M.over + 1.2, EGG = LOGO + 2.1, END = EGG + 3.5;
 
 /** What is said, for those who watch without sound or do not speak French. From, to, text. */
 export const LINES = ([
