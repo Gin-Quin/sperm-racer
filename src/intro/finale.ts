@@ -5,7 +5,7 @@ import { drawBeast, groundOf, outline } from '../beast/draw';
 import { TINTS } from '../beast/kit';
 import { tr } from '../i18n';
 import { DISPLAY, dots, INK, Pen, sprite, type C2, type P } from '../draw/ink';
-import { at, clamp, creature, ease, guy, lerp, local, PINK, pop, shades, shake, span, type Shot } from './cast';
+import { at, backdrop, clamp, creature, ease, guy, layer, lerp, local, PINK, pop, shades, shake, span, type Shot } from './cast';
 import { EGG, END, LOGO, M } from './marks';
 import { veil } from './valley';
 
@@ -17,37 +17,63 @@ export const HEIR = () => local(302, 91);
 
 /** Nothing but its outline, before the light comes on. */
 export const silhouette = (c: C2) => sprite(c, '@heirdark', 540, 540, 0, (_p, x) => { drawBeast(x, HEIR(), { t: 1, boil: 0, float: true, calm: true, bare: true }); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#0c0620'; x.fillRect(-300, -300, 600, 600); }, 0.7);
-/** A magnificent species. Well. */
+/** When the species steps out of the shadow: not before its name is said for the second time. */
+export const STEP = M.anyway - 0.2, LIGHT = STEP + 0.95;
+/** A stage that waits for a magnificent species. Then the species. */
 export function heir(f: Shot) {
-  const { c, t, H } = f, lit = span(t, M.grand - 0.12, M.grand + 0.1), off = t > M.anyway - 0.42, p = new Pen(c, 33, f.boil), rise = ease(span(t, M.heir - 0.2, M.grand)), z = off ? 1.06 : lerp(0.94, 1.1, ease(span(t, M.heir, M.anyway - 0.4)));
-  flat(f, off ? '#ffe3c9' : lit ? '#6a3fc0' : '#1a0f38', off ? '#ffcfa8' : 'rgba(255,255,255,.1)'); c.save(); c.translate(0, -24); c.scale(z, z); if (!off) shake(f, (lit ? Math.exp(-(t - M.grand) * 5) : 0) * 5);
-  if (!off) { c.save(); c.globalAlpha = lit ? 0.5 : 0.12 + rise * 0.16; c.fillStyle = lit ? '#ff9fe0' : '#fff0b8'; c.beginPath(); for (let i = 0; i < 16; i++) { const a = t * 0.25 + (i / 16) * PI * 2; c.moveTo(0, -20); c.lineTo(cos(a) * 1000, -20 + sin(a) * 1000); c.lineTo(cos(a + 0.2) * 1000, -20 + sin(a + 0.2) * 1000); } c.fill(); c.restore(); }
-  p.shape([[-150, 208], [-140, 190], [0, 182], [140, 190], [150, 208], [120, 240], [-120, 240]], { f: '#ffc93c', dots: '#ffb52e', dr: 2, lw: 4.4 }); p.shape([[-500, 250], [-150, 236], [0, 240], [160, 235], [500, 250], [500, H + 200], [-500, H + 200]], { f: off ? '#ff6f61' : '#41346b', dots: off ? '#f0564a' : '#4d3f7d', dr: 2.4, lw: 4.4 });
-  // Once the light goes back to normal, it does what it can.
-  const b = HEIR(), g = groundOf(b), s = off ? t - M.anyway + 0.42 : 0, tilt = off ? 0.17 * (1 - Math.exp(-max(0, s - 0.5) * 9) * cos(max(0, s - 0.5) * 22)) * (s > 0.5 ? 1 : 0) : 0, blink = off && s > 0.95 && s < 1.1 ? 0.96 : 1; c.save(); c.translate(0, 200 + (1 - rise) * 60); c.rotate(tilt); c.scale(1.2 / blink, 1.2 * blink); c.translate(0, -g); if (lit) creature(c, 'heir', b, off ? 0 : f.boil, 1); else silhouette(c); c.restore();
-  if (lit && !off) for (let i = 0; i < 9; i++) { const u = (t * 0.9 + i / 9) % 1, a = i * 2.4; p.star(cos(a) * (120 + 60 * n2(i, 2)), -40 + sin(a) * 150, 24 * sin(u * PI), { f: '#fffbe0', s: false, n: 4, in: 0.18 }); }
-  if (off && s > 0.75) { const u = clamp((s - 0.75) / 0.5), y = lerp(-150, 186, u * u) - (u >= 1 ? abs(sin((s - 1.25) * 9)) * 30 * Math.exp(-(s - 1.25) * 4) : 0); at(c, 132 + u * 14, y, 1, u * 3 + (u >= 1 ? 0.3 : 0), () => { p.shape([[-13, 10], [-15, -6], [0, -16], [15, -6], [13, 10]], { f: '#5a4a8c', lw: 3.4 }); p.limb([[-20, 11], [20, 11]], 5, '#41346b', 2.6); }); }
-  c.restore(); if (!f.still) veil(f, '#fff', lit && !off ? 0.8 * (1 - span(t, M.grand - 0.02, M.grand + 0.35)) : 0);
+  const { c, t, H, s } = f, p = new Pen(c, 33, f.boil), out = ease(span(t, STEP, STEP + 1.05)), lit = ease(span(t, LIGHT - 0.35, LIGHT + 0.25)), e = t - LIGHT, z = lerp(0.96, 1.08, ease(span(s, 0, STEP - M.stage))) - 0.03 * lit;
+  c.save(); c.translate(0, -24); c.scale(z, z);
+  // The same stage twice: waiting in the dark, then in a light that hides nothing, growing from the pedestal.
+  const stage = (day: boolean) => {
+    flat(f, day ? '#ffe3c9' : '#150b30', day ? '#ffcfa8' : 'rgba(255,255,255,.06)'); if (!day) {
+      const g = c.createRadialGradient(0, 30, 20, 0, 30, 330); g.addColorStop(0, '#3d2675'); g.addColorStop(1, 'rgba(21,11,48,0)'); c.fillStyle = g; c.fillRect(-300, -H - 60, 600, H * 2 + 120);
+      for (const q of [-1, 1]) { const a = q * (0.3 + 0.1 * sin(t * 1.3 + q)) * (1 - 0.6 * span(s, 0, 1.6)); c.save(); c.globalAlpha = 0.2; c.fillStyle = '#fff0b8'; c.beginPath(); c.moveTo(q * 60 - 14, -H - 60); c.lineTo(q * 60 + 14, -H - 60); c.lineTo(q * 60 - a * 420 + 104, 214); c.lineTo(q * 60 - a * 420 - 104, 214); c.fill(); c.restore(); }
+    }
+    for (const q of [-1, 1]) for (let i = 0; i < 3; i++) p.shape([[q * 340, -H - 80], [q * (148 + i * 26), -H - 80], [q * (150 + i * 26) + sin(t + i) * 3, 0], [q * (162 + i * 26), 238], [q * 340, 238]], { f: day ? (i % 2 ? '#e8364f' : '#ff5d6c') : i % 2 ? '#3a1440' : '#4a1a4a', lw: 4 });
+    p.shape([[-500, 250], [-150, 236], [0, 240], [160, 235], [500, 250], [500, H + 200], [-500, H + 200]], { f: day ? '#ff6f61' : '#2c1c58', dots: day ? '#f0564a' : '#37256a', dr: 2.4, lw: 4.4 });
+    p.shape([[-150, 208], [-140, 190], [0, 182], [140, 190], [150, 208], [120, 240], [-120, 240]], { f: day ? '#ffc93c' : '#e0a93a', dots: '#ffb52e', dr: 2, lw: 4.4 });
+  };
+  stage(false); if (lit > 0) { c.save(); c.beginPath(); c.arc(0, 60, lit * 900, 0, 7); c.clip(); stage(true); c.restore(); }
+  // Dust of gold over an empty pedestal: everybody holds their breath.
+  if (lit < 1) for (let i = 0; i < 12; i++) { const u = (t * 0.45 + n2(i, 3)) % 1, x = (n2(i, 2) - 0.5) * 250; p.star(x, 176 - u * 210, 9 * sin(u * PI) * (1 - out), { f: '#fff3c0', s: false, n: 4, in: 0.2 }); }
+  // It walks up from the back in three bounces, black at first, and does what it can.
+  if (t > STEP) {
+    const b = HEIR(), g = groundOf(b), hop = abs(sin(span(t, STEP, STEP + 1.05) * PI * 3)) * 24 * (1 - out * 0.5), k = lerp(0.72, 1.2, out), y = lerp(150, 200, out) - hop, wob = max(0, e - 0.25), tilt = e > 0.25 ? 0.17 * (1 - Math.exp(-wob * 9) * cos(wob * 22)) : sin(span(t, STEP, LIGHT) * PI * 6) * 0.05, blink = e > 0.75 && e < 0.9 ? 0.96 : 1;
+    c.save(); c.translate(0, y); c.rotate(tilt); c.scale(k / blink, k * blink); c.translate(0, -g); layer(f, span(t, STEP, STEP + 0.12), (f2) => { creature(f2.c, 'heir', b, 0, 1); const dark = 1 - ease(span(t, STEP + 0.4, LIGHT + 0.1)); if (dark > 0) { f2.c.save(); f2.c.globalAlpha = dark; silhouette(f2.c); f2.c.restore(); } }); c.restore();
+    if (e > 0.55) { const u = clamp((e - 0.55) / 0.5), hy = lerp(-150, 186, u * u) - (u >= 1 ? abs(sin((e - 1.05) * 9)) * 30 * Math.exp(-(e - 1.05) * 4) : 0); at(c, 132 + u * 14, hy, 1, u * 3 + (u >= 1 ? 0.3 : 0), () => { p.shape([[-13, 10], [-15, -6], [0, -16], [15, -6], [13, 10]], { f: '#5a4a8c', lw: 3.4 }); p.limb([[-20, 11], [20, 11]], 5, '#41346b', 2.6); }); }
+  }
+  c.restore(); veil(f, '#05030c', 1 - span(s, 0, 0.3));
 }
 
-/** The end of an old race: a dim cave, a dusty podium, and the first step has a name on it. */
+/** A cloud to stand on, or to look through. */
+const cloud = (p: Pen, x: number, y: number, k: number, f: string, edge: string) => p.shape([[-120, 26], [-112, -6], [-74, -14], [-52, -46], [-8, -50], [18, -28], [52, -40], [88, -16], [122, -2], [124, 28], [0, 36]].map(([a, b]) => [x + a * k, y + b * k] as P), { f, s: edge, lw: 3 });
+/** The memory of an old race, as sweet as memories are: a podium in the clouds, golden light, and the first step has a name on it. */
 export function you(f: Shot) {
-  const { c, t, H, s } = f, p = new Pen(c, 53, f.boil), halt = ease(span(s, 0, 0.75)), turn = span(t, M.you + 0.5, M.you + 0.95), show = ease(span(t, M.won - 0.5, M.won + 0.7)), close = ease(span(t, M.luck - 0.7, M.luck + 0.5)), cool = t > M.luck + 0.55;
-  const g = c.createLinearGradient(0, -H, 0, H); g.addColorStop(0, '#2c1a54'); g.addColorStop(1, '#6b3a86'); c.fillStyle = g; c.fillRect(-300, -H - 40, 600, H * 2 + 80); c.fillStyle = dots('rgba(255,200,240,.1)', 2.4, 10); c.fillRect(-300, -H - 40, 600, H * 2 + 80);
+  const { c, t, H, s } = f, p = new Pen(c, 53, f.boil), halt = ease(span(s, 0, 0.75)), turn = span(t, M.you + 0.5, M.you + 0.95), show = ease(span(t, M.won - 0.6, M.won + 0.6)), close = ease(span(t, M.luck - 0.7, M.luck + 0.5)), cool = t > M.luck + 0.55, past = ease(span(t, M.won + 0.1, M.won + 1)) * (1 - ease(span(t, M.luck - 0.9, M.luck - 0.1)));
+  backdrop(f, 'dream', ({ c }) => { const g = c.createLinearGradient(0, -H, 0, H); g.addColorStop(0, '#8c86e4'); g.addColorStop(0.42, '#f0a9d2'); g.addColorStop(0.7, '#ffd9ae'); g.addColorStop(1, '#ffc6b8'); c.fillStyle = g; c.fillRect(-300, -H - 140, 600, H * 2 + 280); c.fillStyle = dots('rgba(255,255,255,.2)', 2.2, 11); c.fillRect(-300, -H - 140, 600, H * 2 + 280); });
   c.save(); const z = lerp(1.28, 1, show) + close * 0.75; c.scale(z, z); c.translate(-close * 44, lerp(-70, -44, show) - close * 74);
-  // A ray of light finds the podium.
-  c.save(); c.globalAlpha = show * 0.36 * (0.9 + 0.1 * sin(t * 3)); c.fillStyle = '#ffeab0'; c.beginPath(); c.moveTo(-70, -H - 60); c.lineTo(40, -H - 60); c.lineTo(160, 130); c.lineTo(-160, 130); c.fill(); c.restore();
-  p.shape([[-600, 128], [-160, 116], [0, 122], [170, 115], [600, 128], [600, H + 300], [-600, H + 300]], { f: '#a0528f', dots: '#8c4480', dr: 2.4, lw: 4.4 });
-  c.save(); c.globalAlpha = 0.45 + 0.55 * show; const step = (x: number, h: number, w: number, n: string, f2: string) => { p.poly([[x - w, 124], [x - w, 124 - h], [x + w, 124 - h], [x + w, 124]], { f: f2, dots: 'rgba(90,50,30,.16)', dr: 2.2, lw: 4.4 }); p.shape([[x - w - 3, 124 - h + 3], [x - w * 0.5, 124 - h - 9], [x, 124 - h - 6], [x + w * 0.6, 124 - h - 11], [x + w + 3, 124 - h + 3], [x + w * 0.7, 124 - h + 11], [x + w * 0.2, 124 - h + 5], [x - w * 0.4, 124 - h + 13]], { f: '#e9dfe6', lw: 3 }); say(f, n, x, 124 - h * 0.42 + (n === '1' ? 34 : 4), 44, 'rgba(60,30,40,.5)'); };
-  step(-104, 92, 50, '2', '#b9b0bd'); step(104, 66, 50, '3', '#b58a6a'); step(0, 164, 54, '1', '#d9b25a');
-  // Cobwebs, and the one who made them.
-  for (const [x, y, q] of [[-54, -40, -1], [54, -40, 1], [154, 58, 1]] as const) { for (let i = 0; i < 4; i++) p.line([[x, y], [x + q * cos(i * 0.5) * 44, y + sin(i * 0.5) * 44]], 1.6, '#e9dfff'); for (const r of [16, 28, 40]) p.line([0, 1, 2, 3].map((i) => [x + q * cos(i * 0.5) * r, y + sin(i * 0.5) * r + 1.5] as P), 1.4, '#e9dfff'); } const sy = 86 + sin(t * 1.4) * 10; p.line([[-88, -10], [-88, sy]], 1.4, '#e9dfff'); p.dot(-88, sy, 7); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) p.line([[-88, sy], [-88 + q * 11, sy - 6 + i * 5], [-88 + q * 15, sy + 3 + i * 5]], 1.8); for (const q of [-1, 1]) p.dot(-88 + q * 2.6, sy - 1, 1.9, '#fff');
-  at(c, 0, 0, 1, -0.025, () => { p.poly([[-44, -24], [44, -26], [45, 14], [-43, 15]], { f: '#ffd84a', dots: '#f0b93a', dr: 1.3, lw: 4 }); for (const [x, y] of [[-37, -18], [37, -19], [-37, 9], [38, 8]]) p.dot(x, y, 2.4); say(f, tr('TOI', 'YOU'), 0, -4, 31, INK); const u = span(t, M.won + 0.75, M.won + 1.5); if (u > 0 && u < 1) p.star(lerp(-40, 40, u), -20, 30 * sin(u * PI), { f: '#fff', s: false, n: 4, in: 0.14 }); });
-  c.restore(); for (let i = 0; i < 24; i++) { const u = (t * 0.06 + n2(i, 141)) % 1; c.globalAlpha = 0.6 * show * sin(u * PI); c.fillStyle = '#ffeec4'; c.beginPath(); c.arc((n2(i, 142) - 0.5) * 300 + sin(t + i) * 9, lerp(120, -260, u), 1.2 + n2(i, 143) * 2, 0, 7); c.fill(); } c.globalAlpha = 1;
+  // The light of that day.
+  c.save(); c.globalAlpha = 0.8 + 0.2 * show; backdrop(f, 'thatday', ({ c }) => { const sun = c.createRadialGradient(0, -90, 10, 0, -90, 265); sun.addColorStop(0, 'rgba(255,250,214,.95)'); sun.addColorStop(0.5, 'rgba(255,226,170,.42)'); sun.addColorStop(1, 'rgba(255,214,190,0)'); c.fillStyle = sun; c.fillRect(-270, -360, 540, 540); }); c.restore();
+  c.save(); c.globalAlpha = 0.16 + 0.2 * show; c.fillStyle = '#fffbe2'; c.beginPath(); for (let i = 0; i < 14; i++) { const a = t * 0.05 + (i / 14) * PI * 2, w = 0.08 + 0.05 * sin(i * 3); c.moveTo(0, -90); c.lineTo(cos(a) * 900, -90 + sin(a) * 900); c.lineTo(cos(a + w * 2) * 900, -90 + sin(a + w * 2) * 900); } c.fill(); c.restore();
+  for (const [x, y, k, v] of [[-150, -210, 0.62, 5], [146, -262, 0.5, 7], [-60, -330, 0.42, 4]] as const) cloud(p, ((x + t * v + 330) % 660) - 330, y, k, '#fff4f7', '#e9bfe0');
+  cloud(p, -196, 118 + sin(t * 0.8) * 3, 1.15, '#ffeaf0', '#e6b9dc'); cloud(p, 200, 112 + sin(t * 0.8 + 2) * 3, 1.2, '#ffeaf0', '#e6b9dc');
+  // The podium, as good as new.
+  const step = (x: number, h: number, w: number, n: string, f2: string, f3: string) => { p.poly([[x - w, 134], [x - w, 124 - h], [x + w, 124 - h], [x + w, 134]], { f: f2, dots: 'rgba(255,255,255,.28)', dr: 2.2, lw: 4.4 }); p.shape([[x - w - 5, 124 - h + 7], [x - w - 4, 124 - h - 7], [x, 124 - h - 9], [x + w + 4, 124 - h - 7], [x + w + 5, 124 - h + 7], [x, 124 - h + 9]], { f: f3, lw: 3.8 }); say(f, n, x, 124 - h * 0.42 + (n === '1' ? 34 : 4), 44, '#fff', 8); };
+  step(-104, 92, 50, '2', '#c9cdf0', '#e8eaff'); step(104, 66, 50, '3', '#f0ac84', '#ffd0ae'); step(0, 164, 54, '1', '#ffc93c', '#ffe58c'); const gleam = (t * 0.32) % 1; if (gleam < 0.4) p.star(lerp(-48, 48, gleam / 0.4), 128 - 164, 17 * sin((gleam / 0.4) * PI), { f: '#fff', s: false, n: 4, in: 0.16 });
+  at(c, 0, 0, 1, -0.025, () => { p.poly([[-44, -24], [44, -26], [45, 14], [-43, 15]], { f: '#fffaf0', lw: 4 }); for (const [x, y] of [[-37, -18], [37, -19], [-37, 9], [38, 8]]) p.dot(x, y, 2.4); say(f, tr('TOI', 'YOU'), 0, -4, 31, INK); const u = span(t, M.won + 0.75, M.won + 1.5); if (u > 0 && u < 1) p.star(lerp(-40, 40, u), -20, 30 * sin(u * PI), { f: '#ffe58c', s: false, n: 4, in: 0.14 }); });
+  // What happened up there, one day: it comes back, see-through, in slow motion.
+  if (past > 0) layer(f, past * 0.62, (f2) => { const q = new Pen(f2.c, 57, f.boil), hop = abs(sin(t * 2.1)) * 15; at(f2.c, 0, -108 - hop, 0.66, sin(t * 2.1) * 0.05, () => guy(q, { col: PINK, face: 'proud', tail: 'none', wear: ['band', 'medal'], arms: [[[-48, 4], [-80, -22], [-84, -66]], [[48, 4], [80, -22], [84, -66]]], blush: true }, t)); for (let i = 0; i < 26; i++) { const u = (t * 0.1 + n2(i, 145)) % 1; at(f2.c, (n2(i, 146) - 0.5) * 300 + sin(t * 0.9 + i) * 16, lerp(-300, 60, u), 1, t * 0.9 + i, () => { f2.c.globalAlpha = sin(u * PI); f2.c.fillStyle = ['#ff7aa8', '#7f9cff', '#ffc93c', '#6fdc9a', '#fff'][i % 5]; f2.c.fillRect(-6, -3.4 * abs(cos(t * 1.4 + i)) - 1, 12, 6.8 * abs(cos(t * 1.4 + i)) + 2); }); } });
+  // The clouds they all stand on.
+  c.fillStyle = '#fff1f3'; c.fillRect(-600, 168, 1200, H + 300); for (const [x, y, k] of [[-178, 164, 1.1], [172, 168, 1.15], [0, 160, 1.25]] as const) cloud(p, x, y + sin(t * 0.7 + x) * 2, k, '#fff1f3', '#ebc3df'); c.fillStyle = '#fff1f3'; c.fillRect(-600, 192, 1200, H + 300); c.fillStyle = dots('rgba(240,196,224,.5)', 2.2, 11); c.fillRect(-600, 200, 1200, H + 300);
+  // Out of focus: lights that drift by.
+  for (let i = 0; i < 15; i++) { const u = (t * (0.035 + n2(i, 143) * 0.03) + n2(i, 141)) % 1, r = 9 + n2(i, 144) * 25, x = (n2(i, 142) - 0.5) * 430 + sin(t * 0.5 + i) * 16, y = lerp(H + 40, -H - 40, u); c.globalAlpha = 0.34 * sin(u * PI); c.fillStyle = i % 3 ? '#fff8df' : '#ffd3ec'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalAlpha *= 0.9; c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.stroke(); } c.globalAlpha = 1;
   // Ours comes in at full speed, brakes, has a thought, and turns round.
-  const x = lerp(-60, 44, halt) + (1 - halt) * -190, y = lerp(-20, 196, halt), sq = turn < 1 ? abs(cos(turn * PI)) : 1, front = turn > 0.5, k = 0.98; shake(f, (1 - halt) * 3); c.fillStyle = 'rgba(32,8,50,.35)'; c.beginPath(); c.ellipse(x, 316, 62 * k, 11, 0, 0, 7); c.fill();
+  const x = lerp(-60, 44, halt) + (1 - halt) * -190, y = lerp(-20, 196, halt), sq = turn < 1 ? abs(cos(turn * PI)) : 1, front = turn > 0.5, k = 0.98; shake(f, (1 - halt) * 3); c.fillStyle = 'rgba(150,80,150,.24)'; c.beginPath(); c.ellipse(x, 316, 62 * k, 11, 0, 0, 7); c.fill();
   at(c, x, y + sin(t * 2.6) * 5, k, (1 - halt) * 0.9 + sin(halt * PI) * -0.2, () => { c.scale(0.12 + 0.88 * sq, 1); const drop = span(t, M.luck + 0.28, M.luck + 0.62); guy(p, { col: PINK, face: !front ? 'calm' : cool ? 'sly' : t > M.luck - 0.05 ? 'smile' : 'calm', look: front ? [0, 0] : [3, 0], tail: 'swim', phase: t * lerp(22, 5, halt), drive: lerp(0.8, 0.12, halt), wear: ['band'] }, front ? 1 : t); if (!front) { p.blob(0, -4, 52, 40, { f: TINTS[PINK].a, s: false }); } if (drop > 0) { c.save(); c.translate(0, lerp(-330, -9, drop * drop) - (drop >= 1 ? abs(sin((t - M.luck - 0.62) * 16)) * 7 * Math.exp(-(t - M.luck - 0.62) * 9) : 0)); c.rotate((1 - drop) * 2.4); shades(p, sin(span(t, M.luck + 0.72, M.luck + 1.2) * PI)); c.restore(); } });
-  c.restore(); veil(f, '#1a0f38', 1 - span(s, 0, 0.2)); if (t > M.over + 0.1) flat(f, '#05030c');
+  c.restore();
+  // Soft white edges, as in any good memory.
+  c.save(); c.globalAlpha = 0.92 - close * 0.4; backdrop(f, 'haze', ({ c }) => { c.scale(1, H / 200); const v = c.createRadialGradient(0, 0, 128, 0, 0, 262); v.addColorStop(0, 'rgba(255,246,250,0)'); v.addColorStop(1, 'rgb(255,246,250)'); c.fillStyle = v; c.fillRect(-300, -300, 600, 600); }); c.restore();
+  veil(f, '#fff8fb', 1 - span(s, 0, 0.7)); if (t > M.over + 0.1) flat(f, '#05030c');
 }
 
 export interface Hatch { /** The creature that waits in the egg. */ pack: string; /** Where the next screen shows it, in units of the film. */ x: number; y: number; s: number }

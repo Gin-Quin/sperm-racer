@@ -22,8 +22,14 @@ export function backdrop(f: Shot, key: string, paint: (f: Shot) => void) {
   if (!cv) { cv = document.createElement('canvas'); cv.width = Math.ceil(w * 2 * q); cv.height = Math.ceil(h * 2 * q); const c = cv.getContext('2d')!; c.scale(q, q); c.translate(w, h); paint({ ...f, c, boil: 0 }); if (sets.size > 5) sets.delete(sets.keys().next().value!); } else sets.delete(k);
   sets.set(k, cv); f.c.drawImage(cv, -w, -h, w * 2, h * 2);
 }
+let sheet: HTMLCanvasElement | null = null;
+/** Several drawings that fade as one: nothing shows through anything. `night`: how black they have turned, before they fade. */
+export function layer(f: Shot, a: number, paint: (f: Shot) => void, night = 0) {
+  if (a <= 0) return; if (a >= 1 && !night) return paint(f); const { width: w, height: h } = f.c.canvas, m = f.c.getTransform(); sheet ??= document.createElement('canvas'); if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; }
+  const c = sheet.getContext('2d')!; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, w, h); c.setTransform(m); c.save(); paint({ ...f, c }); c.restore(); if (night) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = night; c.fillStyle = '#05030c'; c.fillRect(0, 0, w, h); c.restore(); } f.c.save(); f.c.setTransform(1, 0, 0, 1, 0, 0); f.c.globalAlpha *= a; f.c.drawImage(sheet, 0, 0); f.c.restore();
+}
 /** Once the film is over. */
-export const strike = () => sets.clear();
+export const strike = () => { sets.clear(); sheet = null; };
 
 export type Face = 'calm' | 'smile' | 'effort' | 'sly' | 'stars' | 'shout' | 'stern' | 'asleep' | 'gasp' | 'proud' | 'dizzy' | 'bliss';
 export type Wear = 'cap' | 'grad' | 'band' | 'beard' | 'tache' | 'whistle' | 'specs' | 'brows' | 'medal' | 'topknot';
@@ -44,7 +50,7 @@ export function guy(p: Pen, o: Guy, t: number) {
     p.blob(0, 30, 40, 38, { f: q.c, s: false, a: 0.55 }); p.shape(sh.map(([x, y]) => [x * 1.02 + 9, y * 1.02 + 9] as P), { dots: q.b, dr: 1.15, s: false, a: 0.8 }); p.shape(sh.map(([x, y]) => [x * 0.93 - 5, y * 0.93 - 6] as P), { f: q.a, s: false, a: 0.86 });
     c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(-34, -34, 7, 14, 0.75, 0, 7); c.fill();
   });
-  p.paint(body, { lw: 4.4 }); face(p, o, t); for (const w of o.wear ?? []) dress(p, w, t);
+  p.paint(body, { lw: 4.4 }); face(p, o, t); for (const w of o.wear ?? []) dress(p, w, t, o.face);
   if (o.sweat) for (let i = 0; i < 3; i++) { const u = (t * 1.3 + i / 3) % 1, s = i % 2 ? 1 : -1; p.blob(s * (52 + u * 34), -34 - sin(u * PI) * 22 + u * 26, 5, 8, { f: '#8fe3ff', lw: 2.6, rot: s * -0.5, a: 1 - u * u }); }
   if (has('band')) p.limb([[56, -30], [78, -36 + sin(t * 9) * 5], [98, -26 + sin(t * 9 + 1) * 8]], 6, '#fff', 2.6);
 }
@@ -69,6 +75,7 @@ function face(p: Pen, o: Guy, t: number) {
     if (f === 'stern') { p.dot(x + lx * 3, y + 2, 5.6); p.line([[x - s * 13, -15], [x + s * 13, -27]], 7.5); continue; }
     p.dot(x + lx * 2, y, 6.2); p.dot(x + lx * 2 - 2, y - 2.4, 2.1, '#fff'); if (f === 'proud') p.line([[x - 8, -26], [x, -29], [x + 8, -26]], 4);
   }
+  if (o.wear?.includes('beard')) { p.c.restore(); return; } // the mouth comes with the beard
   if (f === 'effort') { p.shape([[-13, 13], [0, 10], [13, 13], [12, 25], [0, 27], [-12, 25]], { f: '#fff', lw: 3.4 }); for (const x of [-6, 0, 6]) p.line([[x, 12], [x, 25]], 2.2); }
   else if (f === 'shout') { const w = abs(sin(t * 17)) * 6; p.shape([[-17, 10], [0, 6], [17, 10], [15, 28 + w], [0, 34 + w], [-15, 28 + w]], { f: '#9c2a48', lw: 3.8 }); p.blob(0, 27 + w, 8, 4, { f: '#ff7a94', s: false }); }
   else if (f === 'gasp') p.blob(0, 20, 8, 10, { f: '#9c2a48', lw: 3.4 }); else if (f === 'stern') p.line([[-13, 21], [0, 15], [13, 21]], 4.6);
@@ -78,12 +85,12 @@ function face(p: Pen, o: Guy, t: number) {
   p.c.restore();
 }
 /** What makes an instructor, a graduate or a samurai. */
-function dress(p: Pen, w: Wear, t: number) {
+function dress(p: Pen, w: Wear, t: number, f: Face = 'calm') {
   switch (w) {
     case 'cap': p.shape([[-52, -34], [-56, -62], [-24, -84], [26, -84], [57, -62], [52, -34]], { f: '#3f6b4a', lw: 4 }); p.shape([[-60, -36], [0, -46], [60, -36], [50, -24], [0, -32], [-50, -24]], { f: '#2a4a34', lw: 4 }); p.star(0, -62, 11, { f: '#ffc93c', lw: 2.6 }); break;
     case 'grad': p.shape([[-40, -36], [-38, -60], [38, -60], [40, -36], [0, -46]], { f: '#2f2458', lw: 4 }); p.poly([[-68, -68], [0, -94], [68, -68], [0, -44]], { f: '#41346b', lw: 4.4 }); p.limb([[0, -69], [36, -62], [52, -52], [54 + sin(t * 4) * 5, -30]], 3, '#ffc93c', 1.8); p.blob(54 + sin(t * 4) * 5, -24, 6, 9, { f: '#ffc93c', lw: 2.8 }); break;
     case 'band': p.shape([[-60, -36], [0, -48], [60, -36], [61, -23], [0, -34], [-61, -23]], { f: '#fff', lw: 3.6 }); p.dot(0, -40, 6, '#e8364f'); break;
-    case 'beard': p.shape([[-38, 14], [-14, 8], [0, 14], [14, 8], [38, 14], [34, 54], [12, 96 + sin(t * 2) * 3], [0, 116 + sin(t * 2) * 5], [-14, 94], [-34, 52]], { f: '#fff', lw: 4, dots: '#e4dcf4', dr: 1 }); p.line([[-9, 21], [0, 25], [9, 21]], 3.4); break;
+    case 'beard': p.shape([[-38, 14], [-14, 8], [0, 14], [14, 8], [38, 14], [34, 54], [12, 96 + sin(t * 2) * 3], [0, 116 + sin(t * 2) * 5], [-14, 94], [-34, 52]], { f: '#fff', lw: 4, dots: '#e4dcf4', dr: 1 }); if (f === 'asleep') p.blob(0, 26, 5, 4.4, { f: '#9c2a48', lw: 3 }); else p.line(f === 'stern' ? [[-10, 28], [0, 23], [10, 28]] : f === 'bliss' || f === 'smile' ? [[-12, 23], [0, 31], [12, 23]] : [[-9, 24], [0, 28], [9, 24]], 3.6); break;
     case 'tache': p.shape([[0, 5], [18, 0], [42, 10], [48, 2], [40, 24], [16, 20], [0, 14], [-16, 20], [-40, 24], [-48, 2], [-42, 10], [-18, 0]], { f: '#4b2f1e', lw: 3 }); break;
     case 'whistle': p.line([[-30, 52], [0, 74], [30, 52]], 3, '#e8364f'); p.blob(0, 78, 11, 9, { f: '#ffc93c', lw: 3 }); p.poly([[6, 70], [24, 70], [24, 77], [8, 78]], { f: '#ffc93c', lw: 3 }); break;
     case 'specs': for (const s of [-1, 1]) p.blob(s * 19, -9, 16, 15, { lw: 3.6 }); p.line([[-4, -10], [4, -10]], 3.6); break;

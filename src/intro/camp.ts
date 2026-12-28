@@ -82,7 +82,7 @@ function pushUp(f: Shot, x: number, y: number, s: number, u: number, o: Guy) {
   p.ribbon(tail, (k) => 27 * (1 - k) ** 0.8 + 5, { f: TONE(col), lw: 4 }); body(1); c.save(); c.translate(0, by); c.rotate(-0.1 + u * 0.06); guy(p, { ...o, tail: 'none' }, t); c.restore(); body(-1); c.restore();
 }
 /** Words to grow up by. */
-function banner(f: Shot, p: Pen, a: string, b: string) { const y = -f.H * 0.42, w = sin(f.t * 1.6) * 3; for (const q of [-1, 1]) p.line([[q * 146, y - 44], [q * 170, -f.H - 60]], 4); p.shape([[-160, y - 46], [0, y - 36 + w], [160, y - 46], [158, y + 46], [0, y + 58 + w], [-158, y + 46]], { f: '#ff5d6c', dots: '#ea4659', dr: 2, lw: 4.4 }); words(f, a, 0, y - 10 + w, 46, '#fff', 0); words(f, b, 0, y + 28 + w, 21, '#ffe45c', 0); }
+function banner(f: Shot, p: Pen, a: string, b: string) { const y = -f.H * 0.42, w = sin(f.t * 1.6) * 3; for (const q of [-1, 1]) p.line([[q * 146, y - 44], [q * 170, -f.H - 60]], 4); p.shape([[-162, y - 52], [0, y - 44 + w], [162, y - 52], [160, y + 48], [0, y + 60 + w], [-160, y + 48]], { f: '#ff5d6c', dots: '#ea4659', dr: 2, lw: 4.4 }); words(f, a, 0, y + 3 + w, 44, '#fff', 0); words(f, b, 0, y + 37 + w, 21, '#ffe45c', 0); }
 export function pushUps(f: Shot) {
   const { c, t, s } = f, fl = 120, z = lerp(1.1, 1, ease(span(s, 0, 2.5))), down = t > M.raw + 2.45, u = down ? 1 : 0.5 - 0.5 * cos(t * 7.5 - 1); c.save(); c.translate(0, -34); c.scale(z * 1.08, z * 1.08); hall(f, fl - 70); const p = new Pen(c, 14, f.boil); banner(f, p, tr('FRÉTILLE', 'WIGGLE'), tr('OU RENTRE CHEZ TOI', 'OR GO HOME')); flag(p, -170, fl - 66, 120, '#ff8f5a', t); flag(p, 150, fl - 66, 150, '#5fc3f0', t + 1);
   for (let i = 0; i < 4; i++) pushUp(f, -165 + i * 104, fl - 20, 0.3, 0.5 - 0.5 * cos(t * 7.5 + 0.4), { col: [0, 7, 3, 9][i], face: 'effort', sweat: i === 2 });
@@ -93,7 +93,7 @@ export function pushUps(f: Shot) {
 }
 
 /** Three months in three pictures: the course, the calendar, and those who run the place. */
-export function drill(f: Shot) { if (f.t < M.months - 0.35) course(f); else if (f.t < M.stern - 0.05) calendar(f); else stern(f); }
+export function drill(f: Shot) { if (f.t < M.pages) course(f); else if (f.t < M.stern - 0.05) calendar(f); else stern(f); }
 function course(f: Shot) {
   const { c, t } = f, s = t - M.drill + 0.5, x0 = s * 330, fl = 96, p = new Pen(c, 15, f.boil); c.save(); c.scale(1.22, 1.22); c.translate(0, -26); hall(f, fl); eggOf(p, 140 - s * 26, -118, 62); p.line([[140 - s * 26, -56], [140 - s * 26, fl]], 6);
   for (let i = 0; i < 7; i++) { const x = ((i * 150 - x0 * 0.35 + 9000) % 1050) - 420; flag(p, x, fl + 2, 90 + (i % 3) * 26, ['#ff8f5a', '#5fc3f0', '#ffc93c', '#ff7aa8'][i % 4], t + i); }
@@ -102,11 +102,14 @@ function course(f: Shot) {
   for (const [dx, col, sc, i] of [[-150, 3, 0.62, 2], [112, 7, 0.62, 1], [-22, PINK, 0.86, 0]] as const) { const j = jumpAt(x0 + dx + 40) * (i ? 0.92 : 1), up = jumpAt(x0 + dx + 62) - jumpAt(x0 + dx + 18); shade(f, dx, fl + 90, 50 * sc); at(c, dx, fl + 62 - j - 46 * sc, sc, 1.05 - clamp(up / 90, -1, 1) * 0.55, () => { c.save(); guy(p, { col, tail: 'swim', phase: t * 20 + i, drive: 0.7, face: 'calm' }, t); c.restore(); }); at(c, dx, fl + 62 - j - 46 * sc, sc, 0, () => { guy(p, { col, tail: 'none', face: j > 30 ? 'gasp' : 'effort', look: [0.9, 0], wear: i ? [] : ['band'], sweat: !i }, t); }); }
   for (let i = 0; i < 7; i++) { const y = -180 + i * 46, x = 260 - ((t * 900 + i * 173) % 620); p.line([[x, y], [x + 70, y]], 3.4, '#fff'); } c.restore();
 }
+/** How far into the ninety days, from 0 to 1. */
+export const dayAt = (t: number) => { const u = span(t, M.pages + 0.3, M.pages + 2.3); return u * u * (1.6 - 0.6 * u); };
 function calendar(f: Shot) {
-  const { c, t } = f, s = t - M.months + 0.35, u = span(s, 0.1, 1.15), day = 1 + floor(u * 89), p = new Pen(c, 3, f.boil); hall(f, 150, '#ffe9f0', '#ffd3e0'); shake(f, 1.5); c.save(); c.translate(0, -50);
-  for (let i = 0; i < 9; i++) { const q = (s * 2.4 + i / 9) % 1, a = -0.9 + n2(i, 5) * 1.8; at(c, sin(a) * 260 * q, -30 - 210 * q * cos(a) + 330 * q * q, 0.9 - q * 0.3, a * q * 5, () => { c.globalAlpha = 1 - q; p.poly([[-92, -84], [92, -84], [92, 84], [-92, 84]], { f: '#fff', lw: 4 }); words(f, String(1 + ((day + i * 7) % 90)), 0, 10, 80, '#cdbbe4', 0); c.globalAlpha = 1; }); }
-  at(c, 0, -30, 1.25 + sin(s * 40) * 0.012, sin(s * 30) * 0.02, () => { p.poly([[-92, -92], [92, -94], [94, 88], [-91, 90]], { f: '#fff', lw: 5 }); p.poly([[-92, -92], [92, -94], [92, -56], [-92, -54]], { f: '#ff5d6c', lw: 5 }); for (const x of [-48, 48]) p.limb([[x, -106], [x, -80]], 7, '#c3cad8', 2.8); words(f, tr('JOUR', 'DAY'), 0, -73, 27, '#fff', 0); words(f, String(day), 0, 22, 104, '#41346b', 0); });
-  c.restore(); const grow = 0.5 + u * 0.55; put(f, 0, 296, grow, { col: PINK, face: u > 0.7 ? 'proud' : 'effort', wear: u > 0.45 ? ['band'] : [], sweat: true, arms: [[[-50, 0], [-80, -20], [-66, -56]], [[50, 0], [80, -20], [66, -56]]] });
+  // The first days are long, then they fly, and the last one stays.
+  const { c, t } = f, s = t - M.pages, u = dayAt(t), day = 1 + floor(u * 89), fly = sin(span(s, 0.2, 2.4) * PI), last = pop(span(s, 2.3, 2.6)), p = new Pen(c, 3, f.boil); hall(f, 150, '#ffe9f0', '#ffd3e0'); shake(f, 1.2 * fly); c.save(); c.translate(0, -50);
+  if (day > 1 && day < 90) for (let i = 0; i < 9; i++) { const q = (s * 1.5 + i / 9) % 1, a = -0.9 + n2(i, 5) * 1.8; at(c, sin(a) * 260 * q, -30 - 210 * q * cos(a) + 330 * q * q, 0.9 - q * 0.3, a * q * 5, () => { c.globalAlpha = 1 - q; p.poly([[-92, -84], [92, -84], [92, 84], [-92, 84]], { f: '#fff', lw: 4 }); words(f, String(1 + ((day + i * 7) % 90)), 0, 10, 80, '#cdbbe4', 0); c.globalAlpha = 1; }); }
+  at(c, 0, -30, 1.25 + sin(s * 40) * 0.012 * fly + (day === 90 ? 0.12 * sin(clamp(last) * PI) : 0), sin(s * 30) * 0.02 * fly, () => { p.poly([[-92, -92], [92, -94], [94, 88], [-91, 90]], { f: '#fff', lw: 5 }); p.poly([[-92, -92], [92, -94], [92, -56], [-92, -54]], { f: '#ff5d6c', lw: 5 }); for (const x of [-48, 48]) p.limb([[x, -106], [x, -80]], 7, '#c3cad8', 2.8); words(f, tr('JOUR', 'DAY'), 0, -73, 27, '#fff', 0); words(f, String(day), 0, 22, 104, '#41346b', 0); if (day === 90) { p.jit = 0; p.blob(0, 18, 84 * last, 52 * last, { s: '#ff5d6c', lw: 7, rot: -0.08 }); p.jit = 0.7; } });
+  c.restore(); const grow = 0.5 + u * 0.55; put(f, 0, 296, grow, { col: PINK, face: day === 90 ? 'proud' : 'effort', wear: u > 0.45 ? ['band'] : [], sweat: day < 90, arms: [[[-50, 0], [-80, -20], [-66, -56]], [[50, 0], [80, -20], [66, -56]]] });
 }
 function stern(f: Shot) {
   const { c, t, H } = f, s = t - M.stern + 0.05, up = ease(span(s, 0, 1.7)), p = new Pen(c, 6, f.boil), yell = t > M.stern + 1.25; backdrop(f, 'flat2', (b) => { const c = b.c, g = c.createLinearGradient(0, -H, 0, H); g.addColorStop(0, '#5a3f94'); g.addColorStop(1, '#ff8f7a'); c.fillStyle = g; c.fillRect(-300, -H - 140, 600, H * 2 + 280); c.fillStyle = dots('rgba(255,220,160,.22)', 2.4, 10); c.fillRect(-300, -H - 140, 600, H * 2 + 280); });
@@ -150,11 +153,12 @@ export function diploma(f: Shot) {
   if (cheer > 0) for (let i = 0; i < 46; i++) { const u = (t * 0.34 + n2(i, 51)) % 1; at(c, (n2(i, 52) - 0.5) * 420 + sin(t * 2 + i) * 14, lerp(-H - 10, H, u), 1, t * 4 + i, () => { c.fillStyle = ['#ff5d6c', '#4aa8ff', '#ffc93c', '#4fd08a', '#fff'][i % 5]; c.fillRect(-5, -2.6 * abs(cos(t * 6 + i)) - 1, 10, 5.2 * abs(cos(t * 6 + i)) + 2); }); }
   c.restore(); veil(f, '#fff', 1 - span(s, 0, 0.35));
 }
-/** Straight into the lens. */
+/** Straight into the lens, perfectly innocent, up to the word that is not. */
+export const WINK = M.wink + 0.42;
 export function wink(f: Shot) {
-  const { c, t, H, s } = f, p = new Pen(c, 23, f.boil), z = lerp(1.9, 3.3, ease(span(s, 0, 1.5))), sly = t > M.ready + 0.62, w = span(t, M.wink + 0.28, M.wink + 0.4) - span(t, M.wink + 0.78, M.wink + 0.9); backdrop(f, 'flat5', (b) => { const c = b.c, g = c.createRadialGradient(0, 0, 20, 0, 0, H); g.addColorStop(0, '#ff9ec4'); g.addColorStop(1, '#a03f8f'); c.fillStyle = g; c.fillRect(-300, -H - 140, 600, H * 2 + 280); c.fillStyle = dots('rgba(255,255,255,.16)', 2.4, 10); c.fillRect(-300, -H - 140, 600, H * 2 + 280); });
+  const { c, t, H, s } = f, p = new Pen(c, 23, f.boil), z = lerp(1.9, 3.1, ease(span(s, 0, 1.9))) + 0.25 * pop(span(t, WINK, WINK + 0.3)), sly = t > WINK, w = span(t, WINK, WINK + 0.1) - span(t, WINK + 0.62, WINK + 0.76); backdrop(f, 'flat5', (b) => { const c = b.c, g = c.createRadialGradient(0, 0, 20, 0, 0, H); g.addColorStop(0, '#ff9ec4'); g.addColorStop(1, '#a03f8f'); c.fillStyle = g; c.fillRect(-300, -H - 140, 600, H * 2 + 280); c.fillStyle = dots('rgba(255,255,255,.16)', 2.4, 10); c.fillRect(-300, -H - 140, 600, H * 2 + 280); });
   c.save(); c.globalAlpha = 0.2; c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 14; i++) { const a = t * 0.3 + (i / 14) * PI * 2; c.moveTo(0, 0); c.lineTo(cos(a) * 900, sin(a) * 900); c.lineTo(cos(a + 0.2) * 900, sin(a + 0.2) * 900); } c.fill(); c.restore();
-  at(c, 0, lerp(30, 24, s), z, sly ? -0.06 * ease(span(t, M.ready + 0.62, M.ready + 1.1)) : 0, () => { guy(p, { col: PINK, face: sly ? 'sly' : 'calm', wink: w, tail: 'none', wear: ['grad'], blush: sly, look: sly ? [0, 0] : [0.9 * (1 - span(s, 0.2, 0.45)), 0] }, 1); });
-  const gl = span(t, M.wink + 0.34, M.wink + 0.95); if (gl > 0 && gl < 1) { const x = 118, y = -58; p.star(x, y, 62 * sin(gl * PI), { f: '#fff', s: false, n: 4, in: 0.13, rot: gl }); p.star(x + 34, y - 40, 24 * sin(gl * PI), { f: '#ffe45c', s: false, n: 4, in: 0.16 }); }
+  at(c, 0, lerp(30, 24, s), z, -0.08 * ease(span(t, WINK, WINK + 0.35)), () => { guy(p, { col: PINK, face: sly ? 'sly' : 'calm', wink: w, tail: 'none', wear: ['grad'], blush: sly, look: [0, 0] }, 1); });
+  const gl = span(t, WINK + 0.06, WINK + 0.7); if (gl > 0 && gl < 1) { const x = 118, y = -58; p.star(x, y, 62 * sin(gl * PI), { f: '#fff', s: false, n: 4, in: 0.13, rot: gl }); p.star(x + 34, y - 40, 24 * sin(gl * PI), { f: '#ffe45c', s: false, n: 4, in: 0.16 }); }
   veil(f, '#fff6e6', span(t, M.love - 1.05, M.love - 0.78));
 }

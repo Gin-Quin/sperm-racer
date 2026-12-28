@@ -3,7 +3,7 @@ import { n2 } from '../../shared/rng';
 import { groundOf } from '../beast/draw';
 import { dots, Pen, sprite, type C2, type P } from '../draw/ink';
 import { heartShape } from '../draw/things';
-import { at, backdrop, clamp, creature, ease, gazeOn, guy, lerp, local, pop, span, type Face, type Shot } from './cast';
+import { at, backdrop, clamp, creature, ease, gazeOn, guy, layer, lerp, local, pop, span, type Face, type Shot } from './cast';
 import { M } from './marks';
 
 const { sin, cos, PI, max, abs } = Math;
@@ -48,8 +48,8 @@ function stand(f: Shot, seed: number, level: number, x: number, y: number, s: nu
 }
 
 const HOR = -48;
-/** Everything, seen from the hill. `dusk`: how low the sun is. */
-export function valley(f: Shot, dusk = 0, folk = true) {
+/** Everything, seen from the hill. `dusk`: how low the sun is. `milk`: what the lake is made of. `dark`: how much of the light is left to the lake alone. `off`: the one that drinks has heard something, and leaves, from 0 to 2. */
+export function valley(f: Shot, dusk = 0, folk = true, { milk = 0, dark = 0, off = 0 } = {}) {
   const { c, t, H } = f, p = new Pen(c, 12, f.boil), late = dusk > 0.5 ? 1 : 0;
   backdrop(f, 'sky' + late, (b) => { const c = b.c, g = c.createLinearGradient(0, -H, 0, HOR); g.addColorStop(0, dusk > 0.5 ? '#7a6fd6' : '#63c5f2'); g.addColorStop(0.6, dusk > 0.5 ? '#ff9fb0' : '#a9e4f5'); g.addColorStop(1, dusk > 0.5 ? '#ffd9a0' : '#fff0c4'); box({ ...b, H: H + 100 }, g); c.fillStyle = dots('rgba(255,255,255,.35)', 1.8, 9); c.fillRect(-300, -H - 140, 600, H + HOR + 140); });
   // Sun, with rays that take their time.
@@ -66,9 +66,13 @@ export function valley(f: Shot, dusk = 0, folk = true) {
   backdrop(f, 'meadow', (b) => { const c = b.c, p = new Pen(c, 12, 0); p.shape([[-1000, 30], [-220, -2], [-90, 14], [60, 2], [220, 16], [1000, 30], [1000, H + 200], [-1000, H + 200]], { f: '#7fcf7a', lw: 3.6 }); c.fillStyle = dots('#6dbf6c', 2, 9); c.fillRect(-1000, 34, 2000, H + 60);
   for (let i = 0; i < 26; i++) { const x = (n2(i, 5) - 0.5) * 420, y = 40 + n2(i, 6) * (H - 40), s = 0.5 + y / 420; if (((x - LX) / (RX + 24)) ** 2 + ((y - LY) / (RY + 20)) ** 2 < 1) continue; at(c, x, y, s, 0, () => { if (i % 3) p.line([[-6, 0], [-4, -9], [0, 0], [2, -12], [6, 0]], 2.4, '#4f9d55'); else { const q = ['#fff', '#ffc93c', '#ff9ec4'][i % 9 / 3 | 0]; for (let k = 0; k < 5; k++) p.dot(cos(k * 1.257) * 4.6, -8 + sin(k * 1.257) * 4.6, 3.3, q); p.dot(0, -8, 2.6, '#ff8f3a'); } }); } });
   if (folk) { stand(f, 41, 7, -146, 92, 0.32, 0.6); stand(f, 77, 9, 152, 86, 0.36, 0, -1); }
-  lake(f, 0);
-  if (!folk) return;
-  at(c, 118, 206, 0.82, 0, () => { c.scale(-1, 1); longneck(p, t, '#8fd6c2', '#6dbfa8', 96 + sin(t * 1.4) * 9); }); // drinks from the lake
+  if (dark > 0) { veil({ ...f, H: 2400 }, '#05030c', dark); glow(f, dark); }
+  lake(f, milk); if (folk) layer(f, 1 - span(dark, 0.7, 1), (g) => near(g, off), dark);
+}
+/** Whoever stands between us and the lake: always painted after it. */
+function near(f: Shot, off: number) {
+  const { c, t, H } = f, p = new Pen(c, 12, f.boil);
+  const gone = ease(clamp(off - 1)); at(c, 118 + gone * 190, 206 - abs(sin(gone * 12)) * 7, 0.82, 0, () => { c.scale(-1, 1); longneck(p, t, '#8fd6c2', '#6dbfa8', lerp(96 + sin(t * 1.4) * 9, -8, ease(clamp(off)))); }); // drinks from the lake
   stand(f, 23, 6, -138, 232, 0.5, 0.8); stand(f, 58, 12, -20, 262, 0.42, 1); stand(f, 90, 4, -84, 300, 0.36, 1.6);
   plant(f, 'shroom', 172, 300, 1, 150, 170, (q) => shroom(q, 74, 58, '#ff6f6f')); plant(f, 'shroom2', 140, 322, 0.6, 150, 170, (q) => shroom(q, 60, 50, '#a06cf0'));
   plant(f, 'palm2', -190, 330, 1.7, 240, 260, (q) => palm(q, 150, 40, q.boil)); stand(f, 12, 15, 74, 352, 0.62, 0.5);
@@ -91,16 +95,24 @@ export function lake(f: Shot, milk: number) {
 }
 
 // ------------------------------------------------------------------ shots
-/** Black. One white drop, and a sticky plop. It lands when the first sentence is over. */
-export const PLOP = M.title + 1.02;
+/** Black. One white drop gathers, hangs by a thread, lets go when the first words are said, and lands when they are over. */
+export const PLOP = M.title + 1.12, SNAP = M.title - 0.55;
 export function drop(f: Shot) {
-  const { c, t } = f, y0 = 60, fall = span(t, 0.75, PLOP), p = new Pen(c, 5, f.boil); box(f, '#05030c'); const y = lerp(-f.H - 40, y0, fall * fall);
-  if (t < PLOP) { const k = 1 + fall * 0.5; if (t > 0.75) { c.save(); c.shadowColor = 'rgba(255,240,255,.55)'; c.shadowBlur = 26; p.shape([[0, -34 * k], [9, -12], [14, 4], [9, 17], [0, 21], [-9, 17], [-14, 4], [-9, -12]].map(([a, b]) => [a, y + b] as P), { f: '#fffaf0', s: '#d9c9ea', lw: 2 }); c.restore(); p.blob(-4, y + 4, 2.6, 5, { f: '#fff', s: false }); } return; }
-  // The plop: it flattens, sends up a gluey column that sinks back, and rings that hardly spread.
-  const s = t - PLOP; for (let i = 0; i < 4; i++) { const u = clamp((s - i * 0.13) / 1.5); if (u <= 0 || u >= 1) continue; c.globalAlpha = (1 - u) ** 1.4; c.strokeStyle = '#f3e8ff'; c.lineWidth = 5 * (1 - u) + 1; c.beginPath(); c.ellipse(0, y0 + 14, 26 + 210 * ease(u) ** 0.8, 8 + 62 * ease(u) ** 0.8, 0, 0, 7); c.stroke(); } c.globalAlpha = 1;
-  const up = max(0, sin(clamp(s / 0.62) * PI)) * 62, w = 44 - 16 * clamp(s / 0.4) + 10 * sin(s * 13) * Math.exp(-s * 4); c.save(); c.globalAlpha = 1 - span(s, 0.55, 1.05);
-  p.shape([[-w, y0 + 16], [-w * 0.5, y0 + 9], [-7, y0 - up * 0.45], [-8, y0 - up], [0, y0 - up - 9], [8, y0 - up], [7, y0 - up * 0.45], [w * 0.5, y0 + 9], [w, y0 + 16], [0, y0 + 24]], { f: '#fffaf0', s: '#d9c9ea', lw: 2.2 });
-  for (let i = 0; i < 5; i++) { const u = clamp(s / (0.5 + i * 0.05)), a = (i - 2) * 0.5; if (u < 1) p.blob(sin(a) * 90 * u, y0 - (95 * u - 105 * u * u) * cos(a), 5 - u * 2, 6 - u * 2, { f: '#fffaf0', s: '#d9c9ea', lw: 1.6 }); } c.restore();
+  const { c, t, H } = f, y0 = 60, top = -H - 14, p = new Pen(c, 5, f.boil); box(f, '#05030c'); const milk = { f: '#fffaf0', s: '#d9c9ea', lw: 2.2 };
+  if (t < PLOP) {
+    // It swells at the top of the picture, heavier and heavier.
+    const grow = ease(span(t, 0.35, 1.5)), sag = ease(span(t, 0.9, SNAP)), fall = span(t, SNAP, PLOP), hang = lerp(top - 40, -H * 0.42, sag * 0.55 + grow * 0.45), y = lerp(hang, y0 - 16, fall ** 2), wob = sin(t * 5) * 1.6 * (1 - fall), k = lerp(0.4, 1.12, grow), back = span(t, SNAP, SNAP + 0.35);
+    c.save(); c.shadowColor = 'rgba(255,240,255,.5)'; c.shadowBlur = 24;
+    const thin = lerp(17, 1.6, sag) * (1 - back), low = lerp(y - 22 * k, top + 8, ease(back)); if (back < 1) p.shape([[-46 * grow, top - 16], [-30 * grow, top + 12 * grow], [-thin - 3 * (1 - sag), lerp(top, low, 0.42)], [wob - thin, low], [wob + thin, low], [thin + 3 * (1 - sag), lerp(top, low, 0.42)], [30 * grow, top + 12 * grow], [46 * grow, top - 16]], milk);
+    const long = 1 + fall * 0.55 - back * 0.12 * sin(back * PI * 3) * (1 - back), w = k * (1 - fall * 0.12); p.shape(([[0, -34 * long], [9, -12], [14, 4], [9, 17], [0, 21], [-9, 17], [-14, 4], [-9, -12]] as P[]).map(([a, b]) => [wob + a * w * 1.25, y + b * k * 1.25] as P), milk); c.restore(); p.blob(wob - 5 * k, y + 4 * k, 3 * k, 6 * k, { f: '#fff', s: false }); return;
+  }
+  // The plop: it flattens, sends up a gluey column that sinks back, then a last little one, and rings that take their time.
+  const s = t - PLOP, glow = c.createRadialGradient(0, y0 + 14, 4, 0, y0 + 14, 190); c.save(); c.translate(0, (y0 + 14) * 0.7); c.scale(1, 0.3); glow.addColorStop(0, `rgba(243,232,255,${0.34 * Math.exp(-s * 0.9)})`); glow.addColorStop(1, 'rgba(243,232,255,0)'); c.fillStyle = glow; c.fillRect(-300, -700, 600, 1500); c.restore();
+  const ring = (from: number, size: number) => { const u = clamp((s - from) / 2.1); if (u <= 0 || u >= 1) return; const v = 1 - (1 - u) ** 2; c.globalAlpha = (1 - u) ** 1.3; c.strokeStyle = '#f3e8ff'; c.lineWidth = 5 * (1 - u) + 1; c.beginPath(); c.ellipse(0, y0 + 14, 22 + 220 * v * size, 7 + 66 * v * size, 0, 0, 7); c.stroke(); }; for (const [a, z] of [[0, 1], [0.16, 0.86], [0.36, 0.7], [0.62, 0.5], [0.94, 0.62], [1.12, 0.42]] as const) ring(a, z); c.globalAlpha = 1;
+  const puddle = 1 - span(s, 1.35, 1.95), up = max(0, sin(clamp(s / 0.62) * PI)) * 66 + max(0, sin(span(s, 0.68, 1.02) * PI)) * 20, w = (44 - 14 * clamp(s / 0.4) + 10 * sin(s * 13) * Math.exp(-s * 3.4)) * (0.4 + 0.6 * puddle); c.save(); c.globalAlpha = puddle;
+  p.shape([[-w, y0 + 16], [-w * 0.5, y0 + 9], [-7, y0 - up * 0.45], [-8, y0 - up], [0, y0 - up - 9], [8, y0 - up], [7, y0 - up * 0.45], [w * 0.5, y0 + 9], [w, y0 + 16], [0, y0 + 24]], milk);
+  const bead = span(s, 0.34, 0.94); if (bead > 0 && bead < 1) p.blob(0, y0 - 74 - sin(bead * PI) * 26 + bead * bead * 88, 7, 8, milk);
+  for (let i = 0; i < 5; i++) { const u = clamp(s / (0.5 + i * 0.05)), a = (i - 2) * 0.5; if (u < 1) p.blob(sin(a) * 90 * u, y0 - (95 * u - 105 * u * u) * cos(a), 5 - u * 2, 6 - u * 2, { ...milk, lw: 1.6 }); } c.restore();
 }
 
 /** Light around the lake, once the rest is black. */
@@ -108,7 +120,7 @@ function glow(f: Shot, a: number) { const { c } = f; c.save(); c.globalAlpha = a
 /** From the hill down to the lake, then into it: the rest of the world goes dark, and the water is not water any more. */
 export function intoLake(f: Shot) {
   const { c, t } = f, near = ease(span(t, M.all, M.pearl + 0.6)), dive = span(t, M.pearl, M.pool - 1.3), z = lerp(1, 1.55, near) * Math.exp(ease(dive) * 0.85 + dive ** 3 * 2.3), milk = ease(span(t, M.pearl - 0.3, M.pearl + 2)), dark = ease(span(t, M.pearl + 0.3, M.pearl + 2.6));
-  const k = clamp((z - 1) / 1.5); c.save(); c.scale(z, z); c.translate(-LX * k, -lerp(0, LY, k)); if (dark < 1) valley({ ...f }); if (dark > 0) { veil({ ...f, H: 2400 }, '#05030c', dark); glow(f, dark); lake(f, milk); } else if (milk > 0) lake(f, milk);
+  const k = clamp((z - 1) / 1.5); c.save(); c.scale(z, z); c.translate(-LX * k, -lerp(0, LY, k)); if (dark < 1) valley(f, 0, true, { milk, dark, off: span(t, M.all + 0.7, M.pearl - 0.5) + span(t, M.pearl - 0.4, M.pearl + 1.3) }); else { box({ ...f, H: 2400 }, '#05030c'); glow(f, 1); lake(f, milk); }
   c.restore(); veil(f, CREAM, span(t, M.pool - 1.75, M.pool - 1.3)); veil(f, '#05030c', 1 - span(t, M.all - 0.45, M.all + 0.6));
 }
 
@@ -135,17 +147,17 @@ function iris(f: Shot, r: number, colour: string) {
   if (r >= 1) return; const { c, H } = f, k = max(0, r) * H * 0.075; c.save(); c.fillStyle = colour; c.beginPath(); c.rect(-1000, -H - 40, 2000, H * 2 + 80);
   c.moveTo(0, 14 * k + 70); c.bezierCurveTo(-26 * k, -4 * k + 70, -15 * k, -20 * k + 70, 0, -8 * k + 70); c.bezierCurveTo(15 * k, -20 * k + 70, 26 * k, -4 * k + 70, 0, 14 * k + 70); c.fill('evenodd'); c.restore();
 }
-/** Out of the pool and back in the valley: two of them meet, look at each other, and the picture closes on a heart. */
+/** Out of the pool in one single movement: the lake, the valley around it, and the two who have just seen each other. The picture closes on a heart. */
 export function love(f: Shot) {
-  const { c, t, H } = f, out = ease(span(t, M.love - 0.75, M.love + 0.35)); const z = lerp(7, 1, out);
-  if (t < M.love + 0.35) { c.save(); c.scale(z, z); const k = clamp((z - 1) / 1.5); c.translate(-LX * k, -LY * k); valley(f, 0.6); if (z > 1.2) lake(f, clamp((z - 1.2) / 2)); c.restore(); veil(f, CREAM, 1 - span(t, M.love - 0.75, M.love - 0.3)); return; }
-  const u = ease(span(t, M.love + 0.35, M.love + 1.15)), p = new Pen(c, 6, f.boil), near = ease(span(t, M.love + 1.6, M.go - 0.2)); c.save(); const zz = 1 + near * 0.22; c.scale(zz, zz); c.translate(0, -near * 20);
-  c.save(); c.scale(1.25, 1.25); c.translate(-20, -62); valley({ ...f, H: H + 60 }, 0.8, false); c.restore(); plant(f, 'palmL', -186, 214, 1.9, 240, 260, (q) => palm(q, 150, 44, q.boil)); plant(f, 'puffL', 186, 176, 1.7, 150, 210, (q) => puff(q, 80, 58, '#ff9ec4', '#ff7fb0'));
-  const hop = (k: number) => -abs(sin(t * 10 + k)) * 20 * (1 - u), gap = lerp(250, 84 - near * 12, u), y = 212, met = t > M.love + 1.05, face: Face = met ? 'stars' : 'gasp';
-  for (const s of [-1, 1]) { c.fillStyle = 'rgba(32,18,63,.2)'; c.beginPath(); c.ellipse(s * gap, y, 66, 10, 0, 0, 7); c.fill(); }
-  const jump = met ? sin(clamp((t - M.love - 1.05) / 0.35) * PI) * 26 : 0; lover(f, 0, -gap, y + hop(0) - jump, 0.92, 1, face, near * 0.09); lover(f, 1, gap, y + hop(1) - jump, 0.92, -1, face, -near * 0.09);
-  if (met) { hearts(f, 9, span(t, M.love + 1.05, M.love + 1.6), 90); at(c, 0, -26, pop(span(t, M.love + 1.5, M.love + 1.9)) * (1 + sin(t * 9) * 0.07), 0, () => { if (t > M.love + 1.5) heartShape(p, 30, '#ff4f7f', 4); }); }
-  c.restore(); iris(f, 1 - ease(span(t, M.go - 0.75, M.go - 0.28)), '#ff5d8f');
+  const { c, t, H } = f, out = span(t, M.love - 0.76, M.love + 1.05), z = Math.exp(lerp(Math.log(8.4), 0, 1 - (1 - out) ** 2.4)), k = clamp((z - 1) / 1.6), p = new Pen(c, 6, f.boil);
+  // The lake sits here in this picture: the camera leaves from it.
+  const X = 1.25 * (LX - 20), Y = 1.25 * (LY - 62); c.save(); c.scale(z, z); c.translate(-X * k, -Y * k);
+  c.save(); c.scale(1.25, 1.25); c.translate(-20, -62); valley({ ...f, H: H + 60 }, 0.8, false, { milk: clamp((z - 1.5) / 3) }); c.restore(); plant(f, 'palmL', -186, 214, 1.9, 240, 260, (q) => palm(q, 150, 44, q.boil)); plant(f, 'puffL', 186, 176, 1.7, 150, 210, (q) => puff(q, 80, 58, '#ff9ec4', '#ff7fb0'));
+  const HIT = M.love + 1.1, u = ease(span(t, M.love + 0.25, HIT)), lean = ease(span(t, M.love + 1.7, M.go - 0.3)), hop = (i: number) => -abs(sin(t * 10 + i)) * 18 * sin(u * PI), gap = lerp(146, 92 - lean * 12, u), y = 236, met = t > HIT, face: Face = met ? 'stars' : 'gasp';
+  for (const q of [-1, 1]) { c.fillStyle = 'rgba(32,18,63,.2)'; c.beginPath(); c.ellipse(q * gap, y, 66, 10, 0, 0, 7); c.fill(); }
+  const jump = met ? sin(clamp((t - HIT) / 0.35) * PI) * 26 : 0; lover(f, 0, -gap, y + hop(0) - jump, 1.04, 1, face, lean * 0.09); lover(f, 1, gap, y + hop(1) - jump, 1.04, -1, face, -lean * 0.09);
+  if (met) { hearts(f, 9, span(t, HIT, HIT + 0.55), 90); at(c, 0, -26, pop(span(t, HIT + 0.4, HIT + 0.8)) * (1 + sin(t * 9) * 0.07), 0, () => { if (t > HIT + 0.4) heartShape(p, 30, '#ff4f7f', 4); }); }
+  c.restore(); veil(f, CREAM, 1 - span(t, M.love - 0.76, M.love - 0.36)); iris(f, 1 - ease(span(t, M.go - 0.75, M.go - 0.28)), '#ff5d8f');
 }
 /** Both flat on their backs in the grass, seeing stars. */
 export function spent(f: Shot) {

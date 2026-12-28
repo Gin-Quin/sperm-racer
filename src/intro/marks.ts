@@ -1,21 +1,31 @@
-// When each sentence of the opening film is spoken, in seconds of the recording. The pictures, the music and the subtitles all hang on these:
-// for a new recording, replace voice.mp3 (see scripts/voice.sh) and these figures, nothing else.
+// When each sentence of the opening film is spoken. The pictures, the music and the subtitles all hang on these:
+// for a new recording, replace voice.mp3 (see scripts/voice.sh) and the figures of this file, nothing else. They are all in seconds of the recording.
 import type { Bi } from '../i18n';
 
-export const M = {
+/** Silences the film adds to the recording, for the pictures to breathe: where, and how long. Each one must fall between two words. */
+const HOLDS: [number, number][] = [
+  [0, 1.9], /* the drop gathers */ [2.6, 2], /* it spreads */ [31.75, 1.6], /* the calendar */ [48.7, 0.5], /* that look */ [60.85, 0.6], /* the horizon */ [62.12, 0.6], /* "Tout au bout…" */ [63.35, 0.9], /* the Egg */ [74.3, 0.3], [76.4, 1.4], /* what a species */
+];
+/** From the clock of the recording to the clock of the film. */
+const film = (r: number) => HOLDS.reduce((t, [a, d]) => (r >= a ? t + d : t), r);
+/** The recording, cut at its silences: from, to, and when each piece is heard in the film. */
+export const PIECES: [number, number, number][] = HOLDS.map(([a], i) => [a, HOLDS[i + 1]?.[0] ?? 1e3, film(a)]);
+
+const SAID = {
   /** "Le sperme." */ title: 1.3, /** "On en vient tous." */ all: 3.14, /** "Cette substance…" */ pearl: 5.4, /** "…une piscine d'entraînement" */ pool: 11.32,
-  /** "Un homme adulte produit…" */ count: 16.46, /** "Mais ces légionnaires…" */ raw: 25.54, /** "Ils suivent une période…" */ drill: 29.34, /** "de 2,5 à 3 mois" */ months: 32.3, /** "auprès des instructeurs…" */ stern: 33.22,
+  /** "Un homme adulte produit…" */ count: 16.46, /** "Mais ces légionnaires…" */ raw: 25.54, /** "Ils suivent une période…" */ drill: 29.34, /** The pause after "intensive," */ pages: 31.6, /** "de 2,5 à 3 mois" */ months: 32.3, /** "auprès des instructeurs…" */ stern: 33.22,
   /** "N'importe qui…" */ samurai: 36.1, /** "Enfin…" */ ripe: 40.88, /** "Prêt… */ ready: 45.98, /** …à être éjaculé." */ wink: 47.14, /** "Il ne lui manque plus…" */ love: 49.3, /** "…et c'est parti !" */ go: 52.56,
-  /** "Pour son créateur…" */ done: 55.12, /** "Mais pour lui…" */ fight: 57.7, /** "Tout au bout : l'Ovule." */ egg: 61.3, /** "Des millions de candidats…" */ crowd: 63.66,
-  /** "Une seule chose à faire…" */ wiggle: 66.32, /** "Frétiller car sa vie en dépend." */ drone: 68.72, /** "Le vainqueur donnera…" */ heir: 70.92, /** "…magnifique." */ grand: 72.82, /** "Une espèce, en tout cas." */ anyway: 74.78,
-  /** "Et toi, qui nous regardes…" */ you: 76.76, /** "cette course…" */ won: 78.54, /** "Voyons si c'était de la chance." */ luck: 81.54, /** The last word is over. */ over: 82.85,
+  /** "Pour son créateur…" */ done: 55.12, /** "Mais pour lui…" */ fight: 57.7, /** "Tout au bout :" */ egg: 61.3, /** "l'Ovule." */ ovule: 62.4, /** "Des millions de candidats…" */ crowd: 63.66,
+  /** "Une seule chose à faire…" */ wiggle: 66.32, /** "Frétiller car sa vie en dépend." */ drone: 68.72, /** "Le vainqueur donnera…" */ heir: 70.92, /** "…à une espèce magnifique." */ stage: 72.2, /** "Une espèce, en tout cas." */ anyway: 74.78,
+  /** "Et toi, qui nous regardes…" */ you: 76.7, /** "cette course…" */ won: 78.54, /** "Voyons si c'était de la chance." */ luck: 81.54, /** The last word is over. */ over: 82.85,
 };
+export const M = Object.fromEntries(Object.entries(SAID).map(([k, r]) => [k, film(r)])) as typeof SAID;
 /** The end is not spoken: the logo, then the egg. */
 export const LOGO = M.over + 0.75, EGG = LOGO + 2.1, END = EGG + 3.5;
 
 /** What is said, for those who watch without sound or do not speak French. From, to, text. */
-export const LINES: [number, number, Bi][] = [
-  [1.2, 2.6, ['Le sperme.', 'Sperm.']],
+export const LINES = ([
+  [1.2, 2.55, ['Le sperme.', 'Sperm.']],
   [3, 4.7, ['On en vient tous.', 'It’s where we all come from.']],
   [5.3, 10.8, ['Cette substance crémeuse, gluante, tiède, un peu transparente…', 'This creamy, sticky, lukewarm, slightly see-through substance…']],
   [11.1, 15.1, ['…n’est rien de moins qu’une piscine d’entraînement pour les plus grands guerriers de l’évolution.', '…is nothing less than a training pool for the greatest warriors of evolution.']],
@@ -40,4 +50,4 @@ export const LINES: [number, number, Bi][] = [
   [74.6, 76.3, ['… Une espèce, en tout cas.', '… Well, a species, anyway.']],
   [76.6, 81.1, ['Et toi, qui nous regardes : cette course, tu l’as déjà gagnée une fois.', 'And you, watching us: you have already won this race once.']],
   [81.4, 83.3, ['Voyons si c’était de la chance.', 'Let’s see if it was luck.']],
-];
+] as [number, number, Bi][]).map(([a, b, l]): [number, number, Bi] => [film(a), film(b), l]);

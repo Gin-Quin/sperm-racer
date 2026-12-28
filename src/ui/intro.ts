@@ -9,7 +9,7 @@ import { h } from '../dom';
 import { tr } from '../i18n';
 import { draw, lasts, prepare, shotName, strike, type Page } from '../intro/film';
 import { EGG, END } from '../intro/marks';
-import { Sound } from '../intro/score';
+import { MIX, Sound, type Mix } from '../intro/score';
 import { newSeed } from '../store';
 
 export interface Film { /** The creature to hatch in the last shot. */ egg?: Egg; /** Opens the screen that comes after. */ next(): void; /** Over, or skipped. */ done(): void }
@@ -29,6 +29,8 @@ function reel(pack?: string) {
 async function props() { const x = document.createElement('canvas').getContext('2d')!; let from = performance.now(); for (const _ of prepare(x)) if (performance.now() - from > 10) { await new Promise((r) => setTimeout(r)); from = performance.now(); } }
 const ready = (sound: Sound) => Promise.all([props(), Promise.race([sound.load(), new Promise((r) => setTimeout(r, PATIENCE))])]);
 
+/** To be called as soon as the film is likely to be shown: its recordings travel while the title is on. */
+export const rewind = () => void new Sound().load();
 export function film(o: Film) {
   const r = reel(o.egg && packBody({ ...o.egg, layers: [] })), { cv, page } = r, sound = new Sound(); let t = 0, last = 0, on = false, over = false, landed = false;
   const box = h('div', { class: 'cinema' }, cv, h('button', { type: 'button', class: 'skip', onclick: () => { audio.unlock(); end(); } }, tr('Passer', 'Skip')));
@@ -48,17 +50,22 @@ export function film(o: Film) {
 }
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-/** The page behind /?intro : the film over and over, with a clock and the name of the shot, to talk about it. /?intro=36 starts at that second. */
-export function review(from: number) {
-  const pack = () => packBody({ ...plainEgg(newSeed()), layers: [] }), r = reel(pack()), long = lasts(r.page.hatch); let t = Math.min(long - 0.1, Math.max(0, from || 0)), last = 0, on = false, play = true, seen = -1, sound = new Sound();
-  const cut = () => { sound.stop(); sound = new Sound(); void sound.load(); }, label = h('b', null, ''), bar = h('input', { type: 'range', min: '0', max: String(long), step: '0.1', 'aria-label': 'Moment du film' }), key = h('button', { type: 'button', class: 'key' }, '❚❚');
+/** The page behind /?intro : the film over and over, with a clock and the name of the shot, to talk about it, and its tunes to compare. /?intro=36 starts at that second, &son=2 with the second tune, &course=0 without the tune of the race. */
+export function review(ask: URLSearchParams) {
+  const mix: Mix = { tune: ask.get('son') === '2' ? 1 : ask.get('son') === '1' ? 0 : MIX.tune, race: ask.has('course') ? ask.get('course') !== '0' : MIX.race }, from = Number(ask.get('intro'));
+  const pack = () => packBody({ ...plainEgg(newSeed()), layers: [] }), r = reel(pack()), long = lasts(r.page.hatch); let t = Math.min(long - 0.1, Math.max(0, from || 0)), last = 0, on = false, play = true, busy = false, seen = -1, sound = new Sound({ ...mix });
+  /** The sound starts over, from where the picture is, once its recordings are there. */
+  const cut = () => { sound.stop(); const s = sound = new Sound({ ...mix }); busy = true; void s.load().then(() => { if (s === sound) busy = false; }); }, label = h('b', null, ''), bar = h('input', { type: 'range', min: '0', max: String(long), step: '0.1', 'aria-label': 'Moment du film' }), key = h('button', { type: 'button', class: 'key' }, '❚❚');
   const run = (go: boolean) => { audio.unlock(); if (go === play) return; play = go; cut(); key.textContent = go ? '❚❚' : '▶'; key.setAttribute('aria-label', go ? 'Pause' : 'Lecture'); }, go = (to: number) => { t = Math.min(long - 0.1, Math.max(0, to)); seen = -1; cut(); };
   key.setAttribute('aria-label', 'Pause'); key.addEventListener('click', () => run(!play)); r.cv.addEventListener('click', () => { if (audio.awake()) run(!play); else audio.unlock(); }); bar.addEventListener('input', () => go(Number(bar.value)));
-  const hint = h('div', { class: 'hint' }, 'Touche l’image pour le son'), box = h('div', { class: 'cinema review' }, r.cv, hint, h('div', { class: 'deck' }, key, h('div', { class: 'grow' }, label, bar)));
+  const pick = (name: string, on: () => boolean, choose: () => void) => { const b = h('button', { type: 'button', class: 'pick', onclick: () => { audio.unlock(); choose(); } }, name); marks.push(() => b.setAttribute('aria-pressed', String(on()))); return b; }, marks: (() => void)[] = [];
+  const set = (o: Partial<Mix>) => { Object.assign(mix, o); for (const m of marks) m(); cut(); const q = new URLSearchParams(location.search); q.set('son', String(mix.tune + 1)); q.set('course', mix.race ? '1' : '0'); history.replaceState(null, '', `?${q}`); };
+  const tunes = h('div', { class: 'picks', role: 'group', 'aria-label': 'Musique' }, pick('Son 1', () => mix.tune === 0, () => set({ tune: 0 })), pick('Son 2', () => mix.tune === 1, () => set({ tune: 1 }))), runs = h('div', { class: 'picks', role: 'group', 'aria-label': 'Musique pendant la course' }, pick('Course', () => mix.race, () => set({ race: true })), pick('Même son', () => !mix.race, () => set({ race: false }))); for (const m of marks) m();
+  const hint = h('div', { class: 'hint' }, 'Touche l’image pour le son'), box = h('div', { class: 'cinema review' }, r.cv, hint, h('div', { class: 'deck' }, h('div', { class: 'row' }, key, h('div', { class: 'grow' }, label, bar)), h('div', { class: 'row' }, tunes, h('i', null, 'Départ :'), runs)));
   window.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); run(!play); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(t + (e.key === 'ArrowLeft' ? -2 : 2)); } });
   const step = (ts: number) => {
-    requestAnimationFrame(step); const took = last ? (ts - last) / 1000 : 0; last = ts; if (!on) return; hint.hidden = !!audio.awake(); if (play) t = sound.sync(t + Math.min(0.1, took));
+    requestAnimationFrame(step); const took = last ? (ts - last) / 1000 : 0; last = ts; if (!on) return; hint.hidden = !!audio.awake(); if (play && !busy) t = sound.sync(t + Math.min(0.1, took));
     if (t >= long) { t = 0; cut(); r.page.hatch!.pack = pack(); } if (play || t !== seen) { r.show(t); seen = t; if (play) r.pace(took); label.textContent = `${clock(t)}  ·  ${shotName(t)}`; bar.value = String(t); }
   };
-  show(screen('solid')); ui.append(box); void keepAwake(true); requestAnimationFrame(step); void ready(sound).then(() => { on = true; });
+  show(screen('solid')); ui.append(box); void keepAwake(true); requestAnimationFrame(step); void ready(sound).then(() => { on = true; for (const tune of [0, 1] as const) void new Sound({ tune, race: true }).load(); });
 }
