@@ -68,7 +68,7 @@ const drops = [
   { url: source, name: 'Source' }, { url: sirop, name: 'Sirop' }, { url: bulle, name: 'Bulle' },
   { url: creme, name: 'Crème' }, { url: perle, name: 'Perle' },
 ];
-/** The page behind /?intro : the film over and over, with a clock and the name of the shot, to talk about it, and its tunes to compare. /?intro=36 starts at that second, &son=2 with the second tune, &course=0 without the tune of the race, &fin=3 with the third end. */
+/** The page behind /?intro : the film over and over, with a clock and the name of the shot, to talk about it, and its tunes to compare. /?intro=36 starts at that second, &son=2 with the second tune, &course=1 with the tune of the race, &fin=3 with the third end. */
 export function review(ask: URLSearchParams) {
   const place = (name: string, list: unknown[], or: number) => (list[Number(ask.get(name)) - 1] ? Number(ask.get(name)) - 1 : or);
   const audition = ask.has('goutte'), mix: Mix = { tune: place('son', TUNES, MIX.tune), end: place('fin', ENDS, MIX.end), race: ask.has('course') ? ask.get('course') !== '0' : MIX.race };

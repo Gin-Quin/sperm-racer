@@ -3,7 +3,7 @@ import * as audio from '../audio';
 import { studio, type Studio } from '../audio';
 import { dayAt } from './camp';
 import { CATCH, FALL, HAT } from './finale';
-import gouffre from './gouttes/04-gouffre.mp3';
+import creme from './gouttes/09-creme.mp3';
 import { EGG, END, LIGHT, LOGO, M, PIECES, SHOW } from './marks';
 import { DIVE, LOOK, MEET, OUT, RISE } from './rush';
 import { PLOP } from './valley';
@@ -13,7 +13,7 @@ const VOICE = Object.values(import.meta.glob<string>('./voice.mp3', { eager: tru
 type Cue = [number, (at: number, S: Studio) => void];
 /** What is chosen on the review page, and what players hear. `tune`, `end`: places in TUNES and ENDS. `race`: the tune of the first race, from the start to the species. */
 export interface Mix { tune: number; race: boolean; end: number; drop?: string; solo?: boolean }
-export const MIX: Mix = { tune: 0, race: true, end: 0, drop: gouffre };
+export const MIX: Mix = { tune: 6, race: false, end: 0, drop: creme };
 
 /** A stretch of a recording: from, to, both in the film, then where it starts in the recording, how long it takes to come in and to go. */
 type Part = [number, number, number, number?, number?];
