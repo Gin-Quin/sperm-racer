@@ -1,9 +1,12 @@
 // Showing creatures to the world: pictures, and a public showcase with its own address.
-import { MAX_EXHIBITS, unpackBody, type Exhibit } from '../../shared/beast';
+import { MAX_EXHIBITS, unpackBody, type Body, type Exhibit } from '../../shared/beast';
+import { unpackGenome } from '../../shared/genes';
 import type { ShelfPut } from '../../shared/protocol';
 import { dialog, toast } from '../app';
-import { drawBeast } from '../beast/draw';
-import { frameOf } from '../beast/view';
+import { drawBody } from '../beast/draw';
+import type { Form } from '../beast/forms';
+import { drawSperm } from '../beast/sperm';
+import { castShadow, frameOf, type FrameOpts } from '../beast/view';
 import { species, title } from '../beast/words';
 import { btn, h } from '../dom';
 import { habitat } from '../draw/habitat';
@@ -18,22 +21,28 @@ function plaque(x: C2, y: number) { x.fillStyle = INK; x.beginPath(); x.roundRec
 const BODY = '700 36px "Grandstander Variable"';
 function line(x: C2, t: string, y: number, z = 38, col = INK) { x.font = BODY.replace('36', String(z)); const w = x.measureText(t).width; if (w > 960) x.font = BODY.replace('36', String((z * 960) / w)); x.textAlign = 'center'; x.fillStyle = col; x.fillText(t, W / 2, y); }
 
-/** A creature in its habitat, with its nameplate. */
-export function portrait(b: { name: string; pack: string }): HTMLCanvasElement {
+type Sitter = { pack: string; genes?: string };
+/** Stands somebody in a w x h box, under the form chosen. */
+function pose(x: C2, body: Body, b: Sitter, form: Form, w: number, h: number, o: FrameOpts, t = 1.3, boil = 0) {
+  const genome = unpackGenome(b.genes ?? ''), f = frameOf(body, w, h, { ...o, form, genome }); castShadow(x, f, form); x.save(); x.translate(f.x, f.y); x.scale(f.s, f.s);
+  if (form === 'sperm') drawSperm(x, body, genome, { t, boil }); else drawBody(x, body, form, { t, boil }); x.restore();
+}
+/** A creature or its sperm in its habitat, with its nameplate. */
+export function portrait(b: Sitter & { name: string }, form: Form = 'creature'): HTMLCanvasElement {
   const [cv, x] = sheet(), body = unpackBody(b.pack), n = body.layers.length, floor = 880; habitat(x, W, 1080, body.home, floor);
-  const f = frameOf(body, W, 1010, 46, floor); x.save(); x.translate(f.x, f.y); x.scale(f.s, f.s); drawBeast(x, body, { t: 1.3, boil: 0 }); x.restore();
+  pose(x, body, b, form, W, 1010, { pad: 46, floor });
   plaque(x, 1010); write(x, b.name, 1130, 96, '#ffc93c'); line(x, species(body), 1190, 40, '#a3264f'); line(x, tr(`Niveau ${n} · ${title(n)}`, `Level ${n} · ${title(n)}`), 1246, 38); line(x, SITE, 1312, 32, '#7a6a9a'); return cv;
 }
 /** Everybody together, the tall ones at the back. */
-export function family(owner: string, list: { pack: string }[]): HTMLCanvasElement {
-  const [cv, x] = sheet(), all = list.slice(0, 30).map((b) => unpackBody(b.pack)).sort((a, b) => b.layers.length - a.layers.length), n = all.length;
+export function family(owner: string, list: Sitter[], form: Form = 'creature'): HTMLCanvasElement {
+  const [cv, x] = sheet(), all = list.slice(0, 30).map((b) => ({ ...b, body: unpackBody(b.pack) })).sort((a, b) => b.body.layers.length - a.body.layers.length), n = all.length;
   // As many rows as it takes for everybody to look as big as possible.
   let rows = 1, w = 0; for (let r = 1; r <= Math.min(6, n || 1); r++) { const fit = Math.min(1040 / (0.74 * (Math.ceil(n / r) - 1) + 1), 1030 / (1 + (r - 1) * 0.68) / 1.2); if (fit > w + 8) { w = fit; rows = r; } }
-  const per = Math.ceil(n / rows), hh = w * 1.2, cell = w * 0.74, front = rows === 1 ? 1030 : 1096, line0 = front - (rows - 1) * hh * 0.68; habitat(x, W, 1190, all[0]?.home ?? 0, Math.max(300, line0 - 60));
+  const per = Math.ceil(n / rows), hh = w * 1.2, cell = w * 0.74, front = rows === 1 ? 1030 : 1096, line0 = front - (rows - 1) * hh * 0.68; habitat(x, W, 1190, all[0]?.body.home ?? 0, Math.max(300, line0 - 60));
   for (let r = 0; r < rows; r++) all.slice(r * per, (r + 1) * per).forEach((b, k, row) => {
-    const f = frameOf(b, w, hh, 6, hh * 0.92); x.save(); x.translate(W / 2 + (k - (row.length - 1) / 2) * cell - w / 2 + (r % 2 ? 12 : -12), line0 + r * hh * 0.68 - hh * 0.92); x.translate(f.x, f.y); x.scale(f.s, f.s); drawBeast(x, b, { t: 1.3 + k, boil: k % 3 }); x.restore();
+    x.save(); x.translate(W / 2 + (k - (row.length - 1) / 2) * cell - w / 2 + (r % 2 ? 12 : -12), line0 + r * hh * 0.68 - hh * 0.92); pose(x, b.body, b, form, w, hh, { pad: 6, floor: hh * 0.92 }, 1.3 + k, k % 3); x.restore();
   });
-  plaque(x, 1140); write(x, tr(`La famille ${de(owner)}`, `${owner}’s family`), 1244, 84, '#ffc93c'); const lv = all.reduce((a, b) => a + b.layers.length, 0); line(x, tr(`${n} créature${n > 1 ? 's' : ''}, ${lv} évolution${lv > 1 ? 's' : ''} · ${SITE}`, `${n} creature${n > 1 ? 's' : ''}, ${lv} evolution${lv > 1 ? 's' : ''} · ${SITE}`), 1310, 32, '#7a6a9a'); return cv;
+  plaque(x, 1140); write(x, tr(`La famille ${de(owner)}`, `${owner}’s family`), 1244, 84, '#ffc93c'); const lv = all.reduce((a, b) => a + b.body.layers.length, 0); line(x, tr(`${n} créature${n > 1 ? 's' : ''}, ${lv} évolution${lv > 1 ? 's' : ''} · ${SITE}`, `${n} creature${n > 1 ? 's' : ''}, ${lv} evolution${lv > 1 ? 's' : ''} · ${SITE}`), 1310, 32, '#7a6a9a'); return cv;
 }
 
 async function sendPicture(cv: HTMLCanvasElement, name: string, text: string) {
@@ -67,12 +76,13 @@ async function link(text: string, beast?: string) {
   try { const id = await publish(); await sendLink(`${location.origin}/v/${id}${beast ? '/' + beast : ''}`, text); } catch { toast(tr('Le serveur ne répond pas. Réessaie dans un instant.', 'The server is not answering. Try again in a moment.')); }
 }
 const note = () => h('p', { class: 'sm dim' }, save.shelf ? tr('Ta vitrine est en ligne et se met à jour toute seule.', 'Your showcase is online and updates by itself.') : tr('Le lien montre ta vitrine à qui le reçoit. Tu peux la refermer quand tu veux.', 'The link shows your showcase to whoever gets it. You can close it whenever you like.'));
-export function shareBeast(b: Beast) {
+/** The picture shows the form that was on the screen. */
+export function shareBeast(b: Beast, form: Form = 'creature') {
   const n = b.pack.length / 8 - 1, text = tr(`Voici ${b.name}, niveau ${n}. Fais mieux !`, `Meet ${b.name}, level ${n}. Beat that!`);
-  const shut = dialog(h('h2', null, tr(`Partager ${b.name}`, `Share ${b.name}`)), btn(tr('Envoyer une image', 'Send a picture'), () => { shut(); void sendPicture(portrait(b), b.name, text); }, 'go'), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text, b.id); }, 'teal'), note(), btn(tr('Annuler', 'Cancel'), () => shut(), 's'));
+  const shut = dialog(h('h2', null, tr(`Partager ${b.name}`, `Share ${b.name}`)), btn(tr('Envoyer une image', 'Send a picture'), () => { shut(); void sendPicture(portrait(b, form), b.name, text); }, 'go'), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text, b.id); }, 'teal'), note(), btn(tr('Annuler', 'Cancel'), () => shut(), 's'));
 }
-export function shareShelf(again: () => void) {
+export function shareShelf(again: () => void, form: Form) {
   const text = tr('Viens voir mes créatures !', 'Come and see my creatures!');
-  const shut = dialog(h('h2', null, tr('Partager la vitrine', 'Share the showcase')), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text).then(again); }, 'go'), btn(tr('Photo de famille', 'Family photo'), () => { shut(); void sendPicture(family(ownerName(), save.beasts), 'famille', text); }, 'teal'), note(),
+  const shut = dialog(h('h2', null, tr('Partager la vitrine', 'Share the showcase')), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text).then(again); }, 'go'), btn(tr('Photo de famille', 'Family photo'), () => { shut(); void sendPicture(family(ownerName(), save.beasts, form), 'famille', text); }, 'teal'), note(),
     save.shelf && btn(tr('Refermer la vitrine', 'Close the showcase'), () => { shut(); void withdraw().then(() => { toast(tr('Vitrine refermée : le lien ne mène plus nulle part', 'Showcase closed: the link leads nowhere now')); again(); }, () => toast(tr('Le serveur ne répond pas. Réessaie dans un instant.', 'The server is not answering. Try again in a moment.'))); }, 's'), btn(tr('Annuler', 'Cancel'), () => shut(), 's'));
 }

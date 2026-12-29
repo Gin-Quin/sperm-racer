@@ -1,8 +1,9 @@
-// Puts a creature together: an egg, then every layer in the order it was won.
+// Puts a creature together: an egg, then every layer in the order it was won. The sperm shares this body (see `forms.ts`), and `sperm.ts` adds what is its own.
 import { SHAPES, type Body, type Egg, type Layer } from '../../shared/beast';
 import { mulberry } from '../../shared/rng';
 import type { Bi } from '../i18n';
 import { boilAt, INK, Pen, type C2, type P } from '../draw/ink';
+import { isLeg, wears, type Form } from './forms';
 import { TINTS, type Part } from './kit';
 import { partOf, restsOf } from './parts';
 import { variantsOf } from './variants';
@@ -10,7 +11,7 @@ import { variantsOf } from './variants';
 /** Feet of full size touch the ground there. */
 export const GROUND = 118;
 /** Height of the ground under a creature: below its lowest foot, or its belly. */
-export function groundOf(b: Body): number { let g = 72; for (const l of b.layers) { const p = partOf(l.p); if (p.cat === 'legs' && !l.hide) g = max(g, l.y + 68 * l.s * abs(cos(l.r))); } return min(g, 200); }
+export function groundOf(b: Body): number { let g = 72; for (const l of b.layers) { const p = partOf(l.p); if (isLeg(p) && !l.hide) g = max(g, l.y + 68 * l.s * abs(cos(l.r))); } return min(g, 200); }
 export const SHAPE_NAMES: Bi[] = [['Rond', 'Round'], ['Poire', 'Pear'], ['Haricot', 'Bean'], ['Coussin', 'Cushion'], ['Goutte', 'Drop'], ['Colline', 'Hill'], ['Pâte à modeler', 'Clay'], ['Patate', 'Potato']];
 const { cos, sin, abs, max, min } = Math, TAU = Math.PI * 2;
 /** Distance from the centre to the edge of the body, by angle (0 on the right, going down). */
@@ -43,17 +44,20 @@ function layer(c: C2, l: Layer, i: number, boil: number, t: number) {
 }
 
 export interface Look {
-  t: number; boil?: number; /** Hides the shadow on the ground. */ float?: boolean; /** Leaves out what surrounds the creature. */ bare?: boolean; noTail?: boolean; /** Stands still. */ calm?: boolean;
+  t: number; boil?: number; /** Leaves out what surrounds the creature. */ bare?: boolean; /** Stands still. */ calm?: boolean;
   /** Only the first layers, to replay an evolution. */ upTo?: number;
   /** Splits the drawing around one layer, for the workshop: what lies under it, the layer itself, or what covers it. */ cut?: { at: number; part: 'under' | 'self' | 'over' };
 }
-/** Draws around (0, 0), which is the middle of the body. */
-export function drawBeast(c: C2, b: Body, o: Look) {
+/** The creature, around (0, 0), which is the middle of the body. `shadow`: with the ground under it. */
+export function drawCreature(c: C2, b: Body, o: Look, shadow = false) {
+  if (shadow) { c.fillStyle = 'rgba(32,18,63,.17)'; c.beginPath(); c.ellipse(0, groundOf(b), 72, 10.5, 0, 0, 7); c.fill(); }
+  drawBody(c, b, 'creature', o);
+}
+/** What both forms have in common: the egg and the evolutions that this form wears. */
+export function drawBody(c: C2, b: Body, form: Form, o: Look) {
   const boil = o.boil ?? boilAt(o.t), t = o.t, n = min(o.upTo ?? 999, b.layers.length), q = TINTS[b.col] ?? TINTS[0];
-  const on = b.layers.slice(0, n).map((l, i) => ({ l, i, cat: partOf(l.p).cat })).filter((e) => !(o.bare && e.cat === 'aura')), has = (k: string) => on.some((x) => x.cat === k && !x.l.hide);
+  const on = b.layers.slice(0, n).map((l, i) => ({ l, i, cat: partOf(l.p).cat })).filter((e) => wears(form, e.l) && !(o.bare && e.cat === 'aura')), has = (k: string) => on.some((x) => x.cat === k && !x.l.hide);
   const p = new Pen(c, 3 + (b.seed % 90), boil, INK, 1), sh = outline(b.shape), body = p.curve(sh, true), ops: [number, () => void][] = [];
-  if (!o.float) ops.push([-1, () => { c.fillStyle = 'rgba(32,18,63,.17)'; c.beginPath(); c.ellipse(0, groundOf(b), 72, 10.5, 0, 0, 7); c.fill(); }]);
-  if (!has('tail') && !o.noTail) ops.push([-1, () => { const e = new Pen(c, 5, boil), a: P[] = []; for (let i = 0; i < 7; i++) a.push([42 + i * 9, 34 - i * 4 + sin(t * 5 - i) * i * 1.3]); e.ribbon(a, (f) => 14 - f * 10, { f: q.a, lw: 3.2 }); }]);
   for (const e of on) if (e.l.back) ops.push([e.i, () => layer(c, e.l, e.i, boil, t)]);
   ops.push([-1, () => {
     p.paint(body, { f: q.a, s: false });
@@ -76,12 +80,13 @@ export function drawBeast(c: C2, b: Body, o: Look) {
   c.restore();
 }
 
-/** Space taken by a creature, for whoever has to frame it: left, top, right, bottom. */
-export function extent(b: Body, bare = false): [number, number, number, number] {
-  let l = -76, t = -72, r = b.layers.some((k) => partOf(k.p).cat === 'tail') ? 76 : 104, d = groundOf(b) + 11;
+export type Edges = [left: number, top: number, right: number, bottom: number];
+/** Space taken by the body of a form, for whoever has to frame it. The flagellum is not counted: see `spermExtent`. */
+export function extent(b: Body, bare = false, form: Form = 'creature'): Edges {
+  let l = -76, t = -72, r = 76, d = form === 'creature' ? groundOf(b) + 11 : 72;
   for (const k of b.layers) {
-    const p = partOf(k.p); if (k.hide || p.cat === 'skin' || (bare && p.cat === 'aura')) continue;
-    const [w, h] = p.box, up = UP.has(p.cat) || p.id === 201 || p.id === 200 ? 1 : 0, dn = p.cat === 'legs' ? 1 : 0, cs = cos(k.r), sn = sin(k.r);
+    const p = partOf(k.p); if (!wears(form, k) || k.hide || p.cat === 'skin' || (bare && p.cat === 'aura')) continue;
+    const [w, h] = p.box, up = UP.has(p.cat) || p.id === 201 || p.id === 200 ? 1 : 0, dn = isLeg(p) ? 1 : 0, cs = cos(k.r), sn = sin(k.r);
     for (const s of k.pair ? [1, -1] : [1]) for (const [x, y] of [[-w, up ? -h : -h], [w, -h], [-w, up ? h * 0.15 : h], [w, up ? h * 0.15 : h]]) {
       const Y = dn ? max(y, -10) : y, X = k.flip ? -x : x, a = (k.x + (X * cs - Y * sn) * k.s * 0.92) * s, z = k.y + (X * sn + Y * cs) * k.s * 0.92;
       l = min(l, a); r = max(r, a); t = min(t, z); d = max(d, z);
@@ -90,11 +95,11 @@ export function extent(b: Body, bare = false): [number, number, number, number] 
   return [max(l, -260), max(t, -260), min(r, 260), min(d, 230)];
 }
 const UP = new Set(['hat', 'top']);
-/** Room that surely holds every stroke of a creature without its aura, however far its parts were moved or enlarged: left, top, right, bottom. A few drawings overflow their frame, hence the margin. */
-export function reach(b: Body): [number, number, number, number] {
+/** Room that surely holds every stroke of a body without its aura, however far its parts were moved or enlarged. A few drawings overflow their frame, hence the margin. */
+export function reach(b: Body, form: Form): Edges {
   let l = -90, t = -90, r = 90, d = 90;
   for (const k of b.layers) {
-    const p = partOf(k.p); if (k.hide || p.cat === 'skin' || p.cat === 'aura') continue;
+    const p = partOf(k.p); if (!wears(form, k) || k.hide || p.cat === 'skin' || p.cat === 'aura') continue;
     const w = (p.box[0] * 1.1 + 14) * k.s, h = (p.box[1] * 1.1 + 14) * k.s, cs = abs(cos(k.r)), sn = abs(sin(k.r)), W = w * cs + h * sn + 6, H = w * sn + h * cs + 6;
     for (const x of k.pair ? [k.x, -k.x] : [k.x]) { l = min(l, x - W); r = max(r, x + W); } t = min(t, k.y - H); d = max(d, k.y + H);
   }

@@ -21,6 +21,7 @@
     "test:solo": "node scripts/solo.mjs",
     "test:bosses": "node scripts/bosses.mjs",
     "test:mutations": "node scripts/mutations.mjs",
+    "test:forms": "node scripts/forms.mjs",
     "test:training": "node scripts/training.mjs",
     "test:multi": "node scripts/multi.mjs",
     "test:net": "node scripts/net.mjs",

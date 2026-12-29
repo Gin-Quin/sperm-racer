@@ -1,7 +1,7 @@
 // What the winner becomes, what the player already did once, and the egg that starts the game.
 import { unpackBody } from '../../shared/beast';
 import { n2 } from '../../shared/rng';
-import { drawBeast, groundOf, outline } from '../beast/draw';
+import { drawCreature, groundOf, outline } from '../beast/draw';
 import { TINTS } from '../beast/kit';
 import { tr } from '../i18n';
 import { DISPLAY, dots, INK, Pen, sprite, type C2, type P } from '../draw/ink';
@@ -16,7 +16,7 @@ const say = (f: Shot, s: string, x: number, y: number, px: number, fill: string,
 export const HEIR = () => local(302, 91);
 
 /** Nothing but its shape, in one colour. */
-const shape = (c: C2, name: string, col: string) => sprite(c, name, 540, 540, 0, (_p, x) => { drawBeast(x, HEIR(), { t: 1, boil: 0, float: true, calm: true, bare: true }); x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(-300, -300, 600, 600); }, 0.7);
+const shape = (c: C2, name: string, col: string) => sprite(c, name, 540, 540, 0, (_p, x) => { drawCreature(x, HEIR(), { t: 1, boil: 0, calm: true, bare: true }); x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(-300, -300, 600, 600); }, 0.7);
 /** Before the light comes on: a shadow, with a thin edge of light on its shoulders. */
 export const silhouette = (c: C2) => { for (const [x, y] of [[-3.4, -2.6], [3.4, -2.6], [0, -4]]) { c.save(); c.translate(x, y); shape(c, '@heirrim', '#d9b8ff'); c.restore(); } shape(c, '@heirdark', '#0c0620'); };
 /** When its hat hits the floor, after the light: in the silence, once the last word is said. */
@@ -98,6 +98,6 @@ function hatch(f: Shot, p: Pen, h: Hatch, e: number, land: number) {
   const zig: P[] = []; for (let i = 0; i <= 12; i++) zig.push([-R * 1.12 + (i / 12) * R * 2.24, (i % 2 ? 13 : -13) + n2(i, 7) * 8 - 8]); const cracked = e < 1 ? 0 : e < 1.45 ? 0.36 : e < 1.85 ? 0.7 : 1;
   const crack = (l: P[]) => p.clip(p.curve(shell(1.015), true), () => p.paint(p.edges(l, false), { lw: 4.6 }));
   const half = (top: boolean) => { c.save(); if (open > 0) { c.translate(top ? 40 * open : -8 * open, top ? -190 * open - 40 * sin(open * PI) : 90 * open); c.rotate(top ? open * 1.3 : -open * 0.12); c.globalAlpha = 1 - span(open, 0.55, 1); } const clip = new Path2D(); clip.moveTo(-R * 1.6, top ? -R * 1.7 : R * 1.7); for (const [x, z] of [[-R * 1.6, 0] as P, ...zig, [R * 1.6, 0] as P]) clip.lineTo(x, z); clip.lineTo(R * 1.6, top ? -R * 1.7 : R * 1.7); clip.closePath(); c.save(); c.clip(clip); const s = p.paint(p.curve(shell(1), true), { f: '#fff6e6', lw: 5, off: 0 }); p.clip(s, () => { for (let i = 0; i < 13; i++) p.blob((n2(i, 151) - 0.5) * R * 1.9, (n2(i, 152) - 0.5) * R * 2.3, 9 + n2(i, 153) * 13, 8 + n2(i, 153) * 12, { f: q.a, dots: q.b, dr: 1.2, s: false }); p.blob(-R * 0.42, -R * 0.6, 13, 26, { f: '#fff', s: false, rot: 0.5 }); }); c.restore(); if (open > 0) crack(zig); c.restore(); };
-  if (open > 0) { const a = lerp(0, 1, pop(open)), x = lerp(0, h.x, home), s = lerp(0.95, h.s, home) * lerp(0.75, 1, a), by = lerp(fy - g * 0.95 - sin(open * PI) * 40, h.y, home); if (e < 2.9) { c.save(); c.globalAlpha = 0.8 * (1 - span(e, 2.05, 2.9)); c.fillStyle = '#fffbe0'; c.beginPath(); for (let i = 0; i < 12; i++) { const r = (i / 12) * PI * 2 + e; c.moveTo(0, 40); c.lineTo(cos(r) * 420, 40 + sin(r) * 420); c.lineTo(cos(r + 0.26) * 420, 40 + sin(r + 0.26) * 420); } c.fill(); c.restore(); } at(c, x, by, s, 0, () => drawBeast(c, b, { t: f.t, boil: f.boil, float: true, calm: true })); }
+  if (open > 0) { const a = lerp(0, 1, pop(open)), x = lerp(0, h.x, home), s = lerp(0.95, h.s, home) * lerp(0.75, 1, a), by = lerp(fy - g * 0.95 - sin(open * PI) * 40, h.y, home); if (e < 2.9) { c.save(); c.globalAlpha = 0.8 * (1 - span(e, 2.05, 2.9)); c.fillStyle = '#fffbe0'; c.beginPath(); for (let i = 0; i < 12; i++) { const r = (i / 12) * PI * 2 + e; c.moveTo(0, 40); c.lineTo(cos(r) * 420, 40 + sin(r) * 420); c.lineTo(cos(r + 0.26) * 420, 40 + sin(r + 0.26) * 420); } c.fill(); c.restore(); } at(c, x, by, s, 0, () => drawCreature(c, b, { t: f.t, boil: f.boil, calm: true })); }
   if (open < 1) at(c, 0, y, 1, rock, () => { c.translate(0, R * 1.18); c.scale(2 - flatK, flatK); c.translate(0, -R * 1.18); half(false); half(true); if (!open && cracked) crack(zig.slice(0, Math.ceil(1 + 12 * cracked))); });
 }

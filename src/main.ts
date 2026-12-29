@@ -9,6 +9,7 @@ import { btn, h } from './dom';
 import { tr } from './i18n';
 import { current, dueLevel, levelOf, mutationsDue, persist, save } from './store';
 import { news, settings } from './ui/extras';
+import { formSwitch, shown } from './ui/forms';
 import { ibtn, icon } from './ui/icons';
 import { invited, join, leaveRoom, multi, pending } from './ui/multi';
 import { sheet, showcase, visit } from './ui/showcase';
@@ -21,7 +22,7 @@ import { makeCircuit, makeWorld, type Order } from './world';
 import { tutorial } from './ui/tutorial';
 import { create, evolve, mutate, newEgg, replay, retouch } from './ui/workshop';
 
-function home() { leaveRoom(); void keepAwake(false); backdropRace(); audio.play(-1); menu(); }
+function home() { shown.form = 'creature'; leaveRoom(); void keepAwake(false); backdropRace(); audio.play(-1); menu(); }
 Object.assign(nav, { home, play });
 
 const logo = () => h('h1', { class: 'logo' }, h('span', { 'data-t': 'Sperm' }, 'Sperm'), h('span', { 'data-t': 'Racer' }, 'Racer'));
@@ -40,7 +41,7 @@ function menu() {
   const note = due ? tr(`Évolution n° ${levelOf(b) + 1} à poser`, `Evolution no. ${levelOf(b) + 1} to place`) : mutationsDue(b) ? tr(`Mutation du niveau ${dueLevel(b)} à choisir`, `Level ${dueLevel(b)} mutation to choose`) : '';
   show(screen('home', logo(), h('div', { class: 'grow' }),
     h('div', { class: 'row pickone' }, many && btn(icon('back', 26), () => turn(-1), 'round s', { 'aria-label': tr('Créature précédente', 'Previous creature') }),
-      h('button', { type: 'button', class: 'case hero', 'aria-label': tr(`Voir ${b.name}`, `See ${b.name}`), onclick: () => { audio.unlock(); audio.fx.ui(); news(() => sheet(b)); } }, h('div', { class: 'window' }, beastView(w, hh, () => b.pack, { home: true, pad: 10 })), h('div', { class: 'plate' }, h('b', null, b.name), h('small', null, tr(`niveau ${levelOf(b)}`, `level ${levelOf(b)}`)))),
+      h('div', { class: 'posed' }, h('button', { type: 'button', class: 'case hero', 'aria-label': tr(`Voir ${b.name}`, `See ${b.name}`), onclick: () => { audio.unlock(); audio.fx.ui(); news(() => sheet(b)); } }, h('div', { class: 'window' }, beastView(w, hh, () => b.pack, { home: true, pad: 10, form: () => shown.form, genes: () => b.genes })), h('div', { class: 'plate' }, h('b', null, b.name), h('small', null, tr(`niveau ${levelOf(b)}`, `level ${levelOf(b)}`)))), formSwitch(shown).el),
       many && btn(icon('next', 26), () => turn(1), 'round s', { 'aria-label': tr('Créature suivante', 'Next creature') })),
     h('div', { class: 'menu' }, ibtn('friends', tr('Jouer avec des amis', 'Play with friends'), () => news(multi), 'pink'),
       ibtn('story', [tr('Scénario', 'Story'), note && h('small', null, note)], () => news(() => play()), 'yel'),

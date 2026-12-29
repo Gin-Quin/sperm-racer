@@ -4,7 +4,7 @@ import { tr } from '../i18n';
 import { LAYERS, layerOf, TOP_RATE, type Race, type Racer } from '../race';
 import { LAYER_COL } from './egg';
 import { BODY, INK, sprite, type C2 } from './ink';
-import { beastSprite } from './swimmer';
+import { spermSprite } from './swimmer';
 
 type Text = (s: string, x: number, y: number, size: number, o?: { f?: string; a?: CanvasTextAlign; font?: string; lw?: number; w?: number }) => void;
 /** `k`: size of a unit when the screen is 400 wide. */
@@ -34,9 +34,9 @@ export function standings(b: Board, race: Race) {
   // Rivals above the line: a face for friends and for the three most dangerous, a dot for the rest.
   const rivals = race.order.filter((r) => r !== me && r.dig > 0 && r.fin === null); for (let i = rivals.length - 1; i >= 0; i--) {
     const r = rivals[i], x = X(r.dig), hot = r.dig > 0.85; if (i > 2 && r.bot) { c.fillStyle = INK; c.beginPath(); c.arc(x, y - 7 * k, 5 * k, 0, 7); c.fill(); c.fillStyle = '#ff8a3c'; c.beginPath(); c.arc(x, y - 7 * k, 3 * k, 0, 7); c.fill(); continue; }
-    c.save(); c.translate(x + (hot ? Math.sin(t * 50) * 1.6 * k : 0), y - 17 * k - Math.abs(Math.sin(r.phase / 2)) * 4 * k); const q = 0.62 * k * (hot ? 1.18 : 1); c.scale(q, q); c.rotate(Math.sin(r.phase / 2) * 0.16); beastSprite(c, r.skin.pack, b.boil); c.restore();
+    c.save(); c.translate(x + (hot ? Math.sin(t * 50) * 1.6 * k : 0), y - 17 * k - Math.abs(Math.sin(r.phase / 2)) * 4 * k); const q = 0.62 * k * (hot ? 1.18 : 1); c.scale(q, q); c.rotate(Math.sin(r.phase / 2) * 0.16); spermSprite(c, r.skin.pack, b.boil); c.restore();
   }
-  if (me.fin !== null) return; const x = X(me.dig), hot = me.dig > 0.85; c.save(); c.translate(x, y + h + 15 * k + Math.abs(Math.sin(me.phase / 2)) * 3 * k); c.scale(0.82 * k, 0.82 * k); beastSprite(c, me.skin.pack, b.boil, true); c.restore();
+  if (me.fin !== null) return; const x = X(me.dig), hot = me.dig > 0.85; c.save(); c.translate(x, y + h + 15 * k + Math.abs(Math.sin(me.phase / 2)) * 3 * k); c.scale(0.82 * k, 0.82 * k); spermSprite(c, me.skin.pack, b.boil, true); c.restore();
   const left = me.dig > 0.72; b.text(`${Math.floor(me.dig * 100)} %`, x + (left ? -22 : 22) * k, y + h + 17 * k, (hot ? 26 : 22) * k, { a: left ? 'right' : 'left', f: hot ? '#ff7aa8' : '#ffe45c' });
 }
 

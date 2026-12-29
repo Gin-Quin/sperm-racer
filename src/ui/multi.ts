@@ -21,6 +21,7 @@ import { EMOTES } from '../stage';
 import { current, levelOf, meetEgg, persist, save } from '../store';
 import { ruleOf } from '../text';
 import { CIRCUIT_THEME, EGGS, makeCircuit, makeWorld, TUNE_OF } from '../world';
+import { framed } from './forms';
 import { shareBeast } from './share';
 import { backdropRace, introOf } from './solo';
 import { tutorial } from './tutorial';
@@ -138,7 +139,7 @@ function race(info: RaceInfo, back?: Back) {
   const n = net!, room = n.room!, paid = mp.paid; clearTimeout(mp.hold); mp = { ...blank(), info, paid };
   if (!info.racers.includes(n.you)) { // too late for this one
     const b = current()!; show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Course en cours', 'Race in progress')), close(nav.home)), h('p', null, info.index + 1 < info.of ? tr(`${b.name} entre en piste à la prochaine.`, `${b.name} joins the next one.`) : tr('C’est la dernière de la coupe. Reste pour la revanche !', 'It is the last one of the cup. Stay for the rematch!')),
-      h('div', { class: 'window' }, beastView(Math.min(ui.clientWidth - 36, 420), Math.min(230, ui.clientHeight * 0.28), () => b.pack, { home: true, pad: 10 })), h('div', { class: 'players' }, room.players.filter((p) => info.racers.includes(p.id)).map((p) => row(p, tr('en piste', 'racing')))), h('div', { class: 'grow' }), btn(tr('Quitter le salon', 'Leave the room'), nav.home, 's'))); return; }
+      framed(Math.min(ui.clientWidth - 36, 420), Math.min(230, ui.clientHeight * 0.28), () => b.pack, () => b.genes), h('div', { class: 'players' }, room.players.filter((p) => info.racers.includes(p.id)).map((p) => row(p, tr('en piste', 'racing')))), h('div', { class: 'grow' }), btn(tr('Quitter le salon', 'Leave the room'), nav.home, 's'))); return; }
   const world = info.theme >= CIRCUIT_THEME ? makeCircuit(info.theme - CIRCUIT_THEME, info.seed, info.egg) : makeWorld({ seed: info.seed, theme: info.theme, diff: info.hard * 0.85, gold: info.egg, egg: EGGS[info.boss ?? -1], gentle: info.index === 0 }), r = mulberry(info.seed);
   audio.unlock(); void keepAwake(true); audio.play(TUNE_OF[world.theme]);
   const players = info.racers.map((id) => { const p = room.players.find((x) => x.id === id); return makeRacer(id, id === n.you ? 'me' : 'net', p?.name ?? '?', { pack: p?.pack ?? 'AQALAAEA', trail: p?.trail ?? 0 }, unpackGenome(p?.genes ?? '')); });
@@ -169,7 +170,7 @@ function results() {
 }
 function podium(room: RoomInfo) {
   hold(false); const n = net!, list = [...room.players].sort((a, b) => b.points - a.points), w = list[0], key = `${room.code}${room.players.map((p) => p.wins).join()}`, first = document.querySelector('[data-podium]')?.getAttribute('data-podium') !== key; if (first) party(90);
-  const root = screen('night', h('div', { class: 'center' }, h('span', { class: 'tag y' }, tr('La coupe est à', 'The cup goes to')), h('h2', null, w.name)), h('div', { class: 'window' }, beastView(Math.min(ui.clientWidth - 36, 420), Math.min(270, ui.clientHeight * 0.32), () => w.pack, { home: true, pad: 12 })), h('p', { class: 'center' }, h('b', null, w.beast), h('br', null), h('small', { class: 'latin' }, species(unpackBody(w.pack)))),
+  const root = screen('night', h('div', { class: 'center' }, h('span', { class: 'tag y' }, tr('La coupe est à', 'The cup goes to')), h('h2', null, w.name)), framed(Math.min(ui.clientWidth - 36, 420), Math.min(270, ui.clientHeight * 0.32), () => w.pack, () => w.genes, 12), h('p', { class: 'center' }, h('b', null, w.beast), h('br', null), h('small', { class: 'latin' }, species(unpackBody(w.pack)))),
     h('div', { class: 'players' }, list.map((p) => row(p, tr(`${p.points} pts`, `${p.points} pts`)))), h('div', { class: 'grow' }),
     h('div', { class: 'row' }, btn(tr('Partager ma créature', 'Share my creature'), () => shareBeast(current()!), 's teal'), btn(tr('Quitter', 'Leave'), nav.home, 's')), n.host ? btn(tr('Revanche', 'Rematch'), () => n.send({ t: 'again' }), 'go') : h('p', { class: 'center sm' }, tr('L’hôte peut lancer une revanche.', 'The host can start a rematch.')));
   root.setAttribute('data-podium', key); show(root);

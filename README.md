@@ -29,6 +29,9 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/stage.ts` | Boucle de jeu, caméra, effets, affichage en course |
 | `src/draw/` | Dessin des pistes et des nageurs |
 | `src/beast/` | Les 237 morceaux de créature, leur placement et leur dessin |
+| `src/beast/forms.ts` | Créature et spermatozoïde : ce que chacun porte |
+| `src/beast/sperm.ts` | Ce que seul le spermatozoïde a : le flagelle et les mutations |
+| `src/ui/forms.ts` | L'interrupteur entre les deux vues, et ce que l'accueil et la vitrine montrent |
 | `src/ui/` | Écrans : atelier, vitrine, courses, entraînement (`training.ts`), salons, partage. Les icônes des boutons sont dans `icons.ts` |
 | `src/draw/trail.ts` | La traînée d'une créature : forme et couleur, dans un seul nombre |
 | `src/input.ts` | Reconnaissance des gestes du pouce |
@@ -51,6 +54,11 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
   - Tout est dessiné en direct, sans vidéo. Les images suivent la voix, jamais l'inverse.
   - Pour changer la voix : `sh scripts/voice.sh enregistrement.wav`, puis recopier les instants des phrases dans `src/intro/marks.ts`. `HOLDS`, dans le même fichier, ajoute des silences entre les phrases sans toucher à l'enregistrement ; chaque musique est jouée telle quelle, sans montage et à volume constant (`TUNES`, `ENDS` et `LEVEL` dans `score.ts`). `src/intro/voice.mp3` n'est pas dans le dépôt tant que la voix est provisoire : sans lui, le film passe avec ses sous-titres.
   - Pour vérifier : `pnpm test:film` (le parcours), `node scripts/intro.mjs 10 20 1` (planche d'images), `node scripts/mix.mjs` (la voix contre le reste). Les deux derniers demandent `vite --port 5199`.
+- La créature et le spermatozoïde sont le même être sous deux formes (`Form` dans `src/beast/forms.ts`). La créature porte toutes les évolutions. Le spermatozoïde est la créature avec un flagelle à la place des pattes, et lui seul montre les mutations.
+  - Seule la créature est enregistrée. Le spermatozoïde s'en déduit toujours : ajouter une évolution, c'est l'ajouter à la créature.
+  - `isLeg` décide de ce qui compte comme des pattes : toute la catégorie `legs`, roues, pot et ressort compris. Une queue n'en est pas une, elle va aux deux.
+  - `drawCreature` dessine l'une, `drawSperm` l'autre, `drawBody` ce qu'elles ont en commun. En course, `drawSwimmer` ne dessine que des spermatozoïdes.
+  - Chaque portrait a son interrupteur (`formSwitch`) et commence par la créature. Le choix fait à l'accueil ou dans la vitrine tient jusqu'au retour à l'accueil. À l'atelier, choisir des pattes ramène la créature.
 - Un podium donne exactement une évolution, en solo comme en ligne. Elle attend dans `beast.todo` tant qu'elle n'est pas posée.
 - Une créature qui atteint le niveau 10, 25 ou 50 (`MILESTONES`) offre une mutation, à elle-même ou à une autre. La mutation est définitive et rangée dans `beast.genes` ; `beast.given` compte celles que la créature a déjà offertes. Les rivaux en reçoivent aux mêmes niveaux (`rivalGenes` dans `src/solo.ts`).
 - Le jeu n'a aucun pouvoir ni colis : en pleine course, personne n'a le temps de les regarder. Les deux derniers caractères de `beast.genes`, l'ancienne place du pouvoir, restent à `--`. Une créature qui avait choisi un pouvoir récupère son choix de mutation (`src/store.ts`).
@@ -124,7 +132,8 @@ Dessins, après `pnpm exec vite --port 5199` :
 - `/play.html?seed=3&theme=5&twist=night&shape=open` : une piste au choix (`&at=70000` pour partir près de l'Ovule, `&gold=1` pour l'Ovule en or, `&egg=jar` pour choisir l'Ovule, `&lazy=1` pour le pouce tranquille)
 - `/play.html?story=0` à `10` : un niveau du scénario
 - `/play.html?circuit=0` à `4` : un circuit. Dans la console, `G.at(20000, 2)` y avance un robot de 2 secondes à partir de la hauteur 20000, puis fige l'image
-- `/zoo.html` : des créatures au hasard
+- `/zoo.html` : des créatures au hasard (`?form=sperm&genes=0121------` pour leurs spermatozoïdes, avec ces mutations)
+- `pnpm test:forms` : chaque morceau sur la créature et sur le spermatozoïde, puis l'interrupteur sur chaque écran
 - `pnpm test:siege http://127.0.0.1:5199/ 7` : le combat contre l'Ovule à 7 frétillements par seconde, en images
 - `pnpm shots` : planches de tous les écrans et de tous les mondes, dans `shots/`
 - `pnpm art` : l'image des liens partagés

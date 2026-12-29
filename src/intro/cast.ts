@@ -1,6 +1,6 @@
 // Everybody who plays in the opening film: the youngsters, their instructors, the hero, the crowd and the creatures of the valley.
 import { packBody, type Body } from '../../shared/beast';
-import { drawBeast, outline } from '../beast/draw';
+import { drawCreature, outline } from '../beast/draw';
 import { TINTS } from '../beast/kit';
 import { partOf } from '../beast/parts';
 import { wild } from '../beast/wild';
@@ -122,7 +122,7 @@ export const recruit = (c: C2, i: number, boil: number, size: number) => { const
 const cast = new Map<string, Body>();
 export function local(seed: number, level: number, blind = false): Body { const k = `${seed}|${level}|${blind}`; let b = cast.get(k); if (!b) { b = wild(seed, level); if (blind) b = { ...b, layers: b.layers.filter((l) => !['eyes', 'mouth', 'aura'].includes(partOf(l.p).cat)) }; cast.set(k, b); } return b; }
 /** Drawn once in three poses. `size` is about how big it will get on the page. */
-export const creature = (c: C2, key: string, b: Body, boil: number, hi = 1) => sprite(c, '@who' + key, 540, 540, boil, (p, x) => drawBeast(x, b, { t: 1 + p.boil * 0.25, boil: p.boil, float: true, calm: true, bare: true }), hi);
+export const creature = (c: C2, key: string, b: Body, boil: number, hi = 1) => sprite(c, '@who' + key, 540, 540, boil, (p, x) => drawCreature(x, b, { t: 1 + p.boil * 0.25, boil: p.boil, calm: true, bare: true }), hi);
 export const packed = (seed: number, level: number) => packBody(wild(seed, level));
 /** Eyes of the film on a creature that has none. */
 export const gazeOn = (p: Pen, f: Face, t: number) => face(p, { face: f }, t);

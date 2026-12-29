@@ -1,22 +1,26 @@
 // The workbench: one layer of a creature follows the fingers while everything else stays put.
 import type { Body, Layer } from '../../shared/beast';
-import { drawBeast, extent, groundOf } from '../beast/draw';
+import type { Genome } from '../../shared/genes';
+import { drawBody, extent, groundOf } from '../beast/draw';
+import { isLeg, wears, type Form } from '../beast/forms';
 import { partOf } from '../beast/parts';
+import { drawOwn, idle, spermExtent } from '../beast/sperm';
+import { castShadow } from '../beast/view';
 import { live } from '../dom';
 import { boilAt, INK } from '../draw/ink';
 
 export interface Editor { cv: HTMLCanvasElement; /** Shows a creature and hands over one of its layers, -1 for none. */ set(b: Body, at: number): void; /** The layer changed from outside. */ touch(): void; pop(): void }
-interface Opts { /** Room kept for the title. */ top?: number; onMove?(): void; /** Somebody tapped another layer. */ onPick?(i: number): void }
+interface Opts { /** The form on the bench. A layer that it does not wear cannot be held. */ view?: { form: Form }; /** Mutations, for the sperm. */ genome?: Genome; /** Room kept for the title. */ top?: number; onMove?(): void; /** Somebody tapped another layer. */ onPick?(i: number): void }
 export const S_MIN = 0.16, S_MAX = 3.2, REACH = 175;
 const { cos, sin, abs, max, min, hypot, atan2, PI } = Math, clamp = (v: number, a: number, b: number) => max(a, min(b, v));
 
 /** Frame of a layer, in its own units: left, top, right, bottom. */
-function boxOf(l: Layer): [number, number, number, number] { const p = partOf(l.p), [w, h] = p.box, up = p.cat === 'hat' || p.cat === 'top'; return [-w, p.cat === 'legs' ? -10 : -h, w, up ? h * 0.15 : h]; }
+function boxOf(l: Layer): [number, number, number, number] { const p = partOf(l.p), [w, h] = p.box, up = p.cat === 'hat' || p.cat === 'top'; return [-w, isLeg(p) ? -10 : -h, w, up ? h * 0.15 : h]; }
 /** Layer under a point of the body, the one on top first. Tapping again digs deeper. */
-export function layerAt(b: Body, x: number, y: number, now: number): number {
+export function layerAt(b: Body, x: number, y: number, now: number, form: Form): number {
   const hit: [number, number][] = [];
   b.layers.forEach((l, i) => {
-    if (l.hide) return; const p = partOf(l.p), [a, t, r, d] = boxOf(l), deep = p.cat === 'aura' ? -3000 : p.cat === 'skin' ? -2000 : l.back ? -1000 : 0;
+    if (l.hide || !wears(form, l)) return; const p = partOf(l.p), [a, t, r, d] = boxOf(l), deep = p.cat === 'aura' ? -3000 : p.cat === 'skin' ? -2000 : l.back ? -1000 : 0;
     if (p.cat === 'skin' && hypot(x, y) > 70) return;
     for (const s of l.pair ? [1, -1] : [1]) { const dx = x * s - l.x, dy = y - l.y, c = cos(-l.r), n = sin(-l.r), u = ((dx * c - dy * n) / l.s) * (l.flip ? -1 : 1), v = (dx * n + dy * c) / l.s, k = max(1, 13 / (l.s * max(r, d))); if (u > a * k && u < r * k && v > t * k && v < d * k) { hit.push([i, deep + i]); return; } }
   });
@@ -27,13 +31,14 @@ export function editor(w: number, h: number, o: Opts = {}): Editor {
   let body: Body = { shape: 0, col: 0, seed: 0, home: 0, layers: [] }, at = -1, dirty = true, tick = -1, born = -9, clock = 0, snap = 0, lit = -9;
   const top = o.top ?? 46, f = { s: 0, x: w / 2, y: h / 2 }, seen = { s: 1, x: 0, y: 0 }, touches = new Map<number, [number, number]>(), bufs: HTMLCanvasElement[] = [];
   let grip: { x: number; y: number; a: number; d: number; l: Layer; m: number; turn: boolean; t: number; far: number } | null = null;
-  const cur = () => body.layers[at] as Layer | undefined;
+  const form = () => o.view?.form ?? 'creature', genome = o.genome ?? {}, cur = () => { const l = body.layers[at] as Layer | undefined; return l && wears(form(), l) ? l : undefined; };
+  let was: Form = form();
 
-  const aim = () => { const [l, t, r, d] = extent(body), T = min(t - 16, -128), B = max(d + 8, 138), half = max(-l + 14, r + 14, 116), s = min((w / 2) / half, (h - top) / (B - T)); return { s, x: w / 2, y: top + (h - top - (T + B) * s) / 2 }; };
+  const aim = () => { const [l, t, r, d] = form() === 'sperm' ? spermExtent(body, genome) : extent(body), T = min(t - 16, -128), B = max(d + 8, 138), half = max(-l + 14, r + 14, 116), s = min((w / 2) / half, (h - top) / (B - T)); return { s, x: w / 2, y: top + (h - top - (T + B) * s) / 2 }; };
   const corner = (l: Layer): [number, number] => { const [, , r, d] = boxOf(l), u = (l.flip ? -r : r) * l.s, v = d * l.s, X = f.x + (l.x + u * cos(l.r) - v * sin(l.r)) * f.s, Y = f.y + (l.y + u * sin(l.r) + v * cos(l.r)) * f.s; return [clamp(X + 8, 22, w - 22), clamp(Y + 8, 22, h - 22)]; };
 
   const cv = live(w, h, (c, t) => {
-    clock = t; const d = c.canvas.width / w, to = aim(), l = cur();
+    clock = t; const d = c.canvas.width / w, shape = form(); if (shape !== was) { was = shape; dirty = true; born = t; } const to = aim(), l = cur();
     if (!f.s) Object.assign(f, to); else if (!touches.size) { const k = 0.2; f.s += (to.s - f.s) * k; f.x += (to.x - f.x) * k; f.y += (to.y - f.y) * k; }
     // What lies under and over the layer is only redrawn a few times per second: the finger always gets a fluid picture.
     const many = body.layers.length, fps = many > 40 ? 0.7 : many > 14 ? 3 : 10, n = Math.floor(t * fps), T = n / fps;
@@ -41,17 +46,18 @@ export function editor(w: number, h: number, o: Opts = {}): Editor {
       dirty = false; tick = n; Object.assign(seen, f);
       for (const [i, part] of (['under', 'over'] as const).entries()) {
         const b = (bufs[i] ??= Object.assign(document.createElement('canvas'), { width: c.canvas.width, height: c.canvas.height })), x = b.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
-        if (i && !l) continue; x.translate(f.x, f.y); x.scale(f.s, f.s); drawBeast(x, body, { t: T, float: true, calm: true, cut: l ? { at, part } : undefined });
+        if (i && !l) continue; x.translate(f.x, f.y); x.scale(f.s, f.s); drawBody(x, body, shape, { t: T, calm: true, cut: l ? { at, part } : undefined });
       }
     }
     c.translate(-w / 2, -h / 2);
     // Spotlight
     c.save(); c.translate(f.x, f.y); c.fillStyle = 'rgba(255,243,223,.75)'; for (let i = 0; i < 12; i++) { const a = t * 0.12 + (i * PI) / 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(cos(a) * 900, sin(a) * 900); c.lineTo(cos(a + 0.26) * 900, sin(a + 0.26) * 900); c.fill(); } c.restore();
-    const e = max(0, 1 - (t - born) / 0.6), p = e ? sin(e * 10) * e * 0.14 : 0, gy = f.y + groundOf(body) * f.s;
-    c.fillStyle = 'rgba(32,18,63,.2)'; c.beginPath(); c.ellipse(f.x, gy, 72 * f.s, 10.5 * f.s, 0, 0, 7); c.fill();
+    const e = max(0, 1 - (t - born) / 0.6), p = e ? sin(e * 10) * e * 0.14 : 0, own = shape === 'sperm', gy = f.y + (own ? spermExtent(body, genome)[3] : groundOf(body)) * f.s;
+    castShadow(c, { ...f, ground: gy }, shape);
     c.save(); c.translate(f.x, gy); c.scale(1 + p, 1 - p); c.translate(-f.x, -gy);
+    if (own) { c.save(); c.translate(f.x, f.y); c.scale(f.s, f.s); drawOwn(c, body, genome, { ...idle(t), lean: 0 }, boilAt(t)); c.restore(); }
     const old = (i: number) => { const k = f.s / seen.s; c.save(); c.translate(f.x - seen.x * k, f.y - seen.y * k); c.scale(k, k); c.drawImage(bufs[i], 0, 0, w, h); c.restore(); };
-    old(0); if (l) { c.save(); c.translate(f.x, f.y); c.scale(f.s, f.s); const u = max(0, 1 - (t - lit) / 0.7), z = 1 + abs(sin(u * 9)) * u * 0.3; if (u) { c.translate(l.pair ? 0 : l.x, l.y); c.scale(z, z); c.translate(l.pair ? 0 : -l.x, -l.y); } drawBeast(c, body, { t, boil: boilAt(t), float: true, calm: true, cut: { at, part: 'self' } }); c.restore(); old(1); }
+    old(0); if (l) { c.save(); c.translate(f.x, f.y); c.scale(f.s, f.s); const u = max(0, 1 - (t - lit) / 0.7), z = 1 + abs(sin(u * 9)) * u * 0.3; if (u) { c.translate(l.pair ? 0 : l.x, l.y); c.scale(z, z); c.translate(l.pair ? 0 : -l.x, -l.y); } drawBody(c, body, shape, { t, boil: boilAt(t), calm: true, cut: { at, part: 'self' } }); c.restore(); old(1); }
     c.restore(); if (l && !l.hide) frame(c, l, t);
   });
   cv.classList.add('bench'); cv.tabIndex = 0;
@@ -91,7 +97,7 @@ export function editor(w: number, h: number, o: Opts = {}): Editor {
   cv.addEventListener('pointermove', (e) => { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, spot(e)); drag(); });
   const up = (e: PointerEvent) => {
     if (!touches.delete(e.pointerId)) return; const g = grip; snap = 0; if (touches.size) return hold(false, g); grip = null;
-    if (g && !g.turn && g.far < 6 && clock - g.t < 0.35 && e.type === 'pointerup' && o.onPick) { const [x, y] = spot(e), i = layerAt(body, (x - f.x) / f.s, (y - f.y) / f.s, at); if (i >= 0 && i !== at) o.onPick(i); }
+    if (g && !g.turn && g.far < 6 && clock - g.t < 0.35 && e.type === 'pointerup' && o.onPick) { const [x, y] = spot(e), i = layerAt(body, (x - f.x) / f.s, (y - f.y) / f.s, at, form()); if (i >= 0 && i !== at) o.onPick(i); }
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', (e) => { const l = cur(); if (!l) return; e.preventDefault(); if (e.shiftKey) l.r = straight(l.r + Math.sign(e.deltaY || e.deltaX) * 0.12); else l.s = clamp(l.s * Math.exp(-Math.sign(e.deltaY) * 0.06), S_MIN, S_MAX); o.onMove?.(); }, { passive: false });
