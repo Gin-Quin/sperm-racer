@@ -1,6 +1,7 @@
 import { SLOTS, packGenome, type Clade, type Genome, type Slot } from '../shared/genes';
 import { hash, n2 } from '../shared/rng';
 import { bi, tr, type Bi } from './i18n';
+import type { MoveKind } from './boss';
 import type { LaneKind } from './level';
 import { CIRCUITS, type EggKind, type Shape, type Twist, type World } from './world';
 
@@ -104,8 +105,17 @@ export const EGG_TXT: Record<EggKind, { n: Bi; how: Bi; say: Bi[] }> = {
   guard: { n: ['L’Ovule soleil', 'The Red Light Egg'], how: ['Un, deux, trois, soleil ! Quand il regarde, ne bouge plus.', 'Red light, green light! When it looks, freeze.'], say: [['Un, deux…', 'One, two…'], ['Je t’ai entendu.', 'I heard that.'], ['Quelqu’un a bougé ?', 'Did somebody move?']] },
 };
 
+/** The moves of a fight: as they are announced, and as they are shouted. */
+export const MOVE_TXT: Record<MoveKind, [Bi, Bi]> = {
+  pop: [['Ça gonfle…', 'It is swelling…'], ['CRÈVE-LES !', 'BURST THEM!']], beat: [['En rythme…', 'On the beat…'], ['TAPE EN RYTHME !', 'TAP ON THE BEAT!']],
+  back: [['RECULE !', 'BACK OFF!'], ['RECULE !', 'BACK OFF!']], charge: [['Prends ton élan…', 'Wind up…'], ['Prends ton élan…', 'Wind up…']],
+  turn: [['Le couvercle !', 'The lid!'], ['DÉVISSE !', 'UNSCREW!']], freeze: [['Attention…', 'Careful…'], ['SOLEIL !', 'FREEZE!']],
+  up: [['COUP DE BOULE !', 'HEADBUTT!'], ['COUP DE BOULE !', 'HEADBUTT!']], upL: [['CROCHET GAUCHE !', 'LEFT HOOK!'], ['CROCHET GAUCHE !', 'LEFT HOOK!']], upR: [['CROCHET DROIT !', 'RIGHT HOOK!'], ['CROCHET DROIT !', 'RIGHT HOOK!']],
+  mash: [['FRÉTILLE !!!', 'WIGGLE!!!'], ['FRÉTILLE !!!', 'WIGGLE!!!']], goL: [['À GAUCHE !', 'GO LEFT!'], ['À GAUCHE !', 'GO LEFT!']], goR: [['À DROITE !', 'GO RIGHT!'], ['À DROITE !', 'GO RIGHT!']],
+  blow: [['Il prend son souffle…', 'It takes a deep breath…'], ['TIENS BON !', 'HOLD ON!']],
+};
 /** How to beat the Egg of a world. The very first one never blows. */
-export const howOf = (w: Pick<World, 'egg'> & { story?: { calm: boolean } }) => (w.story?.calm ? tr('Frétille à fond, et c’est tout.', 'Wiggle like mad, and that is all.') : bi(EGG_TXT[w.egg].how));
+export const howOf = (w: Pick<World, 'egg'> & { story?: { calm: boolean; how?: Bi } }) => (w.story?.how ? bi(w.story.how) : w.story?.calm ? tr('Frétille à fond, et c’est tout.', 'Wiggle like mad, and that is all.') : bi(EGG_TXT[w.egg].how));
 
 export const LATE: Bi[] = [
   ['Trop tard. Le buffet était déjà vide.', 'Too late. The buffet was already empty.'], ['Pas assez vite. L’évolution ne rembourse pas.', 'Not fast enough. Evolution offers no refunds.'],

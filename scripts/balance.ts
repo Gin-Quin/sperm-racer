@@ -6,7 +6,7 @@ import { bandX, entX, gateX, picketAhead, WORM, wormAt } from '../src/level';
 import { makeRacer, Race, type Input } from '../src/race';
 import { afterRace, trackOf, PODIUM, soloBots, trips, type Trip } from '../src/solo';
 
-const EGG = packBody({ shape: 0, col: 0, seed: 1, home: 0, layers: [] });
+export const EGG = packBody({ shape: 0, col: 0, seed: 1, home: 0, layers: [] });
 export interface Skill { name: string; rate: number; jitter: number; react: number; blunder: number; /** Strokes per second against the Egg, with nothing else to do. */ sprint: number; /** Plays in easy mode: keeps the thumb down, steers, and wiggles against the Egg only. */ lazy?: boolean; /** Knows the track by heart: heads for the secret passages, and flicks through them. */ knows?: boolean }
 export const SKILLS: Skill[] = [
   { name: 'debutant', rate: 3.0, jitter: 0.3, react: 0.32, blunder: 0.32, sprint: 4.8 },
@@ -18,16 +18,16 @@ export const SKILLS: Skill[] = [
 export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
   const level = trackOf(trip), rng = mulberry(trip.world.seed + salt), me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {}), count: Record<string, number> = {}, marks: number[] = [];
   const race = new Race({ level, racers: [...bots, me], emit: (e) => { if (e.r === me || !e.r) count[e.k] = (count[e.k] ?? 0) + 1; if (e.r === me && STRONG.includes(e.k)) marks.push(race.t); } });
-  let next = -1, think = 0, goal = 0.5, danger = false, still = 0, eye = 0, top = 0, sum = 0, n = 0, wave = 0, off = 0, aimed = 0.5, swaps = 0, rank = 0, rest = 0, met = -1, tap = 0, noticed = 0, sure = true; const late: [number, number][] = [], dt = 1 / 50;
-  while (race.t < 260 && me.fin === null) {
+  let next = -1, think = 0, goal = 0.5, danger = false, still = 0, eye = 0, top = 0, sum = 0, n = 0, wave = 0, off = 0, aimed = 0.5, swaps = 0, rank = 0, rest = 0, met = -1, tap = 0, noticed = 0, sure = true, step = -1, slip = 0; const late: [number, number][] = [], dt = 1 / 50;
+  while (race.t < 330 && me.fin === null && !race.lost) {
     const inp: Input = { dx: 0, strokes: [], moves: [], still: 0 };
     if ((think -= dt) <= 0) {
       think = sk.react; danger = false;
-      const look = 100 + me.v * 0.8, guess = (y: number) => me.x + level.flow(me.x, me.y) * Math.min(260, y - me.y), yl = me.y + look * 0.55, [a, b] = level.span(guess(yl), yl), w = Math.max(60, b - a), step = Math.min(0.1, 64 / w), u0 = Math.max(0.08 + 4 * step, Math.min(0.92 - 4 * step, (me.x - a) / w)); let best = 1e9;
+      const look = 100 + me.v * 0.8, guess = (y: number) => me.x + level.flow(me.x, me.y) * Math.min(260, y - me.y), yl = me.y + look * 0.55, [a, b] = level.span(guess(yl), yl), w = Math.max(60, b - a), gap = Math.min(0.1, 64 / w), u0 = Math.max(0.08 + 4 * gap, Math.min(0.92 - 4 * gap, (me.x - a) / w)); let best = 1e9;
       const seen: Parameters<typeof level.near>[2] extends (e: infer E) => void ? E[] : never = []; if (rng() > sk.blunder) level.near(me.y + 5, me.y + look, (e) => { seen.push(e); });
-      const extra = new Array<number>(9).fill(0); if (race.stunts && rng() > sk.blunder) race.stunts.scout(me, look, 9, (i, y) => { const [p, q] = level.span(guess(y), y); return p + (u0 + (i - 4) * step) * (q - p); }, extra);
+      const extra = new Array<number>(9).fill(0); if (rng() > sk.blunder) { const line = (i: number, y: number) => { const [p, q] = level.span(guess(y), y); return p + (u0 + (i - 4) * gap) * (q - p); }; race.stunts?.scout(me, look, 9, line, extra); race.act?.scout?.(me, look, 9, line, extra); }
       for (let i = 0; i < 9; i++) {
-        const u = u0 + (i - 4) * step, x = a + u * w; let c = Math.abs(x - me.x) * 0.006 + rng() * 0.25 + extra[i];
+        const u = u0 + (i - 4) * gap, x = a + u * w; let c = Math.abs(x - me.x) * 0.006 + rng() * 0.25 + extra[i];
         for (const e of seen) {
           const eta = race.t + (e.y - me.y) / Math.max(150, me.v), [p, q] = level.span(guess(e.y), e.y), lx = p + u * (q - p), d = Math.abs(lx - entX(e, eta));
           if (['spike', 'bact', 'bubble', 'pillar'].includes(e.k)) { if (d < e.r + 22) c += 3; } else if (e.k === 'bumper') { if (d < e.r + 14) c += 0.4; }
@@ -46,14 +46,20 @@ export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
     // A picket line has no gap: pull back in time, unless it was seen too late.
     const line = me.dig <= 0 && picketAhead(level, me.x, me.y, me.v * (0.42 - sk.react * 0.5) + 40); if (line && line.id !== met) { met = line.id; if (rng() > sk.blunder * 1.2) { still = 0.45; rest = race.t + 1.6; } }
     if (sk.lazy) inp.auto = inp.held = true;
-    const d = race.duel; if (me.dig > 0) {
-      // Against the Egg: the attack is seen after a while, now and then not at all.
-      still = 0; if (d.kind !== 'plain' && d.phase !== 'calm' && !d.result) { if ((noticed += dt) === dt) sure = rng() > sk.blunder * 0.9; } else noticed = 0;
-      const seen = noticed > sk.react + 0.15 && sure, asks = d.asks && seen;
-      if (d.kind === 'urchin' && seen && noticed > sk.react + 0.35) inp.still = 1;
-      if (d.kind === 'jar' && asks) inp.turn = dt * (1.1 + sk.rate * 0.18) * 6.28;
-      if (d.kind === 'spots' && asks && (tap -= dt) <= 0) { tap = sk.react + 0.28 + rng() * 0.2; if (rng() > sk.blunder) inp.pokes = [-1]; }
-      if (!(asks && d.kind !== 'spots') && inp.still === 0 && !(d.kind === 'guard' && d.phase === 'warn' && seen && noticed > 0.8) && !(asks && d.kind === 'spots') && (next -= dt) <= 0) { inp.strokes.push({ amp: 60, dt: 0 }); next = (1 / (sk.sprint * (race.air ? 1.1 : 1))) * (1 + (rng() - 0.5) * 2 * sk.jitter); }
+    const d = race.duel; if (race.act?.hand?.(inp, sk, dt, rng)) { /* only this level knows what to do */ }
+    else if (me.dig > 0 || race.act?.brawl) {
+      // In a fight: each move is seen after a while, now and then not at all.
+      still = 0; const key = d.phase === 'calm' ? -1 : d.n * 32 + d.at + (d.phase === 'act' && !d.asks ? 0.5 : 0) - (d.phase === 'act' ? 32 : 0); if (key !== step) { step = key; noticed = 0; sure = rng() > sk.blunder * 0.8; slip = (rng() - 0.5) * 2 * (0.05 + sk.jitter * 0.75); }
+      const m = d.on ? d.move : null, live = d.on && d.phase !== 'calm' && !(d.phase === 'act' && !d.asks), seen = live && sure && (noticed += dt) > sk.react + 0.12, asks = d.asks && seen; let busy = false;
+      if (seen && m === 'back' && noticed > sk.react + 0.2) { inp.still = 1; busy = true; }
+      if (seen && m === 'charge') { busy = true; if (d.beat && me.brake < d.beat.n * (1.7 - sk.blunder)) inp.still = 1; }
+      if (asks && m === 'turn') { inp.turn = dt * (1.1 + sk.rate * 0.18) * 6.28; busy = true; }
+      if (asks && m === 'pop') { busy = true; if ((tap -= dt) <= 0) { tap = sk.react + 0.2 + rng() * 0.2; if (rng() > sk.blunder) inp.pokes = [-1]; } }
+      if (asks && m === 'beat') { busy = true; const s = d.spots.find((q) => !q.hit); if (s && d.t >= s.at! + slip) { inp.pokes = [-1]; slip = (rng() - 0.5) * 2 * (0.05 + sk.jitter * 0.75); } }
+      if (seen && m === 'freeze') busy = noticed > sk.react + 0.25 || d.phase === 'act';
+      if (asks && (m === 'up' || m === 'upL' || m === 'upR') && (tap -= dt) <= 0) { tap = 0.5; inp.moves.push('dash'); inp.aim = m === 'up' ? 0 : m === 'upL' ? -0.6 : 0.6; }
+      if (seen && (m === 'goL' || m === 'goR')) { const to = m === 'goL' ? -0.85 : 0.85; inp.dx = Math.max(-7, Math.min(7, (to - d.side) * 95)); }
+      if (!busy && (next -= dt) <= 0) { inp.strokes.push({ amp: 60, dt: 0 }); next = (1 / (sk.sprint * (race.air || m === 'mash' ? 1.12 : 1))) * (1 + (rng() - 0.5) * 2 * sk.jitter); }
     } else if (still > 0) { still -= dt; inp.still = 1; }
     else {
       while (late.length && late[0][0] <= race.t) aimed = late.shift()![1];
@@ -73,7 +79,7 @@ export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
     if (race.racers.filter((r) => r.fin !== null).length >= PODIUM && me.fin === null) break;
   }
   const place = me.fin !== null ? race.racers.filter((r) => r.fin !== null && r.fin <= me.fin!).length : 99; let lull = 0; marks.sort((a, b) => a - b); for (let i = 1; i < marks.length; i++) lull = Math.max(lull, marks[i] - marks[i - 1]);
-  return { place, best: race.best, time: race.t, siege: me.dig > 0 ? race.t - me.docked : 0, came: race.racers.filter((r) => r !== me && r.dig > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, coins: race.stunts?.coins ?? 0, count, swaps, lull, marks: marks.length };
+  return { place, lost: race.lost?.why ?? '', best: race.best, time: race.t, siege: me.dig > 0 ? race.t - me.docked : 0, came: race.racers.filter((r) => r !== me && r.dig > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, slips: count.bosslose ?? 0, combos: count.bosswin ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, coins: race.stunts?.coins ?? 0, count, swaps, lull, marks: marks.length };
 }
 const STRONG = ['nuc', 'sequence', 'gene', 'ring', 'strike', 'perfect', 'transe', 'pipe', 'railend', 'rail', 'burst', 'bumper', 'surf', 'shieldgot', 'hit', 'relaunch', 'knock', 'whirl', 'near', 'bounce', 'baby'];
 

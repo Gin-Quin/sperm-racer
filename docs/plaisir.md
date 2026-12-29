@@ -1,0 +1,74 @@
+# Ce qui donne du plaisir à jouer
+
+À lire avant de créer ou de modifier un niveau. Les cinq premiers points viennent mot pour mot du propriétaire du jeu ; ils passent avant tout le reste.
+
+## Les cinq sources de plaisir
+
+1. **La sensation de vitesse.** « Avoir des zones pour frétiller à toute vitesse, c'est très agréable. »
+   Chaque niveau a au moins deux longues zones où l'on peut frétiller à fond sans penser à rien : descente, courant, rail, ligne droite bordée de cerceaux. Après un passage lent ou précis, on rend la vitesse d'un coup.
+2. **Réussir à esquiver** (à partir des niveaux intermédiaires). « Le plaisir de se sentir talentueux et précis dans sa course, c'est important. Si le jeu est trop facile, il va vite être abandonné. Il faut des endroits où on a peu de place, des endroits dangereux. Il faut des combats contre les ovules épiques, rapides et surprenants. »
+   Le danger se voit venir, se comprend en une demi-seconde, et se passe avec un geste net. Un échec doit toujours sembler être de sa propre faute.
+3. **Se sentir fort une fois qu'on récupère des bonus.** « Les lettres notamment, mais aussi les tuyaux. Jusqu'à niveaux intermédiaires, il faut enlever ça pour les niveaux les plus difficiles. »
+   Lettres (géant à la quatrième) et tuyaux : généreux jusqu'au niveau 7, rares aux niveaux 8 et 9, absents aux niveaux 10, 11 et 12.
+4. **Les événements spéciaux, uniques, en rapport avec l'univers de la procréation.** « Par exemple, la capote, ou la surprise à la fin du dernier scénario. Ou le globule blanc qui poursuit les spermatozoïdes. »
+   Chaque niveau a **un** grand événement que l'on raconte à un ami, et que l'on ne voit dans aucun autre niveau.
+5. **Des changements de zones au sein d'un même niveau.** « Accélération soudaine, zone miroir, etc. Il faut apporter de la surprise. »
+   Jamais plus de 20 secondes environ sans que quelque chose change : largeur, rythme, règle, lumière, couleur, musique.
+
+## La largeur et les chemins
+
+« Tu peux être plus original au niveau de la largeur de la course. Parfois tu peux être très petit. Parfois très large. Parfois plein de petits chemins, avec leurs avantages et inconvénients, et les joueurs doivent découvrir les chemins en réessayant les niveaux. »
+
+- Le contraste fait la sensation : un boyau où l'on tient à peine, puis une salle immense. Une même largeur ne dure jamais longtemps.
+- Un réseau de petits passages se lit d'un coup d'œil, mais ne livre pas ses secrets : court et dangereux, long et sûr, étroit avec un rail, large avec des bouchons, un raccourci derrière une peau…
+- Aucun chemin n'est « le bon » pour tout le monde : chacun a un avantage et un inconvénient. Un bon joueur gagne 1 à 3 secondes en connaissant le niveau.
+- Les panneaux des fourches affichent « ? » jusqu'à ce que le chemin ait été pris une fois. La page du niveau compte les chemins explorés.
+
+## D'autres sources de plaisir, prises aux jeux de course
+
+Chaque agent peut en ajouter ici quand il en trouve une qui marche.
+
+- **Frôler** : passer tout près d'un danger récompense plus que le contourner de loin (Burnout, F-Zero).
+- **Le raccourci qui se mérite** : visible, tentant, il demande un geste réussi (Mario Kart).
+- **La remontée** : dépasser beaucoup de monde en peu de temps, juste après un passage raté par le peloton.
+- **Le rythme** : des obstacles posés sur une cadence régulière, que le pouce finit par « danser » (Thumper, Geometry Dash).
+- **Voler** : quitter le sol, un court silence, puis un gros impact à la réception (Mario Kart 8, Trackmania).
+- **La foule** : on ne court pas seul ; les rivaux prennent les mêmes pièges, et on les voit se tromper.
+- **La dernière ligne droite** : la fin de la piste accélère toujours, l'arrivée face à l'Ovule doit être un choc.
+- **L'apprentissage** : une idée se rencontre seule et sans risque, puis deux fois de plus près, puis mêlée à ce que l'on connaît déjà, puis retournée.
+- **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
+
+## Les règles du jeu, à ne jamais casser
+
+- **On ne meurt pas et on n'a pas de points de vie pendant une course.** Un choc coûte de l'élan. Seule exception, voulue par le propriétaire : la capote du niveau 11.
+- **La piste n'est jamais complètement bouchée.** Il y a toujours un passage, ou une esquive claire (piquet de grève). `bun scripts/story.ts open` le prouve.
+- **Peu de choses à l'écran, et chacune compte.** Pas de décor sur le chemin, pas de fouillis, peu de bonus.
+- **Rien à lire et rien à déclencher pendant la course** : deux ou trois mots au plus, énormes. Pas de pouvoirs, pas de colis, pas de fatigue, pas de jauge d'énergie en course.
+- **La vitesse n'a pas de plafond** : les gains diminuent, ils ne s'arrêtent jamais.
+- **Les gestes sont ceux du jeu** : frétiller, glisser le pouce, coup sec vers le haut (coup de boule), pouce vers le bas (marche arrière : toupie et esquive). Le geste du cercle n'existe que face à l'Ovule.
+- **« Pouce tranquille »** : tout le niveau doit pouvoir se courir en gardant le pouce appuyé. Ce mode s'arrête devant l'Ovule (et devant la capote).
+- **Rien de ce qui se ramasse n'est rouge** : le rouge veut dire danger.
+- **Niveaux 1 à 3** : rien ne pique, rien n'attaque.
+- **Piquets de grève** : au moins 1 400 unités entre deux, avec un élan dégagé avant.
+- **Les lieux ont un sens dans un voyage de spermatozoïde**, même absurde. Pas de voitures, pas de routes, pas de circulation sanguine, pas de gorge ni d'estomac.
+- **Le ton est absurde et tout public**, dessiné à la main, jamais réaliste, jamais sexuel : aucune scène d'amour, aucune anatomie, aucun fluide sur un personnage.
+- **Définitivement supprimés** : geysers, rangées de caisses, pause goûter, projecteurs, globules blancs ordinaires (Josiane est la seule), portiques à mutations.
+- **Tous les textes existent en français et en anglais** (`Bi = [fr, en]`), en termes neutres.
+
+## La difficulté
+
+Le jeu était trop facile. Taux de podium visés avec les joueurs simulés (`bun scripts/story.ts play 24 <niveau>`) :
+
+| Niveaux | débutant | moyen | bon | expert |
+|---|---|---|---|---|
+| 1 à 3 | 80 % ou plus | 95 % ou plus | 100 % | 100 % |
+| 4 et 5 | 30 à 40 % | 60 à 70 % | 90 % | 100 % |
+| 6 et 7 | 10 à 20 % | 40 à 50 % | 75 % | 95 % |
+| 8 et 9 | 0 à 5 % | 20 à 30 % | 50 à 60 % | 90 % |
+| 10 | 0 % | 5 à 15 % | 30 à 40 % | 75 % |
+| 11 | 0 % | 0 % | 10 à 20 % | 40 à 50 % |
+| 12 | 0 % | 0 % | 0 à 8 % | 20 à 30 % |
+
+Terminer un niveau, même dernier, ouvre le suivant : la difficulté porte sur le podium, jamais sur le droit d'avancer. La seule défaite définitive est celle de la capote.
+
+La difficulté vient de l'adresse demandée et de rivaux forts, jamais de l'imprévisible, du flou ou d'une punition longue.

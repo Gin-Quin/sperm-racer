@@ -9,8 +9,8 @@ const R = 15 * 0.8 + 3, SIDE = 300, DY = 12;
 type Iv = [number, number];
 export interface Fault { y: number; kind: string; path: boolean }
 
-/** Every place where a path that was open turns out to be a dead end. `lost`: forks where one side could not be chosen. */
-export function faults(l: Level, v: number, t0: number) {
+/** Every place where a path that was open turns out to be a dead end. `shuts`: what a level of the story shuts by itself (see `acts.ts`). `lost`: forks where one side could not be chosen. */
+export function faults(l: Level, v: number, t0: number, shuts?: (y: number, t: number) => [number, number][]) {
   const dt = DY / v, reach = SIDE * Math.max(1, v / 1100) * dt /* past 275 km/h, the thumb has to be a little livelier */, rush = Math.max(0, (v / BASE.vmax - 1) / RUSH), slip = Math.max(0, Math.min(0.5, (rush - 0.5) * 0.24));
   let ok: Iv[] = [], out: Fault[] = [], last = ''; const alive = new Map<string, boolean>(); let choices = 0, lost = 0;
   { const [a, b] = l.span(l.cx(400), 400); ok = [[a + R, b - R]]; }
@@ -45,6 +45,7 @@ export function faults(l: Level, v: number, t0: number) {
     if (l.zones.length) l.traffic(y - 260, y + 260, t, (c) => { if (c.on < 0.6 || (c.k === 'giant' && c.v > 0)) return; const w = c.w + R * 0.8, h = c.l + R * 0.7, sn = Math.sin(c.a), cs = Math.cos(c.a), P = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([px, py]) => [px * cs + py * sn, py * cs - px * sn]), dy = y - c.y; let x0 = 1e9, x1 = -1e9;
       for (let i = 0; i < 4; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % 4]; if ((ay - dy) * (by - dy) > 0) continue; const f = Math.abs(by - ay) < 1e-6 ? 0 : (dy - ay) / (by - ay), x = ax + (bx - ax) * f; x0 = Math.min(x0, x, Math.abs(by - ay) < 1e-6 ? bx : x); x1 = Math.max(x1, x, Math.abs(by - ay) < 1e-6 ? bx : x); }
       if (x1 > x0) ban(c.x + x0, c.x + x1, c.k); });
+    for (const [a, b] of shuts?.(y, t) ?? []) ban(a - R, b + R, 'niveau');
     // Each path keeps its own way through, from the split to the merge.
     cuts.sort((a, b) => a.p - b.p); let left = lo, name = 'L'; const now = new Set<string>();
     for (const c of [...cuts, null]) {

@@ -5,6 +5,7 @@ import { BOT_KINDS, gust, resting, standing, waveY, wavesPast, type Race, type R
 import { egg, inYolk, siegeTags } from './egg';
 import { bi, type Bi } from '../i18n';
 import type { Look } from '../world';
+import { artOf } from './acts';
 import { drawSwimmer, excess, type Mood } from './swimmer';
 import * as tubes from './tubes';
 import * as show from './circuit';
@@ -137,9 +138,11 @@ export function moodOf(r: Racer): Mood {
 const RUSHC = ['#ffffff', '#ffe45c', '#ff8a3c', '#ff4fa0'];
 export const rushColor = (rush: number) => RUSHC[Math.max(0, Math.min(3, Math.floor(rush + 0.25)))];
 
+/** Racers that the level keeps out of sight. */
+let hidden: ((r: Racer) => boolean) | null = null;
 function racer(c: C2, v: View, L: Level, r: Racer, me: boolean, dark: boolean) {
   const [wx, wy, turn] = r.fin === null ? standing(L, r) : inYolk(L, r, v.t), [x, y] = project(v, wx, wy), far = excess(r.skin.pack) * v.S * v.fat * 1.5; if (y < -120 - far || y > v.H + 130 + far || x < -90 - far || x > v.W + 90 + far) return;
-  if (r.gulp > 0) return; if (r.z > 4) show.shadow(c, v, r);
+  if (r.gulp > 0 || hidden?.(r)) return; if (r.z > 4) show.shadow(c, v, r);
   const S = v.S * v.fat, giant = r.mega > 0 ? 1 + 0.75 * Math.min(1, r.mega * 3) : 1, k = S * (r.st.radius < 13 ? 0.82 : 1) * (me ? 1.2 : 0.98) * giant * (r.pipe ? 0.85 : 1) * show.soar(r.z) * (r.gun ? 0.8 : 1), up = r.z * show.LIFT * v.S, out = r.gun ? 0.42 * Math.sin(r.lean / 0.7) : 0;
   c.save(); c.translate(x + (r.gun ? Math.sin(out) * 62 * v.S : 0), y - up - (r.gun ? Math.cos(out) * 62 * v.S : 0)); c.scale(k, k); if (turn) c.rotate(turn);
   if (me) { c.fillStyle = dark ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(0, 4, 31 + Math.sin(v.t * 6) * 1.5, 0, 7); c.fill(); }
@@ -203,16 +206,21 @@ function night(c: C2, v: View, race: Race, vis: Ent[], t: number, dim = 1) {
 /** `under` draws whatever belongs just below the racers. */
 export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   const L = race.level, b = L.world.look, y0 = lowest(v) - 130, y1 = highest(v) + 200, t = Math.max(0, race.t), me = race.me, half = v.W / v.S / 2 + 140;
-  const S = race.stunts; backdrop(c, v, L); litter(c, v, L); if (S) show.ground(c, v, race, b, t);
-  const vis: Ent[] = []; L.near(y0, y1, (e) => { if (e.k === 'worm' || e.k === 'gate' || e.k === 'picket' || e.k === 'amp' || e.k === 'timer' || Math.abs(e.x - v.camX) < half + e.r + Math.abs(e.k === 'spike' || e.k === 'bact' ? e.a : 0)) vis.push(e); });
+  const S = race.stunts, art = artOf(race); hidden = art?.hides ? (r) => art.hides!(r, race) : null;
+  if (art?.scene?.(c, v, race, t)) { // somewhere else altogether: only the racers are the same
+    under?.(); art.under?.(c, v, race, t); for (let i = race.order.length - 1; i >= 0; i--) if (race.order[i] !== me) racer(c, v, L, race.order[i], false, b.dark); racer(c, v, L, me, true, b.dark); art.over?.(c, v, race, t); return;
+  }
+  backdrop(c, v, L); litter(c, v, L); if (S) show.ground(c, v, race, b, t); art?.floor?.(c, v, race, t);
+  const vis: Ent[] = []; L.near(y0, y1, (e) => { if (e.k === 'worm' || e.k === 'gate' || e.k === 'picket' || e.k === 'amp' || e.k === 'timer' || e.k === 'own' || Math.abs(e.x - v.camX) < half + e.r + Math.abs(e.k === 'spike' || e.k === 'bact' ? e.a : 0)) vis.push(e); });
   const bands = L.empty ? [] : [...new Set([...L.bandsNear(y0), ...L.bandsNear(me.y), ...L.bandsNear(y1)])].filter((q) => q.y1 > y0 && q.y0 < y1);
   for (const q of bands) if (q.k === 'flow' || q.k === 'against') current(c, v, b, q);
   for (const e of vis) if (e.k === 'acid' || e.k === 'whirl') thing(c, v, b, race, e, t);
   if (!L.empty) shoals(c, v, L, race);
-  egg(c, v, race);
+  if (!L.world.story?.bare) egg(c, v, race);
   for (const q of bands) if (q.k === 'rail') rail(c, v, b, q, me.rail === q, me.y);
   if (S) for (const e of vis) if (e.k === 'bull') show.stunt(c, v, b, race, e, t);
   for (const e of vis) if (!LATER.has(e.k) && !(S && e.k !== 'bull' && show.stunt(c, v, b, race, e, t))) thing(c, v, b, race, e, t);
+  if (art?.thing) for (const e of vis) if (e.k === 'own') art.thing(c, v, b, race, e, t);
   if (S) { tubes.folk(c, v, race, t); show.bars(c, v, race, b, t); }
   for (const e of vis) if (e.k === 'picket') picket(c, v, b, e, t);
   for (const m of race.mines) put(c, v, m.x, m.y, 1, Math.sin(v.t * 9 + m.x) * 0.15, () => sprite(c, 'mine', 50, 56, v.boil, (p) => { p.blob(0, 2, 15, 19, { f: '#fffaf0', lw: 3 }); eyesOn(p, 0, 0, 5, 3); p.line([[-8, -6], [-2, -3]], 2); p.line([[8, -6], [2, -3]], 2); }));
@@ -222,7 +230,7 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   if (away && L.world.twist === 'tide' && race.t > 0) for (let n = Math.max(0, wavesPast(race.t, y1) - 1); n <= wavesPast(race.t, y0); n++) { const y = waveY(race.t, n); if (y > y0 && y < y1) crest(c, v, y, b); }
   walls(c, v, race); if (S) { tubes.gland(c, v, race); show.maw(c, v, race, false); show.josiane(c, v, race); }
   for (const q of bands) if (q.k === 'pipe') pipe(c, v, b, q, false);
-  under?.();
+  under?.(); art?.under?.(c, v, race, t);
   for (let i = race.order.length - 1; i >= 0; i--) { const r = race.order[i]; if (r !== me) racer(c, v, L, r, false, b.dark); }
   if (S) show.double(c, v, race); racer(c, v, L, me, true, b.dark); siegeTags(c, v, race); if (S) { show.above(c, v, race, vis, t); show.maw(c, v, race, true); show.portals(c, v, race); }
   for (const q of bands) if (q.k === 'pipe') pipe(c, v, b, q, true);
@@ -233,8 +241,9 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   if (away && L.world.twist === 'wind' && race.t > 0) wind(c, v, b, race.t);
   if (away && L.world.twist === 'night') night(c, v, race, vis, t);
   const dark = S && away ? L.zone('dark', me.y) : null; if (dark) { night(c, v, race, vis, t, Math.min(1, (me.y - dark.y0) / 500, (dark.y1 - me.y) / 400)); show.glow(c, v, race); }
+  art?.over?.(c, v, race, t);
 }
-const LATER = new Set(['acid', 'whirl', 'curtain', 'gate', 'picket']);
+const LATER = new Set(['acid', 'whirl', 'curtain', 'gate', 'picket', 'own']);
 
 /** A boulder on its way down. */
 function mob(c: C2, v: View, b: Look, race: Race, m: Race['mobs'][number]) {

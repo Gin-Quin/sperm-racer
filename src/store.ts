@@ -7,7 +7,7 @@ import type { Race } from './race';
 import { CIRCUIT_THEME, CIRCUITS, COINS, EGGS, type EggKind } from './world';
 
 /** What the player has done on a level of the story. `far`: how much of it was covered at best, out of 100. `place` and `time`: best ones, 0 before the first finish. */
-export interface Feat { met: boolean; far: number; place: number; time: number }
+export interface Feat { met: boolean; far: number; place: number; time: number; /** Paths explored so far, as bits (`Level.way`). */ ways?: number }
 /** One creature of the collection. Its level is the number of layers in `pack`: one per race won. */
 export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** What it leaves behind: see `draw/trail.ts`. */ trail: number; /** Speed training: best speed (km/h), best acceleration (km/h per second), kilometres covered in all. */ speed: { top: number; acc: number; km: number }; /** Best speed in a real race, training left out (km/h), 0 before the first one. */ fast: number; life: Life }
 interface Save {

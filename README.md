@@ -17,7 +17,10 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/world.ts` | Tirage d'une piste : lieu, forme, règle spéciale, nom |
 | `src/generate.ts` | Construction de la piste : rives, îles, chemins, obstacles, bonus |
 | `src/tracks.ts` | Les cinq circuits, dessinés à la main avec les outils de `generate.ts` |
-| `src/story.ts`, `src/chapters.ts` | Le scénario : textes, nouveautés, rivaux et Ovule de chaque niveau, puis les pistes dessinées à la main |
+| `docs/plaisir.md`, `docs/niveaux.md` | Ce qui donne du plaisir à jouer, et comment fabriquer un niveau du scénario : à lire avant d'y toucher |
+| `src/levels/` | Le scénario : un fichier par niveau (piste, rivaux, Ovule, règles propres), leurs images dans `art/`, les outils communs dans `kit.ts`, les explications dans `lessons.ts` |
+| `src/acts.ts`, `src/draw/acts.ts` | Points d'accroche des règles et des images propres à un seul niveau |
+| `src/story.ts` | Tirage des rivaux d'un niveau, et ce qui doit être expliqué avant la première course |
 | `src/ui/stats.ts` | Les chiffres de la fiche d'une créature |
 | `src/ui/story.ts` | Le choix d'un niveau et l'explication de ses nouveautés |
 | `src/intro/` | La cinématique d'intro : `marks.ts` (instants de la voix et sous-titres), `film.ts` (ordre des plans), les plans, `score.ts` (sons et musique) |

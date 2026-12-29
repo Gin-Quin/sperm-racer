@@ -8,7 +8,9 @@ export type Kind =
   | 'nuc' | 'gene' | 'shield' | 'ring' | 'bumper' | 'whirl' | 'baby'
   | 'bubble' | 'pillar' | 'spike' | 'bact' | 'curtain' | 'gate' | 'rotor' | 'acid' | 'boulder' | 'worm' | 'picket'
   // Only on the circuits: see `stunts.ts`.
-  | 'tramp' | 'hoop' | 'bull' | 'cannon' | 'juggle' | 'timer' | 'valve' | 'amp' | 'pane' | 'coin';
+  | 'tramp' | 'hoop' | 'bull' | 'cannon' | 'juggle' | 'timer' | 'valve' | 'amp' | 'pane' | 'coin'
+  // Belongs to one level of the story, told apart by `a`: see `acts.ts`.
+  | 'own';
 
 export interface Ent {
   id: number; k: Kind; x: number; y: number; r: number;
@@ -26,10 +28,10 @@ export interface Hole { id: number; y0: number; y1: number; lo: Float32Array; hi
 
 export type LaneKind = 'letters' | 'turbo' | 'capsule' | 'shield' | 'pinball' | 'pipe' | 'calm' | 'sealed' | 'air' | 'guns' | 'wrong' | 'floor' | 'glass';
 /** A fork: where it splits, and what each path has to offer. */
-export interface Fork { id: number; y: number; end: number; /** Where the choice is made, and the signs go away. */ gate: number; lanes: { k: LaneKind; x: number }[] }
+export interface Fork { id: number; y: number; end: number; /** Where the choice is made, and the signs go away. */ gate: number; lanes: { k: LaneKind; x: number; /** What its sign says, instead of the usual word. */ n?: [string, string] }[]; /** The signs say nothing until the player has been there: see `Level.way`. */ secret?: boolean }
 
-/** A stretch of a circuit with a rule of its own: a flight, a tube full of travellers, the way round the gland, a dance floor, dancing walls, a mirror, a picture turned over, a chase, the belly of Josiane, the dark, a change of colours. */
-export type ZoneKind = 'fly' | 'tube' | 'gland' | 'dance' | 'eq' | 'mirror' | 'flip' | 'chase' | 'belly' | 'dark' | 'mood';
+/** A stretch of a circuit with a rule of its own: a flight, a tube full of travellers, the way round the gland, a dance floor, dancing walls, a mirror, a picture turned over, a chase, the belly of Josiane, the dark, a change of colours, and whatever belongs to one level of the story (`own`, told apart by `n`: see `acts.ts`). */
+export type ZoneKind = 'fly' | 'tube' | 'gland' | 'dance' | 'eq' | 'mirror' | 'flip' | 'chase' | 'belly' | 'dark' | 'mood' | 'own';
 export interface Zone {
   id: number; k: ZoneKind; y0: number; y1: number;
   /** Height of a flight, share of the width taken by dancing walls, smallest lead over Josiane. */ h: number;
@@ -127,6 +129,9 @@ export class Level {
     return s;
   }
   /** Banks of the path that contains x, or of the nearest one. */
+  /** Every path of every fork has a number, in order: which ones have been explored is kept in the save as bits. */
+  way(f: Fork, lane: number) { let n = lane; for (const q of this.forks) { if (q === f) break; n += q.lanes.length; } return 1 << n; }
+  get ways() { return this.forks.reduce((n, f) => n + f.lanes.length, 0); }
   span(x: number, y: number): [number, number] { const s = this.banks(x, y); return [s.a, s.b]; }
   /** How far the stream drifts sideways for each unit forward: it follows both banks. */
   flow(x: number, y: number): number {

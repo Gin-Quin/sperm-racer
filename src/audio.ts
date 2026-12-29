@@ -147,6 +147,8 @@ export function play(biome: number | null) {
   const c = here(), l = biome === null ? [] : biome === DRUMS ? [drumMachine] : c ? [c[0].url] : TUNES[biome] ?? [menuTune]; wanted = l.length > 1 ? l[turn++ % l.length] : l[0] ?? '';
   setGroove(0); if (!wait) cue(); if (c && prefs.music) load(wanted).then(() => { if (here() === c) for (const s of c) load(s.url).catch(() => { /* asked for again in time */ }); }, () => { /* offline */ });
 }
+/** The music dies away over `s` seconds, and nothing comes after it until somebody asks for a tune. */
+export function fade(s = 2) { world = null; wanted = ''; act = 0; push = 0; ringing = false; next = null; lift(s / 4); silence(); }
 /** To be called with every picture: `t` is the clock of the race, `part` the one its track has reached, `reached` whether somebody is already at the Egg. */
 export function beat(t: number, part: number, reached: boolean) {
   const F = finale(); if (!F) return; if (act < FINALE) { if (reached) arrive(F); else if (part !== act) skip(part); }
@@ -235,6 +237,12 @@ export const fx = {
   attack(k: string) { if (k === 'urchin') { for (const f of [1900, 2500, 3100]) tone(f, 0.24, { type: 'sawtooth', to: f * 0.5, g: 0.08 }); noise(0.25, 5200, { to: 1500, g: 0.45 }); } else if (k === 'jar') { for (const f of [523, 787, 1170]) tone(f, 0.55, { type: 'square', to: f * 0.98, g: 0.08 }); noise(0.12, 3000, { g: 0.5 }); tone(110, 0.3, { to: 50, g: 0.6 }); } else if (k === 'guard') { for (const m of [64, 67, 70, 73]) tone(hz(m), 0.7, { type: 'sawtooth', g: 0.09 }); tone(80, 0.4, { to: 40, g: 0.6 }); } else for (let i = 0; i < 3; i++) tone(180 + i * 70, 0.16, { type: 'sine', to: 420 + i * 90, g: 0.24, at: ac ? ac.currentTime + i * 0.07 : 0 }); buzz([60, 30, 60]); },
   squish(n: number) { tone(260 + n * 70, 0.16, { type: 'triangle', to: 900 + n * 120, g: 0.24 }); noise(0.16, 1100, { to: 320, g: 0.4, q: 1.6 }); buzz(22); },
   bosswin() { [71, 75, 78, 83, 87].forEach((m, i) => tone(hz(m + key()), 0.22, { type: 'square', g: 0.11, at: ac ? ac.currentTime + i * 0.045 : 0 })); noise(0.4, 900, { to: 5200, g: 0.3 }); buzz([20, 20, 60]); },
+  /** A combo goes on: a dry tick for each move announced, a note higher for each one answered. */
+  cue(n: number) { tone(hz(64 + key() + Math.min(9, n) * 2), 0.09, { type: 'square', to: hz(66 + key() + Math.min(9, n) * 2), g: 0.12 }); noise(0.05, 2400, { g: 0.16, q: 3 }); buzz(8); },
+  step(n: number) { const m = 71 + key() + [0, 4, 7, 12, 16, 19, 24, 28][Math.min(7, n)]; tone(hz(m), 0.16, { type: 'square', g: 0.13 }); tone(hz(m + 12), 0.12, { type: 'triangle', g: 0.12, at: ac ? ac.currentTime + 0.04 : 0 }); tone(150, 0.12, { to: 60, g: 0.4 }); noise(0.12, 1500, { to: 3600, g: 0.25 }); buzz(18); },
+  /** A glove that hits nothing, and a head that hits something. */
+  whoosh() { noise(0.3, 500, { to: 2600, g: 0.4, q: 1 }); tone(240, 0.2, { type: 'triangle', to: 90, g: 0.16 }); buzz(14); },
+  thud() { tone(170, 0.34, { to: 38, g: 0.85 }); noise(0.2, 1100, { to: 180, g: 0.6, q: 0.7 }); buzz([45, 15, 20]); },
   laugh() { for (let i = 0; i < 4; i++) tone(330 - i * 28, 0.13, { type: 'sawtooth', to: 230 - i * 22, g: 0.13, at: ac ? ac.currentTime + 0.22 + i * 0.15 : 0 }); },
   through() { [71, 66].forEach((m, i) => tone(hz(m), 0.2, { type: 'square', g: 0.1, at: ac ? ac.currentTime + i * 0.1 : 0 })); noise(0.2, 1400, { to: 400, g: 0.2 }); },
   win() { noise(1.2, 700, { to: 6500, g: 0.4, q: 0.5 }); tone(90, 0.9, { to: 34, g: 0.7 }); [59, 63, 66, 71, 66, 71, 75, 83].forEach((m, i) => tone(hz(m + key()), 0.26, { type: 'square', g: 0.12, at: ac ? ac.currentTime + i * 0.09 : 0 })); buzz([30, 30, 30, 30, 80]); },

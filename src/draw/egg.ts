@@ -28,8 +28,9 @@ function faceOf(race: Race): { f: Face; heat: number } {
   const me = race.me, best = Math.max(0, ...race.racers.map((r) => r.dig)), heat = race.woke === null ? 0 : layerOf(me.dig > 0 ? me.dig : best);
   if (race.woke === null) return { f: 'asleep', heat }; if (me.fin !== null) return { f: me.rank === 1 ? 'love' : 'cross', heat: 0 };
   const d = race.duel; if (d.on) {
-    if (d.result === 'lost' && d.since < 1.5) return { f: 'laugh', heat }; if (d.result === 'won' && d.since < 1) return { f: 'panic', heat };
-    if (d.kind === 'guard') return { f: d.phase === 'act' ? 'stare' : 'count', heat }; if (d.phase !== 'calm') return { f: d.kind === 'spots' ? 'in' : 'furious', heat };
+    if (d.result === 'lost' && d.since < 1.5) return { f: 'laugh', heat }; const m = d.move;
+    if (m === 'freeze') return { f: d.phase === 'act' ? 'stare' : 'count', heat }; if (m === 'blow') return { f: d.phase === 'act' ? 'blow' : 'in', heat };
+    if (d.result === 'won' && d.since < (m ? 0.35 : 1)) return { f: 'panic', heat }; if (m) return { f: m === 'pop' || m === 'beat' || m === 'mash' ? 'in' : 'furious', heat }; if (d.kind === 'guard') return { f: 'count', heat };
   }
   return { f: race.air > 0 ? 'in' : race.air < 0 ? 'blow' : (['cross', 'furious', 'panic'] as const)[heat], heat };
 }
@@ -43,7 +44,7 @@ export function inYolk(L: Level, r: Racer, t: number): [number, number, number] 
 export function egg(c: C2, v: View, race: Race) {
   const L = race.level, y = Y(v, L.len); if (y < -60 || y > v.H + 1400 * v.S) return;
   const S = v.S, ex = X(v, L.cx(L.len)), ey = y - EGG_OUT * S, me = race.me, { f, heat } = faceOf(race), air = race.air, kind = L.world.egg, own = kind === 'plain' ? null : LOOK[kind], d = race.duel, col = (own ? own.skin : L.world.gold ? GOLD : SKIN)[heat], digging = me.dig > 0 && me.fin === null;
-  const jolt = digging ? Math.min(3, me.rate * 0.28) * Math.sin(v.t * 61) : 0, puff = air > 0 ? air * 0.055 : air * 0.03 + (d.on && kind === 'spots' && d.phase !== 'calm' ? 0.035 : 0), beat = 1 + Math.sin(v.t * (2.2 + heat * 2.4)) * 0.01 + puff;
+  const jolt = digging ? Math.min(3, me.rate * 0.28) * Math.sin(v.t * 61) : 0, puff = air > 0 ? air * 0.055 : air * 0.03 + (d.on && (d.move === 'pop' || d.move === 'beat') ? 0.035 : 0), beat = 1 + Math.sin(v.t * (2.2 + heat * 2.4)) * 0.01 + puff;
   if (race.woke !== null) rays(c, v, ex, ey, race, heat);
   c.save(); c.translate(ex + jolt * S, ey); c.scale(beat, beat);
 
@@ -55,16 +56,17 @@ export function egg(c: C2, v: View, race: Race) {
     if (holes.some((r) => Math.abs(r.turn - turn) < 0.085 * Math.min(1, r.dig * 5))) continue;
     const R = (JELLY + 20 + (i % 2) * 9 + Math.sin(v.t * 3 + i) * 2) * S; c.save(); c.translate(Math.sin(a) * R, Math.cos(a) * R); c.scale(S * 1.12, S * 1.12); sprite(c, 'cor' + kind + (i % 3), 74, 74, v.boil + i, (p) => { p.blob(0, 0, 27, 27, { f: (own?.fluff ?? ['#ff9ec4', '#ffb3d0', '#ff86b4'])[i % 3], lw: 3.4 }); p.blob(-8, -9, 5, 7, { f: '#fff', s: false, a: 0.7, rot: 0.6 }); }); c.restore();
   }
+  if (d.on && d.move === 'back' && kind !== 'urchin') bristles(new Pen(c, 21, v.boil), S, v.t, race);
   const p = new Pen(c, 8, v.boil, INK, 1.4);
   p.blob(0, 0, JELLY * S, JELLY * S, { f: own?.jelly ?? '#e6ccff', lw: 5 * S, n: 22, w: 0.01 }); p.blob(-JELLY * 0.6 * S, JELLY * 0.7 * S, 34 * S, 12 * S, { f: '#fff', s: false, rot: 0.7, a: 0.8 });
   for (const r of holes) tunnel(c, r, S);
   p.blob(0, 0, YOLK * S, YOLK * S, { f: col[0], dots: col[1], dr: 2.4, lw: 6 * S, n: 22, w: 0.012 }); p.blob(-YOLK * 0.42 * S, -YOLK * 0.36 * S, YOLK * 0.2 * S, YOLK * 0.3 * S, { f: col[2], s: false, rot: 0.6 });
   if (L.world.gold) for (let i = 0; i < 7; i++) { const a = i * 2.4 + 0.6, q = YOLK * (0.62 + (i % 3) * 0.12) * S, z = 0.6 + 0.4 * Math.sin(v.t * 4 + i * 2); p.star(Math.cos(a) * q, Math.sin(a) * q, 15 * z * S, { f: '#fffbe0', s: false, n: 4, in: 0.3 }); }
   for (const r of holes) if (r.dig > 2 / LAYERS) { cracks(c, r, S); tunnel(c, r, S, true); }
-  if (kind === 'spots') marks(p, S * 2.5, v.t, d.on && d.phase === 'warn' ? 1.5 : 1); if (kind === 'jar') cap(c, S, race);
+  if (kind === 'spots') marks(p, S * 2.5, v.t, d.on && d.move === 'pop' && d.phase === 'warn' ? 1.5 : 1); cap(c, S, race); if (d.on) weak(c, S, race, v.t);
   face(p, S * 2.5, YOLK * 0.36 * S, f, race, v.t);
   if (L.world.gold && own) p.poly(([[-62, -8], [-72, -78], [-34, -40], [0, -92], [34, -40], [72, -78], [62, -8]] as P[]).map(([x, y]): P => [x * S * 1.5, y * S * 1.5 + YOLK * 0.02 * S]), { f: '#ffd23e', lw: 6 * S });
-  c.restore(); if (kind === 'guard' && d.asks) gaze(c, v, ex, ey + YOLK * 0.36 * S, d.t);
+  c.restore(); if (d.on) glove(c, v, race); if (d.asks && d.move === 'freeze') gaze(c, v, ex, ey + YOLK * 0.36 * S, d.t);
   if (f === 'asleep') for (let i = 0; i < 3; i++) { const q = (v.t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - q; c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 6 * S; c.lineJoin = 'round'; c.font = `${(40 + i * 14) * S}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const zx = ex + (120 + q * 90 + Math.sin(q * 8) * 14) * S, zy = ey + (40 - q * 170) * S; c.strokeText('z', zx, zy); c.fillText('z', zx, zy); c.globalAlpha = 1; }
   if (air < 0) gale(c, v, ex, ey + YOLK * 0.36 * S + 80 * S, -air); else if (race.woke !== null) mutter(c, v, race, f, ex, ey);
 }
@@ -72,7 +74,7 @@ export function egg(c: C2, v: View, race: Race) {
 const RIM = 26;
 /** What makes each Egg recognisable from afar, behind its jelly: bristles or sunbeams. */
 function dress(p: Pen, kind: EggKind, S: number, t: number, race: Race | null) {
-  const d = race?.duel, out = !!d?.on && kind === 'urchin' && d.phase === 'act', edgy = !!d?.on && d.phase === 'warn', n = kind === 'urchin' ? 36 : 22; if (kind !== 'urchin' && kind !== 'guard') return;
+  const d = race?.duel, out = !!d?.on && d.move === 'back' && d.phase === 'act', edgy = !!d?.on && d.move === 'back' && d.phase === 'warn', n = kind === 'urchin' ? 36 : 22; if (kind !== 'urchin' && kind !== 'guard') return;
   for (let i = 0; i < n; i++) {
     const a = ((i + 0.5) / n) * Math.PI * 2 + (kind === 'guard' ? t * 0.06 : 0) + (edgy && kind === 'urchin' ? Math.sin(t * 60 + i * 2) * 0.012 : 0); if (race && Math.cos(a) < -0.3) continue;
     if (!out && race?.racers.some((r) => r.dig > 0 && Math.abs(r.turn - Math.atan2(Math.sin(a), Math.cos(a))) < 0.07)) continue;
@@ -80,13 +82,36 @@ function dress(p: Pen, kind: EggKind, S: number, t: number, race: Race | null) {
     p.poly([[Math.sin(a - w) * r0, Math.cos(a - w) * r0], [Math.sin(a) * r1, Math.cos(a) * r1], [Math.sin(a + w) * r0, Math.cos(a + w) * r0]], { f: kind === 'guard' ? (i % 2 ? '#ffb52e' : '#ff8a2c') : out ? (i % 2 ? '#ff4f6d' : '#ff86a0') : i % 2 ? '#5b3f9e' : '#7a5bc4', lw: 4.4 * S });
   }
 }
+/** Any other Egg can bristle too, when a combo says so. */
+function bristles(p: Pen, S: number, t: number, race: Race) {
+  const d = race.duel, out = d.phase === 'act', n = 36; for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n) * Math.PI * 2; if (Math.cos(a) < -0.3) continue; const w = 0.062, long = out ? 128 * Math.min(1, (d.t + 0.03) * 14) : 30 * Math.min(1, d.t / Math.max(0.1, d.len)) + Math.sin(t * 48 + i) * 6, r0 = (JELLY - 8) * S, r1 = (JELLY + long) * S;
+    p.poly([[Math.sin(a - w) * r0, Math.cos(a - w) * r0], [Math.sin(a) * r1, Math.cos(a) * r1], [Math.sin(a + w) * r0, Math.cos(a + w) * r0]], { f: i % 2 ? '#ff4f6d' : '#ff86a0', lw: 4.4 * S });
+  }
+}
+/** Where a flick has to land: a crack in the shell that glows, straight ahead or to one side. */
+function weak(c: C2, S: number, race: Race, t: number) {
+  const d = race.duel, m = d.move; if (m !== 'up' && m !== 'upL' && m !== 'upR') return; const a = race.me.turn + (m === 'upL' ? -0.34 : m === 'upR' ? 0.34 : 0), R = (JELLY - 6) * S, z = Math.min(1, d.phase === 'warn' ? d.t * 7 : 1) * (1 + Math.sin(t * 18) * 0.08);
+  c.save(); c.translate(Math.sin(a) * R, Math.cos(a) * R); c.rotate(-a); c.scale(S * 1.5 * z, S * 1.5 * z); sprite(c, 'weak', 120, 120, Math.floor(t * 9) % 3, (p) => { p.star(0, 0, 52, { f: '#ffe45c', n: 9, in: 0.62, lw: 4 }); p.star(0, 0, 30, { f: '#fff', n: 7, in: 0.6, lw: 3 }); p.line([[-20, -5], [-7, 6], [3, -8], [12, 7], [22, -3]], 4.4); }); c.restore();
+}
+/** A boxing glove on a spring: it winds up over one half of the cave, then strikes. The other half is safe. */
+function glove(c: C2, v: View, race: Race) {
+  const d = race.duel, live = d.move === 'goL' || d.move === 'goR', back = !live && (d.was === 'goL' || d.was === 'goR') && d.since < 0.3; if (!live && !back) return;
+  const s = (live ? d.move : d.was) === 'goL' ? 1 : -1, L = race.level, cx = L.cx(L.len), S = v.S, f = !live ? 1 - d.since / 0.3 : d.phase === 'warn' ? 0 : Math.max(0, 1 - (d.len - d.t) / 0.15), up = live && d.phase === 'warn' ? Math.min(1, d.t / 0.2) : 1;
+  if (live) { // the half to leave
+    const x0 = X(v, cx - s * 26), x1 = s > 0 ? v.W + 20 : -20, y0 = Y(v, L.len + 40), k = d.phase === 'warn' ? 0.5 : 1; c.save(); c.globalAlpha = (0.2 + 0.14 * Math.sin(v.t * 26)) * k * up; c.fillStyle = '#ff2f55'; c.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), v.H - y0); c.globalAlpha = 0.5 * k * up; c.strokeStyle = '#ff2f55'; c.lineWidth = 8 * S; c.setLineDash([26 * S, 20 * S]); c.lineDashOffset = v.t * 90 * S; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, v.H); c.stroke(); c.restore();
+  }
+  const ax = cx + s * 300, ay = L.len + 330, hx = cx + s * (225 - 95 * f), hy = L.len + 205 * up - 260 * f + (1 - up) * 330 + Math.sin(v.t * 30) * (live && d.phase === 'act' ? 7 : 2), px = X(v, ax), py = Y(v, ay), qx = X(v, hx), qy = Y(v, hy), n = 9, dx = qx - px, dy = qy - py, l = Math.hypot(dx, dy) || 1;
+  c.save(); c.lineCap = c.lineJoin = 'round'; for (const [w, col] of [[17, INK], [8, '#c9cfe0']] as const) { c.strokeStyle = col; c.lineWidth = w * S; c.beginPath(); c.moveTo(px, py); for (let i = 1; i < n; i++) { const q = i / n, o = (i % 2 ? 1 : -1) * 22 * S; c.lineTo(px + dx * q - (dy / l) * o, py + dy * q + (dx / l) * o); } c.lineTo(qx, qy); c.stroke(); } c.restore();
+  put(c, v, hx, hy, 2.1 + 0.5 * f, Math.atan2(dx, -dy) + Math.PI, () => sprite(c, 'glove', 110, 120, v.boil, (p) => { p.shape([[-22, 34], [-30, 6], [-34, -18], [-20, -38], [4, -42], [28, -34], [35, -10], [30, 12], [22, 34]], { f: '#ff4f6d', dots: '#d92f50', dr: 2, lw: 4.4 }); p.shape([[-34, -12], [-44, 2], [-38, 18], [-26, 16], [-22, 0]], { f: '#ff7088', lw: 4 }); p.poly([[-24, 30], [24, 30], [26, 46], [-26, 46]], { f: '#fff', lw: 4 }); p.blob(-8, -24, 9, 6, { f: '#ffb3c0', s: false, rot: -0.4 }); }));
+}
 /** Pimples of the adolescent Egg, for show. The dangerous ones come up all over the screen. */
 function marks(p: Pen, k: number, t: number, z: number) {
   for (const [i, [x, y, r]] of ([[-92, 8, 9], [-74, 74, 7], [96, 26, 8], [70, 84, 10], [34, 100, 6], [-28, 96, 8]] as const).entries()) { const q = r * k * z * (1 + Math.sin(t * 5 + i * 2) * 0.07); p.blob(x * k, y * k, q, q, { f: '#ff7a8c', lw: 2.6 * k }); p.blob(x * k, y * k - q * 0.12, q * 0.48, q * 0.44, { f: '#fff6c8', s: false }); }
 }
 /** The lid of the jar slams shut from outside, turns under the thumb, and flies off. */
 function cap(c: C2, S: number, race: Race | null) {
-  const d = race?.duel; let z = 1, a = 0.95, turn = 0; if (race) { if (!d!.on) return; const off = d!.result && d!.since < 0.45 ? d!.since / 0.45 : -1; if (d!.asks) turn = d!.turned; else if (d!.phase === 'warn') { const f = Math.min(1, d!.t / d!.len); z = 1.5 - 0.5 * f * f; a = f; } else if (off >= 0) { z = 1 + off * 0.8; a = 1 - off; turn = d!.turned; } else return; }
+  const d = race?.duel; let z = 1, a = 0.95, turn = 0; if (race) { if (!d!.on) return; const lid = d!.move === 'turn', off = d!.was === 'turn' && d!.result && d!.since < 0.45 ? d!.since / 0.45 : -1; if (d!.asks && lid) turn = d!.turned; else if (lid && d!.phase === 'warn') { const f = Math.min(1, d!.t / d!.len); z = 1.5 - 0.5 * f * f; a = f; } else if (off >= 0) { z = 1 + off * 0.8; a = 1 - off; turn = d!.turned; } else return; }
   const R = (YOLK + 22) * S * z, n = 44; c.save(); c.globalAlpha *= a; c.lineCap = 'butt'; for (const [w, s] of [[66, INK], [54, '#d5dcea']] as const) { c.strokeStyle = s; c.lineWidth = w * S; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); }
   c.strokeStyle = '#f7faff'; c.lineWidth = 9 * S; c.beginPath(); c.arc(0, 0, R - 15 * S, 0, 7); c.stroke(); c.strokeStyle = '#8a93b0'; c.lineWidth = 6 * S; c.beginPath(); for (let i = 0; i < n; i++) { const q = turn + (i / n) * 6.283; c.moveTo(Math.cos(q) * (R - 2 * S), Math.sin(q) * (R - 2 * S)); c.lineTo(Math.cos(q) * (R + 25 * S), Math.sin(q) * (R + 25 * S)); } c.stroke();
   c.strokeStyle = '#ff5d6c'; c.lineWidth = 15 * S; for (let i = 0; i < 5; i++) { const q = turn + i * 1.2566 + 0.5; c.beginPath(); c.arc(0, 0, R + 8 * S, q, q + 0.16); c.stroke(); } c.restore();
@@ -120,7 +145,7 @@ function cracks(c: C2, r: Racer, S: number) {
 }
 
 function face(p: Pen, k: number, fy: number, f: Face, race: Race | null, t: number) {
-  const c = p.c, lead = race?.order.find((r) => r.dig > 0 && r.fin === null) ?? race?.me, gx = f === 'stare' ? 0 : Math.max(-1, Math.min(1, (lead?.turn ?? 0) * 1.7)) * 8, air = race && race.duel.kind !== 'plain' ? 0.7 : race?.air ?? 0; c.save(); c.translate(0, fy); c.scale(k, k);
+  const c = p.c, lead = race?.order.find((r) => r.dig > 0 && r.fin === null) ?? race?.me, gx = f === 'stare' ? 0 : Math.max(-1, Math.min(1, (lead?.turn ?? 0) * 1.7)) * 8, air = (race?.air ?? 0) || 0.7; c.save(); c.translate(0, fy); c.scale(k, k);
   const arc = (x: number, y: number, r: number, up: number) => p.line([[x - r, y], [x, y + up], [x + r, y]], 4.4);
   for (const s of [-1, 1]) {
     const x = s * 36, puffed = f === 'in' ? air : f === 'blow' ? -air * 0.5 : 0;

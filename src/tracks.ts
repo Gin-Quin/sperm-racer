@@ -5,7 +5,7 @@ import { DS, EQ_BAR, TILE, type Kind, type Lane, type LaneKind, type Level, type
 import { lookOfCircuit } from './world';
 
 /** One path of a fork: its sign, its half width, and what it holds over `len`. */
-interface Way { k: LaneKind; h?: number; f(g: G, len: number): void }
+export interface Way { k: LaneKind; h?: number; f(g: G, len: number): void; /** What its sign says, instead of the usual word. */ n?: [string, string] }
 
 export class Track extends Gen {
   /** Stretches where nothing gets added. */
@@ -25,11 +25,12 @@ export class Track extends Gen {
   coin(g: G, u: number, dy: number, z = 0) { g.at('coin', u, dy, 24, 0, z, this.coins++); }
   bend2(d: number, len: number) { this.turns.push({ y0: this.y, len, d }); }
 
-  /** Paths far apart. The one you do not take stays out of sight. */
+  /** Do the signs of a fork stay blank until the path has been explored? */ secret = false;
+  /** Paths far apart, two to five of them. The one you do not take stays out of sight. */
   cut(far: number, core: number, ways: Way[], turn = 0) {
-    const K = ways.length, H = K > 2 ? 255 : 235; this.grow(H); this.go(260); const D = 900 + far * 1.15, y0 = Math.ceil(this.y / DS) * DS, y1 = y0 + Math.ceil((2 * D + core) / DS) * DS; if (turn) this.turns.push({ y0: y0 + D, len: Math.max(900, core * 0.8), d: turn });
+    const K = ways.length, H = K > 3 ? 78 * K : K > 2 ? 255 : 235; this.grow(H); this.go(260); const D = 900 + far * 1.15, y0 = Math.ceil(this.y / DS) * DS, y1 = y0 + Math.ceil((2 * D + core) / DS) * DS; if (turn) this.turns.push({ y0: y0 + D, len: Math.max(900, core * 0.8), d: turn });
     const p = (y: number) => ease((y - y0) / D) * ease((y1 - y) / D), lanes = ways.map((q, k): Frame => { const s = (2 * k) / (K - 1) - 1, share = ((2 * k + 1) / K - 1) * H; return { c: (y) => this.bend(y) + mix(share, s * far + 26 * Math.sin(y / 330 + k), p(y)), h: (y) => mix(H / K, q.h ?? 165, p(y)) }; });
-    this.split(y0, y1, lanes); const yA = y0 + D * 0.62, yB = y1 - D * 0.62, gate = Math.round(y0 + D * 0.84); this.l.forks.push({ id: this.l.forks.length, y: y0, end: y1, gate, lanes: ways.map((q, i) => ({ k: q.k, x: lanes[i].c(gate) })) });
+    this.split(y0, y1, lanes); const yA = y0 + D * 0.62, yB = y1 - D * 0.62, gate = Math.round(y0 + D * 0.84); this.l.forks.push({ id: this.l.forks.length, y: y0, end: y1, gate, lanes: ways.map((q, i) => ({ k: q.k, x: lanes[i].c(gate), n: q.n })), secret: this.secret });
     ways.forEach((q, i) => q.f(new G(this, lanes[i], yA, yB - yA, this.w.diff), yB - yA)); this.full.push([y0, y1]); this.y = y1; this.keys.push([y1, this.h]);
   }
   chunk(g: G, name: string, dy: number, room = g.room - dy) { return dy + CHUNKS[name](new G(this, g.f, g.y + dy, room, g.d)); }

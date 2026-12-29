@@ -35,7 +35,7 @@ export const evolve = async (p) => {
 };
 /** Installs window.robot(): a thumb sending real pointer events at `hz` full wiggles per second. */
 export const robot = (p) => p.evaluate(() => {
-  const cv = document.getElementById('game'); let on = true, t0 = performance.now(), queue = [], cx = 195, id = 7, down = false;
+  const cv = document.getElementById('game'); let on = true, queue = [], cx = 195, id = 7, down = false;
   const send = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, isPrimary: true }));
   window.robot = { hz: 2.1, amp: 38, steer: true, do: (g) => queue.push({ g, t: 0 }), stop: () => { on = false; send('pointerup', cx, 660); }, y: 660, /** Where the creature is on the screen. */ me: () => { const s = G.stage, v = s.view(), m = s.race.me, b = cv.getBoundingClientRect(); return [b.left + v.W / 2 + (m.x - v.camX) * v.S, b.top + v.H * v.anchor - (m.y - v.camY) * v.S]; } };
   let last = performance.now();
@@ -43,13 +43,19 @@ export const robot = (p) => p.evaluate(() => {
     if (!on) return; requestAnimationFrame(loop); const dt = (now - last) / 1000; last = now; const R = window.robot;
     if (!down) { send('pointerdown', cx, R.y); down = true; }
     // With `duel`, the thumb answers the attacks of the Egg, after a human delay.
-    const D = window.G?.stage.race?.duel; if (R.duel && D?.on) {
-      const k = D.kind, up = () => { if (down) { send('pointerup', cx, R.y); down = false; } }; R.wait = D.asks || D.phase === 'warn' ? (R.wait ?? 0) + dt : 0;
-      if (k === 'urchin' && R.wait > 0.45) { send('pointermove', cx, R.y + Math.min(1, (R.wait - 0.45) / 0.12) * 110); R.pulled = true; return; } if (R.pulled) { send('pointerup', cx, R.y + 110); down = R.pulled = false; return; }
-      if (k === 'jar' && D.asks && D.t > 0.35) { const a = now / 1000 * 11; send('pointermove', cx + Math.cos(a) * 42, R.y + Math.sin(a) * 42); return; }
-      if (k === 'guard' && R.wait > 0.5) return;
-      if (k === 'spots' && D.asks && D.t > 0.3) { if (now - (R.poked ?? 0) > 330) { R.poked = now; const s = D.spots.find((x) => !x.hit), b = cv.getBoundingClientRect(); up(); if (s) { send('pointerdown', b.left + s.u * b.width, b.top + s.v * b.height); send('pointerup', b.left + s.u * b.width, b.top + s.v * b.height); } } return; }
+    const D = window.G?.stage.race?.duel; let push = 0, fast = 1; if (R.duel && D?.on) {
+      const k = D.move, up = () => { if (down) { send('pointerup', cx, R.y); down = false; } }, step = D.n * 32 + D.at + (D.phase === 'act' ? -32 : 0); if (step !== R.step) { R.step = step; R.wait = 0; R.flicked = false; } R.wait = k ? R.wait + dt : 0;
+      const live = D.phase === 'warn' || D.asks;
+      // Thumb down: until the spikes are in, or until there is enough of a run-up.
+      if ((k === 'back' && live && R.wait > 0.3) || (k === 'charge' && live && R.wait > 0.2 && G.stage.race.me.brake < D.combo[D.at].n * 1.35)) { R.pull = Math.min(1, (R.pull ?? 0) + dt / 0.12); send('pointermove', cx, R.y + R.pull * 110); return; }
+      if (R.pull) { send('pointerup', cx, R.y + 110); down = false; R.pull = 0; return; }
+      if (k === 'turn' && D.asks && D.t > 0.25) { const a = now / 1000 * 11; send('pointermove', cx + Math.cos(a) * 42, R.y + Math.sin(a) * 42); return; }
+      if (k === 'freeze' && live && (R.wait > 0.4 || D.phase === 'act')) return;
+      if ((k === 'up' || k === 'upL' || k === 'upR') && D.asks && !R.flicked && R.wait > 0.25) { R.flick = (R.flick ?? 0) + dt; const f = Math.min(1, R.flick / 0.12); send('pointermove', cx + (k === 'up' ? 0 : k === 'upL' ? -95 : 95) * f, R.y - 110 * f); if (R.flick > 0.16) { R.flicked = true; R.flick = 0; up(); } return; }
+      if ((k === 'pop' || k === 'beat') && D.asks && D.t > 0.25) { const s = D.spots.find((x) => !x.hit); if (s && (k === 'beat' ? D.t >= s.at - 0.04 : now - (R.poked ?? 0) > 260)) { R.poked = now; const b = cv.getBoundingClientRect(); up(); send('pointerdown', b.left + s.u * b.width, b.top + s.v * b.height); send('pointerup', b.left + s.u * b.width, b.top + s.v * b.height); } return; }
+      if (k === 'mash') fast = 1.5; if (k === 'goL' || k === 'goR') push = k === 'goL' ? -1 : 1;
     }
+    R.side = (R.side ?? 0) + Math.max(-420 * dt, Math.min(420 * dt, push * 95 - (R.side ?? 0)));
     if (R.idle) { if (down) { send('pointerup', cx, R.y); down = false; } return; }
     // No way round a picket line: pull back.
     { const m = window.G?.stage.race?.me, L = window.G?.stage.race?.level; let line = 0; if (m && L && R.steer && !queue.length && m.dodge <= 0) L.near(m.y, m.y + 60 + m.v * 0.35, (e) => { if (e.k === 'picket') line = e.id + 1; }); if (line && line !== R.line) { R.line = line; queue.push({ g: 'back', t: 0 }); } }
@@ -68,7 +74,7 @@ export const robot = (p) => p.evaluate(() => {
         for (const o of s.mobs) if (o.y > m.y && o.y < m.y + look * 1.4 && Math.abs(a + u * w - o.x) < o.r + 26) c += 3;
         if (c < bc) { bc = c; best = u; } }
       const [p, q] = L.span(m.x, m.y + 60); cx += Math.max(-420 * dt, Math.min(420 * dt, (p + best * (q - p) - m.x) * 0.09)); cx = Math.max(50, Math.min(innerWidth - 50, cx)); }
-    send('pointermove', cx + Math.sin((now - t0) / 1000 * R.hz * 6.283) * R.amp, R.y + Math.sin((now - t0) / 500 * R.hz * 6.283) * 4);
+    R.beat = (R.beat ?? 0) + dt * R.hz * fast; send('pointermove', cx + R.side + Math.sin(R.beat * 6.283) * R.amp, R.y + Math.sin(R.beat * 12.566) * 4);
   };
   requestAnimationFrame(loop);
 });

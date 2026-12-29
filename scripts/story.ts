@@ -4,9 +4,10 @@ import { TAUGHT, LESSONS, STORY, makeStory, playable, sight, storyBots, type Les
 import { Level, bandX, type Ent } from '../src/level';
 import { Track } from '../src/tracks';
 import { PODIUM } from '../src/solo';
-import { play, SKILLS, type Skill } from './balance';
+import { makeRacer, Race } from '../src/race';
+import { EGG, play, SKILLS, type Skill } from './balance';
 import { faults } from './open';
-const what = process.argv[2] ?? 'all', N = Number(process.argv[3] ?? 24), only = Number(process.argv[4] ?? 0) - 1, shard = process.argv[5], of = 8;
+const what = process.argv[2] ?? 'all', N = Number(process.argv[3] ?? 24), only = Number(process.argv[4] ?? 0) - 1, shard = process.argv[5], of = Number(process.env.JOBS ?? 8);
 const list = STORY.map((_, i) => i).filter((i) => playable(i) && (only < 0 || only === i)), name = (i: number) => `${String(i + 1).padStart(2)}. ${STORY[i].name[0]}`;
 /** Things that hurt or chase: banned from the first three levels. */
 const NASTY = ['spike', 'picket', 'bact', 'gate', 'rotor', 'boulder', 'worm', 'acid', 'whirl', 'curtain', 'juggle', 'amp', 'valve', 'pane'];
@@ -18,7 +19,7 @@ type Row = ReturnType<typeof play> & { i: number; who: string };
 if (shard !== undefined) {
   if (what === 'open') {
     const out: { i: number; n: number; bad: string[] }[] = [];
-    for (const i of list) for (const v of [450, 600, 750, 900, 1100, 1400]) for (let k = Number(shard); k < 24; k += of) { const f = faults(new Level(makeStory(i, 1)), v, k * 0.73); out.push({ i, n: 1, bad: f.out.map((q) => `y ${Math.round(q.y / 60) * 60} ${q.kind}${q.path ? ' (chemin)' : ''}`) }); }
+    for (const i of list) for (const v of [450, 600, 750, 900, 1100, 1400]) for (let k = Number(shard); k < 24; k += of) { const l = new Level(makeStory(i, 1)), act = new Race({ level: l, racers: [makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {})] }).act, f = faults(l, v, k * 0.73, act?.shuts?.bind(act)); out.push({ i, n: 1, bad: f.out.map((q) => `y ${Math.round(q.y / 60) * 60} ${q.kind}${q.path ? ' (chemin)' : ''}`) }); }
     console.log(JSON.stringify(out));
   } else {
     const out: Row[] = []; for (const i of list) for (const sk of CAST) for (let s = Number(shard); s < N; s += of) { const world = makeStory(i, s * 77 + 3); out.push({ i, who: sk.name, ...play({ world, hard: 0, stars: 1, prize: 'eyes' as never, level: 6 }, sk, s, storyBots(i, s * 77 + 3)) }); }
@@ -63,7 +64,7 @@ if (what === 'play' || what === 'all') {
   for (const i of list) {
     console.log(`\n${name(i)}`); for (const sk of CAST) {
       const l = rows.filter((r) => r.i === i && r.who === sk.name), avg = (f: (r: Row) => number) => l.reduce((a, r) => a + f(r), 0) / Math.max(1, l.length), c = (k: string) => avg((r) => r.count[k] ?? 0).toFixed(1), gone = l.filter((r) => r.siege);
-      console.log(`   ${sk.name.padEnd(10)} podium ${(avg((r) => +(r.place <= PODIUM)) * 100).toFixed(0).padStart(3)} %, premier ${(avg((r) => +(r.place === 1)) * 100).toFixed(0).padStart(3)} %, durée ${avg((r) => r.time).toFixed(0)} s, Ovule ${(gone.reduce((a, r) => a + r.siege, 0) / Math.max(1, gone.length)).toFixed(0)} s (arrivée ${avg((r) => r.came).toFixed(1)}e), vitesse ${avg((r) => r.avg).toFixed(0)}, chocs ${avg((r) => r.hits).toFixed(1)}, piquets passés ${c('slipped')}, bosses ${c('bump')}, géant ${c('sequence')}, passages ${c('burst')}, dépassements ${avg((r) => r.swaps).toFixed(0)}`);
+      console.log(`   ${sk.name.padEnd(10)} podium ${(avg((r) => +(r.place <= PODIUM)) * 100).toFixed(0).padStart(3)} %, premier ${(avg((r) => +(r.place === 1)) * 100).toFixed(0).padStart(3)} %, durée ${avg((r) => r.time).toFixed(0)} s, Ovule ${(gone.reduce((a, r) => a + r.siege, 0) / Math.max(1, gone.length)).toFixed(0)} s (arrivée ${avg((r) => r.came).toFixed(1)}e, enchaînements ${avg((r) => r.combos).toFixed(1)}, ratés ${avg((r) => r.slips).toFixed(1)}), perdu ${(avg((r) => +!!r.lost) * 100).toFixed(0)} %, vitesse ${avg((r) => r.avg).toFixed(0)}, chocs ${avg((r) => r.hits).toFixed(1)}, piquets passés ${c('slipped')}, bosses ${c('bump')}, géant ${c('sequence')}, passages ${c('burst')}, dépassements ${avg((r) => r.swaps).toFixed(0)}`);
     }
   }
 }

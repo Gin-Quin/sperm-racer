@@ -3,6 +3,9 @@ import { mulberry, pick, shuffle, type Rng } from '../shared/rng';
 import { toHex, toLch, turnHue } from './draw/colour';
 import type { Bi } from './i18n';
 import type { Level } from './level';
+import type { Act } from './acts';
+import type { Fight } from './boss';
+import type { Race } from './race';
 
 export interface Look {
   /** Unique per world: drawings are cached under this name. */
@@ -25,8 +28,8 @@ export interface World {
   len: number; diff: number; /** The Egg at the end is a golden one: thicker shell, luckier cards. */ gold: boolean; egg: EggKind;
   shape: Shape; twist: Twist; mix: Trap[]; letters: number; racers: number;
   /** Which of the hand-made circuits this is, if any. */ circuit?: number;
-  /** A level of the story (see `story.ts`): draws its own track, always the same. `shell`: thickness of the Egg, 1 for the usual one. `calm`: this Egg never blows. */
-  story?: { id: number; line: Bi; lay(l: Level): void; shell: number; calm: boolean };
+  /** A level of the story (see `levels/kit.ts`): draws its own track, always the same. */
+  story?: { id: number; line: Bi; lay(l: Level): void; shell: number; calm: boolean; fight?: Fight; how?: Bi; act?(race: Race): Act; bare: boolean };
 }
 
 const L = (dark: 0 | 1, ...c: string[]): Look => ({ id: '', dark: !!dark, bg: c[0], bg2: c[1], deco: c[2], deco2: c[3], wall: c[4], wall2: c[5], line: c[6], accent: c[7], danger: c[8], danger2: c[9], soft: c[10] });

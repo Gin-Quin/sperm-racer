@@ -1,9 +1,10 @@
 // What is written on screen while racers dig into the Egg: the alarm, how far everybody is, and the pace of the thumb.
-import { type Duel } from '../boss';
-import { tr } from '../i18n';
+import type { Duel, MoveKind } from '../boss';
+import { bi, tr } from '../i18n';
 import { LAYERS, layerOf, TOP_RATE, type Race, type Racer } from '../race';
 import { LAYER_COL } from './egg';
 import { BODY, INK, sprite, type C2 } from './ink';
+import { MOVE_TXT } from '../text';
 import { spermSprite } from './swimmer';
 
 type Text = (s: string, x: number, y: number, size: number, o?: { f?: string; a?: CanvasTextAlign; font?: string; lw?: number; w?: number }) => void;
@@ -64,27 +65,68 @@ export function lid(b: Board, d: Duel, x: number, y0: number) {
   for (let i = 0; i < 3; i++) { const a = d.turned + t * 1.5 * dir + i * 2.094, q = R + 27 * k; c.save(); c.translate(x + Math.cos(a) * q, y + Math.sin(a) * q); c.rotate(a + (dir > 0 ? Math.PI : 0)); c.fillStyle = '#ffe45c'; c.strokeStyle = INK; c.lineWidth = 5 * k; c.lineJoin = 'round'; c.beginPath(); c.moveTo(0, -11 * k); c.lineTo(8 * k, 6 * k); c.lineTo(-8 * k, 6 * k); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   const left = Math.ceil((1 - f) * (d.need / 6.283) - 0.02); b.text(String(Math.max(1, left)), x, y + 2 * k, 46 * k, { f: '#fff' });
 }
+/** Strokes to give in a burst, or a run-up to hold: a bar under the player that fills up. `mark`: from where it is enough. */
+export function meter(b: Board, f: number, x: number, y0: number, label: string, col: string, mark = 0) {
+  const { c, k, t } = b, w = 214 * k, h = 26 * k, y = y0 + 104 * k, q = Math.min(1, f), j = q > 0.5 ? Math.sin(t * 60) * 3 * (q - 0.5) * k : 0, x0 = x - w / 2 + j;
+  c.fillStyle = INK; c.beginPath(); c.roundRect(x0 - 6 * k, y - 6 * k, w + 12 * k, h + 12 * k, 19 * k); c.fill(); c.fillStyle = '#5b4a86'; c.beginPath(); c.roundRect(x0, y, w, h, 13 * k); c.fill();
+  if (q > 0.03) { c.fillStyle = col; c.beginPath(); c.roundRect(x0, y, Math.max(h, w * q), h, 13 * k); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x0 + 9 * k, y + 5 * k, Math.max(0, w * q - 20 * k), 4 * k); }
+  if (mark) { c.fillStyle = '#fff'; c.fillRect(x0 + w * mark - 2 * k, y - 5 * k, 4 * k, h + 10 * k); } b.text(label, x, y + h / 2 + 1 * k, 22 * k, { w: w - 20 * k });
+}
 
-/** Pimples all over the screen, swelling until they go off. */
+/** Pimples all over the screen, swelling until they go off. Or rings closing in on their middle: that is when to tap. */
 export function pimples(b: Board, d: Duel) {
-  if (!d.asks) return; const { c, k, t } = b, left = Math.max(0, d.len - d.t), hurry = 1 - left / d.len;
+  if (!d.asks || !d.spots.length) return; const { c, k, t } = b, left = Math.max(0, d.len - d.t), hurry = 1 - left / d.len, first = d.spots.findIndex((s) => !s.hit);
   d.spots.forEach((s, i) => {
-    if (s.hit) return; const age = d.t - i * 0.07; if (age < 0) return; const x = s.u * b.W, y = s.v * b.H, pop = Math.min(1, age * 7), z = k * pop * (1 + Math.max(0, 0.3 - age) * 0.8 + 0.22 * hurry + Math.sin(t * (9 + 20 * hurry) + i) * 0.05);
+    if (s.hit) return; if (s.at !== undefined) {
+      const wait = s.at - d.t; if (wait > 1.05) return; const x = s.u * b.W, y = s.v * b.H, a = Math.min(1, (1.05 - wait) * 5), due = Math.abs(wait) < 0.2, z = k * (due ? 1.14 : 1); c.save(); c.globalAlpha = a; c.translate(x, y); c.save(); c.scale(z, z);
+      sprite(c, 'ringtap' + (due ? 1 : 0), 104, 104, b.boil + i, (p) => { p.blob(0, 0, 40, 40, { f: due ? '#8ee06a' : '#4aa8ff', lw: 4.4 }); p.blob(0, 0, 24, 24, { f: '#fff', lw: 3.4 }); }); c.restore(); b.text(String(i + 1), 0, 1 * k, 26 * k, { lw: 0, f: INK });
+      const R = (44 + Math.max(0, wait) * 105) * k; for (const [w, col] of [[10, INK], [5, due ? '#8ee06a' : i === first ? '#ffe45c' : '#fff']] as const) { c.strokeStyle = col; c.lineWidth = w * k; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); } c.restore(); return;
+    }
+    const age = d.t - i * 0.07; if (age < 0) return; const x = s.u * b.W, y = s.v * b.H, pop = Math.min(1, age * 7), z = k * pop * (1 + Math.max(0, 0.3 - age) * 0.8 + 0.22 * hurry + Math.sin(t * (9 + 20 * hurry) + i) * 0.05);
     c.save(); c.translate(x + (hurry > 0.6 ? Math.sin(t * 60 + i) * 2.5 * k : 0), y); c.save(); c.scale(z, z);
     sprite(c, 'pimple', 112, 112, b.boil + i, (p) => { p.blob(0, 3, 42, 40, { f: '#ff6f86', dots: '#e0415f', dr: 1.8, lw: 4.4 }); p.blob(0, -4, 21, 19, { f: '#fff6c8', lw: 3.6 }); p.blob(-6, -10, 5, 4, { f: '#fff', s: false }); p.line([[-28, 10], [-24, 20]], 3, '#ffc0cc'); }); c.restore();
     c.lineCap = 'round'; for (const [w, col] of [[11, INK], [6, hurry > 0.6 ? '#ff4f6d' : '#ffe45c']] as const) { c.strokeStyle = col; c.lineWidth = w * k; c.beginPath(); c.arc(0, 0, 56 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - hurry)); c.stroke(); } c.restore();
   });
 }
 
+/** A small sign for each move. */
+function sign(c: C2, m: MoveKind) {
+  const arrow = (a: number) => { c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, 9); c.lineTo(0, -9); c.moveTo(-6.5, -2.5); c.lineTo(0, -9.5); c.lineTo(6.5, -2.5); c.stroke(); c.restore(); };
+  c.beginPath(); switch (m) {
+    case 'up': arrow(0); return; case 'upL': arrow(-0.75); return; case 'upR': arrow(0.75); return; case 'goL': arrow(-1.571); return; case 'goR': arrow(1.571); return; case 'back': arrow(3.1416); return;
+    case 'charge': arrow(3.1416); c.beginPath(); c.moveTo(-8, -9.5); c.lineTo(8, -9.5); c.stroke(); return;
+    case 'pop': for (const [x, y] of [[-5.5, -4], [6, -1], [-2, 6.5]]) { c.moveTo(x + 2.6, y); c.arc(x, y, 2.6, 0, 7); } c.fill(); return;
+    case 'beat': c.arc(0, 0, 9, 0, 7); c.stroke(); c.beginPath(); c.arc(0, 0, 3, 0, 7); c.fill(); return;
+    case 'turn': c.arc(0, 0, 7.5, -0.4, 4.7); c.stroke(); c.beginPath(); c.moveTo(-4, -11); c.lineTo(3, -7.5); c.lineTo(-3, -3.4); c.closePath(); c.fill(); return;
+    case 'freeze': c.fillRect(-7, -8, 5, 16); c.fillRect(2, -8, 5, 16); return;
+    case 'mash': c.moveTo(-10, 3); c.lineTo(-5, -5); c.lineTo(0, 5); c.lineTo(5, -5); c.lineTo(10, 3); c.stroke(); return;
+    case 'blow': for (const y of [-5, 0.5, 6]) { c.moveTo(-9, y); c.lineTo(y ? 5 : 9, y); } c.stroke();
+  }
+}
+/** The combo under way, move by move: what is done, what is asked, what comes next. */
+export function strip(b: Board, d: Duel, y = stripY(b)) {
+  const n = d.combo.length; if (!d.on || n < 2) return; const { c, k, t } = b, gap = Math.min(46, 320 / n) * k, x0 = b.W / 2 - ((n - 1) * gap) / 2;
+  c.fillStyle = INK; c.globalAlpha = 0.6; c.beginPath(); c.roundRect(x0 - 24 * k, y - 20 * k, (n - 1) * gap + 48 * k, 40 * k, 20 * k); c.fill(); c.globalAlpha = 1;
+  d.combo.forEach((q, i) => {
+    const done = i < d.at || (i === d.at && d.phase === 'act' && !d.asks && d.result === 'won'), now = i === d.at && !done, bad = now && d.result === 'lost' && d.phase === 'act', z = (now ? 1.3 + Math.sin(t * 16) * 0.05 : 0.92) * k;
+    c.save(); c.translate(x0 + i * gap, y); c.scale(z, z); c.lineCap = c.lineJoin = 'round'; c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 18, 0, 7); c.fill(); c.fillStyle = bad ? '#ff4f6d' : done ? '#8ee06a' : now ? '#ffe45c' : '#cfc6e6'; c.beginPath(); c.arc(0, 0, 15, 0, 7); c.fill();
+    c.strokeStyle = c.fillStyle = INK; c.lineWidth = 3.6; if (done) { c.beginPath(); c.moveTo(-6, 0); c.lineTo(-1.5, 5); c.lineTo(7, -5); c.stroke(); } else sign(c, q.m);
+    if (now && d.phase === 'act' && d.asks) { c.strokeStyle = '#ff4f6d'; c.lineWidth = 3.4; c.beginPath(); c.arc(0, 0, 18.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, 1 - d.t / d.len)); c.stroke(); } c.restore();
+  });
+}
+
+/** Height of the badges of a combo; the words come right below. */
+export const stripY = (b: Board) => Math.max(b.H * 0.232, b.top + 178 * b.k);
 /** What to do right now, in two or three words, across the forehead of the Egg. */
 export function shout(b: Board, d: Duel, me: Racer) {
-  if (!d.on) return; const { k, t } = b, warn = d.phase === 'warn', y = b.H * 0.275, say = (s: string, f: string, z = 38) => b.text(s, b.W / 2, y, (z + Math.sin(t * 22) * 1.6) * k, { f, w: b.W - 36 * k });
-  if (d.kind === 'guard') {
-    const left = d.len - d.t; if (warn) say(tr('Trois…', 'Three…'), '#ffb03c', 46); else if (d.phase === 'calm' && left < 1.5 && me.stun <= 0) say(left > 0.75 ? tr('Un…', 'One…') : tr('Deux…', 'Two…'), left > 0.75 ? '#fff' : '#ffe45c', left > 0.75 ? 34 : 40);
-    else if (d.asks) { say(tr('SOLEIL !', 'FREEZE!'), '#ff4f6d', 54); b.text(tr('Ne bouge plus !', 'Do not move!'), b.W / 2, y + 37 * k, 21 * k, {}); }
-    return;
-  }
-  if (d.kind === 'urchin') { if (d.asks && me.brake > 0) say(tr('Tiens bon…', 'Hold it…'), '#8ee06a', 30); else if (warn || d.asks) say(me.brake > 0 ? tr('C’est bien, reste là', 'Good, stay there') : tr('RECULE !', 'BACK OFF!'), me.brake > 0 ? '#8ee06a' : '#ff4f6d', me.brake > 0 ? 28 : 54); return; }
-  if (d.kind === 'spots') { if (warn) say(tr('Ça gonfle…', 'It is swelling…'), '#ffb03c', 32); else if (d.asks && d.t < 0.9) say(tr('CRÈVE-LES !', 'BURST THEM!'), '#ffe45c', 46); return; }
-  if (d.kind === 'jar') { if (warn) say(tr('Le couvercle !', 'The lid!'), '#ffb03c', 34); else if (d.asks) say(tr('DÉVISSE !', 'UNSCREW!'), '#ffe45c', 46); }
+  if (!d.on) return; const { k, t } = b, warn = d.phase === 'warn', y = d.combo.length > 1 ? stripY(b) + 50 * b.k : b.H * 0.275, say = (s: string, f: string, z = 38) => b.text(s, b.W / 2, y, (z + Math.sin(t * 22) * 1.6) * k, { f, w: b.W - 36 * k }), m = d.move;
+  if (!m) { const left = d.len - d.t; if (d.old && d.kind === 'guard' && left < 1.5 && me.stun <= 0) say(left > 0.75 ? tr('Un…', 'One…') : tr('Deux…', 'Two…'), left > 0.75 ? '#fff' : '#ffe45c', left > 0.75 ? 34 : 40); return; }
+  if (!warn && !d.asks) return; const own = d.plan?.words?.[m], [soon, now] = MOVE_TXT[m], word = own ?? now;
+  if (m === 'freeze') { if (warn) return say(d.combo.length > 1 ? bi(soon) : tr('Trois…', 'Three…'), '#ffb03c', 46); say(bi(word), '#ff4f6d', 54); b.text(tr('Ne bouge plus !', 'Do not move!'), b.W / 2, y + 37 * k, 21 * k, {}); return; }
+  if (m === 'back') return say(me.brake > 0 ? (warn ? tr('C’est bien, reste là', 'Good, stay there') : tr('Tiens bon…', 'Hold it…')) : bi(word), me.brake > 0 ? '#8ee06a' : '#ff4f6d', me.brake > 0 ? 28 : 54);
+  if (m === 'charge') { const full = !!d.beat && me.brake >= d.beat.n; return say(full ? tr('LÂCHE !', 'LET GO!') : bi(word), full ? '#8ee06a' : '#ffe45c', full ? 56 : 34); }
+  if (m === 'pop' || m === 'turn') return say(bi(warn ? soon : word), warn ? '#ffb03c' : '#ffe45c', warn ? 33 : 46);
+  say(bi(word), m === 'goL' || m === 'goR' ? '#ff4f6d' : m === 'blow' ? '#8fe3ff' : '#ffe45c', m === 'mash' ? 52 : 44);
 }
+/** Combos in a row without a slip. */
+export function streak(b: Board, d: Duel) { if (!d.on || d.streak < 2) return; b.text(tr(`Sans faute ×${d.streak}`, `Flawless ×${d.streak}`), 24 * b.k, b.top + 150 * b.k, (15 + Math.min(6, d.streak) * 1.4) * b.k, { a: 'left', f: ['#ffe45c', '#ffb03c', '#ff7aa8'][Math.min(2, d.streak - 2)] }); }

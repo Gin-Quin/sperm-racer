@@ -1,6 +1,7 @@
 // The race simulation. No DOM in here: the balance script runs it headless.
 // Nobody ever dies: what a mistake costs is speed.
 import { statsOf, type Genome, type Stats } from '../shared/genes';
+import type { Act } from './acts';
 import { AWAY, Duel, THICK } from './boss';
 import { F, type Back, type GameEvent, type Skin, type StateRow } from '../shared/protocol';
 import { n2 } from '../shared/rng';
@@ -152,12 +153,18 @@ export class Race {
   butts = 0; wiggles = 0; private from = 0;
   /** The siege: when the Egg woke up, what it takes to stand its breath, the player's best pace. */
   woke: number | null = null; hold: number; peak = 0; duel: Duel;
-  /** Only on the circuits. */
+  /** Only on the circuits, and in the story. */
   stunts: Stunts | null = null;
+  /** What this level of the story has of its own. */
+  act: Act | null = null;
+  /** Paths of the forks explored so far, as bits (`Level.way`): the ones the player knew, and the ones just found. */
+  ways = 0;
+  /** The race is lost for good, for everybody (only an act decides that): since when, and why. */
+  lost: { t: number; why: string } | null = null;
   /** Picket lines: the last one that saw the player coming, and how many were dodged. */
   private seen: Ent | null = null; slipped = 0;
   private near = false; private shell: number; private gale = false; private swept = 0;
-  private freeze = 0; private grace = 0; private lastTouch = -9;
+  /** Seconds left of a very short stop, on big moments. */ freeze = 0; private grace = 0; private lastTouch = -9;
   private emit: (e: Ev) => void;
   private send: (e: GameEvent) => void;
 
@@ -165,7 +172,8 @@ export class Race {
     this.level = o.level; this.racers = o.racers; this.multi = !!o.multi; this.tuto = !!o.tuto; this.drill = !!o.drill;
     this.emit = o.emit ?? (() => {}); this.send = o.send ?? (() => {});
     this.me = o.racers.find((r) => r.kind === 'me')!; this.shell = this.level.world.gold ? SHELL_GOLD : SHELL; this.hold = 4.2 + 2.6 * this.level.diff;
-    this.duel = new Duel(this.level.world.egg, { me: this.me, racers: this.racers, bite: (r, a) => this.bite(r, a), ev: (k, r, a, s) => { const [x, y] = r ? standing(this.level, r) : [0, 0]; this.ev(k, r, a, s, x, y); } }); if (this.duel.kind !== 'plain') this.shell *= THICK; this.shell *= this.level.world.story?.shell ?? 1;
+    const tale = this.level.world.story;
+    this.duel = new Duel(this.level.world.egg, { me: this.me, racers: this.racers, hold: this.hold, bite: (r, a) => this.bite(r, a), ev: (k, r, a, s) => { const [x, y] = r ? standing(this.level, r) : [0, 0]; this.ev(k, r, a, s, x, y); } }, tale?.fight); if (this.duel.plan) this.shell *= THICK; this.shell *= tale?.shell ?? 1;
     const n = o.racers.length, per = 5;
     o.racers.forEach((r, i) => {
       const row = Math.floor(i / per), cols = Math.min(per, n - row * per);
@@ -175,14 +183,19 @@ export class Race {
     });
     this.order = [...o.racers]; this.from = this.me.y;
     if (o.level.world.circuit !== undefined || o.level.world.story) { const race = this; this.stunts = new Stunts({ me: this.me, racers: this.racers, level: this.level, get t() { return race.t; }, gain: (r, a) => this.gain(r, a), hit: (r, x, why) => this.hit(r, x, why), ev: (k, r, a, s, x, y) => this.ev(k, r, a, s, x, y), take: (r, e) => this.take(r, e) }); }
+    this.act = tale?.act?.(this) ?? null;
   }
 
-  private ev(k: string, r: Racer | null, a?: number, s?: string, x?: number, y?: number) {
+  /** Tells the stage. Acts have events of their own, and `levels/art/` answers them. */
+  ev(k: string, r: Racer | null, a?: number, s?: string, x?: number, y?: number) {
     this.emit({ k, x: x ?? r?.x ?? 0, y: y ?? r?.y ?? 0, r: r ?? undefined, a, s });
   }
 
   /** The picket line the player is about to meet, a second and a half ahead at most. */
   picket(): Ent | null { const r = this.me; return r.hop || r.pipe || r.gun ? null : picketAhead(this.level, r.x, r.y, Math.max(260, r.v * 1.5)); }
+
+  /** Everybody has lost. The picture goes on for a while: see `Art.cover`. */
+  lose(why: string) { if (this.lost || this.me.fin !== null) return; this.lost = { t: this.t, why }; this.ev('gameover', this.me, 0, why); }
 
   /** How far the player has come, in kilometres. */
   get km() { return Math.max(0, this.me.y - this.from) / KM; }
@@ -203,7 +216,7 @@ export class Race {
     const before = this.t;
     if (!this.multi) this.t += dt;
     if (this.multi ? !this.started && this.t >= 0 : before < 0 && this.t >= 0) { this.started = true; this.launch(); }
-    this.stunts?.step(dt); this.grace -= dt; this.wind = this.level.world.twist === 'wind' && this.t > 0 ? gust(this.t) : 0;
+    this.stunts?.step(dt); this.act?.step?.(dt); this.grace -= dt; this.wind = this.level.world.twist === 'wind' && this.t > 0 ? gust(this.t) : 0;
     if (this.woke !== null) this.duel.step(dt, layerOf(this.duel.on ? this.me.dig : Math.max(...this.racers.map((r) => (r.fin === null ? r.dig : 0)))));
     for (const r of this.racers) {
       if (r.kind === 'net') { this.stepNet(r, dt); continue; }
@@ -213,7 +226,7 @@ export class Race {
     this.contacts(dt); this.stepThings(dt); this.rank();
     if (!this.stretch && !this.tuto && this.me.y > this.level.len - 9000) { this.stretch = true; this.ev('stretch', this.me); }
     const line = this.me.dig <= 0 && this.t > 0 ? this.picket() : null; if (line && line !== this.seen) { this.seen = line; this.ev('picket', this.me, 0, '', line.x, line.y); }
-    if (!this.near && !this.tuto && this.me.y > this.level.len - WARN) { this.near = true; this.ev('warn', this.me); }
+    if (!this.near && !this.tuto && !this.level.world.story?.bare && this.me.y > this.level.len - WARN) { this.near = true; this.ev('warn', this.me); }
   }
 
   private launch() {
@@ -225,10 +238,10 @@ export class Race {
   }
 
   // ---------------------------------------------------------------- player
-  private gain(r: Racer, a: number) { r.rush += a * ease(r.rush / r.st.rushMax); }
+  gain(r: Racer, a: number) { r.rush += a * ease(r.rush / r.st.rushMax); }
 
   private control(r: Racer, dt: number, inp: Input) {
-    const t = this.t; if (this.drill) inp = { ...inp, moves: [], still: 0 };
+    const t = this.t; if (this.lost || this.act?.control?.(r, dt, inp)) return; if (this.drill) inp = { ...inp, moves: [], still: 0 };
     if (inp.auto && r.dig <= 0) this.glide(r, dt, inp); else for (const s of inp.strokes) this.stroke(r, s, t);
     if (t - r.lastStroke > 0.6) r.groove = Math.max(0, r.groove - 0.55 * dt);
     r.drive *= Math.exp(-0.85 * dt * (r.st.coast / 0.95));
@@ -295,8 +308,10 @@ export class Race {
   // ---------------------------------------------------------------- the siege
   private digging(r: Racer) { return r.dig > 0 && r.fin === null; }
   /** Lungs of the Egg: see `breath`. */
-  get air() { return this.woke === null || this.duel.kind !== 'plain' || this.level.world.story?.calm ? 0 : breath(this.t - this.woke); }
+  get air() { return this.duel.plan ? this.duel.wind : this.woke === null || this.level.world.story?.calm ? 0 : breath(this.t - this.woke); }
 
+  /** The end of the track: the Egg, unless the level has something else in store. */
+  private arrive(r: Racer) { if (!this.act?.arrive?.(r)) this.dock(r); }
   /** Nose against the shell. The faster you come in, the deeper you go. */
   private dock(r: Racer) {
     const L = this.level, n = this.racers.length - 1, gap = Math.min(0.16, 0.66 / Math.ceil(n / 2)), dx = r.x - L.cx(L.len), taken = this.racers.filter((o) => o !== r && o.dig > 0).map((o) => o.spot);
@@ -308,7 +323,7 @@ export class Race {
 
   /** Against the Egg, how fast you wiggle is what counts. The rest is up to `boss.ts`. */
   private siege(r: Racer, dt: number) {
-    const t = this.t, a = this.air, k = (q: number) => 1 - Math.exp(-q * dt), gale = a < 0 && t - r.docked > 1.5; r.turn += (r.spot - r.turn) * k(6);
+    const t = this.t, a = this.air, k = (q: number) => 1 - Math.exp(-q * dt), gale = a < 0 && t - r.docked > 1.5; r.turn += ((r === this.me ? this.duel.lean * 0.3 : r.spot) - r.turn) * k(6);
     if (r.kind === 'me') { r.rate = 1 / Math.max(r.beat, t - r.lastStroke); if (t - r.docked > 1.2) this.peak = Math.max(this.peak, r.rate); }
     else if (r.kind === 'net') r.dig += (r.net.dig - r.dig) * k(7);
     else if (r.trial > 0) { r.rate += (0.8 - r.rate) * k(9); if ((r.trial -= dt) <= 0) { this.duel.settle(r); if (r.fin !== null) return; } }
@@ -360,7 +375,7 @@ export class Race {
     for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * gap; this.shots.push({ x, y: y + 20, vx: Math.sin(a) * 900, vy: Math.cos(a) * 900 + r.v * 0.8, owner: r.id, t: 0 }); }
   }
 
-  private around(r: Racer, d: number, f: (o: Racer) => void) { for (const o of this.racers) if (o !== r && o.fin === null && Math.hypot(o.x - r.x, o.y - r.y) < d) f(o); }
+  around(r: Racer, d: number, f: (o: Racer) => void) { for (const o of this.racers) if (o !== r && o.fin === null && Math.hypot(o.x - r.x, o.y - r.y) < d) f(o); }
 
   affect(o: Racer, k: 'stun' | 'push', a: number, from: Racer | null) {
     if (o.dig > 0 || o.hop || o.gun || o.gulp > 0) return;
@@ -480,10 +495,10 @@ export class Race {
     if (r.fin !== null) return;
     if (r.dig > 0) { this.siege(r, dt); return; }
     if (this.t < 0) { r.x += (r.tx - r.x) * (1 - Math.exp(-6 * dt)); this.walls(r, dt); return; }
-    const { skew } = r; r.skew = 0; // in a pipe, in the air or homing in, there is no such thing as a diagonal
+    const { skew } = r; r.skew = 0; if (this.act?.carry?.(r, dt, k)) { if (r.dig <= 0 && r.fin === null && r.y >= L.len) this.arrive(r); return; } // in a pipe, in the air or homing in, there is no such thing as a diagonal
     if (r.pipe) { this.ride(r, r.pipe, dt); return; }
     if (r.strike) { this.home(r, dt); return; }
-    const S = this.stunts; if (S?.carry(r, dt, k)) { if (r.y >= L.len) this.dock(r); return; }
+    const S = this.stunts; if (S?.carry(r, dt, k)) { if (r.y >= L.len) this.arrive(r); return; }
     r.skew = skew;
 
     let target = this.speed(r), draft = false;
@@ -491,7 +506,7 @@ export class Race {
     if (draft) { target *= 1 + s.draft; if (me) this.gain(r, 0.04 * dt); }
     if (me) this.drafting = draft;
     if (twist === 'tide') this.tide(r);
-    if (S) { target *= S.ground(r, dt); if (r.hop) return; }
+    if (S) { target *= S.ground(r, dt); if (r.hop) return; } if (this.act?.ground) target *= this.act.ground(r, dt);
 
     const was = r.rail; r.rail = null;
     {
@@ -528,7 +543,7 @@ export class Race {
     this.walls(r, dt); this.askew(r, r.x - x0 - stream, dt);
     r.lean += (clamp((r.x - r.px) / dt / 520, -1, 1) - r.lean) * (1 - Math.exp(-12 * dt)); r.px = r.x;
 
-    this.collide(r, dt); if (r.y >= L.len) this.dock(r);
+    this.collide(r, dt); if (r.y >= L.len) this.arrive(r);
   }
 
   /** Inside a pipe: no steering, no danger, just speed. */
@@ -550,7 +565,7 @@ export class Race {
     if (r.goo <= 0 && drain > 0) { r.goo = 0.5; if (r.kind === 'me') this.ev('goo', r); }
   }
 
-  private walls(r: Racer, dt: number) {
+  walls(r: Racer, dt: number) {
     const L = this.level, m = r.st.radius * 0.8, me = r.kind === 'me', spring = L.world.twist === 'spring' ? 0.5 : 0; let [lo, hi] = L.span(r.x, r.y);
     lo += m; hi -= m;
     if (me && (r.x < lo || r.x > hi)) for (const h of L.holesNear(r.y)) { // the thin skin of a sealed path
@@ -575,7 +590,7 @@ export class Race {
     const smash = r.mega > 0 || (r.dash > 0 && r.st.dashSmash);
     L.near(r.y - 170, r.y + Math.max(170, me ? pull : 0), (e) => {
       const ex = entX(e, t), ey = entY(e, t), dx = r.x - ex, dy = r.y - ey, d = Math.hypot(dx, dy);
-      if (S && S.touch(r, e, dt)) return;
+      if (e.k === 'own') { this.act?.touch?.(r, e, dt); return; } if (S && S.touch(r, e, dt)) return;
       const near = () => { if (me && !e.near && r.inv <= 0 && dy > 0 && d < e.r + rad + 15) { e.near = true; this.gain(r, 0.06); this.ev('near', r); } };
       const pop = () => { e.dead = true; this.ev('pop', r, e.r, e.k, ex, ey); };
       switch (e.k) {
@@ -738,7 +753,7 @@ export class Race {
         else if (e.k === 'worm') { for (let j = 0; j < WORM; j += 2) if (Math.abs(x - wormAt(e, eta, j)[0]) < e.r + 20) { cost[i] += 2.5; break; } }
       }
     });
-    this.stunts?.scout(r, look, lanes, (i, y) => { const [c, d] = L.span(guess(y), y); return c + us[i] * (d - c); }, cost);
+    { const line = (i: number, y: number) => { const [c, d] = L.span(guess(y), y); return c + us[i] * (d - c); }; this.stunts?.scout(r, look, lanes, line, cost); this.act?.scout?.(r, look, lanes, line, cost); }
     for (const m of this.mobs) if (m.y > r.y && m.y < r.y + look * 1.4) for (let i = 0; i < lanes; i++) if (Math.abs(a + us[i] * w - m.x) < m.r + 22) cost[i] += 2.6;
     for (const m of this.mines) if (m.y > r.y && m.y < r.y + look) for (let i = 0; i < lanes; i++) if (Math.abs(a + us[i] * w - m.x) < 34) cost[i] += 2;
     let best = 4; for (let i = 0; i < lanes; i++) if (cost[i] < cost[best]) best = i;

@@ -4,6 +4,7 @@ import { close, coin, keepAwake, nav, party, screen, show, stage, ui } from '../
 import { CAT_TXT } from '../beast/parts';
 import { beastView, catView } from '../beast/view';
 import { btn, h, live } from '../dom';
+import { artOf } from '../draw/acts';
 import { eggView } from '../draw/egg';
 import { enterWorld } from '../draw/ink';
 import { renderRace } from '../draw/world';
@@ -12,9 +13,10 @@ import { Level } from '../level';
 import { makeRacer, Race } from '../race';
 import { afterRace, PODIUM, rewardOf, soloBots, tours, trackOf, trips, type Guest, type Trip } from '../solo';
 import { allCoins, current, levelOf, logged, maxed, meetEgg, mutationsDue, newSeed, persist, save } from '../store';
-import { storyBots } from '../story';
+import { STORY, storyBots } from '../story';
 import { EGG_TXT, LATE, ruleOf, SHAPE_TXT, TWIST_TXT } from '../text';
 import { CIRCUITS, COINS, PLACES, TUNE_OF } from '../world';
+import { ending } from './ending';
 import { lazySwitch, moves } from './extras';
 import { syncShelf } from './share';
 import { chapters, storyBack } from './story';
@@ -85,17 +87,20 @@ export function introOf(tag: string, name: string, rule: string) { return h('div
 export function run(t: Trip, guests: Guest[] = []) {
   audio.unlock(); void keepAwake(true); const b = current()!, me = makeRacer('me', 'me', b.name, mySkin(), myGenes()), racers = t.world.story ? storyBots(t.world.story.id, t.world.seed) : soloBots(t, guests); racers.splice(Math.floor(racers.length * 0.78), 0, me);
   const race = new Race({ level: trackOf(t), racers, emit: stage.handle }), W = t.world; if (race.stunts) race.stunts.had = save.coins[W.circuit ?? -1] ?? 0;
+  if (W.story) race.ways = save.feats[W.story.id].ways ?? 0;
   let end = 0, late = 0; stage.begin(race); stage.podium = PODIUM; audio.play(TUNE_OF[W.theme]);
   const intro = introOf(W.story ? tr(`Niveau ${W.story.id + 1}`, `Level ${W.story.id + 1}`) : W.gold ? tr('Ovule en or', 'Golden egg') : '', bi(W.name), ruleOf(W)); show(pauseUi(() => over(t, race, guests))); ui.append(intro);
-  const done = () => race.racers.filter((x) => x.fin !== null).length;
+  const done = () => race.racers.filter((x) => x.fin !== null).length, art = artOf(race), last = W.story?.id === STORY.length - 1;
+  const leave = () => { stage.onTick = null; if (last && me.fin !== null) ending(() => over(t, race, guests)); else over(t, race, guests); };
   stage.onTick = (_, dt) => {
     if (intro.isConnected && race.t > -0.25) intro.remove();
+    if (race.lost) { if (!end) { end = 1; ui.replaceChildren(); stage.banner = ''; } if (race.t - race.lost.t > (art?.lost ?? 5)) over(t, race, guests); return; }
     if (me.fin === null && done() < PODIUM) return;
     if (me.fin === null) { // the podium is taken: a few seconds to finish anyway, for the sake of honour
       if (!late) { stage.banner = tr('Podium complet !', 'Podium full!'); audio.fx.lose(); } late += dt; if (late > 2.2) stage.banner = ''; if (late < 7.5) return; end = 9;
     }
     if (end === 0) { ui.replaceChildren(); stage.banner = me.rank === 1 ? tr('Premier !', 'First place!') : me.rank <= PODIUM ? tr('Sur le podium !', 'On the podium!') : tr(`${ordinal(me.rank)} !`, `${ordinal(me.rank)}!`); }
-    if ((end += dt) < 3.2) return; over(t, race, guests);
+    if ((end += dt) < (me.fin === null ? 3.2 : art?.won ?? 3.2)) return; leave();
   };
 }
 
@@ -106,13 +111,14 @@ function over(t: Trip, race: Race, guests: Guest[]) {
   stage.onTick = stage.onEvent = null; stage.banner = ''; stage.paused = false; void keepAwake(false); const b = current()!, me = race.me, top = stage.topSpeed, full = maxed(b), won = me.fin !== null && me.rank <= PODIUM, kids = me.babies * 3, prize = won ? [50, 30, 20][me.rank - 1] : 0, at = t.world.circuit ?? -1, had = save.coins[at] ?? 0, found = race.stunts?.coins ?? 0, loot = tally(found & ~had), nuc = Math.round(me.nuc) + kids + prize + loot * COIN, place = t.world.theme, fresh = won && !save.homes.includes(place) && place > 0, tale = t.world.story, fell = logged(b, race, top); syncShelf();
   if (me.dig > 0) meetEgg(t.world.egg); b.races++; save.runs++; save.nuc += nuc; if (!tale) save.skill = afterRace(save.skill, me.fin === null ? 99 : me.rank); if (won) { b.wins++; if (me.rank === 1) b.firsts++; if (!full) b.todo.push(rewardOf(t, me.rank, race.gotGene)); save.seed = newSeed(); if (!save.homes.includes(place)) save.homes.push(place); }
   const feat = tale && save.feats[tale.id], best = feat ? feat.time || null : save.laps[at] ?? null, record = (at >= 0 || !!feat) && me.fin !== null && (best === null || me.fin < best); if (at >= 0) { save.coins[at] = had | found; if (record) save.laps[at] = me.fin; if (won) lap = (at + 1) % CIRCUITS.length; }
-  const was = feat?.far ?? 0; if (tale) storyBack(tale.id, race);
+  const was = feat?.far ?? 0, seen = feat?.ways ?? 0, paths = tally(race.ways & ~seen); if (tale) storyBack(tale.id, race);
   persist(); audio.play(-1); backdropRace(t);
   const third = race.racers.filter((r) => r.fin !== null).sort((x, y) => x.fin! - y.fin!)[PODIUM - 1], gap = me.fin !== null && third ? me.fin - third.fin! : 0, next = () => play(guests, !tale);
-  const wig = race.peak.toFixed(1), stats = [me.fin !== null && tr(`${clock(me.fin)}, pointe à ${top} km/h${fell.speed ? ', son record' : ''}`, `${clock(me.fin)}, top speed ${top} km/h${fell.speed ? ', its best ever' : ''}`), race.peak > 0 && tr(`Face à l’Ovule : jusqu’à ${wig.replace('.', ',')} frétillements par seconde${fell.rate ? ', son record' : ''}`, `Against the Egg: up to ${wig} wiggles per second${fell.rate ? ', its best ever' : ''}`), [me.letters > 0 && tr(`${me.letters} lettre${me.letters > 1 ? 's' : ''}`, `${me.letters} letter${me.letters > 1 ? 's' : ''}`), me.babies > 0 && tr(`${me.babies} petit${me.babies > 1 ? 's' : ''} à bon port`, `${me.babies} little one${me.babies > 1 ? 's' : ''} brought home`), race.best > 1 && tr(`${race.best} ricochets d’affilée`, `${race.best} ricochets in a row`)].filter(Boolean).join(', ')].filter(Boolean) as string[];
-  const card = h('div', { class: 'paper mid center' }, tale && h('span', { class: 'tag' }, tr(`Niveau ${tale.id + 1} : ${feat!.far} %`, `Level ${tale.id + 1}: ${feat!.far}%`), feat!.far > was && was > 0 && tr(', record', ', new best')), h('div', { class: 'big pop' }, ordinal(me.rank)), h('h3', null, won ? (me.rank === 1 ? tr('Personne devant. Que des regrets derrière.', 'Nobody ahead. Only regrets behind.') : tr('Sur le podium. L’évolution hausse un sourcil.', 'On the podium. Evolution raises an eyebrow.')) : bi(pick(Math.random, LATE))),
+  const wig = race.peak.toFixed(1), stats = [me.fin !== null && tr(`${clock(me.fin)}, pointe à ${top} km/h${fell.speed ? ', son record' : ''}`, `${clock(me.fin)}, top speed ${top} km/h${fell.speed ? ', its best ever' : ''}`), race.peak > 0 && !tale?.bare && tr(`Face à l’Ovule : jusqu’à ${wig.replace('.', ',')} frétillements par seconde${fell.rate ? ', son record' : ''}`, `Against the Egg: up to ${wig} wiggles per second${fell.rate ? ', its best ever' : ''}`), [me.letters > 0 && tr(`${me.letters} lettre${me.letters > 1 ? 's' : ''}`, `${me.letters} letter${me.letters > 1 ? 's' : ''}`), me.babies > 0 && tr(`${me.babies} petit${me.babies > 1 ? 's' : ''} à bon port`, `${me.babies} little one${me.babies > 1 ? 's' : ''} brought home`), race.best > 1 && tr(`${race.best} ricochets d’affilée`, `${race.best} ricochets in a row`)].filter(Boolean).join(', ')].filter(Boolean) as string[];
+  const grief = artOf(race)?.grief, card = h('div', { class: 'paper mid center' }, tale && h('span', { class: 'tag' }, tr(`Niveau ${tale.id + 1} : ${feat!.far} %`, `Level ${tale.id + 1}: ${feat!.far}%`), feat!.far > was && was > 0 && tr(', record', ', new best')), race.lost ? h('h2', null, bi(grief?.n ?? ['Perdu…', 'Lost…'])) : h('div', { class: 'big pop' }, ordinal(me.rank)), h('h3', null, race.lost ? bi(pick(Math.random, grief?.d ?? LATE)) : won ? (me.rank === 1 ? tr('Personne devant. Que des regrets derrière.', 'Nobody ahead. Only regrets behind.') : tr('Sur le podium. L’évolution hausse un sourcil.', 'On the podium. Evolution raises an eyebrow.')) : bi(pick(Math.random, LATE))),
     beastView(170, 138, () => b.pack, { pad: 4 }), stats.map((s, i) => h('p', { class: i ? 'sm' : '' }, s)), !won && gap > 0 && h('p', null, h('span', { class: 'tag' }, tr(`À ${gap.toFixed(1).replace('.', ',')} s du podium`, `${gap.toFixed(1)} s short of the podium`))),
     record && best !== null && h('span', { class: 'tag y' }, tr(`Record battu de ${(best - me.fin!).toFixed(1).replace('.', ',')} s`, `Best time beaten by ${(best - me.fin!).toFixed(1)} s`)),
+    !!tale && paths > 0 && h('span', { class: 'tag t' }, tr(`Nouveaux chemins : ${paths} (${tally(race.ways)} sur ${race.level.ways})`, `New paths: ${paths} (${tally(race.ways)} of ${race.level.ways})`)),
     nuc > 0 && h('p', { class: 'row', style: 'justify-content:center' }, coin(nuc), tr('nucléotides', 'nucleotides'), at >= 0 && coinsOf(save.coins[at])), race.gotGene && won && !full && h('span', { class: 'tag y' }, tr('Capsule : une carte rare t’attend', 'Capsule: a rare card awaits')), loot > 0 && allCoins(at) && h('span', { class: 'tag t' }, tr('Les trois pièces : un décor de plus', 'All three coins: one more habitat')), fresh && h('span', { class: 'tag t' }, tr(`Nouveau décor : ${bi(PLACES[place][0])}`, `New habitat: ${bi(PLACES[place][0])}`)));
   if (won && full) { show(screen('veil center', card, h('p', { class: 'center', style: 'color:#fff3df' }, tr(`${b.name} est au niveau maximum. Un nouvel œuf t’attend dans la vitrine.`, `${b.name} is at the top level. A new egg awaits in the showcase.`)), btn(tale ? tr('Autre niveau', 'Another level') : tr('Autre course', 'Another race'), next, 'go'), btn(tr('Accueil', 'Home'), nav.home, 's'))); if (me.rank === 1) party(60); return; }
   if (won) { show(screen('veil center', card, btn([tr(`Faire évoluer ${b.name}`, `Evolve ${b.name}`), h('small', null, tr(`Niveau ${levelOf(b) + 1}`, `Level ${levelOf(b) + 1}`))], next, 'go'), btn(tr('Accueil', 'Home'), nav.home, 's'))); if (me.rank === 1) party(60); return; }
