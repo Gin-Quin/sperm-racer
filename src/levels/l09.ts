@@ -149,10 +149,10 @@ function act(race: Race): Jo {
   function siege(t: number) {
     const d = race.duel; if (me.dig > 0 && S.fish) S.fish = null; if (me.dig <= 0 || me.fin !== null) return; WORDS(d.plan!, d.heat);
     if (d.heat === 2 && !jo.back) { jo.back = t; race.ev('mine:back', me); for (const r of race.racers) if (r !== me && r.dig > 0 && r.fin === null) { r.slip = 2; r.stun = 0.9; r.open = 0; r.dig = Math.max(Math.floor(r.dig * 3) / 3 + 0.003, r.dig - 0.03); } }
-    // Whatever half she bites, somebody is still there.
+    // She has a taste for leaders: whoever is ahead of the player in that half gets nibbled. Nobody ahead, nobody nibbled.
     if (d.heat === 2 && (d.move === 'goL' || d.move === 'goR') && d.phase === 'act' && d.len - d.t < 0.08 && bitten !== d.n * 9 + d.at) {
-      bitten = d.n * 9 + d.at; const s = d.move === 'goL' ? 1 : -1, l = race.racers.filter((r) => r !== me && r.dig > 0 && r.fin === null && r.turn * s > 0.05); const r = l[Math.floor(Math.random() * l.length)];
-      if (r) { r.stun = 1.7; r.slip = 2; r.open = 0; r.dig = Math.max(0.01, r.dig - 0.07); race.ev('mine:bitten', me, 0, r.name); }
+      bitten = d.n * 9 + d.at; const s = d.move === 'goL' ? 1 : -1, l = race.racers.filter((r) => r !== me && r.dig > 0 && r.fin === null && r.turn * s > 0.05 && r.dig > me.dig).sort((p, q) => q.dig - p.dig), r = l[0];
+      if (r) { r.stun = 1.7; r.slip = 2; r.open = 0; r.dig = Math.max(0.01, r.dig - 0.1); race.ev('mine:bitten', me, 0, r.name); }
     }
   }
   let bitten = -1;
@@ -263,7 +263,7 @@ function WORDS(f: Fight, heat: number) {
 export const node: Chapter = {
   name: ['Les Dents du Globule Blanc', 'Jaws of the White Blood Cell'], line: ['Ici, le microbe, c’est toi.', 'In here, you are the germ.'], news: ['chase', 'dark', 'worm'],
   theme: 7, dress: NODE, tune: 7, len: 80200, diff: 0.48, egg: 'urchin', shell: 3, fight, how: ['Il sursaute : recule. Et ne te retourne pas.', 'When it jumps, back off. And do not look behind you.'],
-  foes: { n: 9, hard: 0.9, gap: [-1300, 2150], wrist: [7, 13.4], tie: 1, pace: 0 },
+  foes: { n: 9, hard: 0.9, gap: [-1300, 2300], wrist: [8, 15], tie: 1, pace: 0.12 },
   poster: 'chase', toys: ['hoops', 'babies', 'strand', 'drift'], lay, act,
   where: (l: Level, k) => { if (k !== 'chase') return null; const z = l.zones.find((q) => q.k === 'own' && q.n === HUNT)!; return [l.cx(z.y0 + 1500), z.y0 + 1500]; },
 };

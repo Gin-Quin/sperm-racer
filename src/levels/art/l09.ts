@@ -108,17 +108,17 @@ export const art: Art = {
     const w = J.stuck, f = race.stunts?.fish; if (w && f && !w.through) { const y = w.y; for (let i = 0; i < 7; i++) { const a = -0.35 + i * 0.63, r = 190; put(c, v, w.x, y, 1, 0, () => { const p = new Pen(c, i, 0, INK, 0); p.line([[Math.cos(a) * r, -Math.sin(a) * 60], [Math.cos(a + 0.1) * (r + 26), -Math.sin(a + 0.1) * 100], [Math.cos(a) * (r + 50), -Math.sin(a) * 120]], 5); }); } stars(c, v, f.x, f.y - 60, 150); }
     // Last scene: up from the bottom of the cave
     if (me.dig > 0 && J.back) {
-      const D = race.duel, q = t - J.back, cx = L.cx(L.len), live = me.fin === null && (D.move === 'goL' || D.move === 'goR'), gone = me.fin !== null ? t - me.fin : 0, base = L.len - 800 + 450 * smooth(q / 0.8);
+      const D = race.duel, q = t - J.back, cx = L.cx(L.len), live = me.fin === null && (D.move === 'goL' || D.move === 'goR'), gone = me.fin !== null ? t - me.fin : 0, low = lowest(v), base = low - 60 + (clamp(low + 215, L.len - 350, L.len - 250) - low + 60) * smooth(q / 0.8);
       if (gone) { const k = smooth(gone / 0.35), sq = Math.exp(-Math.max(0, gone - 0.35) * 5) * Math.sin(Math.max(0, gone - 0.35) * 24); if (gone < 4) { her(c, v, race, { x: cx, y: base + (L.len + 40 - base) * k, lunge: gone < 0.35 ? -0.1 : 9, pose: { rot: 0, sx: 1 + 0.24 * sq, sy: 1 - 0.24 * sq, fear: gone > 0.35 ? 1 : 0 } }); if (gone > 0.4) stars(c, v, cx, L.len - 10, 150); } return; }
-      const s = D.move === 'goL' ? 1 : -1, u = live ? (D.phase === 'warn' ? smooth(D.t / 0.25) : 1) : 0, hit = live && D.phase === 'act' ? Math.max(0, 1 - Math.max(0, D.len - D.t) / 0.16) : 0, back = !live && (D.was === 'goL' || D.was === 'goR') ? Math.max(0, 1 - D.since / 0.35) : 0, bs = D.was === 'goL' ? 1 : -1, still = D.move === 'freeze';
-      her(c, v, race, { x: cx + (live ? s * 200 * u : bs * 200 * back + (still ? 0 : Math.sin(t * 1.5) * 90 * (1 - back))), y: base + 30 * u * (1 - hit) + 300 * Math.max(hit, back) + (still ? 60 : 0), lunge: hit > 0.9 || back > 0.8 ? 9 : live ? -0.1 : 9, bite: back > 0.7 ? 0.6 : 0, pose: { rot: live ? -s * 0.0001 : 0, sx: 1 - 0.12 * hit, sy: 1 + 0.18 * hit, fear: 0 } });
+      const back = (D.was === 'goL' || D.was === 'goR') && D.since < 0.32 ? 1 - D.since / 0.32 : 0, bs = D.was === 'goL' ? 1 : -1, s = back ? bs : D.move === 'goL' ? 1 : -1, u = back ? 0 : live ? (D.phase === 'warn' ? smooth(D.t / 0.25) : 1) : 0, hit = !back && live && D.phase === 'act' ? Math.max(0, 1 - Math.max(0, D.len - D.t) / 0.16) : 0, still = D.move === 'freeze';
+      her(c, v, race, { x: cx + (live && !back ? s * 200 * u : bs * 200 * back + (still ? 0 : Math.sin(t * 1.5) * 90 * (1 - back))), y: base + 30 * u * (1 - hit) + 300 * Math.max(hit, back) + (still ? 60 : 0), lunge: hit > 0.9 || back > 0.8 ? 9 : live ? -0.1 : 9, bite: back > 0.7 ? 0.6 : 0, pose: { rot: live ? -s * 0.0001 : 0, sx: 1 - 0.12 * hit, sy: 1 + 0.18 * hit, fear: 0 } });
     }
   },
   over(c, v, race, t) {
     const J = jo(race), L = race.level, me = race.me; if (!J?.zones) return;
     if (me.dig <= 0 && L.zone('dark', me.y)) { // the light is out, but teeth shine
       const f = race.stunts?.fish; L.near(lowest(v), highest(v) + 80, (e) => { if (e.k !== 'own') return; const q = e.tt === undefined ? -1 : t - e.tt; if (q > UP + STAY) return; if (e.a === JAW) { if (q >= UP) snout(c, v, race, e, t); else peek(c, v, span(e)[e.b < 0 ? 0 : 1] + (e.b < 0 ? 22 : -22), e.y, race, q > 0); } else if (e.a === BREACH) { if (q > 0) hatch(c, v, race, e.x, e.y, e.r, q, true); else peek(c, v, e.x, e.y, race, false); } });
-      if (f && !f.gone) { const o = f.lunge < 0 ? 1 : f.lunge < 0.9 ? 0.34 + 0.62 * (1 - f.lunge / 0.9) : 0.34, H = 34 + o * 96, P = f.pose, k = 1.18; put(c, v, f.x, f.y, 1, 0, () => { c.scale(k * (P?.sx ?? 1), k * (P?.sy ?? 1)); c.fillStyle = TOOTH; for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const x = Math.sin(((i - 4) / 4.6) * 1.35) * 134, y = 34 + s * Math.sqrt(Math.max(0.02, 1 - (x / 134) ** 2)) * H; c.beginPath(); c.moveTo(x - 12, y + s * 5); c.lineTo(x + 12, y + s * 5); c.lineTo(x, y - s * 30 * (0.5 + o * 0.7)); c.closePath(); c.fill(); } }); }
+      if (f && !f.gone) { const o = Math.max(0.12, (f.lunge < 0 ? 1 : f.lunge < 0.9 ? 0.34 + 0.62 * (1 - f.lunge / 0.9) : 0.34) * (1 - Math.min(1, f.bite * 1.5))), H = 34 + o * 96, P = f.pose, k = 1.18; put(c, v, f.x, f.y, 1, 0, () => { c.scale(k * (P?.sx ?? 1), k * (P?.sy ?? 1)); c.fillStyle = TOOTH; for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const x = Math.sin(((i - 4) / 4.6) * 1.35) * 134, y = 34 + s * Math.sqrt(Math.max(0.02, 1 - (x / 134) ** 2)) * H; c.beginPath(); c.moveTo(x - 12, y + s * 5); c.lineTo(x + 12, y + s * 5); c.lineTo(x, y - s * 30 * (0.5 + o * 0.7)); c.closePath(); c.fill(); } }); }
       const l = J.lane; if (l && f) lane(c, v, L, l.x + L.bend(f.y + 60) - L.bend(l.y), f.y + 60, me.y + 190, BITE, 0.7, l.go || t - l.t > WIND * 0.82 - LOCK);
     }
     // Something very big, coming from above
@@ -144,11 +144,11 @@ export const art: Art = {
       case 'mine:through': f.crash(); f.roar(); f.glass(); st.shake = 30; st.flashIt('#fff', 0.6); st.burst(e.x, e.y, 60, [CELL.body, '#fff', '#ffb0bb', CELL.shine], 760, 15, 3); st.pop(tr('ELLE PASSE !!!', 'SHE FITS!!!'), '#ff5f8a', true); return true;
       case 'mine:charge': f.roar(); st.shake = 12; if (e.a === 1) st.pop(tr('EN FACE !', 'HEAD ON!'), '#ff5f8a', true); return true;
       case 'mine:set': f.growl(); return true;
-      case 'mine:scared': f.squish(3); f.siren(); st.shake = 10; st.pop(tr('ELLE A PEUR DE TOI !', 'SHE IS SCARED OF YOU!'), '#ffe45c', true); return true;
+      case 'mine:scared': f.squish(3); f.siren(); st.shake = 10; st.pop(tr('ELLE A PEUR !', 'SHE IS SCARED!'), '#ffe45c', true); return true;
       case 'mine:punch': f.strike(6); f.burp(true); st.shake = 26; st.flashIt('#fff', 0.7); st.burst(e.x, e.y, 50, [TOOTH, '#ffe45c', '#fff'], 700, 11, 1); st.pop(tr('BOTTÉE !', 'KICKED OUT!'), '#ffe45c', true); return true;
       case 'mine:inside': if (e.r === me) { f.gulp(); st.shake = 14; st.flashIt('#3a1f80', 0.9); st.pop(tr('GLOUPS !', 'GULP!'), '#c4b2f7', true); } return true;
       case 'mine:back': f.roar(); f.crash(); st.shake = 30; st.flashIt('#3a1f80', 0.7); st.pop(tr('OH NON. JOSIANE.', 'OH NO. JOSIANE.'), '#ff5f8a', true); return true;
-      case 'mine:bitten': f.clack(); f.gulp(); st.shake = Math.max(st.shake, 12); st.say(tr(`Josiane croque ${e.s}. Personne ne bouge.`, `Josiane nibbles ${e.s}. Nobody helps.`), true, true); return true;
+      case 'mine:bitten': f.clack(); f.gulp(); st.shake = Math.max(st.shake, 12); st.say([tr(`Josiane croque ${e.s}. Personne ne bouge.`, `Josiane nibbles ${e.s}. Nobody helps.`), tr(`${e.s} a un goût de reviens-y.`, `${e.s} tastes like more.`), tr(`Josiane recrache ${e.s}. Trop salé.`, `Josiane spits ${e.s} out. Too salty.`)][Math.floor(st.race!.t * 1.3) % 3], true, true); return true;
       case 'clack': f.clack(); st.shake = 13; return true;
       case 'hunt': case 'lost': case 'breath': return true;
     }

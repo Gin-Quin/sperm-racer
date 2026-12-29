@@ -36,6 +36,9 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **La foule** : on ne court pas seul ; les rivaux prennent les mêmes pièges, et on les voit se tromper.
 - **La dernière ligne droite** : la fin de la piste accélère toujours, l'arrivée face à l'Ovule doit être un choc.
 - **L'apprentissage** : une idée se rencontre seule et sans risque, puis deux fois de plus près, puis mêlée à ce que l'on connaît déjà, puis retournée.
+- **Le dernier moment** : un danger annoncé, qui choisit sa place puis ne la change plus. Plus on s'écarte tard, plus la récompense est grosse. Esquiver devient un pari, pas une corvée (niveau 9 : « À UN POIL ! »).
+- **La règle apprise, puis trahie** : le joueur découvre un refuge, s'en sert deux fois, s'y croit en sécurité ; à la fin, le refuge cède, et tout le monde crie. Une seule fois par niveau, jamais sans une autre issue (niveau 9 : Josiane ne passe pas par les petits trous, jusqu'au jour où elle passe).
+- **Le monstre avant le monstre** : une ombre, un aileron, des passants qui fuient dans l'autre sens, un cœur qui bat. L'attente fait la moitié de la peur, et du rire.
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
