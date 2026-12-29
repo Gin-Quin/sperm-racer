@@ -1,7 +1,7 @@
 // Contact sheets of the whole game, in shots/: node scripts/shots.mjs [menus|races] [baseUrl] [fr|en] (needs `vite --port 5199`)
 import { boot, finishedLevels, launch, phone, player, robot, zoo } from './lib.mjs';
 const part = process.argv[2] ?? 'all', url = process.argv[3] ?? 'http://127.0.0.1:5199/', lang = process.argv[4] ?? 'fr', b = await launch(), errs = [];
-const all = zoo(), due = { ...all[0], todo: [{ cat: 'hat', stars: 2, seed: 5, first: true, gift: true, egg: false }] }, one = { beasts: [due] }, many = { beasts: all }, set = { beasts: all.map((x) => ({ ...x, given: 3 })) };
+const all = zoo(), due = { ...all[0], todo: [{ cat: 'hat', stars: 2, seed: 5, first: true, gift: true, egg: false }] }, one = { beasts: [due] }, many = { beasts: all }, set = { beasts: all.map((x) => ({ ...x, genes: '11213141--' })) };
 const menus = [
   ['home', many], ['first egg', { beasts: [], cur: '' }], ['new egg', many, () => G.create(() => {}, () => {})], ['workshop', one, () => G.play()], ['touch-up', many, () => G.retouch(G.save.beasts[2], () => {})], ['mutation', many, () => G.play()], ['destinations', set, () => G.play()],
   ['showcase', many, () => G.showcase()], ['sheet', many, () => G.sheet(G.save.beasts[1])], ['its evolution', many, () => G.replay(G.save.beasts[3], () => {})], ['trails', many, () => G.trails(G.save.beasts[1], () => {})], ['training', many, () => G.training()], ['settings', many, () => G.settings(() => {})], ['with friends', many, () => G.multi()],

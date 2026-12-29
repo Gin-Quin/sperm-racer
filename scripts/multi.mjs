@@ -7,9 +7,9 @@ const room = async (label, fn) => {
   const log = (c, m) => { if (c === false) bad++; console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5) + 's', c === undefined ? '    ' : c ? 'ok  ' : 'FAIL', label + ':', m); };
   const P = await Promise.all([0, 1, 2].map(() => phone(b, { dpr: 1 }))), all = (f) => Promise.all(P.filter((p) => !p.isClosed()).map(f)), btn = (p, n, exact = false) => p.getByRole('button', { name: n, exact }).first();
   try {
-    await Promise.all(P.map((p, i) => i ? null : boot(p, player({ name: names[i], beasts: [{ ...zoo()[i], todo: [] }] }), url)));
+    await Promise.all(P.map((p, i) => i ? null : boot(p, player({ name: names[i], beasts: [{ ...zoo()[[0, 2, 4][i]], todo: [] }] }), url)));
     await btn(P[0], 'Jouer avec des amis').click(); await btn(P[0], 'Créer', true).click(); await P[0].waitForSelector('.codebig'); const code = await P[0].locator('.codebig').innerText(); log(undefined, 'room ' + code);
-    await Promise.all([1, 2].map(async (i) => { await boot(P[i], player({ name: names[i], beasts: [{ ...zoo()[i], todo: [] }] }), url + '?r=' + code); await btn(P[i], 'Rejoindre la course').click(); await P[i].waitForSelector('.qr'); await btn(P[i], 'En position').click(); }));
+    await Promise.all([1, 2].map(async (i) => { await boot(P[i], player({ name: names[i], beasts: [{ ...zoo()[[0, 2, 4][i]], todo: [] }] }), url + '?r=' + code); await btn(P[i], 'Rejoindre la course').click(); await P[i].waitForSelector('.qr'); await btn(P[i], 'En position').click(); }));
     await P[0].waitForFunction(() => document.querySelectorAll('.player').length === 3); await P[0].getByText('2 sur 2 en position').waitFor(); log(true, 'three players in the lobby, two ready');
     const go = async (first) => {
       if (first) await btn(P.find((p) => !p.isClosed()), 'Lancer la course').click(); await all((p) => p.waitForFunction(() => G.stage.mode === 'race' && G.stage.race.multi, null, { timeout: 60000 }));

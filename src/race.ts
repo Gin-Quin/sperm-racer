@@ -28,8 +28,8 @@ const EASY = 0.8;
 export const ease = (q: number) => (q <= EASY ? 1 : 0.5 / (0.5 + q - EASY));
 /** How long the thumb must rest before it counts as reversing. */
 export const HOLD = 0.22;
-/** Reversing: turns per second, how soon after its start a dodge is perfect, and how long the tail needs between two lashes. */
-const TWIRL = 2.3, SHARP = 0.5, LASH = 3;
+/** Reversing: turns per second, and how long the tail needs between two lashes. */
+const TWIRL = 2.3, LASH = 3;
 /** Easy mode, in strokes per second: on the track, against the Egg, and what a tap adds there for a good second. */
 const GLIDE = 4.3, NUDGE = 4.4, KICK = 3.8;
 /** Rush needed to burst through the skin of a sealed path. */
@@ -279,7 +279,6 @@ export class Race {
       if (err < r.st.grooveTol) r.groove = Math.min(1, r.groove + r.st.grooveGain); else r.groove = Math.max(0, r.groove - 0.1);
     } else r.ema += (0.25 - r.ema) * 0.3;
     if (t > 0 && r.fin === null) {
-      r.butt -= r.st.hurry; r.dodge -= r.st.hurry;
       this.gain(r, r.st.rushGain * (0.45 + 0.55 * r.groove) * (1.3 - Math.min(EASY, r.rush / r.st.rushMax)));
     }
     if (r.stun > 0) r.stun -= 0.05;
@@ -316,7 +315,7 @@ export class Race {
   }
   /** One stroke, one blow of the head: the quicker the pace, the harder it lands. */
   private headbutt(r: Racer) {
-    const gale = this.air < 0 && this.t - r.docked > 1.5, a = ((0.75 + 0.05 * Math.min(TOP_RATE, r.rate)) * (gale ? (r.rate >= this.hold ? 1.35 : 0.3) : this.duel.worth(r))) / this.shell; if (!a) return;
+    const gale = this.air < 0 && this.t - r.docked > 1.5, a = ((0.75 + 0.05 * Math.min(TOP_RATE, r.rate)) * (gale ? (r.rate >= this.hold ? 1.35 : 0.3) : this.duel.worth(r))) * (r.bot ? 1 : r.st.pierce) / this.shell; if (!a) return;
     const [x, y] = standing(this.level, r); this.ev('dig', r, r.dig, '', x, y); this.bite(r, a);
   }
   /** Digs by a share of the whole Egg, or loses some ground, though never past a broken layer. */
@@ -372,7 +371,7 @@ export class Race {
   hit(r: Racer, fromX: number, why = ''): boolean {
     if (r.inv > 0 || r.mega > 0 || r.strike || r.dig > 0 || r.hop || r.gun || r.gulp > 0) return false;
     if (r.spin > 0) {
-      if (r.kind === 'me' && !r.spinHit && r.brake > 0 && r.brake < SHARP) { r.spinHit = true; this.gain(r, 0.3); this.ev('perfect', r); }
+      if (r.kind === 'me' && !r.spinHit && r.brake > 0 && r.brake < r.st.sharp) { r.spinHit = true; this.gain(r, r.st.cool); this.ev('perfect', r); }
       return false;
     }
     if (r.shield) { r.shield = false; r.shieldT = 0; r.inv = 1; this.ev('shieldpop', r); return false; }

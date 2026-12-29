@@ -9,14 +9,18 @@ export type Clade = (typeof CLADES)[number];
 
 export interface Gene { c: Clade; lv: number }
 export type Genome = Partial<Record<Slot, Gene>>;
-export interface Offer { slot: Slot; c: Clade; lv: number }
+export interface Offer { slot: Slot; c: Clade }
 
 export const MAX_LV = 3;
 
 export interface Stats {
   vmax: number; accel: number; coast: number; handling: number; radius: number;
-  /** Seconds to wait after a headbutt before the next one, and after a dodge before the next one. `hurry`: what each wiggle takes off that wait. */
-  rest: number; hurry: number;
+  /** Seconds to wait after a headbutt before the next one, and after a dodge before the next one. The same for everybody: no mutation changes it. */
+  rest: number;
+  /** Dodging at the very last moment: seconds during which it counts, and the rush it gives. */
+  sharp: number; cool: number;
+  /** Against the Egg: what each blow of the head is worth. Rivals do without it, to stay within human reach. */
+  pierce: number;
   /** Rush: the speed that builds up while you wiggle. Gain per stroke, ceiling, loss per second, share kept after a shock. */
   rushGain: number; rushMax: number; fade: number; shock: number;
   grooveGain: number; grooveTol: number;
@@ -33,7 +37,7 @@ export interface Stats {
 
 export const BASE: Stats = {
   vmax: 405, accel: 1.9, coast: 0.95, handling: 8, radius: 15,
-  rest: 1, hurry: 0,
+  rest: 1, sharp: 0.5, cool: 0.3, pierce: 1,
   rushGain: 0.022, rushMax: 3, fade: 0.3, shock: 0.4,
   grooveGain: 0.085, grooveTol: 0.3,
   dashTime: 0.45, dashSmash: false, panic: 0,
@@ -58,7 +62,7 @@ export const GENE_FX: Record<Clade, Record<Slot, Fx>> = {
     head: (s, l) => { s.magnet = by(l, 120, 160, 210); },
     tail: (s, l) => { s.dashTime *= by(l, 1.45, 1.75, 2.1); s.reach *= by(l, 1.3, 1.5, 1.7); },
     skin: (s, l) => { s.wallBounce = by(l, 0.5, 0.7, 0.9); },
-    core: (s, l) => { s.rest *= by(l, 0.65, 0.5, 0.35); },
+    core: (s, l) => { s.sharp = by(l, 0.7, 0.8, 0.9); s.cool = by(l, 0.7, 0.95, 1.2); },
   },
   hen: {
     head: (s, l) => { s.vmax *= by(l, 1.05, 1.075, 1.1); s.draft += by(l, 0.06, 0.09, 0.12); },
@@ -73,7 +77,7 @@ export const GENE_FX: Record<Clade, Record<Slot, Fx>> = {
     core: (s, l) => { s.coast *= by(l, 0.5, 0.35, 0.22); s.fade *= by(l, 0.7, 0.55, 0.4); },
   },
   eel: {
-    head: (s, l) => { s.hurry = by(l, 0.08, 0.12, 0.17); },
+    head: (s, l) => { s.pierce = by(l, 1.12, 1.18, 1.25); },
     tail: (s, l) => { s.spinZap = by(l, 130, 170, 210); },
     skin: (s, l) => { s.goo = by(l, 0.7, 0.85, 1); },
     core: (s, l) => { s.rushMax += by(l, 0.5, 0.8, 1.1); },
@@ -112,23 +116,23 @@ export function statsOf(g: Genome): Stats {
   return s;
 }
 
-/** Levels at which a creature earns a mutation, to give to any creature of the collection. */
-export const MILESTONES = [10, 25, 50];
+/** Levels at which a creature earns a mutation: one for each slot, for itself alone. */
+export const MILESTONES = [10, 20, 30, 40];
 export const mutationsAt = (level: number) => MILESTONES.filter((m) => level >= m).length;
+export const carried = (g: Genome) => SLOTS.filter((s) => g[s]).length;
+/** What the last level gives: every mutation at full strength. */
+export const peak = (g: Genome): Genome => Object.fromEntries(SLOTS.flatMap((s) => (g[s] ? [[s, { c: g[s]!.c, lv: MAX_LV }]] : [])));
 
-/** Distinct offers that only ever add something: an empty slot, or a stronger version of what is already there. Empty once a creature has everything. */
+/** Distinct offers for the slots still empty. None once a creature has everything. */
 export function rollOffers(rng: Rng, g: Genome, n: number): Offer[] {
   const pool: (Offer & { w: number })[] = [];
-  for (const slot of SLOTS) for (const c of CLADES) {
-    const own = g[slot]; if (own && (own.c !== c || own.lv >= MAX_LV)) continue;
-    // Families like to stick together: two genes of the same one wake up its instinct.
-    pool.push({ slot, c, lv: own ? own.lv + 1 : 1, w: (own ? 1.6 : 1.5) * (SLOTS.some((s) => s !== slot && g[s]?.c === c) ? 1.8 : 1) });
-  }
+  // Families like to stick together: two genes of the same one wake up its instinct.
+  for (const slot of SLOTS) if (!g[slot]) for (const c of CLADES) pool.push({ slot, c, w: SLOTS.some((s) => g[s]?.c === c) ? 1.8 : 1 });
   const out: Offer[] = [];
   const draw = (f: (o: Offer) => boolean) => {
     const c = pool.filter((o) => f(o) && !out.some((p) => p.slot === o.slot && p.c === o.c));
     let t = c.reduce((a, o) => a + o.w, 0) * rng();
-    for (const o of c) if ((t -= o.w) <= 0) { out.push({ slot: o.slot, c: o.c, lv: o.lv }); return; }
+    for (const o of c) if ((t -= o.w) <= 0) { out.push({ slot: o.slot, c: o.c }); return; }
   };
   while (out.length < n) {
     const before = out.length;
@@ -140,7 +144,7 @@ export function rollOffers(rng: Rng, g: Genome, n: number): Offer[] {
 }
 
 export function applyOffer(g: Genome, o: Offer): Genome {
-  return { ...g, [o.slot]: { c: o.c, lv: o.lv } };
+  return { ...g, [o.slot]: { c: o.c, lv: 1 } };
 }
 
 /** Mutations travel as ten characters, two per slot. The last two held a power, removed since: they stay empty, and are ignored in older creatures. */

@@ -2,7 +2,7 @@
 import type { Exhibit } from '../../shared/beast';
 import { h } from '../dom';
 import { bi, getLang, tr } from '../i18n';
-import { levelOf, type Beast } from '../store';
+import { type Beast } from '../store';
 import { EGG_TXT } from '../text';
 import { EGGS } from '../world';
 import { icon, type Icon } from './icons';
@@ -17,7 +17,7 @@ export const daysOf = (born: number, now = Date.now()) => Math.max(0, Math.round
 
 /** Figures and facts only, no jokes: the owner had them removed. `fast` and `life` are missing from showcases published before they were kept: their lines are then left out. */
 export function statsOf(b: Beast | Exhibit) {
-  const days = daysOf(b.born), grown = levelOf(b), l = b.life, n = l?.eggs.reduce((a, x) => a + x, 0) ?? 0, pet = l && EGGS[l.eggs.indexOf(Math.max(...l.eggs))];
+  const days = daysOf(b.born), grown = b.pack.length / 8 - 1, l = b.life, n = l?.eggs.reduce((a, x) => a + x, 0) ?? 0, pet = l && EGGS[l.eggs.indexOf(Math.max(...l.eggs))];
   const row = (id: Icon, name: string, more: string, v: string, unit = '') => h('li', null, icon(id, 42), h('div', { class: 'what' }, h('b', null, name), more && h('small', null, more)), h('div', { class: 'much' }, h('b', null, v), unit && h('small', null, unit)));
   return h('div', { class: 'paper' }, h('h3', null, tr('Sa vie en chiffres', 'Life in numbers')), h('ul', { class: 'stats' }, row('cake', tr('Âge', 'Age'), '', short(days), tr(days > 1 ? 'jours' : 'jour', days === 1 ? 'day' : 'days')),
     row('film', tr('Évolutions', 'Evolutions'), '', short(grown)),

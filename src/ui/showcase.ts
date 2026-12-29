@@ -1,5 +1,5 @@
 // The showcase: shelves of creatures, the card of each one, and the atlas of everything that can grow.
-import { packBody, unpackBody, type Exhibit, type Shelf } from '../../shared/beast';
+import { MAX_LEVEL, packBody, unpackBody, type Exhibit, type Shelf } from '../../shared/beast';
 import { MILESTONES, SLOTS, unpackGenome } from '../../shared/genes';
 import * as audio from '../audio';
 import { ask, close, dialog, head, nav, screen, show, stage, toast, ui } from '../app';
@@ -19,7 +19,7 @@ import { ibtn } from './icons';
 import { shareBeast, shareShelf, syncShelf } from './share';
 import { statsOf } from './stats';
 import { trails } from './trail';
-import { create, evolve, geneStars, instincts, mutate, replay, retouch, starsOf } from './workshop';
+import { create, evolve, geneStars, instincts, lastGift, mutate, replay, retouch, starsOf, topGift } from './workshop';
 
 /** The form chosen on the switch, with the mutations that only the sperm shows. */
 const faceOf = (b: { genes?: string }) => ({ form: () => shown.form, genes: () => b.genes });
@@ -42,13 +42,13 @@ export function showcase() {
 
 // ------------------------------------------------------------------ one creature
 function plaque(b: Exhibit & { races?: number }) {
-  const body = unpackBody(b.pack), n = body.layers.length, next = nextTitle(n), big = stars(body).slice(0, 3), genes = unpackGenome(b.genes ?? ''), own = SLOTS.filter((s) => genes[s]), soon = b.races !== undefined && MILESTONES.find((m) => m > n), day = new Date(b.born).toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const body = unpackBody(b.pack), n = levelOf(b), next = nextTitle(n), big = stars(body).slice(0, 3), genes = unpackGenome(b.genes ?? ''), own = SLOTS.filter((s) => genes[s]), soon = b.races !== undefined && MILESTONES.slice(own.length).find((m) => m > n), day = new Date(b.born).toLocaleDateString(getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
   return h('div', { class: 'paper' }, h('div', { class: 'row between' }, h('div', { class: 'grow' }, h('h2', null, b.name), h('p', { class: 'latin' }, species(body))), h('div', { class: 'badge' }, h('small', null, tr('niveau', 'level')), n)),
     h('p', { class: 'sm' }, h('b', null, title(n)), next ? tr(` · ${next.n} au niveau ${next.at}`, ` · ${next.n} at level ${next.at}`) : ''),
     next && h('div', { class: 'meter' }, h('i', { style: `width:${Math.max(4, Math.round((n / next.at) * 100))}%` })),
     h('p', { class: 'sm' }, [b.races !== undefined && many(b.races, tr('course', 'race'), tr('courses', 'races')), many(b.wins, tr('podium', 'podium'), 'podiums'), many(b.firsts, tr('victoire', 'win'), tr('victoires', 'wins'))].filter(Boolean).join(', ') + '.'),
     big.length > 0 && h('ul', { class: 'traits' }, big.map((p) => h('li', null, h('b', null, bi(p.n)), ' ', starsOf(p), h('br', null), bi(p.d)))),
-    (own.length > 0 || soon) && h('div', { class: 'genome' }, h('h3', null, tr('Mutations du spermatozoïde', 'Mutations of the sperm')), own.map((s) => { const g = genes[s]!; return h('div', { class: 'gene' }, emblemView(42, g.c), h('p', { class: 'sm' }, h('b', null, geneName(g.c, s)), geneStars(g.lv), h('br', null), geneDesc(g.c, s))); }), instincts(genes).map((x) => h('p', { class: 'sm' }, h('b', null, tr(`Famille ${x.name} : `, `${x.name} family: `)), x.text, '.')), soon && h('p', { class: 'sm dim' }, tr(`Une mutation à choisir au niveau ${soon}.`, `A mutation to choose at level ${soon}.`))),
+    (own.length > 0 || soon) && h('div', { class: 'genome' }, h('h3', null, tr('Mutations du spermatozoïde', 'Mutations of the sperm')), own.map((s) => { const g = genes[s]!; return h('div', { class: 'gene' }, emblemView(42, g.c), h('p', { class: 'sm' }, h('b', null, geneName(g.c, s)), geneStars(g.lv), h('br', null), geneDesc(g.c, s))); }), instincts(genes).map((x) => h('p', { class: 'sm' }, h('b', null, tr(`Famille ${x.name} : `, `${x.name} family: `)), x.text, '.')), soon ? h('p', { class: 'sm dim' }, tr(`Une mutation à choisir au niveau ${soon}.`, `A mutation to choose at level ${soon}.`)) : n >= MAX_LEVEL ? h('p', { class: 'sm' }, h('b', null, tr('Niveau maximum. ', 'Top level. ')), topGift()) : own.length === SLOTS.length && b.races !== undefined && h('p', { class: 'sm dim' }, lastGift(), '.')),
     h('p', { class: 'sm dim' }, tr(`Éclos le ${day}`, `Hatched on ${day}`)));
 }
 const portraitOf = (b: { pack: string; genes?: string }, k = 0.46) => { const w = ui.clientWidth; return beastView(w, Math.max(230, Math.min(460, ui.clientHeight * k)) + stage.safeTop * 0.7, () => b.pack, { home: true, pad: 16, top: stage.safeTop, ...faceOf(b) }); };

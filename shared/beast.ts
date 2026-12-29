@@ -38,7 +38,9 @@ export function unpackBody(s: string): Body {
   }
   return out;
 }
-export const levelOfPack = (s: string) => Math.max(0, Math.floor(s.length / 8) - 1);
+/** The last level: a creature evolves no further. Those that went beyond before there was an end keep their looks. */
+export const MAX_LEVEL = 50;
+export const levelOfPack = (s: string) => Math.max(0, Math.min(MAX_LEVEL, Math.floor(s.length / 8) - 1));
 /** What the server accepts. */
 export const goodPack = (s: unknown): s is string => typeof s === 'string' && s.length >= 8 && s.length <= MAX_PACK && s.length % 8 === 0 && /^AQ[A-Za-z0-9_-]+$/.test(s);
 

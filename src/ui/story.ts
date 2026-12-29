@@ -13,7 +13,7 @@ import { bi, ordinal, tr } from '../i18n';
 import { Level } from '../level';
 import { makeRacer, Race } from '../race';
 import type { Trip } from '../solo';
-import { current, persist, save } from '../store';
+import { current, maxed, persist, save } from '../store';
 import { lessonsFor, LESSONS, makeStory, playable, sight, STORY, type Lesson } from '../story';
 import { EGG_TXT, howOf } from '../text';
 import { LOOKS } from '../world';
@@ -100,7 +100,7 @@ export function chapters() {
       h('b', { class: 'name' }, ok ? bi(c.name) : hint), ok && h('span', { class: 'line' }, bi(c.line)),
       ok && h('span', { class: 'bar', role: 'img', 'aria-label': tr(`${f.far} % parcourus`, `${f.far}% covered`) }, h('i', { style: `width:${f.far}%` }), h('em', null, `${f.far} %`)),
       ok && h('span', { class: 'done' }, stars(f.place ? Math.max(0, 4 - f.place) : 0), h('small', null, f.place ? `${ordinal(f.place)}, ${clock(f.time)}` : f.met ? tr('Pas encore fini', 'Not finished yet') : tr('Jamais couru', 'Never raced'))),
-      ok && h('span', { class: 'loot' }, h('span', null, eggView(34, c.egg), bi(EGG_TXT[c.egg].n)), h('span', null, catView(34, prize), bi(CAT_TXT[prize].n)))));
+      ok && h('span', { class: 'loot' }, h('span', null, eggView(34, c.egg), bi(EGG_TXT[c.egg].n)), !maxed(current()!) && h('span', null, catView(34, prize), bi(CAT_TXT[prize].n)))));
   });
   const track = h('div', { class: 'track' }, pages), reel = h('div', { class: 'reel' }, track);
   const dots = STORY.map((_, i) => {

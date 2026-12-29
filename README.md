@@ -41,7 +41,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/audio.ts`, `src/music/` | Musiques et bruitages : un ou deux thèmes par lieu, un par circuit, un par Ovule |
 | `src/beat.ts` | La musique de la Boîte à Rythme, calée sur l'horloge de la course |
 | `shared/beast.ts` | Une créature en texte court : 8 caractères par évolution |
-| `shared/genes.ts` | Les mutations, gagnées aux niveaux 10, 25 et 50 |
+| `shared/genes.ts` | Les mutations, gagnées aux niveaux 10, 20, 30 et 40 |
 | `worker/index.ts` | Salons (`Room`) et vitrines publiques (`Showcase`), un Durable Object chacun |
 
 ## Bon à savoir
@@ -60,8 +60,9 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
   - `isLeg` décide de ce qui compte comme des pattes : toute la catégorie `legs`, roues, pot et ressort compris. Une queue n'en est pas une, elle va aux deux.
   - `drawCreature` dessine l'une, `drawSperm` l'autre, `drawBody` ce qu'elles ont en commun. En course, `drawSwimmer` ne dessine que des spermatozoïdes.
   - Chaque portrait a son interrupteur (`formSwitch`) et commence par la créature. Le choix fait à l'accueil ou dans la vitrine tient jusqu'au retour à l'accueil. À l'atelier, choisir des pattes ramène la créature.
-- Un podium donne exactement une évolution, en solo comme en ligne. Elle attend dans `beast.todo` tant qu'elle n'est pas posée.
-- Une créature qui atteint le niveau 10, 25 ou 50 (`MILESTONES`) offre une mutation, à elle-même ou à une autre. La mutation est définitive et rangée dans `beast.genes` ; `beast.given` compte celles que la créature a déjà offertes. Les rivaux en reçoivent aux mêmes niveaux (`rivalGenes` dans `src/solo.ts`).
+- Un podium donne exactement une évolution, en solo comme en ligne, jusqu'au niveau 50. Elle attend dans `beast.todo` tant qu'elle n'est pas posée.
+- Une créature gagne une mutation aux niveaux 10, 20, 30 et 40 (`MILESTONES`), une pour chaque place de son spermatozoïde, et la garde : aucun don ni échange entre créatures. La mutation est définitive et rangée dans `beast.genes`. Celles qui restent à choisir se déduisent du niveau et des places vides (`mutationsDue` dans `src/store.ts`). Les rivaux en reçoivent aux mêmes niveaux (`rivalGenes` dans `src/solo.ts`).
+- Le niveau 50 (`MAX_LEVEL`) est le dernier. Il porte toutes les mutations de la créature à leur puissance maximale, ★★★ (`peak` dans `shared/genes.ts`). Ensuite, un podium ne donne plus d'évolution (`maxed`). Une créature qui avait dépassé ce niveau garde toutes ses évolutions.
 - Le jeu n'a aucun pouvoir ni colis : en pleine course, personne n'a le temps de les regarder. Les deux derniers caractères de `beast.genes`, l'ancienne place du pouvoir, restent à `--`. Une créature qui avait choisi un pouvoir récupère son choix de mutation (`src/store.ts`).
 - Cinq Ovules (`EGGS` dans `src/world.ts`, `Duel` dans `src/boss.ts`) : `plain` (frétiller à fond), `spots` (taper ses boutons), `urchin` (pouce vers le bas quand il se hérisse), `jar` (dessiner des ronds pour dévisser le couvercle), `guard` (ne plus bouger quand il regarde). Chaque attaque s'annonce avant de frapper. La réussir perce la coquille, la rater coûte un peu d'avance, jamais la course. Les deux premières courses gardent l'Ovule simple. En ligne, tous les téléphones ont le même Ovule, et chacun dirige son propre combat.
 - Le scénario compte douze niveaux qu'on feuillette du pouce, un par page. Seul le premier est ouvert au départ.
@@ -93,7 +94,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 - Aller en diagonale coûte du temps (`askew` dans `src/race.ts`) : traverser longtemps le courant ralentit l'avance, de 15 % au plus, pour le joueur comme pour les rivaux. Une petite esquive et le frétillement ne coûtent presque rien, suivre un virage ou un rail rien du tout. Le compteur montre l'avance réelle (`onward`).
 - Marche arrière (`reverse`, `relaunch`) : pouce tiré vers le bas ou immobile. La créature tourne sur elle-même, ralentit et devient intouchable. Pouce levé, ou frétillement repris, elle repart avec une petite poussée. Son flagelle freine au passage les rivaux juste derrière, au plus toutes les 3 s. Elle remplace la vrille en cercle, le coup de flagelle et l'ancien frein. Reculer ne doit jamais faire gagner de vitesse.
 - Un bouclier au plus par nageur (`shield`, un oui ou non) : en ramasser un second ne change rien. Il encaisse un choc ou un coup d'épaule, puis laisse une seconde de répit. La bulle et son éclatement sont dans `src/draw/shield.ts`, qui se fie au seul état du nageur : les boucliers des amis se brisent donc pareil.
-- Aucune fatigue. Après un dash (coup de boule ou élan dans le vide), 1 s d'attente avant le suivant (`butt` dans `src/race.ts`) ; après une marche arrière, 1 s avant la suivante (`dodge`). Les deux attentes sont séparées et ne courent qu'une fois la figure finie. `rest` et `hurry` (`shared/genes.ts`) les raccourcissent. Une série de ricochets tient 0,9 s après l'attente.
+- Aucune fatigue. Après un dash (coup de boule ou élan dans le vide), 1 s d'attente avant le suivant (`butt` dans `src/race.ts`) ; après une marche arrière, 1 s avant la suivante (`dodge`). Les deux attentes sont séparées et ne courent qu'une fois la figure finie. Elles sont les mêmes pour tous : aucune mutation ne les raccourcit. Une série de ricochets tient 0,9 s après l'attente.
 - Un frétillement est un mouvement du pouce dans un sens, d'au moins 5 % de la largeur de l'écran : un aller-retour en fait deux. Le compteur, la cadence affichée et la vitesse se servent tous du même (`stroke`).
 - La vie d'une créature (`beast.life`, rempli par `logged` dans `src/store.ts`) ne compte que les courses, sauf les frétillements, qui comptent aussi à l'entraînement. Le record de cadence ignore les courses en pouce tranquille.
 - Contre l'Ovule, la vitesse de frétillement perce la coquille entre deux attaques (`siege` et `headbutt` dans `src/race.ts`). Les couches percées le restent. Chaque rival y alterne au hasard sprints, allure normale et coups de mou (`shift`), sans jamais dépasser 12,6 frétillements par seconde (`BOT_TOP`). Le joueur, lui, est compté jusqu'à 48 (`TOP_RATE`), bien au-delà d'un pouce humain, et le cadran se resserre vers le haut pour que l'aiguille ait toujours de la place. Une course sur cinq, et la dernière d'une coupe, a un Ovule en or : plus épais, cartes plus chanceuses.
@@ -125,7 +126,7 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 - `pnpm test:net` : trois téléphones dont on coupe, gèle ou ralentit le réseau, dans toutes les phases du jeu (`node scripts/net.mjs http://localhost:8787/ muet,gel` pour choisir)
 - `pnpm test:bosses` : les cinq combats, avec les bons gestes, sans y répondre, puis en pouce tranquille (`node scripts/bosses.mjs http://localhost:8787/ jar,easy-jar` pour choisir), avec une planche dans `shots/`
 - `pnpm test:shield` : un seul bouclier à la fois, le répit d'une seconde quand il se brise, et une planche de son éclatement dans `shots/`
-- `pnpm test:mutations` : la marche arrière, les mutations des niveaux 10, 25 et 50, et l'absence de pouvoirs
+- `pnpm test:mutations` : la marche arrière, les mutations des niveaux 10, 20, 30 et 40, le niveau 50, et l'absence de pouvoirs
 - `pnpm test:beat` : écoute la Boîte à Rythme et vérifie que chaque partie tombe sur les temps de la course, même après une pause
 - `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:back`
 - `pnpm test:story` vérifie le déblocage des niveaux, les explications, les récompenses, une victoire, une arrivée hors podium, une défaite et un abandon

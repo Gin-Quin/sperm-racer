@@ -28,13 +28,13 @@ export function stars(b: Body): Part[] {
   return [...m].sort((a, c) => c[1] - a[1]).map(([id]) => partOf(id));
 }
 export function species(b: Body): string {
-  const s = stars(b), n = b.layers.length, rank = n < 3 ? 'nudus' : n < 10 ? 'minor' : n < 25 ? 'vulgaris' : n < 50 ? 'maximus' : n < 100 ? 'grandissimus' : 'perfectus'; if (!s.length) return 'Ovulus nudus';
+  const s = stars(b), n = b.layers.length, rank = n < 3 ? 'nudus' : n < 10 ? 'minor' : n < 25 ? 'vulgaris' : n < 50 ? 'maximus' : 'perfectus'; if (!s.length) return 'Ovulus nudus';
   const fr = getLang() === 'fr', head = (p: Part) => { const w = words(p); return fr ? w[0] : w[w.length - 1]; }, tail = (p: Part) => { const w = words(p); return fr ? w[w.length - 1] : w[0]; };
   const a = root(head(s[0]) ?? 'ovul'), q = s[1] ?? s[0], z = root(tail(q) ?? 'nud'), h = hash(a + z), G = ['us', 'us', 'ius', 'opus', 'ix'], E = ['is', 'um', 'ensis', 'osus', 'atus'];
   return a[0].toUpperCase() + a.slice(1) + G[h % 5] + ' ' + z + E[(h >>> 4) % 5] + ' ' + rank;
 }
 
-const TITLES: [number, Bi][] = [[0, ['Œuf tout nu', 'Bare egg']], [1, ['Têtard', 'Tadpole']], [3, ['Bestiole', 'Critter']], [6, ['Drôle de bestiole', 'Odd critter']], [10, ['Curiosité', 'Curiosity']], [15, ['Phénomène', 'Phenomenon']], [20, ['Attraction locale', 'Local attraction']], [30, ['Monstre sympathique', 'Friendly monster']], [40, ['Monument', 'Monument']], [50, ['Légende vivante', 'Living legend']], [65, ['Erreur de la nature', 'Mistake of nature']], [80, ['Chef-d’œuvre', 'Masterpiece']], [100, ['Créature parfaite', 'Perfect creature']], [150, ['Divinité de poche', 'Pocket deity']], [200, ['Problème cosmique', 'Cosmic problem']]];
+const TITLES: [number, Bi][] = [[0, ['Œuf tout nu', 'Bare egg']], [1, ['Têtard', 'Tadpole']], [3, ['Bestiole', 'Critter']], [6, ['Drôle de bestiole', 'Odd critter']], [10, ['Curiosité', 'Curiosity']], [15, ['Phénomène', 'Phenomenon']], [20, ['Attraction locale', 'Local attraction']], [30, ['Monstre sympathique', 'Friendly monster']], [40, ['Monument', 'Monument']], [50, ['Légende vivante', 'Living legend']]];
 export const title = (level: number) => bi([...TITLES].reverse().find(([n]) => level >= n)![1]);
 /** Next rank to reach, for those who like to have a goal. */
 export const nextTitle = (level: number) => { const t = TITLES.find(([n]) => n > level); return t ? { at: t[0], n: bi(t[1]) } : null; };

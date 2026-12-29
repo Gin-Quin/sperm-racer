@@ -2,7 +2,7 @@
 import { boot, launch, phone, player, robot, zoo } from './lib.mjs';
 const url = process.argv[2] ?? 'http://localhost:8787/', only = process.argv[3]?.split(','), b = await launch(), all = []; let bad = 0;
 const ok = (v, s) => { console.log((v ? 'ok   ' : 'FAIL ') + s); if (!v) bad++; };
-const calm = () => zoo().map((x) => ({ ...x, todo: [], given: 3 }));
+const calm = () => zoo().map((x) => ({ ...x, todo: [], genes: '11213141--' }));
 /** Every story has a phone of its own: they run side by side. */
 const story = (name, save, f, o) => { if (!only || only.includes(name)) all.push(tell(name, save, f, o)); };
 const tell = async (name, save, f, o) => { const p = await phone(b, o), tap = (n, exact = false) => p.getByRole('button', { name: n, exact }).first().click({ timeout: 9000 }), snap = (n) => p.screenshot({ path: `shots/${n}.png` }); try { await boot(p, player(save), url); await p.waitForTimeout(500); await f(p, tap, snap); ok(!p.errs.length, `${name}: no page errors ${p.errs}`); } catch (e) { ok(false, `${name}: ${e.message.split('\n')[0]}`); await snap('fail-' + name); } await p.context().close(); };
@@ -48,7 +48,7 @@ story('life', { beasts: calm(), cur: 'bbbbbbbbbb' }, async (p, tap, snap) => {
 }, { w: 360, h: 760 });
 story('rest', { beasts: calm(), cur: 'cccccccccc' }, async (p, tap, snap) => {
   // The creature stays alone on a quiet track, and the page itself tries again at every picture.
-  await p.evaluate(() => { G.speed(); const r = G.stage.race, m = r.me; r.drill = false; m.genome = {}; m.st.rest = 1; m.st.hurry = 0; window.log = []; }); await p.waitForTimeout(400);
+  await p.evaluate(() => { G.speed(); const r = G.stage.race, m = r.me; r.drill = false; m.genome = {}; m.st.rest = 1; window.log = []; }); await p.waitForTimeout(400);
   const gap = await p.evaluate(async () => { const r = G.stage.race, m = r.me, t = []; for (const a = performance.now(); performance.now() - a < 15000 && t.length < 3;) { if (r.doMove(m, 'dash')) t.push(r.t + m.st.dashTime); await new Promise(requestAnimationFrame); } return t.slice(1).map((x, i) => x - m.st.dashTime - t[i]); }); ok(gap.length === 2 && gap.every((x) => x > 0.97 && x < 1.12), 'one second between two dashes: ' + gap.map((x) => x.toFixed(2)));
   await p.waitForFunction(() => G.stage.race.me.dash <= 0 && G.stage.race.me.butt < 0.6); await snap('rest0'); await p.waitForFunction(() => G.stage.race.me.butt <= 0);
   const spin = await p.evaluate(async () => { const r = G.stage.race, m = r.me, th = G.stage.thumb, read = th.read.bind(th); let want = true; th.read = (dt) => ({ ...read(dt), still: want ? 1 : 0 }); const until = async (f) => { const a = performance.now(); while (!f() && performance.now() - a < 4000) await new Promise(requestAnimationFrame); return r.t; }; await until(() => m.brake > 0.3); const free = r.doMove(m, 'dash'); m.dash = 0; want = false; const off = await until(() => m.brake === 0); want = true; const on = await until(() => m.brake > 0); want = false; await until(() => m.brake === 0); th.read = read; return { gap: on - off, free }; });

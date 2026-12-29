@@ -1,5 +1,5 @@
-import { newLife, packBody, type Body, type Life } from '../shared/beast';
-import { BARE, goodGenes, MILESTONES, mutationsAt } from '../shared/genes';
+import { levelOfPack, MAX_LEVEL, newLife, packBody, type Body, type Life } from '../shared/beast';
+import { BARE, carried, goodGenes, MILESTONES, mutationsAt, packGenome, peak, unpackGenome } from '../shared/genes';
 import { prefs } from './audio';
 import type { Todo } from './beast/deal';
 import { getLang, setLang, type Lang } from './i18n';
@@ -9,7 +9,7 @@ import { CIRCUIT_THEME, CIRCUITS, COINS, EGGS, type EggKind } from './world';
 /** What the player has done on a level of the story. `far`: how much of it was covered at best, out of 100. `place` and `time`: best ones, 0 before the first finish. */
 export interface Feat { met: boolean; far: number; place: number; time: number }
 /** One creature of the collection. Its level is the number of layers in `pack`: one per race won. */
-export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** Mutations its own levels have already handed out, to itself or to another creature. Below zero, it has some to choose again. */ given: number; /** What it leaves behind: see `draw/trail.ts`. */ trail: number; /** Speed training: best speed (km/h), best acceleration (km/h per second), kilometres covered in all. */ speed: { top: number; acc: number; km: number }; /** Best speed in a real race, training left out (km/h), 0 before the first one. */ fast: number; life: Life }
+export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** What it leaves behind: see `draw/trail.ts`. */ trail: number; /** Speed training: best speed (km/h), best acceleration (km/h per second), kilometres covered in all. */ speed: { top: number; acc: number; km: number }; /** Best speed in a real race, training left out (km/h), 0 before the first one. */ fast: number; life: Life }
 interface Save {
   key: string; name: string; lang: Lang; music: boolean; sound: boolean; haptics: boolean; /** Easy mode: the creature wiggles by itself. */ lazy: boolean;
   nuc: number; own: string[];
@@ -33,12 +33,16 @@ const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 
 export const newSeed = () => Math.floor(Math.random() * 1e9);
 const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, feats: [], eggs: {}, tuto: false, intro: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });
 
-export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, given: 0, trail: 0, speed: { top: 0, acc: 0, km: 0 }, fast: 0, life: newLife() });
-export const levelOf = (b: { pack: string }) => b.pack.length / 8 - 1;
+export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, trail: 0, speed: { top: 0, acc: 0, km: 0 }, fast: 0, life: newLife() });
+export const levelOf = (b: { pack: string }) => levelOfPack(b.pack);
+/** Nothing left to win on a podium: its last evolution is here, or waiting to be placed. */
+export const maxed = (b: Beast) => levelOf(b) + b.todo.length >= MAX_LEVEL;
 /** The level behind the next mutation to choose. */
-export const dueLevel = (b: Beast) => MILESTONES[Math.max(0, b.given)];
-/** Mutations earned by the levels of a creature and not handed out yet. */
-export const mutationsDue = (b: Beast) => Math.max(0, mutationsAt(levelOf(b)) - b.given);
+export const dueLevel = (b: Beast) => MILESTONES[carried(unpackGenome(b.genes))];
+/** Mutations earned by the levels of a creature and not chosen yet. */
+export const mutationsDue = (b: Beast) => Math.max(0, mutationsAt(levelOf(b)) - carried(unpackGenome(b.genes)));
+/** The gift of the last level. */
+export const crown = (b: Beast) => { if (levelOf(b) >= MAX_LEVEL) b.genes = packGenome(peak(unpackGenome(b.genes))); };
 
 /** Nobody is given a creature: every one of them hatches from an egg its player chose. Saves from the first two versions had species instead; those stay in the save, unused, and their player starts with an egg too. */
 function upgrade(j: Partial<Save> & { trail?: number }): Save {
@@ -48,7 +52,7 @@ function upgrade(j: Partial<Save> & { trail?: number }): Save {
   // Before 27 December 2026 nobody kept track of the Eggs met: the plain one waits at the end of the first races, and a finished circuit gives its own away.
   if (!j.eggs) { s.eggs = s.runs ? { plain: 0 } : {}; CIRCUITS.forEach((c, i) => { if (s.laps[i] !== null || s.homes.includes(CIRCUIT_THEME + i)) s.eggs[c.egg] = 0; }); }
   // The trail used to be the same for the whole collection.
-  for (const b of s.beasts) { b.trail ??= j.trail ?? 0; b.speed ??= { top: 0, acc: 0, km: 0 }; b.fast ??= 0; b.life ??= newLife(); if (!goodGenes(b.genes)) b.genes = BARE; b.given ??= 0; if (b.genes.slice(8) !== '--') { b.given -= Number(b.genes[9]); b.genes = b.genes.slice(0, 8) + '--'; } } // powers are gone: whoever carried one chooses again
+  for (const b of s.beasts) { b.trail ??= j.trail ?? 0; b.speed ??= { top: 0, acc: 0, km: 0 }; b.fast ??= 0; b.life ??= newLife(); if (!goodGenes(b.genes)) b.genes = BARE; b.genes = b.genes.slice(0, 8) + '--'; delete (b as { given?: number }).given; b.todo.length = Math.min(b.todo.length, MAX_LEVEL - levelOf(b)); crown(b); } // powers are gone, and a creature no longer gives its mutations away: whoever has an empty slot chooses again
   return s;
 }
 function load(): Save { try { const j = localStorage.getItem(KEY); return j ? upgrade(JSON.parse(j) as Partial<Save>) : upgrade({ beasts: [] }); } catch { return upgrade({ beasts: [] }); } }
