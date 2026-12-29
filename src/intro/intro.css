@@ -7,6 +7,9 @@
 .review .takes, .review .takes .pick { flex: 1; } .review .takes + .pick { border: 2px solid rgba(255, 255, 255, .6); }
 .review .ploc { display: grid; width: 68px; padding-left: 3px; font: 800 13px/1.35 var(--body); }
 .review .takes .pick { min-width: 0; padding-inline: 3px; }
+.review .drops { display: grid; grid-template-columns: repeat(5, 1fr); }
+.review .ploc + .drops { grid-template-columns: repeat(6, 1fr); }
+.review .ploc + .drops .pick:first-child { grid-row: span 2; }
 .review .grow { min-width: 0; } .review .deck b { display: block; overflow: hidden; text-overflow: ellipsis; }
 @container (max-width: 360px) {
   .review .row { gap: 4px; }

@@ -36,6 +36,13 @@ const parts = { full: async () => {
   await take(2); await p.waitForFunction(() => window.plocs.length, null, { timeout: 5000 });
   ok(await p.evaluate(() => { const [[duration, delay, offset]] = window.plocs; return duration > 3.5 && duration < 4 && delay > 1 && delay < 1.4 && offset === 0 && +document.querySelector('.deck input').max > 90; }), 'the chosen drop plays from the beginning with the whole film');
   ok(await held('Ploc', 2) === 'true' && await held('Son', 8) === 'true' && await held('Fin', 3) === 'true' && await held(RUNS, 'Même son') === 'true' && /ploc=2/.test(p.url()), 'the address keeps the drop and the three music choices');
+  for (const [i, name] of [[6, 'Source'], [7, 'Sirop'], [8, 'Bulle'], [9, 'Crème'], [10, 'Perle']]) {
+    await p.evaluate(() => { window.plocs = []; });
+    await take(i); await p.waitForFunction(() => window.plocs.length, null, { timeout: 5000 });
+    const q = new URL(p.url()).searchParams;
+    ok(await held('Ploc', i) === 'true' && await p.locator('.ploc span').textContent() === name && q.get('ploc') === String(i) && q.get('son') === '8' && q.get('course') === '0' && q.get('fin') === '3', `Ploc ${i} (${name}) keeps the music choices`);
+    ok(await p.evaluate(() => { const [[, delay, offset]] = window.plocs; return window.plocs.length === 1 && delay > 1 && delay < 1.4 && offset === 0 && +document.querySelector('.deck input').max > 90; }), `Ploc ${i} replays the fall in the full film`);
+  }
   await take(0); await p.waitForTimeout(500); ok(await held('Ploc', 0) === 'true' && await p.evaluate(() => window.plocs.length === 1), 'the original drop uses no recording');
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('sperm-racer-1')).beasts.length === 0 && !JSON.parse(localStorage.getItem('sperm-racer-1')).intro), 'the save is left alone'); ok(!p.errs.length, 'no error ' + p.errs.join(' | ')); await b.close();
 } };

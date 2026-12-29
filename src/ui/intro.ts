@@ -13,6 +13,11 @@ import ventouse from '../intro/gouttes/02-ventouse.mp3';
 import flan from '../intro/gouttes/03-flan.mp3';
 import gouffre from '../intro/gouttes/04-gouffre.mp3';
 import fil from '../intro/gouttes/05-fil-de-glu.mp3';
+import source from '../intro/gouttes/06-source.mp3';
+import sirop from '../intro/gouttes/07-sirop.mp3';
+import bulle from '../intro/gouttes/08-bulle.mp3';
+import creme from '../intro/gouttes/09-creme.mp3';
+import perle from '../intro/gouttes/10-perle.mp3';
 import { EGG, END, LIGHT } from '../intro/marks';
 import { ENDS, MIX, RUN, Sound, TUNES, warm, type Mix } from '../intro/score';
 import { PLOP } from '../intro/valley';
@@ -60,6 +65,8 @@ const drops = [
   { name: 'Original', url: undefined },
   { url: velours, name: 'Velours' }, { url: ventouse, name: 'Ventouse' }, { url: flan, name: 'Flan' },
   { url: gouffre, name: 'Gouffre' }, { url: fil, name: 'Fil de glu' },
+  { url: source, name: 'Source' }, { url: sirop, name: 'Sirop' }, { url: bulle, name: 'Bulle' },
+  { url: creme, name: 'Crème' }, { url: perle, name: 'Perle' },
 ];
 /** The page behind /?intro : the film over and over, with a clock and the name of the shot, to talk about it, and its tunes to compare. /?intro=36 starts at that second, &son=2 with the second tune, &course=0 without the tune of the race, &fin=3 with the third end. */
 export function review(ask: URLSearchParams) {
@@ -93,7 +100,7 @@ export function review(ask: URLSearchParams) {
     if (to !== null) t = to;
     if (play) cut(); else run(true);
   };
-  const takes = h('div', { class: 'picks takes', role: 'group', 'aria-label': 'Ploc' });
+  const takes = h('div', { class: 'picks takes drops', role: 'group', 'aria-label': 'Ploc' });
   drops.forEach(({ url, name }, i) => {
     if (audition && !i) return;
     const button = pick(String(i), () => mix.drop === url, () => set({ drop: url }));
