@@ -223,7 +223,7 @@ export class Race {
       if (r.kind === 'me') this.control(r, dt, inp); else this.think(r, dt);
       this.twirl(r, dt); this.move(r, dt, r.kind === 'me' ? inp.k ?? 1 : 1);
     }
-    this.contacts(dt); this.stepThings(dt); this.rank();
+    if (!this.act?.brawl) this.contacts(dt); this.stepThings(dt); this.rank(); // nobody shoves anybody while they all push together
     if (!this.stretch && !this.tuto && this.me.y > this.level.len - 9000) { this.stretch = true; this.ev('stretch', this.me); }
     const line = this.me.dig <= 0 && this.t > 0 ? this.picket() : null; if (line && line !== this.seen) { this.seen = line; this.ev('picket', this.me, 0, '', line.x, line.y); }
     if (!this.near && !this.tuto && !this.level.world.story?.bare && this.me.y > this.level.len - WARN) { this.near = true; this.ev('warn', this.me); }

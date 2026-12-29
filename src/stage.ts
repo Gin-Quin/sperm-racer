@@ -354,7 +354,7 @@ export class Stage {
   /** Rush, and the wait after a move, hug the player, where the eyes already are. */
   private meGauges(r: Race, v: View) {
     const m = r.me; if (m.dig > 0 || (r.t < 0 && !r.tuto)) return;
-    if (m.gun || m.gulp > 0 || r.act?.brawl) return;
+    if (m.gun || m.gulp > 0 || r.act?.brawl || r.lost) return;
     const c = this.c, Z = v.S * v.fat, [x, y] = project(v, m.x, m.y + m.z * LIFT), big = 1 + (m.mega > 0 ? 0.7 : 0), R = 46 * Z * big, no = this.t - (this.hudHot.notyet ?? -9) < 0.45;
     c.lineCap = 'round';
     const arc = (a0: number, a1: number, w: number, col: string) => { c.strokeStyle = col; c.lineWidth = w * Z; c.beginPath(); c.arc(x, y, R, a0, a1); c.stroke(); };

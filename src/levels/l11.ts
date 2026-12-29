@@ -59,7 +59,7 @@ function lay(t: Tale) {
   ], { bend: -280 });
   // Everybody is fleeing. From what? No time to ask.
   t.lanes(330, 2700, [{ v: -330, gap: 1250 }, { v: -280, gap: 1500 }, { v: -330, gap: 1250 }, { v: -280, gap: 1500 }], (g) => rings(g, [-0.22, 0.22, -0.22], 600, 800));
-  dare(1, 440, 1700, (g, len) => flow(g, len, weave(0.15, 1), 56), (g, len) => { for (let i = 0; 260 + i * 600 < len; i++) { door(g, 260 + i * 600, 72, 1, i * 2); cross(g, 'bact', 560 + i * 600, 0.5, 1.2, i * 2.3); } }, -240, 100);
+  dare(1, 440, 1700, (g, len) => flow(g, len, weave(0.15, 1), 56), (g, len) => { for (let i = 0; 260 + i * 600 < len; i++) { door(g, 260 + i * 600, 76, 0.9, i * 2); cross(g, 'bact', 560 + i * 600, 0.5, 1.2, i * 2.3); } }, -240, 100);
   // The banks turn smooth, the light goes down, and nothing is in the way any more. It pulls, harder and harder.
   t.part(235, 700, () => {}); const rim = t.y; t.zone('mood', rim, rim + 60, { look: INSIDE });
   t.part(300, 1300, (g) => flow(g, 1300, () => 0, 90)); t.part(215, 1500, (g) => flow(g, 1500, () => 0, 90)); const y = t.part(320, 2400, () => {}), wall = y + 1300; t.own(RUBBER, rim, wall); t.own(WALL, wall, wall + 300);
@@ -82,7 +82,7 @@ export const LIMIT = 40, TOUGH = 610, LAST = 0.04;
 /** A slip: energy it costs, in seconds. Rivals: share of the work they do over the whole time. What a good answer is worth, compared with an Egg. */
 const SLIP = 1.3, HELP = 0.17, WORTH = 0.95, BACK = 310;
 /** Whoever has been through the wall fears nothing any more: how often the blows of the rivals count double against the Egg. Some days the whole pack is on fire, some days it has slept badly. */
-const FORM = [0.6, 2.3];
+const FORM = [0.5, 2.6];
 const SPOTS = [-86, 86, -142, 142, -196, 196, -246, 246, -290, 290];
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
@@ -113,6 +113,8 @@ export class Latex implements Act {
   body(r: Racer): Body { let b = this.bodies.get(r); if (!b) this.bodies.set(r, (b = { mode: 'run', o: 0, w: 0, spot: 0, t: -9, ram: false, ph: 0 })); return b; }
   /** Stretched, wrinkled, cracked: 0 to 2. */
   get phase() { return this.hp > 2 / 3 ? 0 : this.hp > 1 / 3 ? 1 : 2; }
+  /** Seconds of strength left. */
+  get left() { return this.energy * LIMIT; }
   /** Who is there, pushing or getting back to it. */
   get crew() { return this.race.racers.filter((r) => this.body(r).mode !== 'run'); }
 
@@ -121,7 +123,7 @@ export class Latex implements Act {
   rest(x: number) { const q = clamp(x / this.half, -1, 1); return this.wall + DOME * Math.sqrt(1 - q * q) + this.sag * (1 - q * q); }
   /** Where it is right now: at rest, plus every nose in it, every wave through it, and its own temper. */
   at(x: number) {
-    const q = clamp(x / this.half, -1, 1), hold = Math.sqrt(1 - q * q); let push = 0; for (const [r, b] of this.bodies) { if (b.o <= 0 || b.mode === 'run') continue; const s = 56 + b.o * 0.26, d = (x - (r.x - this.mid)) / s; push += (b.o * Math.exp(-d * d)) ** 4; }
+    const q = clamp(x / this.half, -1, 1), hold = Math.sqrt(1 - q * q); let push = 0; for (const [r, b] of this.bodies) { if (b.o <= 0 || b.mode === 'run') continue; const s = 58 + b.o * 0.4, d = Math.abs(x - (r.x - this.mid)) / s; push += (b.o * Math.exp(-(d ** 2.7))) ** 4; }
     let o = push ** 0.25; for (const w of this.waves) { const a = this.race.t - w.t, d = Math.abs(x - w.x); if (a < 1.3) o += w.a * Math.exp(-3.2 * a) * Math.sin(a * 26 - d / 26) * Math.exp(-d / 190) * Math.min(1, a * 620 / (d + 1)); }
     const side = this.snapX ? clamp(0.5 + (x * this.snapX) / 120, 0, 1) : 1; return this.rest(x) + (o + this.snap * side) * hold;
   }
@@ -131,7 +133,8 @@ export class Latex implements Act {
   private go(s: Scene) { this.scene = s; this.since = this.race.t; this.race.ev('mine:' + s, this.race.me); }
   step(dt: number) {
     const { race } = this, me = race.me, t = race.t; if (this.scene === 'road' && me.y > this.wall + 700) this.scene = 'free'; // dropped on the other side by a check
-    this.jolt = Math.max(0, this.jolt - 3 * dt); this.snapV += (-190 * this.snap - 9 * this.snapV) * dt; this.snap += this.snapV * dt; this.waves = this.waves.filter((w) => t - w.t < 1.3); if (this.scene === 'free') for (const r of race.racers) if (r.bot && r.dig > 0 && r.fin === null && r.open <= 0 && 0.5 + 0.5 * Math.sin(t * 2.3 + r.ai.wob) < this.form * r.ai.skill) r.open = 0.12;
+    this.jolt = Math.max(0, this.jolt - 3 * dt); this.snapV += (-190 * this.snap - 9 * this.snapV) * dt; this.snap += this.snapV * dt; this.waves = this.waves.filter((w) => t - w.t < 1.3); if (this.scene === 'free') for (const r of race.racers) if (r.bot && r.dig > 0 && r.fin === null && (r.ai.gear = Math.max(r.ai.gear, 0.45 + 0.32 * this.form)) && r.open <= 0 && 0.5 + 0.5 * Math.sin(t * 2.3 + r.ai.wob) < this.form * r.ai.skill) r.open = 0.12;
+    if (this.scene === 'road' && me.y > this.rim) for (const r of race.racers) if (r.bot && r.y > this.rim) { r.ai.cd = 9; r.ai.back = 0; } // no dirty tricks in here: something is not right
     if (this.scene === 'free' || this.scene === 'road') return;
     let pull = 0, n = 0; for (const r of race.racers) { const b = this.body(r); if (r.bot && b.mode !== 'run') { r.ai.cd = 9; r.ai.think = 1; r.ai.back = 0; } if (b.mode !== 'run' && b.o > 0) { pull += b.o; n++; } }
     this.sag += (Math.min(60, n ? (pull / n) * 0.3 + (1 - this.hp) * 26 : 0) - this.sag) * (1 - Math.exp(-4 * dt)); const age = t - this.since;
@@ -177,7 +180,7 @@ export class Latex implements Act {
   private burst() {
     const { race } = this, me = race.me, far = this.wall + 5500; this.hp = 0; this.brawl = false; this.go('free'); if (this.egg) race.duel = this.egg; race.freeze = 0.6;
     for (const r of race.racers) {
-      const b = this.body(r), near = b.mode !== 'run'; b.mode = 'run'; b.ram = false; r.brake = r.stun = r.trial = r.slip = r.open = r.twirl = r.spin = 0; r.tx = r.px = r.x; if (r.bot) { r.ai.cd = 4; r.ai.goal = 0.5; }
+      const b = this.body(r), near = b.mode !== 'run'; b.mode = 'run'; b.ram = false; r.brake = r.stun = r.trial = r.slip = r.open = r.twirl = r.spin = 0; r.tx = r.px = r.x; if (r.bot) { r.ai.cd = 4; r.ai.goal = 0.5; r.ai.base *= 0.94 + 0.09 * this.form; }
       if (!near && r.y < this.wall - 900) continue; const i = this.firsts.indexOf(r), q = 0.5 * (r === me ? this.power : r.ai.skill * (0.6 + 0.4 * r.ai.nerve)) + 0.5 * (i < 0 ? 0 : 1 - i / Math.max(1, race.racers.length - 1));
       r.hop = { y0: r.y, y1: far + 700 * q, h: 250, v: 2050 + 380 * q, vx: 0, k: 'burp' }; r.rush = Math.max(r.rush, r === me ? 2.4 : 1.2 + q); r.boost = 3.4; r.drive = 1; r.inv = 0.4;
     }
@@ -190,7 +193,7 @@ export class Latex implements Act {
       const f = clamp(s.amp / 55, 0.45, 1), iv = clamp(s.dt > 0 ? s.dt : t - r.lastStroke, 1 / 48, 1); race.wiggles++; r.drive = Math.min(1.12, r.drive + 0.275 * f); r.lastStroke = t; r.beat += (Math.min(iv, 0.7) - r.beat) * 0.24; race.ev('stroke', r, 1);
       if (!fight) continue; race.duel.moved(r); const a = ((0.75 + 0.05 * Math.min(48, r.rate)) * race.duel.worth(r) * r.st.pierce) / TOUGH; if (a && b.o > -30 && !this.boom) { if (!this.last) this.wear(a); race.ev('mine:push', r, r.rate); }
     }
-    r.rate = 1 / Math.max(r.beat, t - r.lastStroke); r.drive *= Math.exp(-0.85 * dt); if (fight) { race.peak = Math.max(race.peak, r.rate); if (!this.boom) race.duel.answer(r, dt, inp); } return true;
+    r.rate = 1 / Math.max(r.beat, t - r.lastStroke); r.drive *= Math.exp(-0.85 * dt); if (fight && !this.boom) race.duel.answer(r, dt, inp); return true;
   }
 
   // ---------------------------------------------------------------- moving
@@ -206,7 +209,7 @@ export class Latex implements Act {
     if (b.mode === 'run') {
       if (this.scene === 'lost') { r.v *= Math.exp(-1.2 * dt); r.y = Math.min(r.y + r.v * dt, this.touchY(r)); r.drive = Math.min(r.drive, r.v / 600); return true; }
       if (r.y + r.v * dt < this.touchY(r) || r.y > this.wall + 700) return false;
-      this.seat(r, b); b.mode = 'sink'; b.o = 0; if (!this.firsts.includes(r)) this.firsts.push(r); b.t = t; r.strike = null; r.hop = null; r.z = 0; r.dash = r.brake = r.boost = r.spin = r.twirl = r.surf = 0; r.rail = null; r.rubbing = false; const mine = r === me; b.w = mine ? 900 : 560;
+      this.seat(r, b); b.mode = 'sink'; b.o = 0; if (!this.firsts.includes(r)) this.firsts.push(r); b.t = t; r.strike = null; r.hop = null; r.z = 0; r.stun = r.dash = r.brake = r.boost = r.spin = r.twirl = r.surf = 0; r.rail = null; r.rubbing = false; const mine = r === me; b.w = mine ? 900 : 560;
       if (mine) { this.brawl = true; this.go('shock'); } else race.ev('mine:bump', r);
     }
     r.spin = r.dash = r.twirl = r.skew = 0; r.rush = Math.max(0, r.rush - 2 * dt); r.lean += (clamp(((r.x - r.px) / dt) / 520, -1, 1) - r.lean) * k(10); r.px = r.x; if (r.open > 0 && r.brake <= 0) r.open -= dt; r.slip *= Math.exp(-4 * dt);
@@ -221,7 +224,7 @@ export class Latex implements Act {
       r.x += Math.sin(t * 0.8 + i) * 7 * (1 - left) * dt; r.lean = 0.12 * Math.sin(t * 0.7 + i * 2) * (1 - left);
     } else {
       // A spring: wiggling stretches it, backing up lets go of it, and coming back at full tilt is what it fears most.
-      let to = 0; if (r === me) to = 16 + 12 * Math.min(12, r.rate) * (r.stun > 0 ? 0 : 1); else { r.drive = r.stun > 0 ? 0.2 : 1; to = r.stun > 0 ? -70 : 30 + 26 * r.ai.nerve + 16 * Math.sin(t * 5 + r.ai.wob) + (fight ? Math.max(0, this.body(me).o) * 0.2 : 0); if (r.trial > 0 && fight && (r.trial -= dt) <= 0) d.settle(r); }
+      let to = 0; if (r === me) to = 16 + 12 * Math.min(12, r.rate) * (r.stun > 0 ? 0 : 1); else { r.drive = r.stun > 0 ? 0.2 : 0.45 + 0.55 * this.energy; to = r.stun > 0 ? -70 : 30 + 26 * r.ai.nerve + 16 * Math.sin(t * 5 + r.ai.wob) + Math.max(0, this.body(me).o) * (fight ? 0.2 : 0.42); if (r.trial > 0 && fight && (r.trial -= dt) <= 0) d.settle(r); }
       const m = fight ? d.move : null, away = r === me ? r.brake > 0 : fight && r.stun <= 0 && !b.ram && (m === 'back' ? r.pass || d.phase === 'warn' : m === 'charge' && (this.last || me.brake > 0 || d.phase === 'warn')) && d.phase !== 'calm';
       if (away) { const q = r === me ? clamp(r.brake / 0.75, 0, 1) : clamp(this.race.me.brake / 0.75, 0.45, 1); b.o += (-(r === me ? BACK : BACK * (0.7 + 0.35 * r.ai.nerve)) * q - b.o) * k(6); b.w = 0; b.ram = false; r.drive = Math.min(r.drive, 0.25); }
       else {
@@ -235,7 +238,7 @@ export class Latex implements Act {
 
   // ---------------------------------------------------------------- the end
   /** Seconds after the defeat when a racer stops for good: one by one, the player last. */
-  restAt(r: Racer) { const i = this.sleepers.indexOf(r), n = this.sleepers.length; return i < 0 ? 0 : i === n - 1 ? 4 : 0.5 + (i * 2.7) / Math.max(1, n - 2); }
+  restAt(r: Racer) { const i = this.sleepers.indexOf(r), n = this.sleepers.length; return i < 0 ? 0 : i === n - 1 ? 3.6 : 0.4 + (i * 2.5) / Math.max(1, n - 2); }
   asleep(r: Racer) { return this.scene === 'lost' && this.race.t - this.since > this.restAt(r) + 0.25; }
 }
 
