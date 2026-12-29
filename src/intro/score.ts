@@ -2,7 +2,7 @@
 import * as audio from '../audio';
 import { studio, type Studio } from '../audio';
 import { dayAt } from './camp';
-import { CATCH, FALL } from './finale';
+import { CATCH, FALL, HAT } from './finale';
 import gouffre from './gouttes/04-gouffre.mp3';
 import { EGG, END, LIGHT, LOGO, M, PIECES, SHOW } from './marks';
 import { DIVE, LOOK, MEET, OUT, RISE } from './rush';
@@ -66,7 +66,7 @@ function score(first: number, last: number, recordedDrop: boolean): Cue[] {
   for (let t = M.wiggle + 0.3, i = 0; t < M.stage - 0.2; i++) { const k = Math.min(1, Math.max(0, (t - M.wiggle - 0.8) / 0.8)); puffs(t, 0.09, i % 2 ? 700 : 1000, 0.1 + 0.1 * k, { to: i % 2 ? 1600 : 480, q: 1.6 }); t += 0.3 - 0.235 * k; } puffs(M.drone - 0.15, 1.9, 380, 0.3, { to: 1900, q: 0.8 }); puffs(DIVE, MEET - DIVE + 0.1, 320, 0.42, { to: 3600, q: 0.8 }); slide(DIVE + 0.3, MEET - DIVE - 0.2, 70, 210, 0.16, 'triangle'); puffs(RISE, 1.3, 2800, 0.32, { to: 420, q: 0.7 });
   // A switch, a drum roll… and a light that hides nothing: no more music, only a creak and a hat.
   slide(M.stage - 0.05, 0.06, 900, 200, 0.3, 'square'); every(M.stage + 0.2, LIGHT - 0.1, 0.052, (t, i) => puffs(t, 0.06, 230, 0.05 + i * 0.003, { q: 1.4 }));
-  slide(LIGHT - 0.05, 0.07, 1100, 260, 0.26, 'square'); slide(LIGHT + 0.25, 0.34, 210, 520, 0.14, 'triangle'); slide(LIGHT + 1.05, 0.1, 900, 600, 0.12, 'square'); slide(LIGHT + 1.4, 0.07, 1000, 700, 0.07, 'square'); for (const k of [0.75, 1.3]) for (let i = 0; i < 4; i++) slide(LIGHT + k + i * 0.045, 0.03, 4300, 4500, 0.045, 'square');
+  slide(LIGHT - 0.05, 0.07, 1100, 260, 0.26, 'square'); slide(LIGHT + 0.25, 0.34, 210, 520, 0.14, 'triangle'); slide(LIGHT + HAT, 0.1, 900, 600, 0.12, 'square'); slide(LIGHT + HAT + 0.35, 0.07, 1000, 700, 0.07, 'square'); for (const k of [0.75, 1.3]) for (let i = 0; i < 4; i++) slide(LIGHT + k + i * 0.045, 0.03, 4300, 4500, 0.045, 'square');
   // Alone with you.
   puffs(SHOW, 1.2, 2600, 0.13, { to: 700, q: 0.8 }); slide(SHOW + 0.25, 0.5, 1000, 420, 0.05, 'triangle'); slide(FALL, CATCH - FALL - 0.02, 1700, 500, 0.06); puffs(CATCH - 0.24, 0.22, 700, 0.2, { to: 2400, q: 1.2 }); slide(CATCH, 0.07, 700, 260, 0.24, 'square'); ting(CATCH + 0.12);
   // The name of the game, then an egg.

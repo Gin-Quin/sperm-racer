@@ -19,6 +19,8 @@ export const HEIR = () => local(302, 91);
 const shape = (c: C2, name: string, col: string) => sprite(c, name, 540, 540, 0, (_p, x) => { drawBeast(x, HEIR(), { t: 1, boil: 0, float: true, calm: true, bare: true }); x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(-300, -300, 600, 600); }, 0.7);
 /** Before the light comes on: a shadow, with a thin edge of light on its shoulders. */
 export const silhouette = (c: C2) => { for (const [x, y] of [[-3.4, -2.6], [3.4, -2.6], [0, -4]]) { c.save(); c.translate(x, y); shape(c, '@heirrim', '#d9b8ff'); c.restore(); } shape(c, '@heirdark', '#0c0620'); };
+/** When its hat hits the floor, after the light: in the silence, once the last word is said. */
+export const HAT = 1.8;
 /** A magnificent species, to judge by its shadow. Then the light. */
 export function heir(f: Shot) {
   const { c, t, H, s } = f, p = new Pen(c, 33, f.boil), lit = ease(span(t, LIGHT - 0.2, LIGHT + 0.3)), e = t - LIGHT, z = lerp(0.96, 1.08, ease(span(t, M.stage, LIGHT))) - 0.03 * lit;
@@ -37,7 +39,7 @@ export function heir(f: Shot) {
   const b = HEIR(), g = groundOf(b), wob = max(0, e - 0.25), tilt = e > 0.25 ? 0.17 * (1 - Math.exp(-wob * 9) * cos(wob * 22)) : 0, blink = e > 0.75 && e < 0.9 ? 0.96 : 1 - 0.012 * sin(s * 3.4) * (1 - lit), pose = (it: () => void) => { c.save(); c.translate(0, 200); c.rotate(tilt); c.scale(1.2 / blink, 1.2 * blink); c.translate(0, -g); it(); c.restore(); };
   if (lit < 1) { stage(false); for (let i = 0; i < 18; i++) { const u = (t * 0.45 + n2(i, 3)) % 1, x = (n2(i, 2) - 0.5) * 330; p.star(x, 176 - u * 330, 9 * sin(u * PI), { f: '#fff3c0', s: false, n: 4, in: 0.2 }); } pose(() => silhouette(c)); }
   if (lit > 0) { c.save(); c.beginPath(); c.arc(0, 60, lit * 900, 0, 7); c.clip(); stage(true); pose(() => creature(c, 'heir', b, 0, 1)); c.restore(); }
-  if (e > 0.55) { const u = clamp((e - 0.55) / 0.5), hy = lerp(-150, 186, u * u) - (u >= 1 ? abs(sin((e - 1.05) * 9)) * 30 * Math.exp(-(e - 1.05) * 4) : 0); at(c, 132 + u * 14, hy, 1, u * 3 + (u >= 1 ? 0.3 : 0), () => { p.shape([[-13, 10], [-15, -6], [0, -16], [15, -6], [13, 10]], { f: '#5a4a8c', lw: 3.4 }); p.limb([[-20, 11], [20, 11]], 5, '#41346b', 2.6); }); }
+  if (e > HAT - 0.45) { const u = clamp((e - HAT) / 0.45 + 1), hy = lerp(-150, 186, u * u) - (u >= 1 ? abs(sin((e - HAT) * 9)) * 30 * Math.exp(-(e - HAT) * 4) : 0); at(c, 132 + u * 14, hy, 1, u * 3 + (u >= 1 ? 0.3 : 0), () => { p.shape([[-13, 10], [-15, -6], [0, -16], [15, -6], [13, 10]], { f: '#5a4a8c', lw: 3.4 }); p.limb([[-20, 11], [20, 11]], 5, '#41346b', 2.6); }); }
   c.restore(); veil(f, '#05030c', 1 - span(s, 0, 0.12));
 }
 
