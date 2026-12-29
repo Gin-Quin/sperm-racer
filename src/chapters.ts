@@ -11,7 +11,7 @@ class Tale extends Track {
   constructor(l: Level, private toys: string[]) { super(l); this.capsule = true; this.shields = 9; }
   /** Nothing is dropped at random here: every prize has its place. */
   override prize(g: G, u: number, dy: number, or: Kind | '' = '') { if (or) g.at(or, u, dy, 38); }
-  override mood(k: 0 | 1, y = this.y) { const { theme, story } = this.w; this.zone('mood', y, y + 60, { look: { ...LOOKS[theme][k], id: `s${story!.id}.${k}` } }); }
+  override mood(k: 0 | 1, y = this.y) { const { theme, dress = theme, story } = this.w; this.zone('mood', y, y + 60, { look: { ...LOOKS[dress][k], id: `s${story!.id}.${k}` } }); }
   /** A stretch with nothing at all: time to breathe, and to look ahead. */
   bare(len: number, h = 230) { this.part(h, len, () => {}); }
   /** A bend, and what lies in it. */
@@ -42,7 +42,7 @@ const weave = (a: number, n: number, ph = 0) => (q: number) => a * Math.sin(ph +
 /** Quiet path of a fork: hoops, and little else. */
 const calm = (k: LaneKind = 'calm') => ({ k, h: 170, f: (g: G, len: number) => { for (let y = 200; y < len - 100; y += 620) one(g, 'ring', 0.3 * Math.sin(y / 500), y, 40); } });
 const railway = (a = 0.4) => ({ k: 'turbo' as const, h: 170, f: (g: G, len: number) => { g.band('rail', 60, len - 60, 24, (q) => a * Math.sin((q * len) / 260)); } });
-const sewer = (t: Tale) => ({ k: 'pipe' as const, h: 160, f: (g: G, len: number) => { g.pipe(0, 340, len + 700, () => t.bend(g.y + len + 700)); one(g, 'ring', 0, 130, 40); } });
+const pipeway = (t: Tale) => ({ k: 'pipe' as const, h: 160, f: (g: G, len: number) => { g.pipe(0, 340, len + 700, () => t.bend(g.y + len + 700)); one(g, 'ring', 0, 130, 40); } });
 /** Shuts one side of the last fork behind a skin. */
 const shut = (t: Tale, side: -1 | 1, ways = 2) => { const l = t.l.holes; l[l.length - (side < 0 ? ways - 1 : 1)].seal = side; };
 
@@ -235,31 +235,31 @@ function orbit(t: Tale) {
   t.done();
 }
 
-// ==================================================================== 8. Rush Hour Alley. Everything has a direction, and it may not be yours.
-function alley(t: Tale) {
+// ==================================================================== 8. Rush Hour Tube. Everything has a direction, and it may not be yours.
+function rush(t: Tale) {
   t.bare(600, 240);
-  t.road(235, 3200, [{ v: 240, gap: 950 }, { v: 310, gap: 1100 }, { v: 370, gap: 1300 }], (g) => { kids(g, -0.3, 900); letters(g, [0.3, 2100]); });
-  t.road(280, 3700, [{ v: 260, gap: 950, ramps: 1 }, { v: 330, gap: 950 }, { v: 260, gap: 950, ramps: 1 }], (g) => { rings(g, [0, 0], 1200, 1200); });
-  t.cut(480, 3000, [sewer(t), { k: 'letters', h: 178, f: (g, len) => { for (let i = 0; 300 + i * 540 < len; i++) one(g, i % 2 ? 'rotor' : 'pillar', i % 2 ? 0.1 : 0.4, 300 + i * 540, i % 2 ? 70 : 44, 0, 1.1); letters(g, [-0.4, 300], [-0.7, 840], [-0.4, 1380]); } }], 220);
+  t.lanes(235, 3200, [{ v: 240, gap: 950 }, { v: 310, gap: 1100 }, { v: 370, gap: 1300 }], (g) => { kids(g, -0.3, 900); letters(g, [0.3, 2100]); });
+  t.lanes(280, 3700, [{ v: 260, gap: 950, ramps: 1 }, { v: 330, gap: 950 }, { v: 260, gap: 950, ramps: 1 }], (g) => { rings(g, [0, 0], 1200, 1200); });
+  t.cut(480, 3000, [pipeway(t), { k: 'letters', h: 178, f: (g, len) => { for (let i = 0; 300 + i * 540 < len; i++) one(g, i % 2 ? 'rotor' : 'pillar', i % 2 ? 0.1 : 0.4, 300 + i * 540, i % 2 ? 70 : 44, 0, 1.1); letters(g, [-0.4, 300], [-0.7, 840], [-0.4, 1380]); } }], 220);
   t.part(250, 2300, (g) => { for (let i = 0; i < 3; i++) hedge(g, i % 2 ? 1 : -1, 300 + i * 560, 0.48); door(g, 1950, 78, 0.85); });
-  // Headlights on the left. The left is where the hoops are.
-  t.road(300, 4500, [{ v: -240, gap: 1300 }, { v: -200, gap: 1500 }, { v: 290, gap: 1000 }, { v: 360, gap: 1150, ramps: 0.5 }], (g) => { for (let i = 0; i < 4; i++) one(g, 'ring', -0.45, 700 + i * 950, 42); letters(g, [-0.9, 2000], [0.45, 3200]); });
+  // Those who turned back are on the left. The left is where the hoops are.
+  t.lanes(300, 4500, [{ v: -240, gap: 1300 }, { v: -200, gap: 1500 }, { v: 290, gap: 1000 }, { v: 360, gap: 1150, ramps: 0.5 }], (g) => { for (let i = 0; i < 4; i++) one(g, 'ring', -0.45, 700 + i * 950, 42); letters(g, [-0.9, 2000], [0.45, 3200]); });
   t.part(470, 3600, (g) => { for (let i = 0; i < 5; i++) for (const s of [-0.5, 0.5]) cross(g, 'bact', 300 + i * 640, 0.36, 1, i * 1.7 + s * 3, s); one(g, 'whirl', 0, 1900, 120, 1); g.give('shield', 0.85, 1580); letters(g, [0, 940], [-0.85, 2860]); });
   t.curve(300, 220, 2200, (g) => { g.band('rail', 60, 2150, 24, weave(0.52, 1.3)); one(g, 'spike', 0.75, 620, 18); one(g, 'spike', -0.75, 1250, 18); });
-  // Roadworks.
+  // Urchins stuck to one side, then the other.
   t.part(260, 3000, (g) => { for (let i = 0; i < 4; i++) { hedge(g, i % 2 ? -1 : 1, 300 + i * 700, 0.5); one(g, 'bumper', i % 2 ? 0.75 : -0.75, 620 + i * 700, 32); } });
-  t.mood(1); t.roundabout(400, 6, 0.62, (g, r) => { const q = (a: number): [number, number] => [(r * Math.cos(a)) / g.f.h(g.y + r * Math.sin(a)), r * Math.sin(a)]; for (const a of [-0.7, 0, 0.7]) one(g, 'baby', ...q(a), 15); g.give('nuc', ...q(Math.PI)); one(g, 'ring', ...q(0.35), 40); });
-  // Five lanes, and from lorry to lorry over all of them.
-  t.road(370, 5200, [{ v: 250, gap: 850, ramps: 0.8 }, { v: 330, gap: 820 }, { v: 1080, gap: 5200 }, { v: 330, gap: 820 }, { v: 250, gap: 850, ramps: 0.8 }], (g) => { for (let i = 0; i < 3; i++) t.hoop(g, 1100 + i * 1300, i % 2 ? 0.72 : -0.72, 100); letters(g, [0, 1300], [0.4, 3100]); });
+  t.mood(1); t.gland(400, 6, 0.62, (g, r) => { const q = (a: number): [number, number] => [(r * Math.cos(a)) / g.f.h(g.y + r * Math.sin(a)), r * Math.sin(a)]; for (const a of [-0.7, 0, 0.7]) one(g, 'baby', ...q(a), 15); g.give('nuc', ...q(Math.PI)); one(g, 'ring', ...q(0.35), 40); });
+  // Five lanes, and from giant to giant over all of them.
+  t.lanes(370, 5200, [{ v: 250, gap: 850, ramps: 0.8 }, { v: 330, gap: 820 }, { v: 1080, gap: 5200 }, { v: 330, gap: 820 }, { v: 250, gap: 850, ramps: 0.8 }], (g) => { for (let i = 0; i < 3; i++) t.hoop(g, 1100 + i * 1300, i % 2 ? 0.72 : -0.72, 100); letters(g, [0, 1300], [0.4, 3100]); });
   t.cut(580, 2700, [
     { k: 'wrong', h: 175, f: (g, len) => { for (let i = 0; 300 + i * 520 < len; i++) { cross(g, 'spike', 300 + i * 520, 0.5, 1.1, i * 2.1); one(g, 'ring', 0, 560 + i * 520, 42); } } },
-    sewer(t), calm(),
+    pipeway(t), calm(),
   ], -220);
   t.part(300, 3100, (g) => { row(g, 'boulder', [0.4, -0.3, 0.35, -0.4], 400, 700, 52); for (let i = 0; i < 3; i++) one(g, 'acid', i % 2 ? 0.62 : -0.62, 750 + i * 700, 84, 64); letters(g, [0.8, 1450]); });
-  // Under the bridge: lorries on one side, a camera's worth of open road on the other, and doors in between.
+  // Doors, and needles between them.
   t.part(290, 3400, (g) => { door(g, 450, 78, 0.9); needle(g, -0.35, 1050, 150); door(g, 1650, 76, 0.9, 2); needle(g, 0.35, 2250, 145); one(g, 'whirl', 0, 2900, 110, 1); letters(g, [-0.35, 1050], [0.35, 2250]); });
   // The wrong way round.
-  t.road(320, 4300, [{ v: -260, gap: 1500 }, { v: -330, gap: 1700 }, { v: -260, gap: 1500 }, { v: -330, gap: 1700 }], (g) => { rings(g, [-0.22, 0.68, -0.68, 0.22], 700, 900); letters(g, [0.22, 2050]); });
+  t.lanes(320, 4300, [{ v: -260, gap: 1500 }, { v: -330, gap: 1700 }, { v: -260, gap: 1500 }, { v: -330, gap: 1700 }], (g) => { rings(g, [-0.22, 0.68, -0.68, 0.22], 700, 900); letters(g, [0.22, 2050]); });
   t.part(460, 2700, (g) => { g.band('flow', 40, 2650, 105, weave(0.35, 1)); for (let i = 0; i < 4; i++) one(g, 'spike', i % 2 ? 0.3 : -0.35, 450 + i * 620, 20); });
   t.done();
 }
@@ -286,7 +286,7 @@ function pit(t: Tale) {
   t.part(500, 3300, (g) => { g.band('flow', 40, 3250, 130, weave(0.34, 1)); rings(g, [0.2, 0.33, 0.1, -0.15, -0.33], 300, 520); one(g, 'spike', -0.5, 900, 20); one(g, 'spike', 0.5, 2300, 20); });
   t.part(430, 3000, (g) => { one(g, 'worm', 0, 600, 27, 270, 1); for (const u of [-0.6, 0, 0.6]) cross(g, 'bact', 1350, 0.22, 1, u * 4, u); one(g, 'worm', 0, 2250, 27, 270, -1, 2); letters(g, [0.8, 1000], [-0.8, 1750]); });
   t.bare(600);
-  t.cut(560, 2800, [sewer(t), { k: 'pinball', h: 180, f: (g, len) => { for (let i = 0; i * 330 < len - 200; i++) one(g, i % 3 === 2 ? 'bubble' : 'bumper', i % 2 ? 0.45 : -0.45, 100 + i * 330, 35); } }, { k: 'sealed', h: 165, f: (g, len) => { g.band('flow', 40, len - 40, 62, weave(0.3, 1)); letters(g, [0, len * 0.5]); } }], 220); shut(t, 1, 3);
+  t.cut(560, 2800, [pipeway(t), { k: 'pinball', h: 180, f: (g, len) => { for (let i = 0; i * 330 < len - 200; i++) one(g, i % 3 === 2 ? 'bubble' : 'bumper', i % 2 ? 0.45 : -0.45, 100 + i * 330, 35); } }, { k: 'sealed', h: 165, f: (g, len) => { g.band('flow', 40, len - 40, 62, weave(0.3, 1)); letters(g, [0, len * 0.5]); } }], 220); shut(t, 1, 3);
   t.part(440, 3700, (g) => { for (let i = 0; i < 4; i++) one(g, 'acid', i % 2 ? 0.45 : -0.45, 400 + i * 480, 112, 84); one(g, 'worm', 0, 2350, 27, 270, 1); row(g, 'boulder', [0.4, -0.4], 2900, 500, 52); letters(g, [0.8, 880]); });
   t.curve(-300, 215, 2100, (g) => { g.band('rail', 60, 2050, 24, weave(0.52, 1.2)); });
   // The last hunt: all the way down, half of it blind.
@@ -333,8 +333,8 @@ function furnace(t: Tale) {
   /** Counter-current on one half, then on the other. */
   const tides = (g: G, dy: number, n: number, s: number, len = 520) => { for (let i = 0; i < n; i++) { const q = i % 2 ? -s : s; g.band('against', dy + i * (len + 110), dy + i * (len + 110) + len, g.w * 0.5, () => q * 0.52); } };
   t.bare(500, 235);
-  // Flat out through a camera, then a bend lined with urchins on the outside. Nobody gets through both without slowing down.
-  t.part(220, 1700, (g) => { rings(g, [0, 0, 0], 200, 420); one(g, 'radar', 0, 1400, 40); });
+  // Flat out past the timekeeper, then a bend lined with urchins on the outside. Nobody gets through both without slowing down.
+  t.part(220, 1700, (g) => { rings(g, [0, 0, 0], 200, 420); one(g, 'timer', 0, 1400, 40); });
   t.curve(330, 205, 1700, (g) => { row(g, 'spike', [-0.86, -0.86, -0.86, -0.86], 450, 250, 18); rings(g, [0.45], 1450, 0); });
   t.curve(-330, 205, 1700, (g) => { row(g, 'spike', [0.86, 0.86, 0.86, 0.86], 450, 250, 18); letters(g, [-0.55, 900]); });
   t.part(260, 2700, (g) => { tides(g, 150, 4, 1); one(g, 'spike', -0.5, 1000, 19); one(g, 'spike', 0.5, 1630, 19); });
@@ -352,7 +352,7 @@ function furnace(t: Tale) {
   t.part(310, 3500, (g) => { t.tramps(g, 200, [0.4], 640, 110, 44); for (const u of [-0.75, -0.4, 0, 0.36]) one(g, 'acid', u, 560, 82, 60); t.tramps(g, 900, [-0.35], 640, 110, 44); t.bulls(g, 840, [0.4], 58); for (const u of [-0.7, -0.35, 0, 0.35, 0.7]) one(g, 'spike', u, 1240, 18); t.bulls(g, 1540, [-0.35], 58); t.cannon(g, 0.1, 1900, 1250, 170, 1); t.hoop(g, 2525, 0.35, 130, 48); t.hoop(g, 2800, 0.45, 100, 48); t.bulls(g, 3150, [0.55], 66); });
   t.mood(1);
   // S bends at full tilt, thread and urchins.
-  t.curve(-320, 195, 1500, (g) => { row(g, 'spike', [0.86, 0.86, 0.86], 420, 260, 18); one(g, 'radar', 0, 1350, 40); }); t.curve(340, 195, 1500, (g) => { row(g, 'spike', [-0.86, -0.86, -0.86], 420, 260, 18); g.give('nuc', 0.6, 800); }); t.curve(-320, 195, 1500, (g) => { row(g, 'spike', [0.86, 0.86, 0.86], 420, 260, 18); });
+  t.curve(-320, 195, 1500, (g) => { row(g, 'spike', [0.86, 0.86, 0.86], 420, 260, 18); one(g, 'timer', 0, 1350, 40); }); t.curve(340, 195, 1500, (g) => { row(g, 'spike', [-0.86, -0.86, -0.86], 420, 260, 18); g.give('nuc', 0.6, 800); }); t.curve(-320, 195, 1500, (g) => { row(g, 'spike', [0.86, 0.86, 0.86], 420, 260, 18); });
   dare(-1, 520, 2700, (g, len) => { g.band('rail', 40, len - 40, 24, weave(0.4, 2)); for (let i = 0; i < 4; i++) { const q = 0.125 + i * 0.25; one(g, 'spike', i % 2 ? 0.35 : -0.35, 40 + (len - 80) * q, 17); } }, (g, len) => { tides(g, 100, Math.floor(len / 640), 1, 520); for (let i = 0; i < 3; i++) one(g, 'pillar', i % 2 ? 0.05 : -0.05, 360 + i * 640, 40); }, 240);
   t.part(470, 4000, (g) => { for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1; one(g, 'whirl', s * 0.25, 500 + i * 950, 150, -s); one(g, 'rotor', -s * 0.55, 500 + i * 950, 72, 0, 1.3 * s); needle(g, s * 0.3, 980 + i * 950, 130); } letters(g, [-0.3, 980], [0.3, 1930]); });
   t.leap(1800, 200, 1250, 0, [-0.4, 0.4], [0.5]);
@@ -361,14 +361,14 @@ function furnace(t: Tale) {
   // Last dare, on the outside of a bend: slow down to take it, speed up to burst through.
   t.curve(300, 210, 1500, (g) => rings(g, [0.3, 0.45, 0.5], 350, 420));
   dare(1, 540, 2600, (g, len) => { g.pipe(0, 380, len + 700, () => t.bend(g.y + len + 700)); g.give('shield', 0, 150); }, (g, len) => { for (let i = 0; 260 + i * 600 < len; i++) { door(g, 260 + i * 600, 72, 1, i * 2); cross(g, 'bact', 560 + i * 600, 0.5, 1.2, i * 2.3); } }, -240);
-  // And down we go: everything at once, on a road that comes at you.
-  t.road(330, 3900, [{ v: -300, gap: 1500 }, { v: 320, gap: 950, ramps: 0.6 }, { v: 320, gap: 950, ramps: 0.6 }, { v: -300, gap: 1500 }], (g) => { rings(g, [-0.68, 0.68, -0.68], 800, 1000); letters(g, [0.68, 2900]); });
+  // And down we go: everything at once, with everybody coming at you.
+  t.lanes(330, 3900, [{ v: -300, gap: 1500 }, { v: 320, gap: 950, ramps: 0.6 }, { v: 320, gap: 950, ramps: 0.6 }, { v: -300, gap: 1500 }], (g) => { rings(g, [-0.68, 0.68, -0.68], 800, 1000); letters(g, [0.68, 2900]); });
   t.part(260, 3300, (g) => { door(g, 350, 72, 1); tides(g, 550, 3, -1, 500); door(g, 2550, 72, 1, 3); needle(g, -0.2, 3000, 124); });
-  t.curve(320, 200, 1600, (g) => { row(g, 'spike', [-0.86, -0.86, -0.86], 450, 260, 18); one(g, 'radar', 0, 1450, 40); });
+  t.curve(320, 200, 1600, (g) => { row(g, 'spike', [-0.86, -0.86, -0.86], 450, 260, 18); one(g, 'timer', 0, 1450, 40); });
   t.done();
 }
 
 const SOFT = ['hoops', 'babies'], WILD = ['hoops', 'babies', 'bumps', 'suds', 'strand', 'drift'];
 /** What each level may sprinkle between two stretches: never something it has not explained yet. */
 const TOYS: string[][] = [[], SOFT, [...SOFT, 'bumps', 'suds'], WILD, WILD, WILD, WILD, WILD, WILD, WILD, []];
-export const LAYS: ((l: Level) => void)[] = [pool, garden, snack, woods, marsh, glacier, orbit, alley, pit, fair, furnace].map((f, i) => (l) => f(new Tale(l, TOYS[i])));
+export const LAYS: ((l: Level) => void)[] = [pool, garden, snack, woods, marsh, glacier, orbit, rush, pit, fair, furnace].map((f, i) => (l) => f(new Tale(l, TOYS[i])));

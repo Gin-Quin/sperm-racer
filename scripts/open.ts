@@ -34,7 +34,7 @@ export function faults(l: Level, v: number, t0: number) {
       if (['spike', 'bact', 'bubble', 'pillar', 'bumper', 'rotor'].includes(e.k)) disc(e, x, ey, e.r + R);
       else if (e.k === 'juggle') { if (jugZ(e, t) < LOW) disc(e, x, ey, e.r + R); }
       else if (e.k === 'pane') { if (!e.a && Math.abs(y - ey) < 16) ban(x - e.r - 2, x + e.r + 2, e.k); }
-      else if (e.k === 'toll') { if (Math.abs(y - ey) < 18 && barrier(e, t) < 0.6) ban(x - e.r, x + e.r, e.k); }
+      else if (e.k === 'valve') { if (Math.abs(y - ey) < 18 && barrier(e, t) < 0.6) ban(x - e.r, x + e.r, e.k); }
       else if (e.k === 'amp') { if (Math.abs(y - ey) < e.r + R * 0.6 && ampOut(e, t) > 0.05) { const f = ampX(e, t); if (e.a < 0) ban(e.lo - 30, f + R * 0.8, e.k); else ban(f - R * 0.8, e.hi + 30, e.k); } }
       else if (e.k === 'whirl') disc(e, x, ey, 26 + R);
       else if (e.k === 'worm') for (let i = 0; i < WORM; i++) { const [wx, wy] = wormAt(e, t, i); disc(e, wx, wy, e.r + R); }
@@ -42,7 +42,7 @@ export function faults(l: Level, v: number, t0: number) {
       else if (e.k === 'curtain') { if (Math.abs(y - ey) < e.a + R) ban(x - e.r - R, x + e.r + R, e.k); }
       else if (e.k === 'gate') { if (Math.abs(y - ey) < 20) { const g = gateX(e, t); ban(e.lo - 40, g - e.r + R, e.k); ban(g + e.r - R, e.hi + 40, e.k); } }
     });
-    if (l.zones.length) l.traffic(y - 260, y + 260, t, (c) => { if (c.on < 0.6 || (c.k === 'ramp' && c.v > 0)) return; const w = c.w + R * 0.8, h = c.l + R * 0.7, sn = Math.sin(c.a), cs = Math.cos(c.a), P = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([px, py]) => [px * cs + py * sn, py * cs - px * sn]), dy = y - c.y; let x0 = 1e9, x1 = -1e9;
+    if (l.zones.length) l.traffic(y - 260, y + 260, t, (c) => { if (c.on < 0.6 || (c.k === 'giant' && c.v > 0)) return; const w = c.w + R * 0.8, h = c.l + R * 0.7, sn = Math.sin(c.a), cs = Math.cos(c.a), P = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([px, py]) => [px * cs + py * sn, py * cs - px * sn]), dy = y - c.y; let x0 = 1e9, x1 = -1e9;
       for (let i = 0; i < 4; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % 4]; if ((ay - dy) * (by - dy) > 0) continue; const f = Math.abs(by - ay) < 1e-6 ? 0 : (dy - ay) / (by - ay), x = ax + (bx - ax) * f; x0 = Math.min(x0, x, Math.abs(by - ay) < 1e-6 ? bx : x); x1 = Math.max(x1, x, Math.abs(by - ay) < 1e-6 ? bx : x); }
       if (x1 > x0) ban(c.x + x0, c.x + x1, c.k); });
     // Each path keeps its own way through, from the split to the merge.
@@ -75,7 +75,7 @@ if (import.meta.main) {
   }
   if (process.argv[2] === 'circuits') { // the five circuits, met at many different moments
     const out: { i: number; n: number; bad: number; why: Record<string, number>; ex: string[] }[] = [];
-    for (let i = 0; i < CIRCUITS.length; i++) for (const v of [450, 600, 750, 900, 1100, 1400]) { let n = 0, bad = 0; const why: Record<string, number> = {}, ex: string[] = []; for (let k = Number(shard); k < 24; k += of) { const f = faults(new Level(makeCircuit(i, 1)), v, k * 0.73); n++; f.out = f.out.filter((q) => q.kind !== 'toll' || !q.path); // a barrier shuts one booth, not the road
+    for (let i = 0; i < CIRCUITS.length; i++) for (const v of [450, 600, 750, 900, 1100, 1400]) { let n = 0, bad = 0; const why: Record<string, number> = {}, ex: string[] = []; for (let k = Number(shard); k < 24; k += of) { const f = faults(new Level(makeCircuit(i, 1)), v, k * 0.73); n++; f.out = f.out.filter((q) => q.kind !== 'valve' || !q.path); // a valve shuts one gap, not the way
       if (f.out.length) bad++; for (const q of f.out) { why[q.kind] = (why[q.kind] ?? 0) + 1; ex.push(`${CIRCUITS[i].name[0]} v ${v} y ${q.y} ${q.kind}${q.path ? ' (chemin)' : ''}`); } } out.push({ i, n, bad, why, ex }); }
     console.log(JSON.stringify(out)); process.exit(0);
   }

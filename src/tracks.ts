@@ -50,25 +50,25 @@ export class Track extends Gen {
   /** Juggled balls, one row after the other. They come down in turns. */
   balls(g: G, dy: number, n: number, rows: number, step = 330, time = 1.5) { for (let i = 0; i < rows; i++) for (let k = 0; k < n; k++) g.at('juggle', ((k + 0.5) / n) * 1.72 - 0.86 + (i % 2 ? 0.07 : -0.07), dy + i * step, 33, 0, time, (k * (n > 3 ? 0.4 : 0.5) + i * 0.31) % 1); }
 
-  // ---------------------------------------------------------------- roads
-  /** A road: lanes from left to right, given by their speed. Below zero they come at you. */
-  road(h: number, len: number, lanes: { v: number; gap: number; ramps?: number }[], f?: (g: G) => void) {
+  // ---------------------------------------------------------------- the tubes
+  /** A tube: lanes from left to right, given by their speed. Below zero they come at you. */
+  lanes(h: number, len: number, lanes: { v: number; gap: number; ramps?: number }[], f?: (g: G) => void) {
     const y0 = this.grow(h); this.keys.push([y0 + len, h]); const n = Math.ceil(len / DS) + 1, id = this.zones, K = lanes.length;
     const ls = lanes.map((q, k): Lane => { const xs = new Float32Array(n); for (let i = 0; i < n; i++) { const y = y0 + i * DS; xs[i] = this.bend(y) + this.half(y) * (((k + 0.5) / K) * 2 - 1) * 0.9; } return { xs, v: q.v, gap: q.gap, seed: id * 11 + k * 3 + 5, ramps: q.ramps ?? 0 }; });
-    this.zone('road', y0, y0 + len, { lanes: ls }); f?.(new G(this, this.trunk, y0, len, this.w.diff)); this.full.push([y0 - 80, y0 + len + 40]); this.go(len); return y0;
+    this.zone('tube', y0, y0 + len, { lanes: ls }); f?.(new G(this, this.trunk, y0, len, this.w.diff)); this.full.push([y0 - 80, y0 + len + 40]); this.go(len); return y0;
   }
-  /** Toll booths: small islands, and a barrier between each pair. `free`: the gate that is always open. */
-  tolls(n: number, free: number) {
+  /** Valves: small pillars of muscle, and two flaps between each pair. `free`: the one that never shuts. */
+  valves(n: number, free: number) {
     const h = 74 * n, y0 = this.grow(h), g = new G(this, this.trunk, y0, 1500, 0), dy = 760; this.keys.push([y0 + 1500, h]);
-    for (let i = 1; i < n; i++) g.isle((i / n) * 2 - 1, dy, 130, 21); for (let i = 0; i < n; i++) g.at('toll', ((i + 0.5) / n) * 2 - 1, dy, 54, i === free ? 1 : 0, 0, i * 2.2); this.full.push([y0, y0 + 1500]); this.go(1500);
+    for (let i = 1; i < n; i++) g.isle((i / n) * 2 - 1, dy, 130, 21); for (let i = 0; i < n; i++) g.at('valve', ((i + 0.5) / n) * 2 - 1, dy, 54, i === free ? 1 : 0, 0, i * 2.2); this.full.push([y0, y0 + 1500]); this.go(1500);
   }
-  /** Cars going round a big island, the French way: with you on the right, at you on the left. */
-  roundabout(R: number, cars: number, turn: number, f: (g: G, ry: number) => void) {
+  /** Travellers going round a sleeping gland: with you on one side, at you on the other. */
+  gland(R: number, folk: number, turn: number, f: (g: G, ry: number) => void) {
     this.grow(230); this.go(200); const w = 150, C = R + w, y0 = Math.ceil(this.y / DS) * DS, half = Math.ceil((C + 340) / DS) * DS, y1 = y0 + 2 * half, m = y0 + half, cx = (y: number) => this.bend(y);
     const ring = (y: number, r: number) => { const d = Math.abs(y - m); return d < r ? Math.sqrt(r * r - d * d) : 0; }, out = (y: number) => Math.max(230, ring(y, C) * 1.02, 230 + (C - 230) * ease(1 - Math.abs(y - m) / half) * 0.9);
     for (let y = y0; y <= y1; y += 60) this.keys.push([y, out(y)]); this.h = 230;
     const n = Math.floor((2 * R) / DS) + 1, h0 = m - Math.floor(n / 2) * DS, lo = new Float32Array(n), hi = new Float32Array(n); for (let i = 0; i < n; i++) { const y = h0 + i * DS, q = ring(y, R - 6) * 0.98; lo[i] = cx(y) - q; hi[i] = cx(y) + q; } this.hole(h0, h0 + (n - 1) * DS, lo, hi, false);
-    this.zone('circle', m - C, m + C, { x: cx(m), r: R + w * 0.5, v: turn, n: cars }); this.l.forks.push({ id: this.l.forks.length, y: h0, end: h0 + (n - 1) * DS, gate: h0 + 160, lanes: [{ k: 'wrong', x: cx(m) - R }, { k: 'calm', x: cx(m) + R }] });
+    this.zone('gland', m - C, m + C, { x: cx(m), r: R + w * 0.5, v: turn, n: folk }); this.l.forks.push({ id: this.l.forks.length, y: h0, end: h0 + (n - 1) * DS, gate: h0 + 160, lanes: [{ k: turn > 0 ? 'wrong' : 'calm', x: cx(m) - R }, { k: turn > 0 ? 'calm' : 'wrong', x: cx(m) + R }] });
     f(new G(this, this.trunk, m, C, 0), R + w * 0.5); this.full.push([y0, y1]); this.y = y1; this.keys.push([y1, 230]);
   }
 
@@ -146,42 +146,42 @@ function circus(t: Track) {
   t.end2(['babies', 'hoops', 'bumps', 'suds', 'strand', 'drift']);
 }
 
-// ==================================================================== 2. The Ring Road
-function ringroad(t: Track) {
+// ==================================================================== 2. The Great Migration
+function migration(t: Track) {
   t.rest(800, 235);
-  // Slip road: slow cars, all going your way.
-  t.road(230, 3300, [{ v: 230, gap: 900 }, { v: 300, gap: 1050 }, { v: 370, gap: 1300 }], (g) => { kids(g, -0.3, 900); kids(g, 0.3, 1700); k(g, 'radar', 0, 2700, 40); });
+  // A small tube: slow travellers, all going your way.
+  t.lanes(230, 3300, [{ v: 230, gap: 900 }, { v: 300, gap: 1050 }, { v: 370, gap: 1300 }], (g) => { kids(g, -0.3, 900); kids(g, 0.3, 1700); k(g, 'timer', 0, 2700, 40); });
   t.rest(500);
-  // Lorries whose ramps have been left down.
-  t.road(270, 3900, [{ v: 260, gap: 1000, ramps: 1 }, { v: 330, gap: 900 }, { v: 330, gap: 900 }, { v: 260, gap: 1000, ramps: 1 }], (g) => { g.give('nuc', 0, 1500); ring(g, [-0.24, 0.24], 2300, 700); });
-  t.tolls(4, 2);
-  t.part(240, 1500, (g) => { g.band('flow', 80, 1400, 60, (q) => 0.4 * Math.sin(q * 5)); k(g, 'radar', 0, 1200, 40); g.give('nuc', -0.75, 800); });
-  // Two-way traffic: headlights on the left.
-  t.road(300, 4600, [{ v: -250, gap: 1250 }, { v: -200, gap: 1500 }, { v: 280, gap: 1000 }, { v: 360, gap: 1200, ramps: 0.4 }], (g) => { for (let i = 0; i < 4; i++) g.at('ring', -0.45, 700 + i * 950, 42); g.give('nuc', -0.9, 2000); k(g, 'radar', 0, 4200, 40); });
-  // The roundabout. Going the wrong way round is shorter, and there is a coin in it.
-  t.roundabout(430, 6, 0.62, (g, r) => { const q = (a: number, d = 0): [number, number] => [((r + d) * Math.cos(a)) / g.f.h(g.y + (r + d) * Math.sin(a)), (r + d) * Math.sin(a)]; t.coin(g, ...q(Math.PI, 34)); for (const a of [-0.7, 0, 0.7]) k(g, 'baby', ...q(a), 15); g.give('nuc', ...q(Math.PI + 0.62, -20)); k(g, 'ring', ...q(0.35), 40); });
+  // Giants, with springy backs.
+  t.lanes(270, 3900, [{ v: 260, gap: 1000, ramps: 1 }, { v: 330, gap: 900 }, { v: 330, gap: 900 }, { v: 260, gap: 1000, ramps: 1 }], (g) => { g.give('nuc', 0, 1500); ring(g, [-0.24, 0.24], 2300, 700); });
+  t.valves(4, 2);
+  t.part(240, 1500, (g) => { g.band('flow', 80, 1400, 60, (q) => 0.4 * Math.sin(q * 5)); k(g, 'timer', 0, 1200, 40); g.give('nuc', -0.75, 800); });
+  // Two ways side by side: those who turned back are on the left.
+  t.lanes(300, 4600, [{ v: -250, gap: 1250 }, { v: -200, gap: 1500 }, { v: 280, gap: 1000 }, { v: 360, gap: 1200, ramps: 0.4 }], (g) => { for (let i = 0; i < 4; i++) g.at('ring', -0.45, 700 + i * 950, 42); g.give('nuc', -0.9, 2000); k(g, 'timer', 0, 4200, 40); });
+  // The gland. Going the wrong way round is shorter, and there is a coin in it.
+  t.gland(430, 6, 0.62, (g, r) => { const q = (a: number, d = 0): [number, number] => [((r + d) * Math.cos(a)) / g.f.h(g.y + (r + d) * Math.sin(a)), (r + d) * Math.sin(a)]; t.coin(g, ...q(Math.PI, 34)); for (const a of [-0.7, 0, 0.7]) k(g, 'baby', ...q(a), 15); g.give('nuc', ...q(Math.PI + 0.62, -20)); k(g, 'ring', ...q(0.35), 40); });
   t.rest(700);
-  // Roadworks: one lane closed after the other.
+  // Urchins stuck to one side of the tube, then the other.
   t.part(250, 3300, (g) => { for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1; for (let j = 0; j < 5; j++) k(g, 'spike', s * (0.92 - j * 0.17), 260 + i * 720 + j * 46, 17); k(g, 'bumper', -s * 0.72, 560 + i * 720, 32); } g.give('shield', 0, 1700); g.give('nuc', 0.85, 2560); });
-  // Ring road or little streets.
+  // Straight on, or through the back way.
   t.cut(520, 3600, [
     { k: 'turbo', h: 175, f: (g, len) => { const n = Math.floor(len / 560); for (let i = 0; i < n; i++) k(g, 'bact', 0, 160 + i * 560, 22, g.w * 0.46, 1.1, i * 2); for (let i = 0; i < n; i++) g.at('ring', i % 2 ? 0.4 : -0.4, 420 + i * 560, 40); } },
     { k: 'pipe', h: 160, f: (g, len) => { g.pipe(0, 340, len + 700, () => t.bend(g.y + len + 700)); g.at('ring', 0, 130, 40); } },
   ], 220);
   t.mood(1); t.tune(2); t.rest(500);
-  // Rush hour: five lanes, and an ambulance that will not wait.
-  t.road(370, 5200, [{ v: 250, gap: 900, ramps: 0.7 }, { v: 330, gap: 820 }, { v: 1080, gap: 5200 }, { v: 330, gap: 820 }, { v: 250, gap: 900, ramps: 0.7 }], (g) => { g.give('nuc', 0.6, 1300); kids(g, -0.35, 2100, 4); t.coin(g, -0.96, 3300); k(g, 'radar', 0, 4500, 40); });
-  t.tolls(5, 0);
+  // Rush hour: five lanes, and a pill that will not wait.
+  t.lanes(370, 5200, [{ v: 250, gap: 900, ramps: 0.7 }, { v: 330, gap: 820 }, { v: 1080, gap: 5200 }, { v: 330, gap: 820 }, { v: 250, gap: 900, ramps: 0.7 }], (g) => { g.give('nuc', 0.6, 1300); kids(g, -0.35, 2100, 4); t.coin(g, -0.96, 3300); k(g, 'timer', 0, 4500, 40); });
+  t.valves(5, 0);
   t.bend2(-320, 1700); t.part(210, 1900, (g) => { g.band('rail', 40, 1800, 24, (q) => 0.5 * Math.sin(q * 9)); g.give('nuc', 0.86, 1000); });
-  // Jumping from one lorry to the next.
-  t.road(300, 4500, [{ v: 240, gap: 760, ramps: 0.8 }, { v: 280, gap: 900, ramps: 1 }, { v: 280, gap: 900, ramps: 1 }, { v: 240, gap: 760, ramps: 0.8 }], (g) => { g.give('nuc', 0, 2300); for (let i = 0; i < 3; i++) t.hoop(g, 1100 + i * 1200, i % 2 ? 0.25 : -0.25, 100); });
+  // Jumping from one giant to the next.
+  t.lanes(300, 4500, [{ v: 240, gap: 760, ramps: 0.8 }, { v: 280, gap: 900, ramps: 1 }, { v: 280, gap: 900, ramps: 1 }, { v: 240, gap: 760, ramps: 0.8 }], (g) => { g.give('nuc', 0, 2300); for (let i = 0; i < 3; i++) t.hoop(g, 1100 + i * 1200, i % 2 ? 0.25 : -0.25, 100); });
   t.rest(700);
-  // The wrong way: everybody comes at you.
-  t.road(320, 4400, [{ v: -260, gap: 1500 }, { v: -330, gap: 1700 }, { v: -260, gap: 1500 }, { v: -330, gap: 1700 }], (g) => { ring(g, [-0.22, 0.68, -0.68, 0.22], 700, 900); t.coin(g, 0.22, 2050); g.give('gene', -0.22, 3300); k(g, 'radar', 0, 4000, 40); });
-  // A second roundabout, tighter and busier.
-  t.roundabout(330, 5, -0.8, (g, r) => { for (const a of [2.4, Math.PI, 3.9]) { const y = r * Math.sin(a); k(g, 'baby', (r * Math.cos(a)) / g.f.h(g.y + y), y, 15); } });
+  // Against the flow: everybody comes at you.
+  t.lanes(320, 4400, [{ v: -260, gap: 1500 }, { v: -330, gap: 1700 }, { v: -260, gap: 1500 }, { v: -330, gap: 1700 }], (g) => { ring(g, [-0.22, 0.68, -0.68, 0.22], 700, 900); t.coin(g, 0.22, 2050); g.give('gene', -0.22, 3300); k(g, 'timer', 0, 4000, 40); });
+  // The gland again, tighter and busier.
+  t.gland(330, 5, -0.8, (g, r) => { for (const a of [2.4, Math.PI, 3.9]) { const y = r * Math.sin(a); k(g, 'baby', (r * Math.cos(a)) / g.f.h(g.y + y), y, 15); } });
   t.field('pinball', 390, 2200);
-  t.road(340, 5200, [{ v: -280, gap: 1500 }, { v: 300, gap: 900, ramps: 0.5 }, { v: 1080, gap: 5200 }, { v: 300, gap: 900, ramps: 0.5 }, { v: 380, gap: 1000 }], (g) => { g.give('nuc', -0.9, 1700); g.give('nuc', 0.45, 3400); k(g, 'radar', 0, 4700, 40); });
+  t.lanes(340, 5200, [{ v: -280, gap: 1500 }, { v: 300, gap: 900, ramps: 0.5 }, { v: 1080, gap: 5200 }, { v: 300, gap: 900, ramps: 0.5 }, { v: 380, gap: 1000 }], (g) => { g.give('nuc', -0.9, 1700); g.give('nuc', 0.45, 3400); k(g, 'timer', 0, 4700, 40); });
   t.end2(['babies', 'hoops', 'bumps', 'suds', 'strand', 'drift', 'guard']);
 }
 
@@ -308,7 +308,7 @@ function mirrors(t: Track) {
   t.end2(['babies', 'hoops', 'bumps', 'suds', 'strand', 'drift']);
 }
 
-const LAYOUTS = [circus, ringroad, josiane, drums, mirrors];
+const LAYOUTS = [circus, migration, josiane, drums, mirrors];
 /** Where each circuit looks its best, for its card. */
 const PEEK = [0.055, 0.105, 0.13, 0.2, 0.15];
 export function compose(l: Level) { const t = new Track(l), i = l.world.circuit!; LAYOUTS[i](t); l.peek = PEEK[i] * l.len; }

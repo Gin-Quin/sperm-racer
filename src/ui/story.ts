@@ -50,16 +50,16 @@ export function storyBack(i: number, race: Race) {
 
 // ------------------------------------------------------------------ pictures
 /** Lessons that need a step back to be understood. */
-const WIDE: Lesson[] = ['chase', 'worm', 'fork', 'dark', 'car', 'lorry', 'drift', 'pane', 'double'];
+const WIDE: Lesson[] = ['chase', 'worm', 'fork', 'dark', 'folk', 'giant', 'drift', 'pane', 'double'];
 /** A spot on the real track, seen from close by, with the creature coming up to it. */
 function closeUp(w: number, hh: number, i: number, k: Lesson, zoom = 1) {
   return live(w, hh, (c) => {
     const L = new Level(makeStory(i, 1)), wide = WIDE.includes(k), back = wide ? 150 : 96, me = makeRacer('me', 'me', '', mySkin(), myGenes()), race = new Race({ level: L, racers: [me] }), old = stage.race?.level.world.look.id; let [x, y] = sight(L, k) ?? [L.cx(2000), 2000], S = w / (wide ? 440 : 290);
-    // A few things need company: the split itself, eyes in the dark, a lorry going the right way.
+    // A few things need company: the split itself, eyes in the dark, a giant going the right way.
     if (k === 'fork') { const nose = L.holes.filter((q) => !q.islet && q.y0 > L.forks[0].y).sort((a, b) => a.y0 - b.y0)[0]; if (nose) { x = nose.lo[0]; y = nose.y0 + 430; S = w / 760; } }
     if (k === 'dark') { const z = L.zones.find((q) => q.k === 'dark')!, e = L.ents.filter((q) => (q.k === 'spike' || q.k === 'bact') && q.y > z.y0 + 300 && q.y < z.y1 - 300).sort((a, b) => a.y - b.y)[0]; if (e) [x, y] = [e.x, e.y]; }
-    race.t = 1; race.started = true; if (k === 'lorry') { let far = 1e9; L.traffic(y - 700, y + 1500, race.t, (q) => { if (q.k === 'ramp' && q.v > 0 && Math.abs(q.y - y) < far) { far = Math.abs(q.y - y); x = q.x; y = q.y; } }); y = Math.round(y); }
-    me.y = y - back; me.x = k === 'lorry' || k === 'juggle' || k === 'pipe' ? x : L.cx(me.y) * 0.35 + x * 0.65; let camX = wide ? L.cx(y) * 0.4 + x * 0.6 : x * 0.8 + me.x * 0.2, camY = y - 32;
+    race.t = 1; race.started = true; if (k === 'giant') { let far = 1e9; L.traffic(y - 700, y + 1500, race.t, (q) => { if (q.k === 'giant' && q.v > 0 && Math.abs(q.y - y) < far) { far = Math.abs(q.y - y); x = q.x; y = q.y; } }); y = Math.round(y); }
+    me.y = y - back; me.x = k === 'giant' || k === 'juggle' || k === 'pipe' ? x : L.cx(me.y) * 0.35 + x * 0.65; let camX = wide ? L.cx(y) * 0.4 + x * 0.6 : x * 0.8 + me.x * 0.2, camY = y - 32;
     if (k === 'double') { const m = L.cx(me.y); me.x = m + 80; Object.assign(race.stunts!.twin, { on: true, x: m - 80, y: me.y, since: 5 }); camX = m; camY = me.y + 30; S = w / 340; }
     if (k === 'chase') { race.stunts!.fish = { x: me.x, y: me.y - 175, v: 0, bite: 0, full: 0, gone: 0, t: 3, lunge: 3, snack: 0, near: false }; camX = me.x; camY = me.y - 95; }
     // Nobody leads here: no crown in the way.
@@ -72,7 +72,7 @@ function closeUp(w: number, hh: number, i: number, k: Lesson, zoom = 1) {
 /** The page last looked at. At first, the newest open level. */
 let page = -1;
 /** What stands for each level on its page. */
-const POSTER: Lesson[] = ['ring', 'rail', 'tramp', 'spike', 'bact', 'gate', 'whirl', 'car', 'chase', 'pane', 'against'];
+const POSTER: Lesson[] = ['ring', 'rail', 'tramp', 'spike', 'bact', 'gate', 'whirl', 'folk', 'chase', 'pane', 'against'];
 const GRADES = [{ n: ['Facile', 'Easy'], f: '#3ed6b0' }, { n: ['Corsé', 'Spicy'], f: '#ffc93c' }, { n: ['Difficile', 'Hard'], f: '#ff7aa8' }, { n: ['Extrême', 'Extreme'], f: '#ff5d5d' }] as const;
 const grade = (i: number) => (i < 3 ? 0 : i < 7 ? 1 : i < 10 ? 2 : 3);
 /** The mood of a level, from a smile to a pair of horns. */
@@ -115,7 +115,7 @@ export function chapters() {
   const turn = (i: number) => { settle(Math.max(0, Math.min(STORY.length - 1, i))); place(0); }, place = (dx: number) => { track.style.transform = `translateX(${dx - at * (reel.clientWidth - 44)}px)`; };
   /** The place takes the colours of the level in front, and only the pages about to be seen get their picture. */
   const settle = (i: number) => {
-    if (i === at) return; const first = at < 0; at = page = i; const ok = i <= last, l = LOOKS[STORY[i].theme][0]; if (!first) audio.fx.ui();
+    if (i === at) return; const first = at < 0; at = page = i; const ok = i <= last, { theme, dress = theme } = STORY[i], l = LOOKS[dress][0]; if (!first) audio.fx.ui();
     box.style.setProperty('--bg', ok ? l.bg : '#2c1a54'); box.style.setProperty('--dot', ok ? l.bg2 : '#3b2670'); box.classList.toggle('dusk', !ok || l.dark);
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
     pages.forEach((p, k) => { p.classList.toggle('front', k === i); (p.firstChild as HTMLButtonElement).tabIndex = k === i ? 0 : -1; });

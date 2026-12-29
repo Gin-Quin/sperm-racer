@@ -248,22 +248,29 @@ export const SCENERY: Scenery[] = [
       (p) => { p.star(0, 2, 27, { f: '#d9822b', n: 12, in: 0.76, lw: 2.6 }); p.blob(0, 3, 16, 16, { f: '#ffd27a', lw: 2.4 }); eyesOn(p, 0, -1, 6); p.poly([[-4, 6], [4, 6], [0, 10]], { f: INK, lw: 1.4 }); smile(p, -4, 11, 4, 1.8); smile(p, 4, 11, 4, 1.8); },
     ],
   },
-  { // 13 — the ring road
-    wave: (q) => (frac(q / 92) < 0.9 ? 5 : 0),
+  { // 13 — the tubes
+    wave: (q) => 11 * Math.abs(Math.sin(q / 40)) + 3 * Math.sin(q / 97),
     deco: [
-      (p, a, d) => { p.poly([[-58, 96], [-58, -56], [-6, -56], [-6, 96]], flat(a)); p.poly([[2, 96], [2, -92], [54, -92], [54, 96]], flat(a)); for (let i = 0; i < 11; i++) for (const x of [-48, -32, 12, 28]) if (n2(i * 7 + x, 51) < 0.55 && !(x < 0 && i > 8)) p.c.fillStyle = d, p.c.fillRect(x, 82 - i * 16, 9, 8); },
-      (p, a, d) => { p.line([[-30, 96], [-30, -84]], 10, a); p.line([[-60, -78], [74, -78]], 8, a); p.line([[-30, -96], [60, -78]], 3, a); p.line([[54, -76], [54, 10]], 3, a); p.poly([[40, 10], [68, 10], [68, 30], [40, 30]], flat(d)); p.poly([[-66, -84], [-46, -84], [-46, -60], [-66, -60]], flat(d)); },
-      (p, a, d) => { p.line([[-46, 96], [-46, -20]], 7, a); p.line([[46, 96], [46, -20]], 7, a); p.poly([[-68, -66], [68, -66], [68, -12], [-68, -12]], flat(a)); p.line([[-54, -46], [10, -46]], 7, d); p.line([[-54, -28], [-10, -28]], 7, d); p.poly([[36, -20], [36, -44], [26, -44], [42, -60], [58, -44], [48, -44], [48, -20]], flat(d)); },
-      (p, a, d) => { p.line([[0, 96], [0, 10]], 8, a); p.poly([[-19, -72], [19, -72], [19, 18], [-19, 18]], flat(a)); for (const y of [-54, -27, 0]) p.blob(0, y, 10, 10, flat(d)); },
+      // The far end of a tube, all fringes
+      (p, a, d) => { p.line([[0, 98], [-8, 50], [4, 8]], 34, a); for (let i = -3; i <= 3; i++) { p.line([[4 + i * 4, 6], [i * 17, -30], [i * 25 + (i % 2) * 6, -66 - (3 - Math.abs(i)) * 7]], 12, i % 2 ? d : a); p.blob(i * 25 + (i % 2) * 6, -68 - (3 - Math.abs(i)) * 7, 9, 9, flat(i % 2 ? d : a)); } },
+      // Folds, one behind the other
+      (p, a, d) => { for (let i = 0; i < 4; i++) p.shape([[-72 + i * 8, 92 - i * 34], [-58, 34 - i * 34], [-22, 58 - i * 34], [6, 20 - i * 34], [34, 52 - i * 34], [62, 24 - i * 34], [74 - i * 8, 92 - i * 34]], flat(i % 2 ? d : a)); },
+      // A cluster of future Eggs, waiting for their turn
+      (p, a, d) => { p.blob(0, 0, 62, 50, flat(a)); for (const [x, y, r] of [[-26, -8, 16], [10, -20, 12], [26, 12, 17], [-8, 22, 11]]) { p.blob(x, y, r, r, flat(d)); p.blob(x, y, r * 0.45, r * 0.45, flat(a)); } p.line([[58, 14], [80, 40], [84, 78]], 9, a); },
+      // Bubbles going up
+      (p, a, d) => { for (const [x, y, r] of [[-30, 60, 22], [18, 20, 30], [-22, -26, 17], [26, -56, 13], [-4, -84, 8]]) { p.blob(x, y, r, r, flat(a)); p.blob(x - r * 0.3, y - r * 0.32, r * 0.26, r * 0.32, flat(d)); } },
     ],
     litter: [
-      (p, a) => { p.poly([[-3, -24], [3, -24], [13, 16], [-13, 16]], flat(a)); p.poly([[-20, 16], [20, 16], [20, 23], [-20, 23]], flat(a)); },
-      (p, a, d) => { p.blob(0, 0, 16, 16, flat(a)); p.blob(0, 0, 6, 6, flat(d)); for (let i = 0; i < 5; i++) p.dot(Math.cos(i * 1.257) * 11, Math.sin(i * 1.257) * 11, 2, d); },
+      (p, a) => { for (let i = -2; i <= 2; i++) p.line([[i * 7, 16], [i * 8, 2], [i * 11 + 5, -14 + Math.abs(i) * 3]], 4.4, a); },
+      (p, a, d) => { for (const [x, y, r] of [[-12, 8, 10], [10, -8, 13], [14, 17, 5]]) { p.blob(x, y, r, r, flat(a)); p.blob(x - r * 0.3, y - r * 0.3, r * 0.28, r * 0.28, flat(d)); } },
     ],
     locals: [
-      (p) => { p.blob(0, 8, 15, 17, { f: '#a8b2c8', lw: 2.6 }); p.blob(3, -10, 9, 9, { f: '#7fd8b4', lw: 2.4 }); eyesOn(p, 4, -12, 4, 2.6); p.poly([[11, -9], [20, -6], [11, -4]], { f: '#ffb52e', lw: 1.8 }); p.line([[-10, 6], [-3, 14], [-12, 18]], 2.2); },
-      (p) => { p.shape([[-24, 24], [-20, 14], [12, 14], [18, -6], [26, -4], [24, 24]], { f: '#d9e8a0', lw: 2.6 }); p.blob(-6, 6, 16, 15, { f: '#c8744a', lw: 2.6 }); p.line([[-12, 6], [-6, 0], [0, 6], [-6, 11]], 2); eyesOn(p, 22, -8, 4, 3); p.poly([[-26, -30], [22, -32], [22, -14], [-26, -12]], { f: '#fff6e6', lw: 2.4 }); p.c.fillStyle = INK; p.c.font = `12px ${DISPLAY}`; p.c.textAlign = 'center'; p.c.fillText('LE SUD', -2, -17); },
-      (p) => { p.blob(0, 8, 16, 18, { f: '#ffcf9f', lw: 2.6 }); p.shape([[-18, -4], [-14, -18], [0, -22], [14, -18], [18, -4], [0, -8]], { f: '#2f5fd0', lw: 2.6 }); eyesOn(p, 0, 3, 6, 3.4); p.line([[-10, 11], [0, 9], [10, 11]], 3.4); p.blob(14, 15, 6, 4, { f: '#dfe6f0', lw: 2 }); p.line([[21, 12], [27, 9]], 2); p.line([[21, 16], [28, 17]], 2); },
+      // A cell with a brush cut, waving all day long: that is the job
+      (p) => { for (let i = -2; i <= 2; i++) p.line([[i * 6, -12], [i * 7, -22], [i * 9 + 4, -31 + Math.abs(i) * 2]], 3, i % 2 ? '#ffc93c' : '#fff'); p.shape([[-17, 28], [-18, -8], [0, -16], [18, -8], [17, 28]], { f: '#ff9ec4', lw: 2.6 }); eyesOn(p, 0, 0, 7, 4.4); smile(p, 0, 10, 6); },
+      // A hormone with a letter to deliver
+      (p) => { p.blob(0, 0, 18, 19, { f: '#4fc9b0', lw: 2.6 }); p.shape([[-17, -8], [-13, -21], [13, -21], [17, -8], [0, -12]], { f: '#ffc93c', lw: 2.4 }); eyesOn(p, 0, -2, 6.4, 4); p.poly([[-15, 8], [15, 8], [15, 27], [-15, 27]], { f: '#fff6e6', lw: 2.4 }); p.line([[-14, 9], [0, 19], [14, 9]], 2.2); p.dot(0, 20, 3.4, '#ff5d6c'); },
+      // Somebody who gave up swimming, and now hitches
+      (p) => { p.line([[4, 16], [14, 24], [6, 32]], 3); p.blob(4, 4, 14, 16, { f: '#fff6e6', lw: 2.6 }); eyesOn(p, 4, 0, 5.4, 3.6); p.line([[0, 9], [8, 9]], 2.2); p.line([[-14, 28], [-16, -4]], 3); p.poly([[-34, -28], [4, -31], [4, -13], [-34, -10]], { f: '#ffe45c', lw: 2.4 }); p.c.fillStyle = INK; p.c.font = `11px ${DISPLAY}`; p.c.textAlign = 'center'; p.c.fillText('OVULE', -15, -16); },
     ],
   },
   { // 14 — Josiane’s place

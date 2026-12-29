@@ -1,9 +1,10 @@
-// Pictures that only the circuits need: big top, traffic, Josiane, loudspeakers, dance floors and mirrors.
+// Pictures that only the circuits need: big top, Josiane, loudspeakers, dance floors and mirrors.
 import { n2 } from '../../shared/rng';
-import { ampOut, ampX, at, barrier, BEAT, EQ_BAR, eqOut, jugZ, lit, LOW, SIZE, sway, thump, TILE, type Car, type Ent, type Zone } from '../level';
+import { ampOut, ampX, at, BEAT, EQ_BAR, eqOut, jugZ, lit, LOW, sway, thump, TILE, type Ent, type Zone } from '../level';
 import type { Race, Racer } from '../race';
 import { FUSE, WIND } from '../stunts';
 import type { Look } from '../world';
+import { pillar, ringway, string, timer, tube, valve } from './tubes';
 import { DISPLAY, INK, Pen, sprite, type C2, type P } from './ink';
 import { drawSwimmer } from './swimmer';
 import { eyesOn } from './themes';
@@ -19,32 +20,10 @@ const quad = (c: C2, pts: P[]) => { c.beginPath(); pts.forEach(([x, y], i) => (i
 /** Everything painted flat on the ground, below what stands on it. */
 export function ground(c: C2, v: View, race: Race, b: Look, t: number) {
   const L = race.level, y0 = lowest(v) - 60, y1 = highest(v) + 60;
-  for (const z of L.zones) { if (z.y1 < y0 || z.y0 > y1) continue; if (z.k === 'road') road(c, v, race, z, b); else if (z.k === 'circle') circle(c, v, race, z, b); else if (z.k === 'dance') tiles(c, v, race, z, b, t); else if (z.k === 'fly') chasm(c, v, race, z, b); else if (z.k === 'belly') gut(c, v, race, z); }
+  for (const z of L.zones) { if (z.y1 < y0 || z.y0 > y1) continue; if (z.k === 'tube') tube(c, v, race, z, b, t); else if (z.k === 'gland') ringway(c, v, z, b, t); else if (z.k === 'dance') tiles(c, v, race, z, b, t); else if (z.k === 'fly') chasm(c, v, race, z, b); else if (z.k === 'belly') gut(c, v, race, z); }
 }
 /** Outline of the stream between two heights. */
 function strip(v: View, race: Race, a: number, z: number, st = 40): P[] { const L = race.level, l: P[] = [], r: P[] = []; for (let y = a; ; y += st) { const q = Math.min(y, z); l.push([X(v, at(L.lo, q)), Y(v, q)]); r.push([X(v, at(L.hi, q)), Y(v, q)]); if (q >= z) break; } return [...l, ...r.reverse()]; }
-
-const TAR = (b: Look) => (b.dark ? ['#3d3f63', '#363859', '#fff6e6'] : ['#5b5f86', '#525679', '#fff6e6']);
-function road(c: C2, v: View, race: Race, z: Zone, b: Look) {
-  const L = race.level, a = Math.max(z.y0, lowest(v) - 60), e = Math.min(z.y1, highest(v) + 60), S = v.S, K = z.lanes.length, [tar, , line] = TAR(b); if (e <= a) return;
-  c.save(); quad(c, strip(v, race, a, e)); c.fillStyle = tar; c.fill(); c.clip(); c.lineCap = 'butt';
-  const lane = (u: number, w: number, col: string, dash: number[], dx = 0) => { c.strokeStyle = col; c.lineWidth = w * S; c.setLineDash(dash.map((q) => q * S)); c.beginPath(); for (let y = a; ; y += 40) { const q = Math.min(y, e), x = X(v, at(L.lo, q) + (at(L.hi, q) - at(L.lo, q)) * u) + dx * S; if (y === a) c.moveTo(x, Y(v, q)); else c.lineTo(x, Y(v, q)); if (q >= e) break; } c.stroke(); };
-  c.lineDashOffset = -Y(v, 0) % (90 * S) ; // dashes stay put as the camera moves
-  const off = ((a % 90) + 90) % 90; c.lineDashOffset = off * S;
-  for (let k = 1; k < K; k++) { const u = 0.05 + (0.9 * k) / K, p = z.lanes[k - 1].v, q = z.lanes[k].v; if (p < 0 !== q < 0) { lane(u, 5, '#ffd93c', [], -5); lane(u, 5, '#ffd93c', [], 5); } else lane(u, 6, line, [48, 42]); }
-  c.lineDashOffset = 0; lane(0.045, 5, line, []); lane(0.955, 5, line, []); c.setLineDash([]);
-  // A zebra crossing at each end
-  for (const y of [z.y0 + 34, z.y1 - 34]) { if (y < a - 60 || y > e + 60) continue; const lo = X(v, at(L.lo, y)), hi = X(v, at(L.hi, y)); c.fillStyle = line; for (let x = lo + 8 * S; x < hi - 14 * S; x += 40 * S) c.fillRect(x, Y(v, y) - 24 * S, 22 * S, 48 * S); }
-  // Arrows on the tarmac tell which way each lane goes.
-  for (let y = Math.floor(a / 520) * 520; y < e; y += 520) for (let k = 0; k < K; k++) { const yy = y + 130 * (k % 2) + 100, i = yy - z.y0; if (i < 40 || yy > z.y1 - 40) continue; const x = at(z.lanes[k].xs, i), up = z.lanes[k].v > 0; put(c, v, x, yy, 1, up ? 0 : Math.PI, () => { c.globalAlpha = up ? 0.34 : 0.75; c.fillStyle = up ? line : '#ff8a7a'; c.beginPath(); c.moveTo(0, -34); c.lineTo(15, -6); c.lineTo(5, -6); c.lineTo(5, 32); c.lineTo(-5, 32); c.lineTo(-5, -6); c.lineTo(-15, -6); c.fill(); }); }
-  c.restore();
-}
-function circle(c: C2, v: View, race: Race, z: Zone, b: Look) {
-  const [tar, , line] = TAR(b), cy = (z.y0 + z.y1) / 2, S = v.S, x = X(v, z.x), y = Y(v, cy), C = (z.y1 - z.y0) / 2, w = (C - z.r) * 2; c.save();
-  c.strokeStyle = tar; c.lineWidth = (w + 26) * S; c.beginPath(); c.arc(x, y, z.r * S, 0, 7); c.stroke(); c.strokeStyle = line; c.lineWidth = 5 * S; c.setLineDash([44 * S, 34 * S]); c.beginPath(); c.arc(x, y, (z.r + w * 0.5) * S, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, (z.r - w * 0.46) * S, 0, 7); c.stroke(); c.setLineDash([]);
-  const dir = Math.sign(z.v); for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283 + 0.3; put(c, v, z.x + z.r * Math.cos(a), cy + z.r * Math.sin(a), 1, -a + (dir > 0 ? 0 : Math.PI), () => { c.globalAlpha = 0.5; c.fillStyle = line; c.beginPath(); c.moveTo(0, -28); c.lineTo(13, -4); c.lineTo(5, -4); c.lineTo(5, 24); c.lineTo(-5, 24); c.lineTo(-5, -4); c.lineTo(-13, -4); c.fill(); }); }
-  c.restore();
-}
 
 /** Tiles that light up with the music. */
 function tiles(c: C2, v: View, race: Race, z: Zone, b: Look, t: number) {
@@ -96,10 +75,8 @@ export function stunt(c: C2, v: View, b: Look, race: Race, e: Ent, t: number): b
         if (mine) { c.strokeStyle = INK; c.lineWidth = 11; c.beginPath(); c.arc(0, 0, 66, -1.57, 4.71); c.stroke(); c.strokeStyle = q > 0.7 ? '#ff5d6c' : '#ffe45c'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 66, -1.57, -1.57 + 6.283 * Math.max(0.01, 1 - q)); c.stroke(); } }); return true; }
     case 'juggle': { const z = jugZ(e, t), low = z < LOW + 20; put(c, v, e.x, e.y, 1, 0, () => { c.globalAlpha = 0.28 + 0.3 * (1 - z / 175); c.fillStyle = INK; c.beginPath(); c.ellipse(0, 6, e.r * (1.1 - z / 400), e.r * (0.72 - z / 600), 0, 0, 7); c.fill(); c.globalAlpha = 1; if (low) { c.strokeStyle = '#ff4f6d'; c.lineWidth = 4; c.setLineDash([9, 7]); c.beginPath(); c.arc(0, 0, e.r + 9, 0, 7); c.stroke(); c.setLineDash([]); } }); return true; }
     case 'coin': if (!e.b) coin(c, v, e, 0, race); return true;
-    case 'radar': { const L = race.level, lo = at(L.lo, e.y), hi = at(L.hi, e.y), q = Math.max(0, 1 - since / 0.4); c.save(); c.strokeStyle = q > 0 ? '#fff' : '#ff5d6c'; c.lineWidth = (4 + q * 10) * v.S; c.setLineDash([22 * v.S, 14 * v.S]); c.globalAlpha = 0.9; c.beginPath(); c.moveTo(X(v, lo), Y(v, e.y)); c.lineTo(X(v, hi), Y(v, e.y)); c.stroke(); c.restore(); if (q > 0) { c.save(); c.globalAlpha = q * 0.6; c.fillStyle = '#fff'; quad(c, [[X(v, hi), Y(v, e.y + 46)], [X(v, lo), Y(v, e.y + 200)], [X(v, lo), Y(v, e.y - 160)]]); c.fill(); c.restore(); } return true; }
-    case 'toll': { put(c, v, e.x + e.r + 20, e.y - 8, 1, 0, () => sprite(c, 'booth' + (e.id % 3), 70, 110, v.boil, (p) => { p.poly([[-20, -30], [20, -30], [20, 40], [-20, 40]], { f: ['#ff8a3c', '#4fc9b0', '#ff9ad0'][e.id % 3], lw: 3.6 }); p.poly([[-26, -44], [26, -44], [22, -28], [-22, -28]], { f: '#fff6e6', lw: 3.4 }); p.poly([[-14, -20], [14, -20], [14, 6], [-14, 6]], { f: '#b9e8ff', lw: 2.8 }); p.dot(-5, -8, 2.6); p.dot(5, -8, 2.6); p.line([[-5, 0], [0, -1.6], [5, 0]], 2.2); p.line([[-14, 20], [14, 20]], 3); }));
-      const o = barrier(e, t), snap = since < 1.2, S = v.S, x0 = X(v, e.x - e.r), y = Y(v, e.y), len = e.r * 2 * S * (snap ? 0.34 : 1 - o * 0.86); if (e.a) { put(c, v, e.x, e.y + 26, 1.15 + Math.sin(v.t * 8) * 0.07, 0, () => sprite(c, 'tollgo', 70, 70, v.boil, (p) => { p.blob(0, 0, 28, 28, { f: '#3fc96a', lw: 3.4 }); p.poly([[0, -17], [16, 3], [6, 3], [6, 16], [-6, 16], [-6, 3], [-16, 3]], { f: '#fff', lw: 2.4 }); })); }
-      else { c.save(); c.translate(x0, y); c.rotate(snap ? -0.5 : -o * 1.15); c.fillStyle = INK; c.beginPath(); c.roundRect(-4 * S, -10 * S, len + 8 * S, 20 * S, 8 * S); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(0, -6 * S, len, 12 * S, 5 * S); c.fill(); c.clip(); c.fillStyle = '#ff4f4f'; for (let i = 0; i < 6; i++) c.fillRect((i * 24 + 6) * S, -6 * S, 12 * S, 12 * S); c.restore(); put(c, v, e.x, e.y + 34, 1, 0, () => sprite(c, o > 0.6 ? 'tollok' : 'tollno', 30, 30, 0, (p) => p.blob(0, 0, 10, 10, { f: o > 0.6 ? '#4fe07a' : '#ff4f4f', lw: 3 }))); } return true; }
+    case 'timer': string(c, v, race, e, Math.max(0, 1 - since / 0.4)); return true;
+    case 'valve': valve(c, v, e, t, since); return true;
     case 'amp': amp(c, v, race, e, t); return true;
     case 'pane': pane(c, v, b, race, e); return true;
     case 'hoop': hoop(c, v, e, t, false); return true;
@@ -151,27 +128,6 @@ export function bars(c: C2, v: View, race: Race, b: Look, t: number) {
       if (n2(i, s + 5) < 0.3 && out > 0.1) put(c, v, bank - s * (out * w - 26), y, 1, 0, () => sprite(c, 'eqface' + (i % 2), 50, 40, v.boil, (p) => { eyesOn(p, 0, -3, 8, 5.4, -s); if (i % 2) p.blob(0, 11, 5, 4, { f: '#7a1f5d', lw: 2 }); else p.line([[-7, 9], [0, 13], [7, 9]], 2.6); })); }
     c.restore();
   }
-}
-
-// ------------------------------------------------------------------ traffic
-const PAINT = ['#ff5d6c', '#4aa8ff', '#8ee06a', '#ff9ad0', '#fff6e6', '#b78bff'];
-export function cars(c: C2, v: View, race: Race, t: number) {
-  const S = race.stunts!, half = v.W / v.S / 2 + 120; race.level.traffic(lowest(v) - 130, highest(v) + 130, t, (q) => {
-    if (Math.abs(q.x - v.camX) > half) return; const w = S.wrecks.get(q.id); if (w) { const a = race.t - w[0]; if (a > 1.1) return; put(c, v, q.x + w[1] * a * 420, q.y + a * 260, 1 + Math.sin(a * 2.8) * 0.8, a * 11 * w[1], () => car(c, q, v.boil)); return; }
-    c.save(); c.globalAlpha = Math.max(0, q.on); put(c, v, q.x, q.y, 0.9 + 0.1 * q.on, q.a, () => { c.fillStyle = 'rgba(18,8,40,.35)'; c.beginPath(); c.roundRect(-q.w - 2, -q.l + 6, q.w * 2 + 9, q.l * 2 + 2, 14); c.fill(); if (!q.round || q.v < 0) { c.save(); c.globalAlpha *= 0.26; c.fillStyle = '#fff3b0'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * q.w * 0.6, -q.l); c.lineTo(s * q.w * 0.6 - 26, -q.l - 130); c.lineTo(s * q.w * 0.6 + 26, -q.l - 130); c.fill(); } c.restore(); } c.translate(0, Math.sin(v.t * 21 + q.id) * 0.9); car(c, q, v.boil); if (q.k === 'ambulance') { const on = Math.floor(v.t * 7) % 2; for (const s of [-1, 1]) { c.fillStyle = (s > 0) === !!on ? '#4aa8ff' : '#ff5d6c'; c.beginPath(); c.arc(s * 10, -14, 9, 0, 7); c.fill(); c.globalAlpha = 0.3; c.beginPath(); c.arc(s * 10, -14, 30, 0, 7); c.fill(); c.globalAlpha = 1; } } }); c.restore();
-  });
-}
-function car(c: C2, q: Car, boil: number) {
-  const [w, l] = SIZE[q.k], col = PAINT[q.id % PAINT.length]; sprite(c, `car${q.k}${q.k === 'mini' || q.k === 'van' || q.k === 'ramp' ? q.id % PAINT.length : ''}`, w * 2 + 26, l * 2 + 40, boil + q.id, (p) => {
-    const body = (f: string) => p.shape([[-w, l * 0.9], [-w, -l * 0.5], [-w * 0.8, -l * 0.97], [0, -l * 1.02], [w * 0.8, -l * 0.97], [w, -l * 0.5], [w, l * 0.9], [w * 0.5, l], [-w * 0.5, l]], { f, lw: 3.8 }), eyes = (y: number, r = 7) => { for (const s of [-1, 1]) { p.blob(s * w * 0.55, y, r, r * 1.05, { f: '#fff', lw: 2.4 }); p.dot(s * w * 0.55, y - 2, r * 0.45); } }, glass = (y0: number, y1: number, k = 0.76) => p.shape([[-w * k, y1], [-w * k * 0.86, y0], [w * k * 0.86, y0], [w * k, y1]], { f: '#b9e8ff', lw: 2.8 });
-    for (const s of [-1, 1]) for (const y of [-l * 0.56, l * 0.56]) p.poly([[s * w * 0.86, y - 9], [s * w * 1.13, y - 9], [s * w * 1.13, y + 9], [s * w * 0.86, y + 9]], { f: INK, lw: 2 });
-    if (q.k === 'mini') { body(col); p.line([[0, -l * 0.9], [0, l * 0.9]], 7, '#fff'); glass(-l * 0.32, -l * 0.02); glass(l * 0.62, l * 0.4, 0.6); eyes(-l * 0.74); p.line([[-8, -l * 0.56], [0, -l * 0.5], [8, -l * 0.56]], 2.4); }
-    else if (q.k === 'taxi') { body('#ffc93c'); for (let i = 0; i < 6; i++) p.c.fillStyle = i % 2 ? INK : '#fff', p.c.fillRect(-w * 0.9 + i * w * 0.3, l * 0.16, w * 0.3, 8); glass(-l * 0.34, -l * 0.06); glass(l * 0.66, l * 0.42, 0.62); p.poly([[-15, -4], [15, -4], [15, 9], [-15, 9]], { f: '#fff', lw: 2.4 }); p.c.fillStyle = INK; p.c.font = `10px ${DISPLAY}`; p.c.textAlign = 'center'; p.c.fillText('TAXI', 0, 6); eyes(-l * 0.76); }
-    else if (q.k === 'van') { body(col); glass(-l * 0.62, -l * 0.36, 0.8); p.poly([[-w * 0.72, -l * 0.22], [w * 0.72, -l * 0.22], [w * 0.72, l * 0.8], [-w * 0.72, l * 0.8]], { f: '#fff6e6', lw: 2.6 }); p.blob(0, l * 0.28, 13, 9, { f: '#ff8a3c', lw: 2.4 }); p.line([[-13, l * 0.28], [-20, l * 0.28 - 7], [-20, l * 0.28 + 7], [-13, l * 0.28]], 2.4); eyes(-l * 0.82, 6); }
-    else if (q.k === 'ramp') { body(col); glass(-l * 0.8, -l * 0.6, 0.82); eyes(-l * 0.9, 6); p.poly([[-w * 0.9, -l * 0.5], [w * 0.9, -l * 0.5], [w * 0.9, l * 0.98], [-w * 0.9, l * 0.98]], { f: '#ffe45c', dots: '#ffb52e', lw: 3.4 }); for (const y of [0.76, 0.42, 0.08, -0.26]) p.poly([[-w * 0.6, l * y], [0, l * (y - 0.17)], [w * 0.6, l * y], [w * 0.6, l * (y + 0.1)], [0, l * (y - 0.07)], [-w * 0.6, l * (y + 0.1)]], { f: '#ff5d3c', lw: 2 }); }
-    else if (q.k === 'bus') { body('#4fc9b0'); glass(-l * 0.88, -l * 0.7, 0.86); for (const y of [-0.5, -0.08, 0.34]) p.poly([[-w * 0.66, l * y], [w * 0.66, l * y], [w * 0.66, l * (y + 0.28)], [-w * 0.66, l * (y + 0.28)]], { f: '#a8f0e0', lw: 2.4 }); p.line([[-w * 0.9, l * 0.76], [w * 0.9, l * 0.76]], 7, '#ffe45c'); eyes(-l * 0.94, 6); }
-    else { body('#ffffff'); glass(-l * 0.6, -l * 0.34, 0.8); p.line([[-w * 0.94, l * 0.72], [w * 0.94, l * 0.72]], 7, '#ff5d6c'); p.line([[0, l * 0.12], [0, l * 0.56]], 9, '#ff5d6c'); p.line([[-13, l * 0.34], [13, l * 0.34]], 9, '#ff5d6c'); eyes(-l * 0.8, 6); }
-  });
 }
 
 // ------------------------------------------------------------------ Josiane
@@ -228,6 +184,5 @@ export function portals(c: C2, v: View, race: Race) {
 export function shadow(c: C2, v: View, r: Racer) { put(c, v, r.x, r.y, v.fat, 0, () => { c.globalAlpha = 0.34; c.fillStyle = INK; c.beginPath(); c.ellipse(0, 6, 26 - r.z * 0.05, 17 - r.z * 0.035, 0, 0, 7); c.fill(); }); }
 /** Whatever hangs above the racers’ heads. */
 export function above(c: C2, v: View, race: Race, vis: Ent[], t: number) {
-  for (const e of vis) { if (e.k === 'hoop') hoop(c, v, e, t, true); else if (e.k === 'coin' && e.b && !e.dead) coin(c, v, e, e.b, race); else if (e.k === 'juggle') { const z = jugZ(e, t); put(c, v, e.x, e.y + z * LIFT, (e.r / 34) * soar(z * 1.3), t * 3 + e.id, () => sprite(c, 'jug' + (e.id % 3), 84, 84, v.boil + e.id, (p) => { const col = ['#ff5d6c', '#4aa8ff', '#8ee06a'][e.id % 3]; const q = p.blob(0, 0, 34, 34, { f: '#fff', lw: 4, w: 0.02 }); p.clip(q, () => { for (let i = 0; i < 3; i++) { const a = (i * Math.PI * 2) / 3; p.poly([[0, 0], [Math.cos(a) * 60, Math.sin(a) * 60], [Math.cos(a + 1.05) * 60, Math.sin(a + 1.05) * 60]], { f: col, lw: 2.6 }); } }); p.blob(0, 0, 9, 9, { f: '#ffc93c', lw: 2.6 }); })); } else if (e.k === 'radar') radar(c, v, race, e); }
+  for (const e of vis) { if (e.k === 'hoop') hoop(c, v, e, t, true); else if (e.k === 'coin' && e.b && !e.dead) coin(c, v, e, e.b, race); else if (e.k === 'juggle') { const z = jugZ(e, t); put(c, v, e.x, e.y + z * LIFT, (e.r / 34) * soar(z * 1.3), t * 3 + e.id, () => sprite(c, 'jug' + (e.id % 3), 84, 84, v.boil + e.id, (p) => { const col = ['#ff5d6c', '#4aa8ff', '#8ee06a'][e.id % 3]; const q = p.blob(0, 0, 34, 34, { f: '#fff', lw: 4, w: 0.02 }); p.clip(q, () => { for (let i = 0; i < 3; i++) { const a = (i * Math.PI * 2) / 3; p.poly([[0, 0], [Math.cos(a) * 60, Math.sin(a) * 60], [Math.cos(a + 1.05) * 60, Math.sin(a + 1.05) * 60]], { f: col, lw: 2.6 }); } }); p.blob(0, 0, 9, 9, { f: '#ffc93c', lw: 2.6 }); })); } else if (e.k === 'timer') timer(c, v, race, e); else if (e.k === 'valve') pillar(c, v, e); }
 }
-function radar(c: C2, v: View, race: Race, e: Ent) { const L = race.level, x = Math.min(at(L.hi, e.y) + 10, v.camX + v.W / v.S / 2 - 40); put(c, v, x, e.y + 30, 1.05, 0, () => sprite(c, 'radar', 90, 130, v.boil, (p) => { p.line([[0, 58], [0, 14]], 8); p.poly([[-26, -34], [26, -34], [26, 20], [-26, 20]], { f: '#c8d2e0', lw: 4 }); p.blob(-4, -12, 14, 14, { f: INK, lw: 3 }); p.blob(-4, -12, 7, 7, flat('#8fe3ff')); p.dot(16, -24, 4, '#ff4f4f'); p.line([[-18, 9], [18, 9]], 3); })); }

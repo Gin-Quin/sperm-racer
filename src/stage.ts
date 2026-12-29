@@ -22,9 +22,9 @@ export type Guide = 'wiggle' | 'steer' | 'dash' | 'back' | 'turn' | null;
 
 export const EMOTES = ['😂', '😱', '😭', '👋', '💀'];
 const OUCH: Record<string, Bi> = {
-  spike: ['Aïe, ça pique !', 'Ouch, prickly!'], bact: ['Bactérie vexée', 'Offended germ'], worm: ['Ver 1, toi 0', 'Worm 1, you 0'], boulder: ['Strike !', 'Strike!'], gate: ['La porte !', 'Mind the gate!'], car: ['Priorité à droite !', 'Look both ways!'], amp: ['Trop de basses', 'Too much bass'], juggle: ['Ballon !', 'Ball!'], toll: ['Il fallait la monnaie', 'Exact change only'], rotor: ['Tour de mixeur', 'Through the blender'],
+  spike: ['Aïe, ça pique !', 'Ouch, prickly!'], bact: ['Bactérie vexée', 'Offended germ'], worm: ['Ver 1, toi 0', 'Worm 1, you 0'], boulder: ['Strike !', 'Strike!'], gate: ['La porte !', 'Mind the gate!'], folk: ['Regarde devant !', 'Look where you’re going!'], amp: ['Trop de basses', 'Too much bass'], juggle: ['Ballon !', 'Ball!'], valve: ['Pincé !', 'Pinched!'], rotor: ['Tour de mixeur', 'Through the blender'],
 };
-const HONKS: Bi[] = [['Tuut !', 'Honk!'], ['Et le clignotant ?', 'Ever heard of indicators?'], ['Chauffard !', 'Road hog!'], ['Pardon, pardon…', 'Sorry, sorry…'], ['À droite, d’abord !', 'Give way!']];
+const SQUEEZED: Bi[] = [['On pousse pas !', 'No pushing!'], ['L’Ovule ? Tout droit !', 'The Egg? Straight on!'], ['Pardon, pardon…', 'Sorry, sorry…'], ['Ces jeunes…', 'Kids these days…'], ['Tu me chatouilles !', 'That tickles!']];
 const BROKEN: Bi[] = [['Sept ans de malheur !', 'Seven years’ bad luck!'], ['C’était un miroir.', 'That was a mirror.'], ['Bonjour, moi.', 'Hello, me.'], ['Tu paieras la vitre !', 'You are paying for that!']];
 const ESCAPED: Bi[] = [['Elle boude.', 'She is sulking.'], ['Semée !', 'Lost her!'], ['Elle fait une pause.', 'She is taking a break.']];
 const SPAT: Bi[] = [['Beurk, trop salé !', 'Yuck, too salty!'], ['Ptouh !', 'Ptooey!'], ['Pas assez cuit !', 'Undercooked!']];
@@ -54,7 +54,7 @@ export class Stage {
   private zaps: { x0: number; y0: number; x1: number; y1: number; t: number }[] = [];
   /** Room taken by the notch and the home bar. */
   safeTop = 0; safeBot = 0;
-  /** Circuits: how far the picture has turned over, from 0 to 1, which part of the tune is on, and the white of a camera. */
+  /** Circuits: how far the picture has turned over, from 0 to 1, and which part of the tune is on. */
   private turned = 0; private part = 1; private mirror = false; private heart = 0;
   /** The choice being offered, and which way the player is leaning. */
   private fork: { f: Fork; at: number; lane: number; gone: number } | null = null;
@@ -161,13 +161,13 @@ export class Stage {
       case 'hoop': f.hoop(); this.burst(e.x, e.y + 60, 16, ['#ff8a3c', '#ffe45c', '#fff'], 330, 6, 1); break;
       case 'leap': if (me) { f.leap(); this.shake = 10; this.pop(tr('LE GRAND SAUT !', 'THE GREAT LEAP!'), '#ffe45c', true); } break;
       case 'coin': { f.coin(); this.shake = 7; this.flashIt('#ffc93c', 0.4); this.burst(e.x, e.y, 30, ['#ffc93c', '#ffe88a', '#fff'], 420, 7, 1); const s = this.race!.stunts!, n = [0, 1, 2].filter((i) => (s.coins | s.had) & (1 << i)).length; this.pop(tr(`Pièce ${n} sur 3 !`, `Coin ${n} of 3!`), '#ffc93c', true); break; }
-      case 'honk': f.honk(e.s ?? ''); this.burst(r.x + (e.a ?? 1) * -16, r.y, 4, ['#fff'], 210, 3); if (Math.random() < 0.3) this.pop(bi(HONKS[Math.floor(Math.random() * HONKS.length)]), '#fff'); break;
-      case 'ramp': if (me) { f.boing(3); f.relaunch(); this.shake = 8; this.pop(tr('Tremplin !', 'Up the ramp!'), '#ffe45c'); } break;
-      case 'crash': if (on) { f.crash(); this.shake = Math.max(this.shake, me ? 14 : 3); this.burst(e.x, e.y, 24, ['#fff', '#ffe45c', '#8fe3ff'], 480, 7, 3); if (me) this.pop(tr('C’est pour l’assurance.', 'One for the insurance.'), '#ffc93c'); } break;
-      case 'flash': f.camera(); this.flashIt('#fff', 0.85); this.shake = 6; this.pop(tr(`Flashé à ${e.a} km/h !`, `Clocked at ${e.a} km/h!`), '#ffe45c', true); break;
-      case 'slow': f.bump(); this.pop(tr(`${e.a} km/h : le radar bâille.`, `${e.a} km/h: the camera yawns.`), '#a8c8ff'); break;
-      case 'pass': f.door(); this.pop(tr('Télépéage !', 'Express lane!'), '#8ee06a'); break;
-      case 'snap': if (on) { f.snap(); this.burst(e.x, e.y, 14, ['#fff', '#ff4f4f'], 380, 6, 3); if (me) this.shake = 9; } break;
+      case 'squeeze': f.squeeze(e.s ?? ''); this.burst(r.x + (e.a ?? 1) * -16, r.y, 4, ['#fff'], 210, 3); if (Math.random() < 0.3) this.pop(bi(SQUEEZED[Math.floor(Math.random() * SQUEEZED.length)]), '#fff'); break;
+      case 'ramp': if (me) { f.boing(3); f.relaunch(); this.shake = 8; this.pop(tr('Mastodonte-tremplin !', 'Belly launch!'), '#ffe45c'); } break;
+      case 'crash': if (on) { f.crash(); this.shake = Math.max(this.shake, me ? 14 : 3); this.burst(e.x, e.y, 24, ['#ffe45c', '#ffb0bb', '#fff'], 480, 8); if (me) this.pop(tr('Laissez passer !', 'Coming through!'), '#ffc93c'); } break;
+      case 'timed': f.timer(); this.flashIt('#ffe45c', 0.4); this.shake = 6; this.pop(tr(`Chrono : ${e.a} km/h !`, `Clocked: ${e.a} km/h!`), '#ffe45c', true); break;
+      case 'late': f.bump(); this.pop(tr(`${e.a} km/h : il s’endort.`, `${e.a} km/h: it dozes off.`), '#a8c8ff'); break;
+      case 'pass': f.door(); this.pop(tr('La bonne porte !', 'The right door!'), '#8ee06a'); break;
+      case 'snap': if (on) { f.snap(); this.burst(e.x, e.y, 14, ['#ffb0bb', '#ff5d6c'], 380, 6); if (me) this.shake = 9; } break;
       case 'door': f.door(); this.burst(e.x, e.y, 6, ['#ffd45c', '#fff'], 220, 4, 1); break;
       case 'glass': if (on) { f.glass(); this.burst(e.x, e.y, me ? 30 : 10, ['#d6f4ff', '#fff', '#8fc8ff'], 460, 8, 3); if (me) { this.shake = 11; this.pop(bi(BROKEN[Math.floor(Math.random() * BROKEN.length)]), '#bfe4ff'); } } break;
       case 'twinon': f.twin(true); this.burst(e.x, e.y, 14, ['#7dffe0', '#fff'], 260, 6, 1); break;

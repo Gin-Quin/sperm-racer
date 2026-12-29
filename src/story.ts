@@ -34,8 +34,8 @@ export const LESSONS = {
   whirl: { n: ['Le tourbillon', 'The whirlpool'], d: ['Le bord te lance, l’œil t’assomme. Frôle-le.', 'The rim slings you, the eye stuns you. Skim it.'] },
   rotor: { n: ['L’hélice', 'The propeller'], d: ['Suis le sens de ses pales, ou passe au large.', 'Follow its blades round, or keep your distance.'] },
   cannon: { n: ['Le canon', 'The cannon'], d: ['Entre dedans. Coup sec pour tirer quand il vise juste.', 'Climb in. Flick to fire once it points the right way.'] },
-  car: { n: ['Les voitures', 'Cars'], d: ['Colle-toi derrière pour l’aspiration. En face, écarte-toi.', 'Tuck in behind one for a tow. If it is coming at you, move.'] },
-  lorry: { n: ['Le camion-tremplin', 'The ramp lorry'], d: ['Prends-le par l’arrière : tu décolles au-dessus du trafic.', 'Drive up its back: you take off over the traffic.'] },
+  folk: { n: ['Les habitants', 'The locals'], d: ['Colle-toi derrière pour l’aspiration. Ceux qui ont fait demi-tour arrivent en face.', 'Tuck in behind one for a tow. Those who turned back come straight at you.'] },
+  giant: { n: ['Le mastodonte', 'The big softy'], d: ['Son dos est un matelas. Prends-le par l’arrière : tu décolles.', 'Its back is a mattress. Come up from behind and you take off.'] },
   pipe: { n: ['Le tuyau', 'The pipe'], d: ['Il t’avale et te recrache bien plus loin. Prends-le toujours.', 'It swallows you and spits you out much further on. Always take it.'] },
   chase: { n: ['Josiane', 'Josiane'], d: ['Elle te suit, et parfois elle bondit. Avalé, tu perds du temps, pas la course.', 'She follows, and sometimes she pounces. Being swallowed costs time, not the race.'] },
   dark: { n: ['Le noir', 'The dark'], d: ['Les yeux blancs sont des dangers. Ce qui brille se ramasse.', 'White eyes mean danger. Whatever glows is for you.'] },
@@ -45,7 +45,7 @@ export const LESSONS = {
   double: { n: ['Ton double', 'Your double'], d: ['Il nage en miroir et ramasse pour toi. S’il se cogne, il disparaît.', 'It mirrors you and picks things up for you. If it hits something, it is gone.'] },
   drift: { n: ['La dérive', 'Drifting'], d: ['Plus tu vas vite, plus un virage te jette dehors. Un coup de frein, et tu t’accroches.', 'The faster you go, the more a bend throws you out. A touch of reverse, and you grip.'] },
   against: { n: ['Le contre-courant', 'The counter-current'], d: ['Il te freine de moitié. L’autre moitié de la piste est libre.', 'It nearly halves your speed. The other half of the track is free.'] },
-  radar: { n: ['Le radar', 'The speed camera'], d: ['Au-dessus de 140 km/h, il te flashe et te relance.', 'Go through above 140 km/h: it flashes you and gives you a boost.'] },
+  timer: { n: ['Le chronométreur', 'The timekeeper'], d: ['Passe devant lui à plus de 140 km/h : il s’emballe et te relance.', 'Go past it above 140 km/h: it gets excited and gives you a boost.'] },
 } satisfies Record<string, { n: Bi; d: Bi }>;
 export type Lesson = keyof typeof LESSONS;
 
@@ -55,7 +55,7 @@ export interface Foes { n: number; hard: number; gap: [number, number]; wrist: [
 export interface Chapter {
   name: Bi; /** What awaits there, in one breath. */ line: Bi;
   /** What this level adds: explained before the first race on it. */ news: Lesson[];
-  theme: number; len: number; diff: number; egg: EggKind; /** Thickness of the Egg, 1 for the usual one. */ shell: number; /** This Egg never blows. */ calm?: boolean; foes: Foes;
+  theme: number; /** Another place lends its scenery and its colours; the tune and the prize stay those of `theme`. */ dress?: number; len: number; diff: number; egg: EggKind; /** Thickness of the Egg, 1 for the usual one. */ shell: number; /** This Egg never blows. */ calm?: boolean; foes: Foes;
   /** Kept for later: no track, no Egg, no rivals. */ locked?: boolean;
 }
 export const STORY: Chapter[] = [
@@ -70,11 +70,11 @@ export const STORY: Chapter[] = [
   // The bridge to the big ones.
   { name: ['L’Orbite des Objets Perdus', 'The Lost Property Orbit'], line: ['Ce qui monte redescend ailleurs.', 'What goes up comes down elsewhere.'], news: ['whirl', 'rotor', 'cannon'], theme: 4, len: 64000, diff: 0.33, egg: 'guard', shell: 1, foes: { n: 9, hard: 0.3, gap: [-2300, 700], wrist: [3.2, 7.0], tie: 1, pace: 0 } },
   // As hard as the circuits.
-  { name: ['La Ruelle à l’Heure de Pointe', 'Rush Hour Alley'], line: ['Le piéton a toujours tort.', 'Pedestrians are always wrong.'], news: ['car', 'lorry', 'pipe'], theme: 3, len: 68500, diff: 0.4, egg: 'spots', shell: 1, foes: { n: 9, hard: 0.42, gap: [-2300, 750], wrist: [3.2, 7.05], tie: 1, pace: 0 } },
+  { name: ['L’Heure de Trompe', 'Rush Hour Tube'], line: ['Tout le monde est pressé. Pour aller où ?', 'Everybody is in a hurry. Where to?'], news: ['folk', 'giant', 'pipe'], theme: 3, dress: 13, len: 68500, diff: 0.4, egg: 'spots', shell: 1, foes: { n: 9, hard: 0.42, gap: [-2300, 750], wrist: [3.2, 7.05], tie: 1, pace: 0 } },
   { name: ['La Fosse à Josiane', 'Josiane’s Pit'], line: ['Elle a déjà faim.', 'She is hungry already.'], news: ['chase', 'dark', 'worm'], theme: 7, len: 71500, diff: 0.48, egg: 'urchin', shell: 1, foes: { n: 9, hard: 0.5, gap: [-2200, 850], wrist: [3.3, 7.2], tie: 1, pace: 0 } },
   { name: ['La Foire aux Reflets', 'The Fair of Reflections'], line: ['Lequel de vous deux a payé ?', 'Which one of you two has paid?'], news: ['pane', 'juggle', 'double'], theme: 11, len: 71000, diff: 0.55, egg: 'jar', shell: 1, foes: { n: 9, hard: 0.58, gap: [-2100, 1050], wrist: [3.8, 8.7], tie: 1, pace: 0 } },
   // Extreme: learn it by heart.
-  { name: ['La Fournaise sans Frein', 'The Brakeless Furnace'], line: ['Apprends-la par cœur, ou apprends à perdre.', 'Learn it by heart, or learn to lose.'], news: ['drift', 'against', 'radar'], theme: 8, len: 90500, diff: 0.8, egg: 'guard', shell: 1.1, foes: { n: 9, hard: 0.9, gap: [-600, 900], wrist: [6.4, 10.8], tie: 0, pace: 0.09 } },
+  { name: ['La Fournaise sans Frein', 'The Brakeless Furnace'], line: ['Apprends-la par cœur, ou apprends à perdre.', 'Learn it by heart, or learn to lose.'], news: ['drift', 'against', 'timer'], theme: 8, len: 90500, diff: 0.8, egg: 'guard', shell: 1.1, foes: { n: 9, hard: 0.9, gap: [-600, 900], wrist: [6.4, 10.8], tie: 0, pace: 0.09 } },
   { name: ['???', '???'], line: ['Pas encore.', 'Not yet.'], news: [], theme: 9, len: 0, diff: 1, egg: 'plain', shell: 1, foes: { n: 9, hard: 1, gap: [0, 0], wrist: [5, 9], tie: 0, pace: 0 }, locked: true },
 ];
 /** Whether there is a track, independently of the player's progress. */
@@ -83,7 +83,7 @@ export const playable = (i: number) => !!STORY[i] && !STORY[i].locked;
 /** `seed`: who turns up. The track itself never changes. */
 export function makeStory(i: number, seed: number): World {
   const c = STORY[i]; if (!playable(i)) throw new Error(`level ${i + 1} has no track yet`);
-  return { seed, theme: c.theme, look: { ...LOOKS[c.theme][0], id: `s${i}.0` }, name: c.name, len: c.len, diff: c.diff, gold: false, egg: c.egg, shape: 'mixed', twist: 'none', mix: ['bubbles', 'pillars'], letters: 0, racers: c.foes.n + 1, story: { id: i, line: c.line, lay: (l) => LAYS[i](l), shell: c.shell, calm: !!c.calm } };
+  return { seed, theme: c.theme, dress: c.dress, look: { ...LOOKS[c.dress ?? c.theme][0], id: `s${i}.0` }, name: c.name, len: c.len, diff: c.diff, gold: false, egg: c.egg, shape: 'mixed', twist: 'none', mix: ['bubbles', 'pillars'], letters: 0, racers: c.foes.n + 1, story: { id: i, line: c.line, lay: (l) => LAYS[i](l), shell: c.shell, calm: !!c.calm } };
 }
 /** The rivals of a level: as strong as the level says, whatever the player has won or lost before. `looks`: how evolved they look. */
 export function storyBots(i: number, seed: number, looks = 2 + i * 3): Racer[] {
@@ -98,14 +98,14 @@ export const lessonsFor = (i: number, played: boolean): Lesson[] => (played ? []
 
 /** What each thing on a track is called in the lessons. Whatever is not listed explains itself, or goes with something that is. */
 export const TAUGHT: { ent: Partial<Record<Kind, Lesson>>; band: Record<'flow' | 'against' | 'rail' | 'pipe', Lesson>; zone: Partial<Record<ZoneKind, Lesson>> } = {
-  ent: { nuc: 'letters', shield: 'shield', ring: 'ring', bumper: 'bumper', whirl: 'whirl', baby: 'baby', bubble: 'bubble', pillar: 'bank', spike: 'spike', bact: 'bact', gate: 'gate', rotor: 'rotor', acid: 'acid', boulder: 'boulder', worm: 'worm', tramp: 'tramp', bull: 'tramp', hoop: 'cannon', cannon: 'cannon', juggle: 'juggle', radar: 'radar', pane: 'pane' },
-  band: { flow: 'flow', against: 'against', rail: 'rail', pipe: 'pipe' }, zone: { road: 'car', mirror: 'double', chase: 'chase', dark: 'dark' },
+  ent: { nuc: 'letters', shield: 'shield', ring: 'ring', bumper: 'bumper', whirl: 'whirl', baby: 'baby', bubble: 'bubble', pillar: 'bank', spike: 'spike', bact: 'bact', gate: 'gate', rotor: 'rotor', acid: 'acid', boulder: 'boulder', worm: 'worm', tramp: 'tramp', bull: 'tramp', hoop: 'cannon', cannon: 'cannon', juggle: 'juggle', timer: 'timer', pane: 'pane' },
+  band: { flow: 'flow', against: 'against', rail: 'rail', pipe: 'pipe' }, zone: { tube: 'folk', mirror: 'double', chase: 'chase', dark: 'dark' },
 };
 /** Where a level shows something for the first time, for the picture on its card. */
 export function sight(l: Level, k: Lesson): [number, number] | null {
   const spots: [number, number][] = []; for (const e of l.ents) if (TAUGHT.ent[e.k] === k) spots.push([e.x, e.y]);
   for (const b of l.bands) if (TAUGHT.band[b.k] === k) spots.push([b.xs[Math.min(b.xs.length - 1, 16)], b.y0 + (b.k === 'pipe' ? 30 : 320)]);
-  for (const z of l.zones) if (TAUGHT.zone[z.k] === k || (k === 'lorry' && z.lanes.some((q) => q.ramps > 0.5))) spots.push([l.cx(z.y0 + 700), z.y0 + 700]);
+  for (const z of l.zones) if (TAUGHT.zone[z.k] === k || (k === 'giant' && z.lanes.some((q) => q.ramps > 0.5))) spots.push([l.cx(z.y0 + 700), z.y0 + 700]);
   for (const h of l.holes) if (k === 'bank' ? h.islet : k === 'sealed' && h.seal) spots.push([h.lo[0] + h.seal * 60, h.y0 - (h.seal ? 120 : -60)]);
   if (k === 'fork') for (const f of l.forks) spots.push([l.cx(f.y), f.y + 500]);
   if (k === 'reverse') for (const e of l.ents) if (e.k === 'spike' && e.a) spots.push([e.x, e.y]);

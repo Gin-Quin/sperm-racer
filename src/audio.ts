@@ -263,10 +263,14 @@ export const fx = {
   hoop() { [72, 79, 84].forEach((m, i) => tone(hz(m), 0.22, { type: 'triangle', g: 0.17, at: ac ? ac.currentTime + i * 0.04 : 0 })); noise(0.3, 700, { to: 3400, g: 0.2 }); buzz(12); },
   leap() { tone(150, 1, { type: 'triangle', to: 900, g: 0.22, a: 0.02 }); noise(1.1, 400, { to: 4200, g: 0.34, q: 0.8 }); [60, 64, 67, 72, 76].forEach((m, i) => tone(hz(m), 0.3, { type: 'sawtooth', g: 0.08, at: ac ? ac.currentTime + i * 0.07 : 0 })); buzz([20, 10, 40]); },
   coin() { [83, 88, 95].forEach((m, i) => tone(hz(m), i === 2 ? 0.7 : 0.1, { type: 'square', g: 0.12, at: ac ? ac.currentTime + i * 0.075 : 0 })); buzz([14, 30, 40]); },
-  honk(k: string) { const f = { mini: 520, taxi: 440, van: 370, ramp: 196, bus: 233, ambulance: 660 }[k] ?? 440; for (const d of [0, 0.13]) for (const m of [1, 1.26]) tone(f * m, d ? 0.2 : 0.09, { type: 'square', g: 0.07, at: ac ? ac.currentTime + d : 0 }); buzz(9); },
-  crash() { noise(0.4, 1400, { to: 200, g: 0.7, q: 0.5 }); tone(140, 0.3, { type: 'sawtooth', to: 40, g: 0.4 }); for (let i = 0; i < 5; i++) tone(700 + Math.random() * 1400, 0.07, { type: 'square', g: 0.07, at: ac ? ac.currentTime + 0.1 + i * 0.07 : 0 }); buzz([50, 20, 30]); },
-  camera() { noise(0.05, 5200, { g: 0.5, q: 1 }); noise(0.09, 2600, { g: 0.4, at: ac ? ac.currentTime + 0.07 : 0 }); tone(1900, 0.3, { type: 'sine', to: 3800, g: 0.07, at: ac ? ac.currentTime + 0.1 : 0 }); buzz(22); },
-  snap() { noise(0.1, 2400, { to: 600, g: 0.6 }); tone(320, 0.12, { type: 'square', to: 90, g: 0.2 }); buzz(26); },
+  /** Squeezing past somebody: a wet squeak, deeper for the big ones. */
+  squeeze(k: string) { const f = { chubby: 460, lacto: 620, mucus: 300, giant: 170, conga: 210, pill: 760 }[k] ?? 460, at = ac ? ac.currentTime : 0; tone(f, 0.12, { type: 'triangle', to: f * 1.7, g: 0.16, at }); tone(f * 1.5, 0.16, { type: 'sine', to: f * 0.8, g: 0.13, at: at + 0.09 }); buzz(9); },
+  /** Somebody is sent flying: a big wet splat, then drops. */
+  crash() { noise(0.32, 900, { to: 160, g: 0.75, q: 0.7 }); tone(210, 0.28, { type: 'sine', to: 46, g: 0.5 }); for (let i = 0; i < 5; i++) { const m = 340 + Math.random() * 500; tone(m, 0.08, { type: 'sine', to: m * 1.8, g: 0.12, at: ac ? ac.currentTime + 0.1 + i * 0.06 : 0 }); } buzz([50, 20, 30]); },
+  /** The timekeeper: two clicks of the watch, then a bell that goes up. */
+  timer() { const at = ac ? ac.currentTime : 0; for (const d of [0, 0.08]) noise(0.03, 4200, { g: 0.4, q: 2, at: at + d }); [76, 83, 88].forEach((m, i) => tone(hz(m), 0.22, { type: 'triangle', g: 0.17, at: at + 0.14 + i * 0.06 })); buzz(22); },
+  /** Straight through the flaps of a valve. */
+  snap() { noise(0.09, 1300, { to: 380, g: 0.6 }); tone(260, 0.16, { type: 'triangle', to: 80, g: 0.35 }); buzz(26); },
   door() { [76, 83].forEach((m, i) => tone(hz(m), 0.16, { type: 'triangle', g: 0.17, at: ac ? ac.currentTime + i * 0.05 : 0 })); },
   glass() { noise(0.25, 5200, { g: 0.5, q: 0.7, type: 'highpass' }); for (let i = 0; i < 9; i++) tone(1800 + Math.random() * 3600, 0.16, { type: 'triangle', g: 0.07, at: ac ? ac.currentTime + i * 0.028 : 0 }); buzz([20, 15, 30]); },
   flip() { tone(300, 0.4, { type: 'triangle', to: 1200, g: 0.16 }); tone(1200, 0.4, { type: 'triangle', to: 300, g: 0.16 }); noise(0.4, 1200, { to: 3600, g: 0.14 }); buzz([15, 25, 15]); },

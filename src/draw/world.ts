@@ -6,6 +6,7 @@ import { egg, inYolk, siegeTags } from './egg';
 import { bi, type Bi } from '../i18n';
 import type { Look } from '../world';
 import { drawSwimmer, excess, type Mood } from './swimmer';
+import * as tubes from './tubes';
 import * as show from './circuit';
 import { shield } from './shield';
 import { DISPLAY, BODY, floorDots, INK, Pen, scaleOf, sprite, type C2, type P } from './ink';
@@ -17,7 +18,7 @@ export { helix, heartShape, NUC, nucSprite, project, type View } from './things'
 
 // ------------------------------------------------------------------ floor
 function backdrop(c: C2, v: View, L: Level) {
-  const b = L.world.look, art = SCENERY[L.world.theme], S = v.S, half = v.W / S / 2;
+  const b = L.world.look, art = SCENERY[L.world.dress ?? L.world.theme], S = v.S, half = v.W / S / 2;
   // Halftone bands drifting slowly. Every pixel is painted once: this is the biggest surface of the picture.
   const q = scaleOf(c), whole = (n: number) => Math.round(n * q) / q, bands = v.H / 280 + 2.2; c.save(); c.translate(whole(-20), whole(((v.camY * S * 0.25) % 280) - 300));
   c.fillStyle = b.bg; for (let i = 0; i < bands; i++) c.fillRect(0, i * 280 + 198, v.W + 40, 84);
@@ -36,7 +37,7 @@ function backdrop(c: C2, v: View, L: Level) {
 
 /** Small flat things stuck to the floor: they give the speed something to rush past. */
 function litter(c: C2, v: View, L: Level) {
-  const b = L.world.look, art = SCENERY[L.world.theme], soap = L.world.twist === 'soap', cell = 190, half = v.W / v.S / 2, i0 = Math.floor(lowest(v) / cell) - 1, i1 = Math.ceil(highest(v) / cell), k0 = Math.floor((v.camX - half) / cell) - 1, k1 = Math.ceil((v.camX + half) / cell);
+  const b = L.world.look, art = SCENERY[L.world.dress ?? L.world.theme], soap = L.world.twist === 'soap', cell = 190, half = v.W / v.S / 2, i0 = Math.floor(lowest(v) / cell) - 1, i1 = Math.ceil(highest(v) / cell), k0 = Math.floor((v.camX - half) / cell) - 1, k1 = Math.ceil((v.camX + half) / cell);
   for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) {
     const h = i * 13 + k * 71; if (n2(h, 71) < 0.5) continue; const x = (k + n2(h, 72)) * cell, y = (i + n2(h, 73)) * cell, q = Math.floor(n2(h, 74) * art.litter.length);
     put(c, v, x, y, 0.75 + n2(h, 75) * 0.6, n2(h, 76) * 6, () => { if (soap && n2(h, 77) < 0.6) sprite(c, 'soapy', 90, 90, 0, (p) => { for (const [a, d, r] of [[-16, 8, 17], [14, -10, 22], [20, 24, 9]]) { p.c.globalAlpha = 0.5; p.blob(a, d, r, r, { f: '#ffffff', s: false }); p.c.globalAlpha = 0.9; p.blob(a - r * 0.3, d - r * 0.3, r * 0.22, r * 0.3, { f: '#fff', s: false }); } }); else sprite(c, `@lit.${q}`, 76, 76, 0, (p) => art.litter[q](p, b.deco, b.deco2)); });
@@ -66,7 +67,7 @@ function jelly(race: Race, y: number, wall: number, side: number): number {
   return (push + wake) * amp;
 }
 function bank(v: View, race: Race, f: (y: number) => number, y0: number, y1: number, side: number, st: number, cap?: (y: number) => number): P[] {
-  const pts: P[] = [], wave = SCENERY[race.level.world.theme].wave, n0 = Math.ceil(y0 / st), n1 = Math.floor(y1 / st); let first = true;
+  const pts: P[] = [], wave = SCENERY[race.level.world.dress ?? race.level.world.theme].wave, n0 = Math.ceil(y0 / st), n1 = Math.floor(y1 / st); let first = true;
   const one = (y: number, n: number) => { const x = f(y), j = (n2(n, side * 3 + v.boil) - 0.5) * 1.6; let o = wave(y + side * 40) + jelly(race, y, x, side); if (cap) o = Math.min(o, cap(y)); pts.push([X(v, x + side * (o + j)), Y(v, y)]); };
   for (let n = n0; n <= n1; n++) { if (first && n * st > y0 + 0.5) one(y0, n - 1); first = false; one(n * st, n); } if (n1 * st < y1 - 0.5) one(y1, n1 + 1);
   return pts;
@@ -81,7 +82,7 @@ function mass(c: C2, v: View, b: Look, p: Path2D, edges: [P[], number][], inside
 }
 
 function local(c: C2, v: View, race: Race, x: number, y: number, i: number, side: number, s = 1) {
-  const L = race.level, art = SCENERY[L.world.theme], k = Math.floor(n2(i, side + 5) * 3), me = race.me, near = Math.max(0, 1 - Math.abs(y - me.y) / 300) * (race.t > 0 ? 1 : 0.3), hop = Math.abs(Math.sin(v.t * (4 + k + near * 7) + i)) * (3 + near * 13);
+  const L = race.level, art = SCENERY[L.world.dress ?? L.world.theme], k = Math.floor(n2(i, side + 5) * 3), me = race.me, near = Math.max(0, 1 - Math.abs(y - me.y) / 300) * (race.t > 0 ? 1 : 0.3), hop = Math.abs(Math.sin(v.t * (4 + k + near * 7) + i)) * (3 + near * 13);
   put(c, v, x, y + hop, s * (1 + near * 0.12), side * 0.2 + Math.sin(v.t * 12 + i) * near * 0.12, () => sprite(c, `@loc.${k}`, 74, 76, v.boil + i, art.locals[k]));
   if (near > 0.2 && race.t > 0 && n2(i, 91 + side) > 0.72) {
     const word = bi(CHEERS[Math.floor(n2(i, 92 + side) * CHEERS.length)]); put(c, v, x - side * 8, y + 62 + hop, 1.1, 0, () => { c.font = `700 15px ${BODY}`; const w = c.measureText(word).width / 2 + 9; new Pen(c, i, v.boil).shape([[-w, -13], [0, -16], [w, -13], [w, 9], [6, 12], [0, 23], [-5, 12], [-w, 9]], { f: '#fff6e6', lw: 2.6 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(word, 0, -1); });
@@ -89,7 +90,7 @@ function local(c: C2, v: View, race: Race, x: number, y: number, i: number, side
 }
 
 function walls(c: C2, v: View, race: Race) {
-  const L = race.level, b = L.world.look, art = SCENERY[L.world.theme], y0 = lowest(v) - 40, y1 = highest(v) + 40, st = v.S * 400 / v.W < 0.7 ? 16 : 13, S = v.S, elastic = L.world.twist === 'spring', half = v.W / S / 2;
+  const L = race.level, b = L.world.look, art = SCENERY[L.world.dress ?? L.world.theme], y0 = lowest(v) - 40, y1 = highest(v) + 40, st = v.S * 400 / v.W < 0.7 ? 16 : 13, S = v.S, elastic = L.world.twist === 'spring', half = v.W / S / 2;
   const buried = (x: number, y: number, h: number, s: number) => { const kind = Math.floor(n2(h, 95) * art.deco.length); put(c, v, x, y, s, n2(h, 96) * 0.8 - 0.4, () => sprite(c, `@bur.${kind}`, 180, 200, 0, (p) => art.deco[kind](p, b.wall2, b.wall))); };
   const outline = (pts: P[]) => { c.lineJoin = 'round'; trace(c, pts); c.strokeStyle = b.line; c.lineWidth = (elastic ? 11 : 4.2) * S; c.stroke(); if (elastic) { c.strokeStyle = b.accent; c.lineWidth = 5.4 * S; c.stroke(); } };
   for (const side of [-1, 1]) {
@@ -202,7 +203,7 @@ function night(c: C2, v: View, race: Race, vis: Ent[], t: number, dim = 1) {
 export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   const L = race.level, b = L.world.look, y0 = lowest(v) - 130, y1 = highest(v) + 200, t = Math.max(0, race.t), me = race.me, half = v.W / v.S / 2 + 140;
   const S = race.stunts; backdrop(c, v, L); litter(c, v, L); if (S) show.ground(c, v, race, b, t);
-  const vis: Ent[] = []; L.near(y0, y1, (e) => { if (e.k === 'worm' || e.k === 'gate' || e.k === 'amp' || e.k === 'radar' || Math.abs(e.x - v.camX) < half + e.r + Math.abs(e.k === 'spike' || e.k === 'bact' ? e.a : 0)) vis.push(e); });
+  const vis: Ent[] = []; L.near(y0, y1, (e) => { if (e.k === 'worm' || e.k === 'gate' || e.k === 'amp' || e.k === 'timer' || Math.abs(e.x - v.camX) < half + e.r + Math.abs(e.k === 'spike' || e.k === 'bact' ? e.a : 0)) vis.push(e); });
   const bands = L.empty ? [] : [...new Set([...L.bandsNear(y0), ...L.bandsNear(me.y), ...L.bandsNear(y1)])].filter((q) => q.y1 > y0 && q.y0 < y1);
   for (const q of bands) if (q.k === 'flow' || q.k === 'against') current(c, v, b, q);
   for (const e of vis) if (e.k === 'acid' || e.k === 'whirl') thing(c, v, b, race, e, t);
@@ -211,13 +212,13 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   for (const q of bands) if (q.k === 'rail') rail(c, v, b, q, me.rail === q, me.y);
   if (S) for (const e of vis) if (e.k === 'bull') show.stunt(c, v, b, race, e, t);
   for (const e of vis) if (!LATER.has(e.k) && !(S && e.k !== 'bull' && show.stunt(c, v, b, race, e, t))) thing(c, v, b, race, e, t);
-  if (S) { show.cars(c, v, race, t); show.bars(c, v, race, b, t); }
+  if (S) { tubes.folk(c, v, race, t); show.bars(c, v, race, b, t); }
   for (const m of race.mines) put(c, v, m.x, m.y, 1, Math.sin(v.t * 9 + m.x) * 0.15, () => sprite(c, 'mine', 50, 56, v.boil, (p) => { p.blob(0, 2, 15, 19, { f: '#fffaf0', lw: 3 }); eyesOn(p, 0, 0, 5, 3); p.line([[-8, -6], [-2, -3]], 2); p.line([[8, -6], [2, -3]], 2); }));
   for (const e of vis) if (e.k === 'curtain' || e.k === 'gate') thing(c, v, b, race, e, t);
   for (const s of race.shots) put(c, v, s.x, s.y, 1, Math.atan2(s.vx, s.vy), () => sprite(c, 'shot', 20, 44, v.boil, (p) => p.poly([[0, -18], [6, 15], [-6, 15]], { f: '#ff8fb5', lw: 2.4 })));
   const away = me.dig <= 0; // the weather keeps out of the Egg’s cave
   if (away && L.world.twist === 'tide' && race.t > 0) for (let n = Math.max(0, wavesPast(race.t, y1) - 1); n <= wavesPast(race.t, y0); n++) { const y = waveY(race.t, n); if (y > y0 && y < y1) crest(c, v, y, b); }
-  walls(c, v, race); if (S) { show.maw(c, v, race, false); show.josiane(c, v, race); }
+  walls(c, v, race); if (S) { tubes.gland(c, v, race); show.maw(c, v, race, false); show.josiane(c, v, race); }
   for (const q of bands) if (q.k === 'pipe') pipe(c, v, b, q, false);
   under?.();
   for (let i = race.order.length - 1; i >= 0; i--) { const r = race.order[i]; if (r !== me) racer(c, v, L, r, false, b.dark); }

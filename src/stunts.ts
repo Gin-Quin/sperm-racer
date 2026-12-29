@@ -1,6 +1,6 @@
-// What only the circuits have: flights and cannons, traffic, Josiane, walls that dance, mirrors and the double.
+// What only the circuits have: flights and cannons, travellers, Josiane, walls that dance, mirrors and the double.
 // Runs without a display, like the race. Everything that moves on its own follows the clock of the race, so that all phones see the same thing.
-import { ampOut, ampX, at, BEAT, barrier, entX, entY, gateX, jugZ, lit, LOW, sway, TILE, type Car, type Ent, type Level, type Zone } from './level';
+import { ampOut, ampX, at, BEAT, barrier, entX, entY, gateX, jugZ, lit, LOW, sway, TILE, type Folk, type Ent, type Level, type Zone } from './level';
 import type { Racer } from './race';
 
 /** A flight, from take-off to landing. `vx`: sideways push of a cannon. */
@@ -20,7 +20,7 @@ export const FUSE = 0.95, SHOT = 1500;
 const CHEW = 1.25, CARRY = 640;
 /** Josiane pounces now and then: seconds between two attempts, the warning before, and the pounce itself. A clean racer gets away with a fright. */
 const PAUSE = 5.2, POUNCE = 1.05; export const WIND = 0.9;
-/** Speed that sets off a camera. */
+/** Speed that pleases the timekeeper: 140 km/h. */
 export const LIMIT = 560;
 /** Time it takes for a broken double to come back. */
 const MEND = 3;
@@ -30,8 +30,8 @@ export class Stunts {
   fish: Fish | null = null; /** Bounces in a row. */ boings = 0;
   /** Where the double stands, and whether it is there at all. */ twin = { on: false, x: 0, y: 0, t: 0, since: 0 };
   /** Lit tiles stepped on in a row. */ disco = 0;
-  /** Cars sent flying: when, and which way. */ wrecks = new Map<number, [number, number]>();
-  /** A car just ahead to hide behind. */ tow = false;
+  /** Travellers sent flying: when, and which way. */ wrecks = new Map<number, [number, number]>();
+  /** A traveller just ahead to hide behind. */ tow = false;
   private passed = new Map<number, number>(); private tile = ''; private beat = -1; private hics = -1; private zone: Partial<Record<string, Zone | null>> = {}; private landed = -9;
   /** Changes of colours and of music: all of them, and how many are behind the player. */
   readonly moods: Zone[]; private mooded = 0;
@@ -41,7 +41,7 @@ export class Stunts {
   step(dt: number) {
     const { me, level: L } = this.q, t = this.q.t; L.now = t; if (t <= 0) return;
     const b = Math.floor(t / BEAT); if (b !== this.beat) { this.beat = b; this.q.ev('beat', me, b); }
-    for (const k of ['chase', 'belly', 'mirror', 'dance', 'flip', 'dark', 'eq', 'road', 'circle'] as const) {
+    for (const k of ['chase', 'belly', 'mirror', 'dance', 'flip', 'dark', 'eq', 'tube', 'gland'] as const) {
       const z = me.dig > 0 ? null : L.zone(k, me.y), was = this.zone[k] ?? null; if (z === was) continue; this.zone[k] = z;
       if (was) this.leave(was); if (z) this.enter(z);
     }
@@ -150,7 +150,7 @@ export class Stunts {
     const { me, level: L, ev, gain } = this.q, t = this.q.t, y = r.y; let k = 1;
     const fly = L.zone('fly', y); if (fly && y < fly.y0 + 200) { r.brake = 0; r.hop = { y0: r.y, y1: fly.y1, h: fly.h, v: fly.v, vx: 0, k: fly.n ? 'burp' : 'fly' }; ev(fly.n ? 'burped' : 'leap', r); return 1; }
     if (r === me && this.twin.on) k *= 1.07;
-    if (L.zone('road', y) || L.zone('circle', y)) k *= this.cars(r, dt);
+    if (L.zone('tube', y) || L.zone('gland', y)) k *= this.folk(r, dt);
     const d = r === me && L.zone('dance', y); if (d) {
       const [row, col] = this.tileOf(d, r.x, y), id = row + '/' + col; if (id !== this.tile) { this.tile = id; if (lit(d, row, col, t)) { this.disco++; gain(r, 0.045); r.boost = Math.max(r.boost, 0.25); ev('tile', r, this.disco); if (this.disco % 12 === 0) { r.boost = Math.max(r.boost, 1.2); ev('disco', r, this.disco); } } else if (this.disco) { ev('offbeat', r, this.disco); this.disco = 0; } }
       if (this.disco > 3) k *= 1.05 + 0.06 * Math.min(1, this.disco / 12);
@@ -159,19 +159,19 @@ export class Stunts {
   }
   tileOf(z: Zone, x: number, y: number): [number, number] { const L = this.q.level, n = z.lanes.length || 5, a = at(L.lo, y), b = at(L.hi, y); return [Math.floor((y - z.y0) / TILE), clamp(Math.floor(((x - a) / (b - a)) * n), 0, n - 1)]; }
 
-  private cars(r: Racer, dt: number): number {
+  private folk(r: Racer, dt: number): number {
     const { me, level: L, ev, gain, hit } = this.q, t = this.q.t, rad = r.st.radius, hard = r.mega > 0 || r.dash > 0 || !!r.strike; let k = 1; if (r === me) this.tow = false;
     L.traffic(r.y - 170, r.y + 330, t, (c) => {
       if (c.on < 0.6 || this.wrecks.has(c.id)) return; const dx = r.x - c.x, dy = r.y - c.y, s = Math.sin(c.a), q = Math.cos(c.a), lx = dx * q - dy * s, ly = dx * s + dy * q, same = c.v > 0;
       if (!c.round && same && ly < -c.l && ly > -c.l - 230 && Math.abs(lx) < c.w + 8) { k = Math.max(k, 1.12); if (r === me) { this.tow = true; gain(r, 0.1 * dt); } }
       const ox = c.w + rad * 0.72 - Math.abs(lx), oy = c.l + rad * 0.6 - Math.abs(ly);
-      if (ox <= 0 || oy <= 0) { if (r === me && r.inv <= 0 && ox > -24 && Math.abs(ly) < c.l && !((this.passed.get(c.id) ?? -9) > t - 5)) { this.passed.set(c.id, t); gain(r, 0.08); ev('honk', r, Math.sign(dx), c.k, c.x, c.y); } return; }
+      if (ox <= 0 || oy <= 0) { if (r === me && r.inv <= 0 && ox > -24 && Math.abs(ly) < c.l && !((this.passed.get(c.id) ?? -9) > t - 5)) { this.passed.set(c.id, t); gain(r, 0.08); ev('squeeze', r, Math.sign(dx), c.k, c.x, c.y); } return; }
       if (r.hop) return; this.passed.set(c.id, t);
-      if (c.k === 'ramp' && same && ly < 0 && Math.abs(lx) < c.w - 2) { r.brake = 0; r.hop = { y0: r.y, y1: r.y + 900, h: 115, v: Math.max(1080, r.v), vx: 0, k: 'ramp' }; ev('ramp', r); return; }
+      if (c.k === 'giant' && same && ly < 0 && Math.abs(lx) < c.w - 2) { r.brake = 0; r.hop = { y0: r.y, y1: r.y + 900, h: 115, v: Math.max(1080, r.v), vx: 0, k: 'ramp' }; ev('ramp', r); return; }
       if (hard) { this.wrecks.set(c.id, [t, Math.sign(-dx || 1)]); ev('crash', r, 0, c.k, c.x, c.y); return; }
       const out = Math.sign(lx || 1);
       if (same && !c.round && ly < 0 && oy < 34) { const free = 1 - Math.exp(-9 * dt); r.v = Math.min(r.v, c.v * 0.92); r.y -= Math.min(oy, 6); r.x += out * 150 * free; r.tx = r.x + out * 50; if (!((this.passed.get(-c.id) ?? -9) > t - 1)) { this.passed.set(-c.id, t); r.rush *= 0.7; if (r === me) ev('bump', r, 30, 'pillar', c.x, c.y); } return; }
-      const px = out * ox; r.x += px * q * Math.min(1, 16 * dt); r.y -= px * s * Math.min(1, 16 * dt); r.tx = r.x + out * q * 26; if (!same || c.round) hit(r, c.x, 'car');
+      const px = out * ox; r.x += px * q * Math.min(1, 16 * dt); r.y -= px * s * Math.min(1, 16 * dt); r.tx = r.x + out * q * 26; if (!same || c.round) hit(r, c.x, 'folk');
     });
     return k;
   }
@@ -186,8 +186,8 @@ export class Stunts {
       case 'cannon': if (Math.hypot(dx, dy) < e.r + rad * 0.4 && !(r.gunId === e.id)) { r.gun = e; r.gunId = e.id; r.gunT = 0; r.brake = 0; r.dash = 0; ev('load', r, 0, '', e.x, e.y); } return true;
       case 'juggle': if (jugZ(e, t) < LOW && Math.hypot(dx, dy) < e.r + rad * 0.7) { if (smash) { e.dead = true; ev('pop', r, e.r, 'juggle', e.x, e.y); } else hit(r, e.x, 'juggle'); } return true;
       case 'coin': if (r === me && !e.b && Math.hypot(dx, dy) < e.r + rad + 12) this.coin(e); return true;
-      case 'radar': if (r === me && !e.tt && dy > 0 && dy < 60) { e.tt = t; if (r.v > LIMIT) { r.boost = Math.max(r.boost, 1.2); gain(r, 0.2); ev('flash', r, Math.round(r.v / 4)); } else ev('slow', r, Math.round(r.v / 4)); } return true;
-      case 'toll': if (Math.abs(dy) < 15 && Math.abs(dx) < e.r && !(e.tt && t - e.tt < 1.2)) { const open = barrier(e, t); if (open < 0.6) { e.tt = t; if (!smash) { hit(r, r.x - 1, 'toll'); r.tx = r.x; } ev('snap', r, 0, '', e.x, e.y); } else if (r === me && e.a && !e.near) { e.near = true; r.boost = Math.max(r.boost, 0.8); gain(r, 0.1); ev('pass', r, 0, '', e.x, e.y); } } return true;
+      case 'timer': if (r === me && !e.tt && dy > 0 && dy < 60) { e.tt = t; if (r.v > LIMIT) { r.boost = Math.max(r.boost, 1.2); gain(r, 0.2); ev('timed', r, Math.round(r.v / 4)); } else ev('late', r, Math.round(r.v / 4)); } return true;
+      case 'valve': if (Math.abs(dy) < 15 && Math.abs(dx) < e.r && !(e.tt && t - e.tt < 1.2)) { const open = barrier(e, t); if (open < 0.6) { e.tt = t; if (!smash) { hit(r, r.x - 1, 'valve'); r.tx = r.x; } ev('snap', r, 0, '', e.x, e.y); } else if (r === me && e.a && !e.near) { e.near = true; r.boost = Math.max(r.boost, 0.8); gain(r, 0.1); ev('pass', r, 0, '', e.x, e.y); } } return true;
       case 'amp': {
         if (Math.abs(dy) > e.r + rad * 0.5) return true; const front = ampX(e, t), dir = e.a < 0 ? 1 : -1, in_ = (front - r.x) * dir + rad * 0.8; if (in_ <= 0) { if (r === me && !e.near && in_ > -26 && ampOut(e, t) > 0.7 && r.inv <= 0) { e.near = true; gain(r, 0.08); ev('near', r); } return true; }
         if (r.mega <= 0) { r.x += dir * Math.min(in_, 900 * dt); r.tx = Math.max(r.tx * dir, r.x * dir + 34) * dir; if (ampOut(e, t) > 0.3 && in_ > 6) { if (r.dash > 0) return true; if (hit(r, r.x - dir * 9, 'amp')) r.tx = r.x + dir * 70; } } return true;
@@ -207,15 +207,15 @@ export class Stunts {
       const eta = t + (e.y - r.y) / v; for (let i = 0; i < n; i++) { const x = line(i, e.y), d = Math.abs(x - e.x); switch (e.k) {
         case 'tramp': if (d < e.r) cost[i] -= 0.9 * bold; break; case 'cannon': if (d < e.r) cost[i] -= 0.8 * bold; break;
         case 'juggle': if (d < e.r + 22 && jugZ(e, eta) < LOW + 34) cost[i] += 2.6; break;
-        case 'toll': if (d < e.r + 6 && barrier(e, eta) < 0.75) cost[i] += 2.2; break;
+        case 'valve': if (d < e.r + 6 && barrier(e, eta) < 0.75) cost[i] += 2.2; break;
         case 'pane': if (d < e.r + 14) cost[i] += e.a ? (d < e.r - 18 ? -0.8 : 1) : 2.4; break;
         case 'amp': { const dir = e.a < 0 ? 1 : -1, q = Math.max(ampOut(e, eta), ampOut(e, eta - 0.09), ampOut(e, eta + 0.09)), home = e.a < 0 ? e.lo : e.hi, f = home + (e.x - home) * (0.13 + 0.87 * q); if ((f - x) * dir > -26) cost[i] += 2.6; break; }
       } }
     });
-    if (L.zone('road', r.y + look * 0.5) || L.zone('circle', r.y + look * 0.5) || L.zone('circle', r.y + 40)) this.ahead(r, look, (c, x, y) => { for (let i = 0; i < n; i++) { const d = Math.abs(line(i, y) - x), w = c.w * Math.abs(Math.cos(c.a)) + c.l * Math.abs(Math.sin(c.a)); if (c.k === 'ramp' && c.v > 0) { if (d < c.w - 6) cost[i] -= 1.2; else if (d < c.w + 20) cost[i] += 2; } else if (d < w + 22) cost[i] += c.v < 0 || c.round ? 3 : 2; } });
+    if (L.zone('tube', r.y + look * 0.5) || L.zone('gland', r.y + look * 0.5) || L.zone('gland', r.y + 40)) this.ahead(r, look, (c, x, y) => { for (let i = 0; i < n; i++) { const d = Math.abs(line(i, y) - x), w = c.w * Math.abs(Math.cos(c.a)) + c.l * Math.abs(Math.sin(c.a)); if (c.k === 'giant' && c.v > 0) { if (d < c.w - 6) cost[i] -= 1.2; else if (d < c.w + 20) cost[i] += 2; } else if (d < w + 22) cost[i] += c.v < 0 || c.round ? 3 : 2; } });
   }
-  /** Cars that will be in the way within reach, and where they will be met. */
-  private ahead(r: { x: number; y: number; v: number }, look: number, f: (c: Car, x: number, y: number) => void) {
+  /** Travellers that will be in the way within reach, and where they will be met. */
+  private ahead(r: { x: number; y: number; v: number }, look: number, f: (c: Folk, x: number, y: number) => void) {
     const { level: L } = this.q, t = this.q.t, v = Math.max(200, r.v), T = look / v;
     for (const q of [0.25, 0.55, 0.85]) { const dt = q * T, y = r.y + v * dt, m = 0.16 * T * v + 20; L.traffic(y - m - 90, y + m + 90, t + dt, (c) => { if (c.on > 0.3 && !this.wrecks.has(c.id) && Math.abs(c.y - y) < c.l + m) f(c, c.x, y); }); }
   }

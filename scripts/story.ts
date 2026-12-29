@@ -9,7 +9,7 @@ import { faults } from './open';
 const what = process.argv[2] ?? 'all', N = Number(process.argv[3] ?? 24), only = Number(process.argv[4] ?? 0) - 1, shard = process.argv[5], of = 8;
 const list = STORY.map((_, i) => i).filter((i) => playable(i) && (only < 0 || only === i)), name = (i: number) => `${String(i + 1).padStart(2)}. ${STORY[i].name[0]}`;
 /** Things that hurt or chase: banned from the first three levels. */
-const NASTY = ['spike', 'bact', 'gate', 'rotor', 'boulder', 'worm', 'acid', 'whirl', 'curtain', 'juggle', 'amp', 'toll', 'pane'];
+const NASTY = ['spike', 'bact', 'gate', 'rotor', 'boulder', 'worm', 'acid', 'whirl', 'curtain', 'juggle', 'amp', 'valve', 'pane'];
 /** Somebody who has raced here dozens of times: knows what comes next, takes the shortcuts, never dawdles. */
 const EXPERT: Skill = { name: 'expert', rate: 5.6, jitter: 0.05, react: 0.1, blunder: 0.01, sprint: 9.2, knows: true };
 const CAST = [...SKILLS.filter((s) => !s.lazy), EXPERT, ...SKILLS.filter((s) => s.lazy)];

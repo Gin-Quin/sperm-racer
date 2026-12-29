@@ -8,7 +8,7 @@ export type Kind =
   | 'nuc' | 'gene' | 'shield' | 'ring' | 'bumper' | 'whirl' | 'baby'
   | 'bubble' | 'pillar' | 'spike' | 'bact' | 'curtain' | 'gate' | 'rotor' | 'acid' | 'boulder' | 'worm'
   // Only on the circuits: see `stunts.ts`.
-  | 'tramp' | 'hoop' | 'bull' | 'cannon' | 'juggle' | 'radar' | 'toll' | 'amp' | 'pane' | 'coin';
+  | 'tramp' | 'hoop' | 'bull' | 'cannon' | 'juggle' | 'timer' | 'valve' | 'amp' | 'pane' | 'coin';
 
 export interface Ent {
   id: number; k: Kind; x: number; y: number; r: number;
@@ -28,22 +28,22 @@ export type LaneKind = 'letters' | 'turbo' | 'capsule' | 'shield' | 'pinball' | 
 /** A fork: where it splits, and what each path has to offer. */
 export interface Fork { id: number; y: number; end: number; /** Where the choice is made, and the signs go away. */ gate: number; lanes: { k: LaneKind; x: number }[] }
 
-/** A stretch of a circuit with a rule of its own: a flight, a road, a roundabout, a dance floor, dancing walls, a mirror, a picture turned over, a chase, the belly of Josiane, the dark, a change of colours. */
-export type ZoneKind = 'fly' | 'road' | 'circle' | 'dance' | 'eq' | 'mirror' | 'flip' | 'chase' | 'belly' | 'dark' | 'mood';
+/** A stretch of a circuit with a rule of its own: a flight, a tube full of travellers, the way round the gland, a dance floor, dancing walls, a mirror, a picture turned over, a chase, the belly of Josiane, the dark, a change of colours. */
+export type ZoneKind = 'fly' | 'tube' | 'gland' | 'dance' | 'eq' | 'mirror' | 'flip' | 'chase' | 'belly' | 'dark' | 'mood';
 export interface Zone {
   id: number; k: ZoneKind; y0: number; y1: number;
   /** Height of a flight, share of the width taken by dancing walls, smallest lead over Josiane. */ h: number;
-  /** Speed of a flight, slowest pace of Josiane, turns of a roundabout. */ v: number;
-  /** Pattern or columns of a dance floor, cars of a roundabout, seconds between two hiccups, step of the music. */ n: number;
-  /** Middle and radius of a roundabout. */ x: number; r: number;
+  /** Speed of a flight, slowest pace of Josiane, turns of the traffic round the gland. */ v: number;
+  /** Pattern or columns of a dance floor, travellers round the gland, seconds between two hiccups, step of the music. */ n: number;
+  /** Middle of the gland, and radius of the way round it. */ x: number; r: number;
   lanes: Lane[]; look?: Look;
 }
-/** One lane of traffic. `v` below zero: straight at you. `ramps`: share of the lorries you can take off from. */
+/** One lane of a tube. `v` below zero: straight at you. `ramps`: share of the giants, whose springy backs you can take off from. */
 export interface Lane { xs: Float32Array; v: number; gap: number; seed: number; ramps: number }
-export const CARS = ['mini', 'taxi', 'van', 'ramp', 'bus', 'ambulance'] as const;
-/** Half width and half length of each vehicle. */
-export const SIZE: Record<(typeof CARS)[number], [number, number]> = { mini: [27, 42], taxi: [27, 48], van: [30, 56], ramp: [33, 88], bus: [33, 96], ambulance: [31, 62] };
-export interface Car { id: number; k: (typeof CARS)[number]; x: number; y: number; w: number; l: number; /** Forward speed, and heading in radians from straight ahead. */ v: number; a: number; /** Below 1 as it comes in or goes away: harmless. */ on: number; round: boolean }
+export const FOLK = ['chubby', 'lacto', 'mucus', 'giant', 'conga', 'pill'] as const;
+/** Half width and half length of each traveller. */
+export const SIZE: Record<(typeof FOLK)[number], [number, number]> = { chubby: [27, 42], lacto: [27, 48], mucus: [30, 56], giant: [33, 88], conga: [33, 96], pill: [31, 62] };
+export interface Folk { id: number; k: (typeof FOLK)[number]; x: number; y: number; w: number; l: number; /** Forward speed, and heading in radians from straight ahead. */ v: number; a: number; /** Below 1 as it comes in or goes away: harmless. */ on: number; round: boolean }
 
 /** Spacing of the samples that describe banks, islands and bands. */
 export const DS = 20;
@@ -94,18 +94,18 @@ export class Level {
   zone(k: ZoneKind, y: number): Zone | null { const l = this.by[k]; if (l) for (const z of l) if (y >= z.y0 && y < z.y1) return z; return null; }
   /** A bank as it is right now, dancing or not. */
   edge(side: number, y: number) { const x = at(side < 0 ? this.lo : this.hi, y), z = this.by.eq && this.zone('eq', y); return z ? x - side * eqOut(z, side, y, this.now) * 2 * this.hw(y) : x; }
-  /** Every vehicle between two heights, at a given time. */
-  traffic(y0: number, y1: number, t: number, f: (c: Car) => void) {
-    for (const z of this.by.road ?? []) if (z.y1 > y0 && z.y0 < y1) z.lanes.forEach((q, j) => {
+  /** Every traveller between two heights, at a given time. */
+  traffic(y0: number, y1: number, t: number, f: (c: Folk) => void) {
+    for (const z of this.by.tube ?? []) if (z.y1 > y0 && z.y0 < y1) z.lanes.forEach((q, j) => {
       const len = z.y1 - z.y0, n = Math.max(1, Math.floor(len / q.gap)), gap = len / n, s = q.v * t, a = Math.max(0, y0 - z.y0), b = Math.min(len, y1 - z.y0);
       for (let i = Math.floor((a - s) / gap) - 1; i <= Math.ceil((b - s) / gap); i++) {
         const k = ((i % n) + n) % n, o = i * gap + s + (n2(k, q.seed) - 0.5) * gap * 0.3, p = ((o % len) + len) % len; if (p < a || p > b) continue;
-        const u = n2(k, q.seed + 7), kind = q.v > 700 ? 'ambulance' : u < q.ramps ? 'ramp' : u < q.ramps + (1 - q.ramps) * 0.42 ? 'mini' : u < q.ramps + (1 - q.ramps) * 0.68 ? 'taxi' : u < q.ramps + (1 - q.ramps) * 0.88 ? 'van' : 'bus', [w, l] = SIZE[kind];
+        const u = n2(k, q.seed + 7), kind = q.v > 700 ? 'pill' : u < q.ramps ? 'giant' : u < q.ramps + (1 - q.ramps) * 0.42 ? 'chubby' : u < q.ramps + (1 - q.ramps) * 0.68 ? 'lacto' : u < q.ramps + (1 - q.ramps) * 0.88 ? 'mucus' : 'conga', [w, l] = SIZE[kind];
         f({ id: z.id * 1e5 + j * 1e3 + k, k: kind, x: at(q.xs, p), y: z.y0 + p, w, l, v: q.v, a: Math.atan(slope(q.xs, p)) + (q.v < 0 ? Math.PI : 0), on: Math.min(1, p / 200, (len - p) / 200), round: false });
       }
     });
-    for (const z of this.by.circle ?? []) if (z.y1 > y0 && z.y0 < y1) for (let i = 0; i < z.n; i++) {
-      const a = (i / z.n) * Math.PI * 2 + z.v * t, y = (z.y0 + z.y1) / 2 + z.r * Math.sin(a); if (y < y0 || y > y1) continue; const k = CARS[Math.floor(n2(i, z.id) * 3)], [w, l] = SIZE[k];
+    for (const z of this.by.gland ?? []) if (z.y1 > y0 && z.y0 < y1) for (let i = 0; i < z.n; i++) {
+      const a = (i / z.n) * Math.PI * 2 + z.v * t, y = (z.y0 + z.y1) / 2 + z.r * Math.sin(a); if (y < y0 || y > y1) continue; const k = FOLK[Math.floor(n2(i, z.id) * 3)], [w, l] = SIZE[k];
       f({ id: z.id * 1e5 + i, k, x: z.x + z.r * Math.cos(a), y, w, l, v: z.r * z.v * Math.cos(a), a: -a, on: 1, round: true });
     }
   }
@@ -191,7 +191,7 @@ export const jugZ = (e: Ent, t: number) => 175 * Math.abs(Math.sin(Math.PI * (t 
 export const LOW = 52;
 /** A cannon sways from side to side, from -1 to 1. `a`: how far it shoots, `b`: how far to the side at most. */
 export const sway = (e: Ent, t: number) => Math.sin(t * 2.5 + e.ph);
-/** A toll barrier, from 0 (shut) to 1 (open). `a`: always open. */
+/** A valve across the tube, from 0 (shut) to 1 (open). `a`: always open. */
 export const barrier = (e: Ent, t: number) => (e.a ? 1 : Math.max(0, Math.min(1, 0.5 + 2.6 * Math.sin(t * 1.5 + e.ph))));
 /** Dance floor: rows of tiles, some of which light up with every beat. */
 export const TILE = 118;

@@ -84,7 +84,7 @@ export const TWIST_TXT: Record<Twist, { n: Bi; d: Bi }> = {
 };
 export const SHAPE_TXT: Record<Shape, Bi> = { mixed: ['un peu de tout', 'a bit of everything'], maze: ['chemins multiples', 'many paths'], open: ['grands lacs', 'wide lakes'], gut: ['virages serrés', 'tight bends'] };
 /** What waits at the end of each path of a fork. */
-export const LANE_TXT: Record<LaneKind, Bi> = { letters: ['Lettres', 'Letters'], turbo: ['Turbo', 'Turbo'], capsule: ['Capsule', 'Capsule'], shield: ['Bouclier', 'Shield'], pinball: ['Flipper', 'Pinball'], pipe: ['Tuyau', 'Pipe'], calm: ['Tranquille', 'Quiet'], air: ['Par les airs', 'Through the air'], guns: ['Canons', 'Cannons'], wrong: ['Sens interdit', 'No entry'], floor: ['Rebonds', 'Bounces'], glass: ['Miroirs', 'Mirrors'],
+export const LANE_TXT: Record<LaneKind, Bi> = { letters: ['Lettres', 'Letters'], turbo: ['Turbo', 'Turbo'], capsule: ['Capsule', 'Capsule'], shield: ['Bouclier', 'Shield'], pinball: ['Flipper', 'Pinball'], pipe: ['Tuyau', 'Pipe'], calm: ['Tranquille', 'Quiet'], air: ['Par les airs', 'Through the air'], guns: ['Canons', 'Cannons'], wrong: ['À contresens', 'Wrong way'], floor: ['Rebonds', 'Bounces'], glass: ['Miroirs', 'Mirrors'],
   sealed: ['Passage secret', 'Secret passage'] };
 
 /** The Egg has opinions. */
