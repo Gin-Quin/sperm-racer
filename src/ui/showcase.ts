@@ -17,6 +17,7 @@ import { CIRCUIT_THEME, COINS, LOOKS, PLACES } from '../world';
 import { formSwitch, shown } from './forms';
 import { ibtn } from './icons';
 import { shareBeast, shareShelf, syncShelf } from './share';
+import { statsOf } from './stats';
 import { trails } from './trail';
 import { create, evolve, geneStars, instincts, mutate, replay, retouch, starsOf } from './workshop';
 
@@ -26,7 +27,7 @@ const many = (n: number, one: string, more: string) => `${n} ${n > 1 ? more : on
 /** A glass case with its nameplate. */
 function showcaseOf(b: { name: string; pack: string; genes?: string }, tap: () => void, tag?: string) {
   const w = Math.min(200, (ui.clientWidth - 48) / 2);
-  return h('button', { type: 'button', class: 'case', onclick: () => { audio.unlock(); audio.fx.ui(); tap(); } }, h('div', { class: 'window' }, beastView(w, w * 1.02, () => b.pack, { home: true, still: true, pad: 8, top: tag && shown.form === 'sperm' ? 30 : 0, ...faceOf(b) }), tag && h('span', { class: 'tag y' }, tag)), h('div', { class: 'plate' }, h('b', null, b.name), h('small', null, tr(`niveau ${levelOf(b as Beast)}`, `level ${levelOf(b as Beast)}`))));
+  return h('button', { type: 'button', class: 'case', onclick: () => { audio.unlock(); audio.fx.ui(); tap(); } }, h('div', { class: 'window' }, beastView(w, w * 1.02, () => b.pack, { home: true, still: true, pad: 8, top: tag && shown.form === 'sperm' ? 30 : 0, ...faceOf(b) }), tag && h('span', { class: 'tag y' }, tag)), h('div', { class: 'plate' }, h('b', null, b.name), h('small', null, tr(`niveau ${levelOf(b)}`, `level ${levelOf(b)}`))));
 }
 
 let tab: 'beasts' | 'atlas' = 'beasts', drawer: Cat = 'eyes';
@@ -45,7 +46,7 @@ function plaque(b: Exhibit & { races?: number }) {
   return h('div', { class: 'paper' }, h('div', { class: 'row between' }, h('div', { class: 'grow' }, h('h2', null, b.name), h('p', { class: 'latin' }, species(body))), h('div', { class: 'badge' }, h('small', null, tr('niveau', 'level')), n)),
     h('p', { class: 'sm' }, h('b', null, title(n)), next ? tr(` · ${next.n} au niveau ${next.at}`, ` · ${next.n} at level ${next.at}`) : ''),
     next && h('div', { class: 'meter' }, h('i', { style: `width:${Math.max(4, Math.round((n / next.at) * 100))}%` })),
-    h('p', { class: 'sm' }, [b.races !== undefined && many(b.races, tr('course', 'race'), tr('courses', 'races')), many(b.wins, tr('podium', 'podium'), 'podiums'), many(b.firsts, tr('victoire', 'win'), tr('victoires', 'wins'))].filter(Boolean).join(', ') + '.'),
+    h('p', { class: 'sm' }, [b.races !== undefined && many(b.races, tr('course', 'race'), tr('courses', 'races')), many(b.wins, tr('podium', 'podium'), 'podiums'), many(b.firsts, tr('victoire', 'win'), tr('victoires', 'wins'))].filter(Boolean).join(', ') + '.'), statsOf(b),
     big.length > 0 && h('ul', { class: 'traits' }, big.map((p) => h('li', null, h('b', null, bi(p.n)), ' ', starsOf(p), h('br', null), bi(p.d)))),
     (own.length > 0 || soon) && h('div', { class: 'genome' }, h('h3', null, tr('Mutations du spermatozoïde', 'Mutations of the sperm')), own.map((s) => { const g = genes[s]!; return h('div', { class: 'gene' }, emblemView(42, g.c), h('p', { class: 'sm' }, h('b', null, geneName(g.c, s)), geneStars(g.lv), h('br', null), geneDesc(g.c, s))); }), instincts(genes).map((x) => h('p', { class: 'sm' }, h('b', null, tr(`Famille ${x.name} : `, `${x.name} family: `)), x.text, '.')), soon && h('p', { class: 'sm dim' }, tr(`Une mutation à choisir au niveau ${soon}.`, `A mutation to choose at level ${soon}.`))),
     h('p', { class: 'sm dim' }, tr(`Éclos le ${day}`, `Hatched on ${day}`)));
@@ -95,7 +96,7 @@ export async function visit(id: string, beast?: string) {
 const duel = (s: Shelf, first?: Exhibit) => { const l = [...s.beasts].sort((a, b) => Number(b === first) - Number(a === first) || b.pack.length - a.pack.length).slice(0, 9); nav.play(l.map((b) => ({ name: b.name, pack: b.pack, genes: b.genes }))); };
 const mine = () => btn(save.beasts.length ? tr('Mes créatures', 'My creatures') : tr('Créer la mienne', 'Make my own'), () => { address('/'); if (save.beasts.length) showcase(); else nav.play(); }, 'teal');
 function shelves(s: Shelf) {
-  const lv = s.beasts.reduce((a, b) => a + levelOf(b as Beast), 0);
+  const lv = s.beasts.reduce((a, b) => a + levelOf(b), 0);
   show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr(`La vitrine ${de(s.owner)}`, `${s.owner}’s showcase`)), close(nav.home)), h('div', { class: 'row between' }, h('p', null, `${many(s.beasts.length, tr('créature', 'creature'), tr('créatures', 'creatures'))}, ${many(lv, tr('évolution', 'evolution'), tr('évolutions', 'evolutions'))}.`), formSwitch(shown, () => shelves(s)).el),
     h('div', { class: 'cases' }, s.beasts.map((b) => showcaseOf(b, () => guest(s, b)))), h('div', { class: 'grow' }), h('div', { class: 'foot' }, h('div', { class: 'row' }, btn(tr('Les défier', 'Challenge them'), () => duel(s), 'go'), mine()))));
 }

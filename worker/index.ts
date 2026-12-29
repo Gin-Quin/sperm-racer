@@ -62,7 +62,7 @@ async function shelfApi(req: Request, env: Env): Promise<Response> {
   const beasts: Exhibit[] = [];
   for (const x of (Array.isArray(j.beasts) ? j.beasts.slice(0, MAX_EXHIBITS) : []) as Partial<Exhibit>[]) {
     if (!x || typeof x !== 'object' || !goodPack(x.pack) || typeof x.id !== 'string' || !/^[a-z0-9]{4,24}$/.test(x.id)) continue;
-    beasts.push({ id: x.id, name: clean(x.name, 22, '?'), born: Math.floor(num(x.born, 0, 4e12)), wins: Math.floor(num(x.wins, 0, 99999)), firsts: Math.floor(num(x.firsts, 0, 99999)), pack: x.pack, genes: goodGenes(x.genes) ? x.genes : BARE });
+    beasts.push({ id: x.id, name: clean(x.name, 22, '?'), born: Math.floor(num(x.born, 0, 4e12)), wins: Math.floor(num(x.wins, 0, 99999)), firsts: Math.floor(num(x.firsts, 0, 99999)), pack: x.pack, genes: goodGenes(x.genes) ? x.genes : BARE, ...(typeof x.fast === 'number' && { fast: Math.floor(num(x.fast, 0, 99999)) }) });
   }
   if (!beasts.length) return none('empty', 400);
   return (await shelf.write({ owner: clean(j.name, 14, '?'), at: Date.now(), beasts })) ? Response.json({ id }) : none('slow down', 429);

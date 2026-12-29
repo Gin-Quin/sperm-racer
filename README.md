@@ -18,6 +18,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/generate.ts` | Construction de la piste : rives, îles, chemins, obstacles, bonus |
 | `src/tracks.ts` | Les cinq circuits, dessinés à la main avec les outils de `generate.ts` |
 | `src/story.ts`, `src/chapters.ts` | Le scénario : textes, nouveautés, rivaux et Ovule de chaque niveau, puis les pistes dessinées à la main |
+| `src/ui/stats.ts` | Les chiffres de la fiche d'une créature et leurs commentaires |
 | `src/ui/story.ts` | Le choix d'un niveau et l'explication de ses nouveautés |
 | `src/intro/` | La cinématique d'intro : `marks.ts` (instants de la voix et sous-titres), `film.ts` (ordre des plans), les plans, `score.ts` (sons et musique) |
 | `src/ui/intro.ts` | Lecture du film, bouton Passer, raccord avec l'éclosion de la première créature |

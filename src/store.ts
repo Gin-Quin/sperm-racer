@@ -8,7 +8,7 @@ import { CIRCUIT_THEME, CIRCUITS, COINS, type EggKind } from './world';
 /** What the player has done on a level of the story. `far`: how much of it was covered at best, out of 100. `place` and `time`: best ones, 0 before the first finish. */
 export interface Feat { met: boolean; far: number; place: number; time: number }
 /** One creature of the collection. Its level is the number of layers in `pack`: one per race won. */
-export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** Mutations its own levels have already handed out, to itself or to another creature. Below zero, it has some to choose again. */ given: number; /** What it leaves behind: see `draw/trail.ts`. */ trail: number; /** Speed training: best speed (km/h), best acceleration (km/h per second), kilometres covered in all. */ speed: { top: number; acc: number; km: number } }
+export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** Mutations its own levels have already handed out, to itself or to another creature. Below zero, it has some to choose again. */ given: number; /** What it leaves behind: see `draw/trail.ts`. */ trail: number; /** Speed training: best speed (km/h), best acceleration (km/h per second), kilometres covered in all. */ speed: { top: number; acc: number; km: number }; /** Best speed in a real race, training left out (km/h), 0 before the first one. */ fast: number }
 interface Save {
   key: string; name: string; lang: Lang; music: boolean; sound: boolean; haptics: boolean; /** Easy mode: the creature wiggles by itself. */ lazy: boolean;
   nuc: number; own: string[];
@@ -32,8 +32,8 @@ const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 
 export const newSeed = () => Math.floor(Math.random() * 1e9);
 const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, feats: [], eggs: {}, tuto: false, intro: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });
 
-export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, given: 0, trail: 0, speed: { top: 0, acc: 0, km: 0 } });
-export const levelOf = (b: Beast) => b.pack.length / 8 - 1;
+export const newBeast = (name: string, b: Body): Beast => ({ id: rnd().slice(0, 10), name, born: Date.now(), races: 0, wins: 0, firsts: 0, pack: packBody(b), todo: [], genes: BARE, given: 0, trail: 0, speed: { top: 0, acc: 0, km: 0 }, fast: 0 });
+export const levelOf = (b: { pack: string }) => b.pack.length / 8 - 1;
 /** The level behind the next mutation to choose. */
 export const dueLevel = (b: Beast) => MILESTONES[Math.max(0, b.given)];
 /** Mutations earned by the levels of a creature and not handed out yet. */
@@ -47,7 +47,7 @@ function upgrade(j: Partial<Save> & { trail?: number }): Save {
   // Before 27 December 2026 nobody kept track of the Eggs met: the plain one waits at the end of the first races, and a finished circuit gives its own away.
   if (!j.eggs) { s.eggs = s.runs ? { plain: 0 } : {}; CIRCUITS.forEach((c, i) => { if (s.laps[i] !== null || s.homes.includes(CIRCUIT_THEME + i)) s.eggs[c.egg] = 0; }); }
   // The trail used to be the same for the whole collection.
-  for (const b of s.beasts) { b.trail ??= j.trail ?? 0; b.speed ??= { top: 0, acc: 0, km: 0 }; if (!goodGenes(b.genes)) b.genes = BARE; b.given ??= 0; if (b.genes.slice(8) !== '--') { b.given -= Number(b.genes[9]); b.genes = b.genes.slice(0, 8) + '--'; } } // powers are gone: whoever carried one chooses again
+  for (const b of s.beasts) { b.trail ??= j.trail ?? 0; b.speed ??= { top: 0, acc: 0, km: 0 }; b.fast ??= 0; if (!goodGenes(b.genes)) b.genes = BARE; b.given ??= 0; if (b.genes.slice(8) !== '--') { b.given -= Number(b.genes[9]); b.genes = b.genes.slice(0, 8) + '--'; } } // powers are gone: whoever carried one chooses again
   return s;
 }
 function load(): Save { try { const j = localStorage.getItem(KEY); return j ? upgrade(JSON.parse(j) as Partial<Save>) : upgrade({ beasts: [] }); } catch { return upgrade({ beasts: [] }); } }
@@ -57,6 +57,8 @@ export function syncPrefs() { prefs.music = save.music; prefs.sound = save.sound
 syncPrefs(); persist();
 
 export const current = () => save.beasts.find((b) => b.id === save.cur) ?? save.beasts[0] ?? null;
+/** A race is over: keeps its top speed if this creature never went faster. Says whether an earlier record fell. */
+export function clocked(b: Beast, kmh: number) { const was = b.fast; b.fast = Math.max(was, kmh); return was > 0 && kmh > was; }
 export function meet(ids: number[]) { const s = new Set(save.seen); let n = 0; for (const i of ids) if (!s.has(i)) { s.add(i); n++; } if (n) save.seen = [...s]; return n; }
 /** The player stood in front of this Egg: it can now be fought in training. */
 export const meetEgg = (k: EggKind) => { save.eggs[k] ??= 0; };
