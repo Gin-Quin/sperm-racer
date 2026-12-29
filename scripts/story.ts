@@ -39,7 +39,7 @@ if (what === 'plan' || what === 'all') {
     let sum = 0, top = 0, c = 0; for (let y = 1000; y < l.len - 1000; y += 200) { let k = l.bands.filter((b) => b.y0 < y + 900 && b.y1 > y).length; l.near(y, y + 900, () => { k++; }); sum += k; top = Math.max(top, k); c++; }
     console.log(`\n${name(i)} : ${l.len} de long, reste ${Track.left.toFixed(0)}, ${(sum / c).toFixed(1)} choses à l’écran (${top} au plus)\n   ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
     if (Track.left < 250 || Track.left > 2600) oops(`reste ${Track.left.toFixed(0)} : ajuster la longueur`);
-    for (const e of l.ents) { const k = TAUGHT.ent[e.k]; if (!k || !known.has(k)) { oops(`${e.k} jamais expliqué`); break; } }
+    for (const e of l.ents) { if (e.k === 'own') continue; const k = TAUGHT.ent[e.k]; if (!k || !known.has(k)) { oops(`${e.k} jamais expliqué`); break; } }
     for (const b of l.bands) if (!known.has(TAUGHT.band[b.k])) oops(`${b.k} jamais expliqué`);
     for (const z of l.zones) { const k = TAUGHT.zone[z.k]; if (k && !known.has(k)) oops(`${z.k} jamais expliqué`); }
     if (l.forks.length && !known.has('fork')) oops('fourche jamais expliquée');

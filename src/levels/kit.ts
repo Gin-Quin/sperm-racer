@@ -21,7 +21,7 @@ export interface Chapter {
   theme: number; /** Another place lends its scenery and its colours; the tune and the prize stay those of `theme`. */ dress?: number;
   len: number; diff: number; egg: EggKind; /** How tough the Egg is: 1 takes some 40 strokes for each of its layers, and half as many again when it has a `fight`. */ shell: number;
   /** This Egg never blows. */ calm?: boolean;
-  /** What the Egg does to defend itself (see `boss.ts`). Without it, the usual habits of its kind. */ fight?: Fight; /** How to beat it, in a few words. */ how?: Bi;
+  /** What the Egg does to defend itself (see `boss.ts`). Without it, the usual habits of its kind. */ fight?: Fight; /** How to beat it, in a few words. */ how?: Bi; /** Its own name, and what it has to say, instead of those of its kind. */ host?: { n: Bi; say: Bi[] };
   foes: Foes;
   /** The track itself. */ lay(t: Tale): void;
   /** The signs of its forks can be read from the first race. Otherwise each path is a surprise, and says what it holds once it has been explored. */ signs?: boolean;

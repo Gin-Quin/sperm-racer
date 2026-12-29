@@ -15,7 +15,7 @@ import { makeRacer, Race } from '../race';
 import type { Trip } from '../solo';
 import { current, maxed, persist, save } from '../store';
 import { lessonsFor, LESSONS, makeStory, playable, sight, STORY, type Lesson } from '../story';
-import { EGG_TXT, howOf } from '../text';
+import { hostOf, howOf } from '../text';
 import { looksAt } from '../world';
 import { unpackBody } from '../../shared/beast';
 import { mulberry } from '../../shared/rng';
@@ -101,7 +101,7 @@ export function chapters() {
       h('b', { class: 'name' }, ok ? bi(c.name) : hint), ok && h('span', { class: 'line' }, bi(c.line)),
       ok && h('span', { class: 'bar', role: 'img', 'aria-label': tr(`${f.far} % parcourus`, `${f.far}% covered`) }, h('i', { style: `width:${f.far}%` }), h('em', null, `${f.far} %`)),
       ok && h('span', { class: 'done' }, stars(f.place ? Math.max(0, 4 - f.place) : 0), h('small', null, f.place ? `${ordinal(f.place)}, ${clock(f.time)}` : f.met ? tr('Pas encore fini', 'Not finished yet') : tr('Jamais couru', 'Never raced')), f.met && pathsOf(i)),
-      ok && h('span', { class: 'loot' }, c.bare ? h('span', null, h('b', null, '???'), tr('Arrivée inconnue', 'Unknown finish')) : h('span', null, eggView(34, c.egg), bi(EGG_TXT[c.egg].n)), !maxed(current()!) && h('span', null, catView(34, prize), bi(CAT_TXT[prize].n)))));
+      ok && h('span', { class: 'loot' }, c.bare ? h('span', null, h('b', null, '???'), tr('Arrivée inconnue', 'Unknown finish')) : h('span', null, eggView(34, c.egg), bi(hostOf({ egg: c.egg, story: c }).n)), !maxed(current()!) && h('span', null, catView(34, prize), bi(CAT_TXT[prize].n)))));
   });
   const track = h('div', { class: 'track' }, pages), reel = h('div', { class: 'reel' }, track);
   const dots = STORY.map((_, i) => {
@@ -150,6 +150,6 @@ export function briefing(i: number) {
   const c = STORY[i], w = Math.min(132, ui.clientWidth * 0.32), hh = Math.min(132, Math.max(78, (ui.clientHeight - 410) / 3.3)); void keepAwake(false);
   show(screen('solid', h('div', { class: 'row between' }, h('h2', null, bi(c.name)), close(chapters)), h('p', { class: 'sm' }, h('span', { class: 'tag y' }, tr(`Niveau ${i + 1}`, `Level ${i + 1}`)), ' ', bi(c.line)),
     h('div', { class: 'trips' }, c.news.map((k) => h('div', { class: 'trip', style: 'cursor:default', 'data-lesson': k }, h('div', { class: 'peek' }, closeUp(w, hh, i, k)), h('div', { class: 'grow' }, h('b', null, bi(LESSONS[k].n)), h('p', { style: 'font-size:15px' }, bi(LESSONS[k].d)))))),
-    h('div', { class: 'row', style: 'text-align:left' }, c.bare ? h('b', { class: 'big' }, '?') : eggView(58, c.egg), h('p', { class: 'sm' }, h('b', null, c.bare ? tr('Pas d’Ovule en vue', 'No Egg in sight') : bi(EGG_TXT[c.egg].n)), h('br', null), howOf(makeStory(i, 1)))),
+    h('div', { class: 'row', style: 'text-align:left' }, c.bare ? h('b', { class: 'big' }, '?') : eggView(58, c.egg), h('p', { class: 'sm' }, h('b', null, c.bare ? tr('Pas d’Ovule en vue', 'No Egg in sight') : bi(hostOf({ egg: c.egg, story: c }).n)), h('br', null), howOf(makeStory(i, 1)))),
     h('div', { class: 'grow' }), btn(tr('En piste !', 'Let’s race!'), () => start(i), 'go')));
 }

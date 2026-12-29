@@ -21,7 +21,7 @@ export const playable = (i: number) => !!STORY[i] && !STORY[i].locked;
 /** `seed`: who turns up. The track itself never changes. */
 export function makeStory(i: number, seed: number): World {
   const c = STORY[i]; if (!playable(i)) throw new Error(`level ${i + 1} has no track yet`);
-  return { seed, theme: c.theme, dress: c.dress, look: { ...looksAt(c.dress ?? c.theme)[0], id: `s${i}.0` }, name: c.name, len: c.len, diff: c.diff, gold: false, egg: c.egg, shape: 'mixed', twist: 'none', mix: ['bubbles', 'pillars'], letters: 0, racers: c.foes.n + 1, story: { id: i, line: c.line, lay: (l) => c.lay(new Tale(l, c.toys, c.signs)), shell: c.shell, calm: !!c.calm, fight: c.fight, how: c.how, act: c.act, bare: !!c.bare } };
+  return { seed, theme: c.theme, dress: c.dress, look: { ...looksAt(c.dress ?? c.theme)[0], id: `s${i}.0` }, name: c.name, len: c.len, diff: c.diff, gold: false, egg: c.egg, shape: 'mixed', twist: 'none', mix: ['bubbles', 'pillars'], letters: 0, racers: c.foes.n + 1, story: { id: i, line: c.line, lay: (l) => c.lay(new Tale(l, c.toys, c.signs)), shell: c.shell, calm: !!c.calm, fight: c.fight, how: c.how, host: c.host, act: c.act, bare: !!c.bare } };
 }
 /** The rivals of a level: as strong as the level says, whatever the player has won or lost before. `looks`: how evolved they look. */
 export function storyBots(i: number, seed: number, looks = 2 + i * 3): Racer[] {

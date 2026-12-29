@@ -16,7 +16,7 @@ import { bi, ordinal, tr, type Bi } from './i18n';
 import { Thumb } from './input';
 import { at, type Fork } from './level';
 import { BROOD, calm, gust, layerOf, onward, Race, standing, WARN, waveY, wavesPast, type Ev, type Input, type Racer, KM } from './race';
-import { EGG_TXT, howOf, LANE_TXT, LEAD, PASS, PASSED } from './text';
+import { hostOf, howOf, LANE_TXT, LEAD, PASS, PASSED } from './text';
 
 interface Part { x: number; y: number; vx: number; vy: number; g: number; t: number; life: number; r: number; k: number; c: string; rot: number; world: boolean }
 interface Pop { s: string; t: number; c: string; big: boolean }
@@ -56,7 +56,7 @@ export class Stage {
   private cam = { x: 0, y: 0, z: 1 }; private low = 0.62; /** How much the picture shakes. */ shake = 0; private flash = 0; private flashC = '#fff';
   private last = 0; private t = 0; private dpr = 1; private q = 1; private slowN = 0; private rankSeen = 0; private rankPop = 0; private count = 9; private auto = 0;
   private hudHot: Record<string, number> = {}; private rel: Racer | null = null;
-  topSpeed = 0;
+  topSpeed = 0; /** No letters on this track: nothing to collect, nothing to show. */ private lettered = true;
   /** When the alarm went off, and what the Egg was doing a moment ago. */
   private warned = -9; private lungs = 0;
   /** Moves answered since the page was opened: the ghost thumb stops showing what is known. */
@@ -87,7 +87,7 @@ export class Stage {
   // ---------------------------------------------------------------- setup
   attract(race: Race) { this.begin(race); audio.egg(null); this.mode = 'attract'; race.t = 0; this.thumb.enabled = false; hold(false); }
   begin(race: Race) {
-    this.race = race; this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3, top: false }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
+    this.race = race; this.lettered = race.tuto || !race.level.world.story || race.level.ents.some((e) => e.k === 'nuc'); this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3, top: false }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
     this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true); audio.egg(race.tuto || race.level.world.circuit !== undefined ? null : race.level.world.egg); // the tune of a circuit has its own ending
   }
   spectate(r: Racer | null) { this.rel = r; }
@@ -355,7 +355,7 @@ export class Stage {
   private meGauges(r: Race, v: View) {
     const m = r.me; if (m.dig > 0 || (r.t < 0 && !r.tuto)) return;
     if (m.gun || m.gulp > 0) return;
-    const c = this.c, Z = v.S * v.fat, [x, y] = project(v, m.x, m.y + m.z * LIFT), big = 1 + (m.mega > 0 ? 0.7 : 0), R = 46 * Z * big, no = this.t - (this.hudHot.notyet ?? -9) < 0.45;
+    const c = this.c, Z = v.S * v.fat, [x, y] = project(v, m.x, m.y + m.z * LIFT), big = (1 + (m.mega > 0 ? 0.7 : 0)) * (artOf(r)?.size?.(m, r) ?? 1), R = 46 * Z * big, no = this.t - (this.hudHot.notyet ?? -9) < 0.45;
     c.lineCap = 'round';
     const arc = (a0: number, a1: number, w: number, col: string) => { c.strokeStyle = col; c.lineWidth = w * Z; c.beginPath(); c.arc(x, y, R, a0, a1); c.stroke(); };
     // Rush on the right
@@ -453,10 +453,10 @@ export class Stage {
       const ok = !this.podium || m.rank <= this.podium, z = 1 + Math.max(0, 0.35 - (this.t - this.rankPop)) * 0.9;
       if (!alone) this.text(ordinal(m.rank), 16 * k, top + 26 * k, 44 * k * z, { a: 'left', f: ok ? '#ffe45c' : '#ff8fa3' });
       if (!alone) this.text(tr(`sur ${r.racers.length}`, `of ${r.racers.length}`), 18 * k, top + 58 * k, 13 * k, { a: 'left', font: BODY, f: ok ? '#fff' : '#ffc0cc' });
-      if (siege) { standings(board, r); if (m.fin === null) { this.text(bi(EGG_TXT[r.level.world.egg].n), W - 14 * k, top + 26 * k, 27 * k, { a: 'right', f: '#ff7aa8', w: 142 * k }); this.text(tr(`couche ${layerOf(m.dig) + 1} sur 3`, `layer ${layerOf(m.dig) + 1} of 3`), W - 14 * k, top + 51 * k, 13 * k, { a: 'right', font: BODY }); } } else if (!alone) this.progress(r, k, top);
+      if (siege) { standings(board, r); if (m.fin === null) { this.text(bi(hostOf(r.level.world).n), W - 14 * k, top + 26 * k, 27 * k, { a: 'right', f: '#ff7aa8', w: 142 * k }); this.text(tr(`couche ${layerOf(m.dig) + 1} sur 3`, `layer ${layerOf(m.dig) + 1} of 3`), W - 14 * k, top + 51 * k, 13 * k, { a: 'right', font: BODY }); } } else if (!alone) this.progress(r, k, top);
     }
     // The four letters of the current sequence
-    if (!siege && !alone && (!r.tuto || m.letters > 0)) {
+    if (this.lettered && !siege && !alone && (!r.tuto || m.letters > 0)) {
       const done = m.mega > 0 && m.letters && m.letters % 4 === 0 ? 4 : m.letters % 4;
       for (let i = 0; i < 4; i++) { const x = W - (122 - i * 34) * k, y = top + 24 * k, age = this.t - (this.hudHot['letter' + i] ?? -9), full = i < done; c.fillStyle = INK; c.globalAlpha = full ? 1 : 0.4; c.beginPath(); c.arc(x, y, 16 * k, 0, 7); c.fill(); c.globalAlpha = 1; if (!full) { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2 * k; c.stroke(); }
         if (full) { c.save(); c.translate(x, y + (m.mega > 0 ? Math.sin(this.t * 14 + i) * 4 * k : 0)); const q = k * (1.12 + Math.max(0, 0.4 - age) * 2.4); c.scale(q, q); nucSprite(c, this.letters[i], boil); c.restore(); } }
@@ -470,7 +470,7 @@ export class Stage {
     const ca = this.t - (this.hudHot.chain ?? -9); if (this.chain > 1 && ca < 1.1) { c.globalAlpha = Math.min(1, (1.1 - ca) * 3); this.text(`×${this.chain}`, W / 2, H * 0.42, (62 + this.chain * 6) * k * (1 + Math.max(0, 0.16 - ca) * 3), { f: ['#fff', '#ffe45c', '#ff8a3c', '#ff4fa0'][Math.min(3, this.chain - 2)] }); c.globalAlpha = 1; }
     // Pop-ups
     if (siege && m.fin === null) { const [px, py] = project(this.view(), ...this.where(r, { ...m, dig: 0.001, slip: 0 })); this.moves(board, r, px, py); } else if (brawl) this.moves(board, r, ...project(this.view(), m.x, m.y));
-    art?.hud?.(board, r, this); if (!r.level.world.story?.bare) alarm(board, this.t - this.warned, r.level.world.gold, bi(EGG_TXT[r.level.world.egg].n), howOf(r.level.world));
+    art?.hud?.(board, r, this); if (!r.level.world.story?.bare) alarm(board, this.t - this.warned, r.level.world.gold, bi(hostOf(r.level.world).n), howOf(r.level.world));
     this.words(r, k, top, siege || brawl);
     // Countdown
     if (r.t < 0.6 && !r.tuto) {

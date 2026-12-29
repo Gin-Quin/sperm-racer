@@ -114,6 +114,8 @@ export const MOVE_TXT: Record<MoveKind, [Bi, Bi]> = {
   mash: [['FRÉTILLE !!!', 'WIGGLE!!!'], ['FRÉTILLE !!!', 'WIGGLE!!!']], goL: [['À GAUCHE !', 'GO LEFT!'], ['À GAUCHE !', 'GO LEFT!']], goR: [['À DROITE !', 'GO RIGHT!'], ['À DROITE !', 'GO RIGHT!']],
   blow: [['Il prend son souffle…', 'It takes a deep breath…'], ['TIENS BON !', 'HOLD ON!']],
 };
+/** Who waits at the end of a world: a level of the story may have an Egg like no other. */
+export const hostOf = (w: Pick<World, 'egg'> & { story?: { host?: { n: Bi; say: Bi[] } } }) => w.story?.host ?? EGG_TXT[w.egg];
 /** How to beat the Egg of a world. The very first one never blows. */
 export const howOf = (w: Pick<World, 'egg'> & { story?: { calm: boolean; how?: Bi } }) => (w.story?.how ? bi(w.story.how) : w.story?.calm ? tr('Frétille à fond, et c’est tout.', 'Wiggle like mad, and that is all.') : bi(EGG_TXT[w.egg].how));
 

@@ -5,7 +5,8 @@ import { live } from '../dom';
 import type { Level } from '../level';
 import type { EggKind } from '../world';
 import { EGG_IN, EGG_OUT, LAYERS, layerOf, standing, type Race, type Racer } from '../race';
-import { EGG_LINES, EGG_TXT } from '../text';
+import { EGG_LINES, hostOf } from '../text';
+import { artOf } from './acts';
 import { BODY, DISPLAY, INK, Pen, sprite, type C2, type P } from './ink';
 import { heartShape, put, X, Y, type View } from './things';
 
@@ -63,10 +64,10 @@ export function egg(c: C2, v: View, race: Race) {
   p.blob(0, 0, YOLK * S, YOLK * S, { f: col[0], dots: col[1], dr: 2.4, lw: 6 * S, n: 22, w: 0.012 }); p.blob(-YOLK * 0.42 * S, -YOLK * 0.36 * S, YOLK * 0.2 * S, YOLK * 0.3 * S, { f: col[2], s: false, rot: 0.6 });
   if (L.world.gold) for (let i = 0; i < 7; i++) { const a = i * 2.4 + 0.6, q = YOLK * (0.62 + (i % 3) * 0.12) * S, z = 0.6 + 0.4 * Math.sin(v.t * 4 + i * 2); p.star(Math.cos(a) * q, Math.sin(a) * q, 15 * z * S, { f: '#fffbe0', s: false, n: 4, in: 0.3 }); }
   for (const r of holes) if (r.dig > 2 / LAYERS) { cracks(c, r, S); tunnel(c, r, S, true); }
-  if (kind === 'spots') marks(p, S * 2.5, v.t, d.on && d.move === 'pop' && d.phase === 'warn' ? 1.5 : 1); cap(c, S, race); if (d.on) weak(c, S, race, v.t);
+  if (kind === 'spots') marks(p, S * 2.5, v.t, d.on && d.move === 'pop' && d.phase === 'warn' ? 1.5 : 1); cap(c, S, race); const coy = d.on && !!artOf(race)?.coy?.(race); if (d.on && !coy) weak(c, S, race, v.t);
   face(p, S * 2.5, YOLK * 0.36 * S, f, race, v.t);
   if (L.world.gold && own) p.poly(([[-62, -8], [-72, -78], [-34, -40], [0, -92], [34, -40], [72, -78], [62, -8]] as P[]).map(([x, y]): P => [x * S * 1.5, y * S * 1.5 + YOLK * 0.02 * S]), { f: '#ffd23e', lw: 6 * S });
-  c.restore(); if (d.on) glove(c, v, race); if (d.asks && d.move === 'freeze') gaze(c, v, ex, ey + YOLK * 0.36 * S, d.t);
+  c.restore(); if (d.on && !coy) glove(c, v, race); if (d.asks && d.move === 'freeze') gaze(c, v, ex, ey + YOLK * 0.36 * S, d.t);
   if (f === 'asleep') for (let i = 0; i < 3; i++) { const q = (v.t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - q; c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 6 * S; c.lineJoin = 'round'; c.font = `${(40 + i * 14) * S}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const zx = ex + (120 + q * 90 + Math.sin(q * 8) * 14) * S, zy = ey + (40 - q * 170) * S; c.strokeText('z', zx, zy); c.fillText('z', zx, zy); c.globalAlpha = 1; }
   if (air < 0) gale(c, v, ex, ey + YOLK * 0.36 * S + 80 * S, -air); else if (race.woke !== null) mutter(c, v, race, f, ex, ey);
 }
@@ -179,7 +180,7 @@ function gale(c: C2, v: View, x: number, y: number, k: number) {
 /** What it thinks of all this. */
 function mutter(c: C2, v: View, race: Race, f: Face, x: number, y: number) {
   const t = race.t - race.woke!, set: Bi[] = f === 'love' ? EGG_LINES.love : f === 'panic' ? EGG_LINES.panic : f === 'furious' ? EGG_LINES.furious : race.me.fin !== null ? EGG_LINES.late : EGG_LINES.cross, turn = Math.floor(t / 3.7), q = t % 3.7; if (v.hush || race.air || (race.duel.on && race.duel.phase !== 'calm') || q > 2.7 || q < 0.15) return;
-  const own = EGG_TXT[race.level.world.egg].say, line = f !== 'love' && turn % 2 ? own[(turn >> 1) % own.length] : set[(race.level.seed + turn) % set.length], s = bi(line), u = v.W / 400, z = u * Math.min(1, (q - 0.15) * 9) * (1 + Math.max(0, 0.3 - q) * 0.5); c.save(); c.translate(x, Math.max(190 * u, y - 52 * v.S)); c.scale(z, z); c.rotate(-0.03);
+  const own = hostOf(race.level.world).say, line = f !== 'love' && turn % 2 ? own[(turn >> 1) % own.length] : set[(race.level.seed + turn) % set.length], s = bi(line), u = v.W / 400, z = u * Math.min(1, (q - 0.15) * 9) * (1 + Math.max(0, 0.3 - q) * 0.5); c.save(); c.translate(x, Math.max(190 * u, y - 52 * v.S)); c.scale(z, z); c.rotate(-0.03);
   c.font = `800 17px ${BODY}`; const w = Math.min(330, c.measureText(s).width) / 2 + 16; new Pen(c, 5, v.boil).shape([[-w, -17], [0, -21], [w, -17], [w + 2, 13], [16, 17], [4, 33], [-7, 17], [-w - 2, 13]], { f: '#fff', lw: 3.2 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -2, 330); c.restore();
 }
 

@@ -1,41 +1,203 @@
-// 10. The Fair of Reflections. Eyes everywhere: yours, and the other one's.
+// 10. The Fair of Reflections. Every few seconds a mirror changes the rules, and one of the reflections has had enough of copying.
+import type { Act, Hand } from '../acts';
+import type { Beat, Step } from '../boss';
 import type { G } from '../generate';
-import type { Kind } from '../level';
-import { WILD, cross, door, letters, needle, one, row, shut, skittles, weave, type Chapter, type Tale } from './kit';
+import type { Ent, Kind, Zone } from '../level';
+import { makeRacer, type Input, type Race, type Racer } from '../race';
+import { cross, door, mine, needle, one, rings, shut, weave, type Chapter, type Tale } from './kit';
+
+/** Things of this level: a skittle that always gets up again (`b`: which triangle, `ph`: its place in it), and a mirror right across a small path (`b`: where that path begins). */
+export const PIN = 1, GLASS = 2;
+/** Its zones: the roller coaster, the mirror that makes everybody huge, the one that makes them tiny, the glass that cracks, the doors that change sides, the hall of mirrors, the helter-skelter. */
+export const HILLS = 1, BIG = 2, SMALL = 3, CRACK = 4, TRICK = 5, MAZE = 6, SLIDE = 7;
+/** Moves of the Egg, told by their `n`: shown in a mirror (do the opposite), or aimed at whichever of the two heads holds the ticket. */
+export const SLY = 2, REAL = 3;
+export const special = (b: Beat | null | undefined) => (b && ['goL', 'goR', 'upL', 'upR'].includes(b.m) && b.n > 1 ? b.n : 0);
+
+/** The roller coaster: one hill is that long, that high. */
+const HILL = 1800, HIGH = 84;
+export const hill = (z: Zone, y: number) => { const q = (y - z.y0) / HILL, n = Math.round((z.y1 - z.y0) / HILL); return q < 0 || q > n ? 0 : HIGH * (1 - Math.cos(q * Math.PI * 2)) / 2; };
+/** From 1 (straight up) to -1 (straight down). */
+export const slope = (z: Zone, y: number) => (hill(z, y) > 0 ? Math.sin(((y - z.y0) / HILL) * Math.PI * 2) : 0);
 
 function lay(t: Tale) {
   const both = (g: G, k: Kind, u: number, dy: number, r: number, a = 0, b = 0) => { one(g, k, u, dy, r, a, b); one(g, k, -u, dy, r, a, -b); };
+  let set = 0;
+  /** Ten skittles in a triangle. Hit the first one squarely and they all go down. */
+  const pins = (g: G, u: number, dy: number) => { const s = set++, h = g.f.h(g.y + dy); let i = 0; for (let k = 0; k < 4; k++) for (let j = 0; j <= k; j++) mine(g, PIN, u + ((j - k / 2) * 62) / h, dy + k * 58, 17, s, i++); };
+  /** A mirror from one side of a small path to the other. */
+  const glass = (g: G, dy: number) => { mine(g, GLASS, 0, dy, g.f.h(g.y + dy) - 2, g.y - 119); };
+  const hills = (y0: number) => t.own(HILLS, y0, y0 + Math.round((t.y - y0) / HILL) * HILL);
+
+  // Mirrors: the way out is the frame that does not show your face.
   t.bare(700, 235);
-  t.part(245, 3200, (g) => { t.panes(g, 600, 3, [1]); t.panes(g, 1350, 3, [0]); t.panes(g, 2100, 3, [2]); t.panes(g, 2850, 3, [0, 2]); letters(g, [0.3, 1700]); });
-  t.part(260, 2700, (g) => { t.balls(g, 300, 3, 5, 430, 1.6); g.give('shield', 0, 2400); });
-  t.part(290, 3000, (g) => { t.tramps(g, 200, [-0.5, 0.5], 640, 110, 54); one(g, 'rotor', 0, 520, 72, 0, 1.1); t.bulls(g, 840, [-0.5, 0.5]); for (let i = 0; i < 3; i++) one(g, i % 2 ? 'bumper' : 'bubble', i % 2 ? 0.45 : -0.45, 1250 + i * 350, 36); door(g, 2500, 78, 0.85); });
-  // Two of you, one line: what is good for one is good for the other.
-  let a = t.y; t.part(320, 3900, (g) => { both(g, 'ring', 0.45, 300, 38); for (let i = 0; i < 4; i++) if (i % 2) both(g, 'pillar', 0.42, 750 + i * 660, 44); else one(g, 'pillar', 0, 750 + i * 660, 52); both(g, 'baby', 0.6, 1080, 15); letters(g, [0.7, 1740], [-0.7, 2400]); both(g, 'ring', 0.4, 3500, 38); }); t.zone('mirror', a + 200, t.y);
-  t.cut(520, 3100, [
-    { k: 'glass', h: 180, f: (g, len) => { [[0], [2], [1], [0], [2]].forEach((d, i) => { if (220 + i * 580 < len - 80) t.panes(g, 220 + i * 580, 3, d); }); letters(g, [0, 510], [0, 1670]); } },
-    { k: 'guns', h: 168, f: (g, len) => { t.cannon(g, 0, 80, 1300, 110); t.hoop(g, 730, 0, 130); t.cannon(g, 0, 1406, 1300, 110, 2); t.hoop(g, 2056, 0, 130); t.bulls(g, Math.min(len - 60, 2706), [0]); } },
-  ], 200);
-  // Bumper cars, without the cars.
-  t.part(470, 3300, (g) => { for (let i = 0; i < 6; i++) for (const u of i % 2 ? [-0.62, 0, 0.62] : [-0.32, 0.32]) one(g, 'bumper', u, 250 + i * 480, 38); for (let i = 0; i < 3; i++) cross(g, 'spike', 490 + i * 960, 0.7, 0.9, i * 2); letters(g, [0.9, 1210], [-0.9, 2170], [0, 3100]); });
-  t.part(480, 2100, (g) => skittles(g, 150, 5, 'bubble', 44));
-  t.curve(-300, 225, 2300, (g) => { g.band('rail', 60, 2250, 24, weave(0.52, 1.3)); one(g, 'spike', -0.1, 1100, 18); });
-  // Mirrors again, four frames wide, and no time to admire yourself.
-  t.part(265, 3400, (g) => { t.panes(g, 350, 4, [1, 2]); t.panes(g, 950, 4, [3]); t.panes(g, 1550, 4, [0]); t.panes(g, 2150, 4, [2]); t.panes(g, 2750, 4, [1]); letters(g, [-0.75, 1250]); });
-  t.mood(1); t.leap(2100, 220, 1200, 0, [0, -0.35, 0.35]);
-  t.part(300, 3500, (g) => { t.balls(g, 300, 4, 3, 390, 1.4); one(g, 'rotor', -0.42, 1600, 74, 0, 1.2); one(g, 'rotor', 0.42, 1600, 74, 0, -1.2); t.balls(g, 2100, 4, 3, 390, 1.35); g.give('shield', 0, 1800); letters(g, [0, 3300]); });
-  // The double, with moving parts.
-  a = t.y; t.part(330, 4300, (g) => { both(g, 'rotor', 0.5, 500, 72, 0, 1.2); both(g, 'pillar', 0.74, 1100, 46); one(g, 'pillar', 0, 1100, 46); for (let i = 0; i < 3; i++) both(g, 'spike', i % 2 ? 0.28 : 0.72, 1650 + i * 450, 20); t.panes(g, 3050, 5, [1, 3]); t.panes(g, 3650, 5, [0, 4]); letters(g, [0.8, 1650], [-0.42, 4050]); }); t.zone('mirror', a + 60, t.y);
-  t.part(470, 3600, (g) => { for (let i = 0; i < 3; i++) one(g, 'whirl', i % 2 ? 0.4 : -0.4, 500 + i * 1100, 140, i % 2 ? -1 : 1); row(g, 'boulder', [0.35, -0.35, 0.3], 900, 950, 50); g.band('flow', 60, 3550, 70, (q) => 0.5 * Math.cos(((60 + q * 3490 - 500) / 1100) * Math.PI)); });
-  t.cut(560, 2700, [{ k: 'sealed', h: 168, f: (g, len) => { g.band('rail', 40, len - 40, 24, weave(0.36, 1.5)); letters(g, [0, len * 0.5]); } }, { k: 'letters', h: 178, f: (g, len) => { t.balls(g, 250, 2, 5, 440, 1.4); letters(g, [0, 470], [0, 1350]); one(g, 'ring', 0, len - 100, 40); } }], -220); shut(t, -1);
-  t.part(300, 3300, (g) => { t.tramps(g, 200, [-0.4], 600, 110, 50); t.hoop(g, 500, -0.35, 110); t.tramps(g, 820, [-0.25, 0.35], 600, 110, 48); t.hoop(g, 1120, 0.3, 110); t.bulls(g, 1420, [0.3, -0.3], 66); t.panes(g, 1950, 4, [2]); door(g, 2500, 76, 0.9, 1); cross(g, 'spike', 2950, 0.5, 1.1); });
-  // The big finish: balls, mirrors, doors.
-  t.part(290, 4300, (g) => { t.balls(g, 250, 3, 3, 400, 1.35); t.panes(g, 1500, 4, [0, 3]); door(g, 2050, 76, 0.9); t.panes(g, 2600, 4, [1]); needle(g, 0.2, 3150, 150); t.panes(g, 3750, 4, [2]); letters(g, [-0.75, 1750]); });
+  t.part(245, 2300, (g) => { t.panes(g, 450, 3, [1]); t.panes(g, 1150, 3, [0]); t.panes(g, 1850, 3, [2]); });
+  // Here comes your double. Good as gold: it does everything you do.
+  let a = t.y; t.part(320, 3000, (g) => { both(g, 'ring', 0.45, 300, 38); both(g, 'baby', 0.6, 800, 15); one(g, 'pillar', 0, 1050, 52); both(g, 'pillar', 0.42, 1650, 44); both(g, 'baby', 0.75, 1900, 15); both(g, 'ring', 0.4, 2400, 38); }); t.zone('mirror', a + 200, t.y);
+  // The roller coaster: up, down, up, down, and off the rails.
+  t.grow(270); a = t.y; t.curve(300, 270, 1500, (g) => { g.band('flow', 700, 1480, 84, () => 0.25); }); t.curve(-460, 270, 1500, (g) => { g.band('flow', 700, 1480, 84, () => -0.25); one(g, 'ring', 0, 380, 42); }); t.curve(420, 270, 1500, (g) => { g.band('flow', 700, 1480, 84, () => 0.25); one(g, 'ring', 0, 380, 42); }); hills(a);
+  t.leap(1700, 210, 1300, 0, [0, -0.35, 0.35]);
+  // The jugglers.
+  t.part(260, 2300, (g) => { t.balls(g, 300, 3, 5, 420, 1.6); });
+  // The mirror that makes you huge: a bowling alley for the whole pack.
+  t.bare(300, 300); a = t.part(500, 4100, (g) => { [0, 0.42, 0, -0.42, 0].forEach((u, i) => pins(g, u, 350 + i * 760)); }); t.own(BIG, a - 420, t.y);
+  // The picture turns over. The thumb does not.
+  a = t.part(240, 3000, (g) => { for (let i = 0; i < 4; i++) one(g, 'pillar', i % 2 ? 0.45 : -0.45, 620 + i * 480, 42); one(g, 'spike', 0, 2500, 20); one(g, 'spike', -0.62, 2680, 20); one(g, 'spike', 0.62, 2680, 20); }); t.zone('flip', a + 120, t.y - 60);
+  // Two bodies, a pane of glass in between, and not the same dangers on both sides. Then the glass gives way.
+  const half = (s: number) => (g: G) => {
+    one(g, 'ring', 0, 120, 40); one(g, 'spike', s * 0.45, 650, 20);
+    if (s < 0) { one(g, 'pillar', 0.42, 1150, 44); one(g, 'spike', -0.52, 1650, 20); one(g, 'spike', 0, 2150, 20); one(g, 'ring', 0.55, 2150, 34); }
+    else { one(g, 'spike', -0.52, 1650, 20); one(g, 'ring', -0.55, 2150, 34); }
+  };
+  t.web(345, [{ len: 3900, veins: [{ f: half(-1) }, { f: half(1) }] }], { gap: 500, wall: 26 }); { const y1 = t.y - 500; t.zone('mirror', y1 - 3860, y1); t.own(CRACK, y1 - 1150, y1 - 20); t.mood(1, y1 + 10); }
+  // Mirrors again, but somebody ahead of you moves the doors.
+  a = t.part(265, 3700, (g) => { [0, 2, 1, 0].forEach((d, i) => t.panes(g, 700 + i * 900, 3, [d])); }); t.own(TRICK, a, t.y);
+  // The mirror that makes you tiny: a gut one can hardly squeeze through, and urchins as big as houses.
+  t.grow(92); a = t.y; [150, -260, 240, -150].forEach((d, i) => t.curve(d, 92, 800, (g) => { const s = i % 2 ? 1 : -1; one(g, 'spike', s * 0.72, 330, 27); one(g, 'ring', -s * 0.3, 640, 34); })); t.own(SMALL, a - 240, t.y + 60);
+  // And the biggest slide of the fair. Nothing to think about.
+  a = t.y + 200; t.curve(420, 400, 1500, (g) => g.band('flow', 60, 1480, 125, (q) => 0.3 * Math.sin(q * 3.1))); t.curve(460, 330, 1500, (g) => { g.band('flow', 0, 1480, 120, (q) => 0.35 * Math.sin(q * 3.1)); rings(g, [0.3, 0.3], 500, 480); }); t.curve(-420, 300, 1500, (g) => { g.band('flow', 0, 1480, 115, (q) => -0.35 * Math.sin(q * 3.1)); rings(g, [-0.3, -0.3], 500, 480); }); t.own(SLIDE, a, t.y); t.leap(1900, 230, 1350, 0, [0, 0.35, -0.35]);
+  // The hall of mirrors: many small ways. The one where you come to meet yourself is shut, unless you break it.
+  a = t.y; t.web(430, [
+    { len: 860, veins: [{ f: (g) => { glass(g, 380); } }, { f: (g) => { one(g, 'ring', 0, 380, 42); } }, { f: (g) => { glass(g, 380); } }] },
+    { len: 1000, veins: [{ f: (g, l) => { needle(g, 0, 300, 110, 17); g.band('flow', 330, l - 20, 60, () => 0); } }, { f: (g) => glass(g, 420) }, { f: (g, l) => { glass(g, 420); g.band('rail', 460, l, 24, () => 0); } }, { f: (g) => { one(g, 'pillar', 0, 420, 34); } }] },
+    { len: 940, veins: [{ f: (g) => glass(g, 400) }, { w: 1.25, f: (g) => { one(g, 'rotor', 0.12, 420, 42, 0, 1.3); } }, { w: 0.8, f: (g, l) => { glass(g, 400); g.band('flow', 0, l, 50, () => 0); } }, { f: (g) => glass(g, 400) }, { f: (g) => { one(g, 'spike', 0.45, 260, 18); one(g, 'spike', -0.45, 560, 18); one(g, 'ring', 0, 760, 36); } }] },
+    { len: 1100, veins: [{ f: (g) => { one(g, 'ring', 0, 250, 40); one(g, 'spike', 0, 640, 18); } }, { w: 1.3, f: (g, l) => { glass(g, 260); glass(g, 640); g.band('rail', 0, l, 24, () => 0); } }, { f: (g) => { glass(g, 460); g.give('shield', 0, 700); } }] },
+  ], { gap: 420, wall: 38 }); t.own(MAZE, a, t.y);
+  // Upside down again, with moving parts.
+  a = t.part(280, 3100, (g) => { one(g, 'rotor', 0, 620, 72, 0, 1.2); door(g, 1250, 82, 0.8); cross(g, 'spike', 1800, 0.5, 1); one(g, 'pillar', -0.4, 2350, 46); one(g, 'spike', 0.35, 2700, 20); }); t.zone('flip', a + 60, t.y - 60);
+  // Huge, then tiny, before anybody has had time to get used to it.
+  a = t.part(500, 1900, (g) => { pins(g, -0.3, 300); pins(g, 0.2, 1150); }); t.own(BIG, a - 380, t.y);
+  t.grow(90); a = t.y; [170, -170].forEach((d, i) => t.curve(d, 90, 850, (g) => { const s = i ? 1 : -1; one(g, 'spike', s * 0.72, 330, 27); one(g, 'spike', -s * 0.74, 700, 25); })); t.own(SMALL, a - 420, t.y + 60);
+  t.cut(560, 2500, [
+    { k: 'sealed', h: 165, f: (g, len) => { g.band('rail', 40, len - 40, 24, weave(0.34, 1.5)); } },
+    { k: 'glass', h: 178, f: (g, len) => { [[1], [0], [2], [1]].forEach((d, i) => { if (250 + i * 640 < len - 80) t.panes(g, 250 + i * 640, 3, d); }); rings(g, [0, -0.6], 560, 640); } },
+    { k: 'guns', h: 168, f: (g, len) => { t.cannon(g, 0, 80, 1250, 110); t.hoop(g, 705, 0, 130); t.cannon(g, 0, 1356, 1250, 110, 2); t.hoop(g, 1980, 0, 130); t.bulls(g, Math.min(len - 60, 2606), [0]); } },
+  ], 200); shut(t, -1, 3);
+  // Night again, on the big coaster: a rail for you, a rail for the other one.
+  t.mood(0); t.grow(300); a = t.y; [340, -520, 420].forEach((d, i) => t.curve(d, 300, 1500, (g) => { for (const s of [-1, 1]) g.band('rail', i ? 0 : 80, 1500, 24, (q) => s * (0.45 + 0.16 * Math.sin(q * Math.PI * 2))); })); hills(a);
+  t.leap(1500, 190, 1350, 0, [-0.4, 0.4]);
+  // The exam: everything that lies, one after the other.
+  a = t.part(275, 4300, (g) => { t.panes(g, 500, 4, [1]); t.balls(g, 1050, 3, 2, 420, 1.4); t.panes(g, 2100, 3, [0]); door(g, 2750, 76, 0.9); t.panes(g, 3300, 3, [2]); needle(g, -0.2, 3900, 150); }); t.own(TRICK, a, t.y);
   t.done();
 }
 
+/** What the reflection has to say for itself. */
+export const TAUNTS = 5;
+const sizeOf = (n: number) => (n === BIG ? 1.35 : n === SMALL ? 0.5 : 1);
+
+export class Fair implements Act {
+  /** How big everybody is right now. */ size = new Map<Racer, number>(); private wide = new Map<Racer, number>();
+  /** The reflection, once it has walked out of the mirror. */ twin: Racer | null = null; /** When it did, and where. */ since = 0; from: [number, number] = [0, 0];
+  /** Knocks on the glass so far, and how far it has got, from 0 to 1. */ knocks = 0; crack = 0;
+  readonly wall: Zone | null; readonly own: Zone[]; private here: Zone | null = null;
+  /** Walls of mirrors whose way out moves, and when each of them did. */ rows: { y: number; l: Ent[]; to: number; t: number }[] = [];
+  /** Skittles knocked down, by triangle. */ private down: number[] = []; private last = 9; private slips = 0; private split = false; private crest = false;
+  /** What it is saying, and since when. */ says = 0; said = -99;
+  private key = -1; private wait = 0; private wrong = false;
+  constructor(readonly race: Race) {
+    const L = race.level; this.own = L.zones.filter((z) => z.k === 'own'); this.wall = L.zones.filter((z) => z.k === 'mirror')[1] ?? null; for (const r of race.racers) this.wide.set(r, r.st.radius);
+    let first = true; for (const z of this.own) if (z.n === TRICK) { const by = new Map<number, Ent[]>(); for (const e of L.ents) if (e.k === 'pane' && e.y > z.y0 && e.y < z.y1) by.set(e.y, [...(by.get(e.y) ?? []), e]); for (const [y, l] of by) { const d = l.findIndex((e) => e.a), n = l.length; if (!first) this.rows.push({ y, l, to: d === (n - 1) / 2 ? 0 : n - 1 - d, t: 0 }); first = false; } }
+  }
+  private zone(y: number) { for (const z of this.own) if (y >= z.y0 && y < z.y1) return z; return null; }
+  sizeOf(r: Racer) { return this.size.get(r) ?? 1; }
+
+  step(dt: number) {
+    const { race } = this, { me, t } = race; if (t <= 0) return; const z = me.dig > 0 ? null : this.zone(me.y);
+    if (z !== this.here) { const was = this.here; this.here = z; if (was) race.ev('mine:leave', me, was.n); if (z) race.ev('mine:enter', me, z.n); }
+    for (const r of race.racers) {
+      if (r.kind === 'net') continue; const q = r.dig > 0 ? null : this.zone(r.y), n = q?.n ?? 0, s0 = this.sizeOf(r), s = s0 + (sizeOf(n) - s0) * (1 - Math.exp(-7 * dt));
+      this.size.set(r, Math.abs(s - 1) < 0.01 ? 1 : s); if (!this.wide.has(r)) this.wide.set(r, r.st.radius); r.st.radius = this.wide.get(r)! * (n === BIG ? 1.7 : Math.min(1, s)); if (n === BIG) r.mega = Math.max(r.mega, 0.34);
+      if (!r.hop && r.dig <= 0) r.z = q && n === HILLS ? hill(q, r.y) : 0;
+    }
+    if (z?.n === HILLS) { const s = slope(z, me.y); if (s < -0.3 && !this.crest) { this.crest = true; race.ev('mine:down', me); } else if (s > 0) this.crest = false; }
+    this.glass(z); this.doors(t); this.rival(dt); this.heads();
+  }
+
+  // ---------------------------------------------------------------- the reflection
+  /** It stops copying, comes up to the glass, knocks three times, and walks through. */
+  private glass(z: Zone | null) {
+    const { race } = this, { me } = race, w = race.stunts?.twin, end = this.wall?.y1 ?? 0; if (this.twin || !w || !end) return;
+    if (z?.n === CRACK) {
+      const q = this.crack = (me.y - z.y0) / (z.y1 - z.y0), L = race.level, cx = L.cx(me.y), s = Math.sign(w.x - cx) || 1, k = Math.min(1, q * 5), hit = Math.max(0, 1 - Math.abs(((q * 4) % 1) - 0.5) * 6); w.on = true; w.t = 0;
+      w.x += (cx + s * (58 - 26 * (q > 0.2 ? hit : 0)) - w.x) * k; const n = Math.floor(q * 4 - 0.5 + 1e-6); if (n >= 0 && n + 1 > this.knocks && n < 3) { this.knocks = n + 1; race.ev('mine:knock', me, this.knocks, '', cx + s * 14, me.y); }
+      if (q > 0.965) this.out(w.x);
+    } else if (me.y > end) this.out(race.level.cx(me.y), true); // the race began further on, or was picked up again
+  }
+  private out(x: number, quiet = false) {
+    const { race } = this, { me, level: L } = race, w = race.stunts!.twin, name = [...(me.name || '?')].reverse().join(''), r = makeRacer('twin', 'bot', name.charAt(0).toUpperCase() + name.slice(1).toLowerCase(), me.skin, me.genome); w.on = false; w.t = 99;
+    Object.assign(r, { star: true, x, tx: x, px: x, y: me.y, v: Math.max(700, me.v * 1.15), rush: Math.max(1.6, me.rush), drive: 1, phase: me.phase, inv: 1.5, freeHits: 0, shield: false }); r.st.radius = this.wide.get(me) ?? r.st.radius; r.st.vmax = 405;
+    Object.assign(r.ai, { kind: 1, gap: 300, tie: 1, base: 1.12, cap: 2.7, skill: 0.92, wrist: 6, nerve: 0.4, cd: 4 });
+    race.racers.push(r); race.order.push(r); this.twin = r; this.since = race.t; this.from = [L.cx(me.y), me.y]; if (quiet) { r.y += 260; return; }
+    const y1 = r.y + 760, v = Math.max(950, me.v * 1.3), to = L.cx(y1) + (me.x - L.cx(me.y)) * 0.4; r.hop = { y0: r.y, y1, h: 125, v, vx: ((to - L.bend(y1)) - (x - L.bend(r.y))) / (760 / v), k: 'fly' }; me.boost = Math.max(me.boost, 0.6); race.freeze = 0.5; race.ev('mine:out', me, 0, r.name, L.cx(me.y), me.y); this.says = 0; this.said = race.t + 0.7;
+  }
+  /** Never far ahead, never far behind, and it jumps over whatever it does not feel like going round. */
+  private rival(dt: number) {
+    const { race, twin: r } = this, { me, level: L, t } = race; if (!r) return; const age = t - this.since;
+    if (me.fin !== null) { if (r.dig > 0 && r.fin === null && t - me.fin > 0.25) { r.dig = Math.max(r.dig, 0.996); r.trial = 0; r.ai.wrist = 12; } return; } // twins, then
+    if (r.dig <= 0) {
+      r.ai.gap = me.y > L.len - 7000 ? 520 : 130 + 330 * Math.sin(age * 0.42 + 1); if (r.hop || r.stun > 0) return;
+      let jump = false; L.near(r.y + 20, r.y + 130, (e) => { if (e.k === 'pane' && !e.a && Math.abs(e.x - r.x) < e.r + 20) jump = true; }); if (jump) r.hop = { y0: r.y, y1: r.y + 260, h: 70, v: Math.max(760, r.v), vx: 0, k: 'fly' };
+      if (t - this.said > 8.5 && Math.abs(r.y - me.y - 180) < 330 && L.len - r.y > 1800) { this.says = (this.says + 1) % TAUNTS; this.said = t; }
+      return;
+    }
+    // At the Egg it digs exactly as well as the player, a little better after each slip, a little worse after a clean run.
+    const d = race.duel; if (d.since < this.last && d.result) { if (d.result === 'lost') this.slips = Math.min(3, this.slips + 1); else if (!d.beat) this.slips = Math.max(-2, this.slips - 0.7); } this.last = d.since;
+    if (me.dig > 0) { const want = me.dig + 0.015 + 0.028 * this.slips; r.ai.wrist = Math.max(1.5, Math.min(11, 6 + (want - r.dig) * 90)); } void dt;
+  }
+
+  // ---------------------------------------------------------------- the fair
+  /** The way out of some walls moves while you are on your way. In plain sight, and with time to change your mind. */
+  private doors(t: number) {
+    if (!this.twin) return; const { me } = this.race; for (const r of this.rows) if (!r.t && me.y > r.y - 1150 && me.y < r.y - 500) { r.t = t; for (const e of r.l) e.a = 0; const e = r.l[r.to]; e.a = 1; e.dead = false; this.race.ev('mine:swap', me, 0, '', e.x, e.y); }
+  }
+  /** In its last layer, the Egg turns out to be two. */
+  private heads() { const { race } = this; if (!this.split && race.duel.on && race.duel.heat === 2) { this.split = true; race.ev('mine:split', race.me); } }
+
+  ground(r: Racer) {
+    const z = this.zone(r.y); if (!z) return 1;
+    return z.n === HILLS ? 1.08 - 0.2 * slope(z, r.y) : z.n === SMALL ? 1.06 : z.n === SLIDE ? 1.12 : 1;
+  }
+  touch(r: Racer, e: Ent, dt: number) {
+    const { race } = this, { me } = race, dx = r.x - e.x, dy = r.y - e.y;
+    if (e.a === GLASS) {
+      if (Math.abs(dy) > 20 || Math.abs(dx) > e.r + 6) return; if (r === this.twin) { e.tt = race.t; return; }
+      const p: Ent = { ...e, k: 'pane', a: 0 }, hard = r.dash > 0 || r.spin > 0 || !!r.strike; race.stunts!.touch(r, p, dt); if (p.dead) { e.dead = true; if (hard && r === me) { r.boost = Math.max(r.boost, 1.1); race.ev('mine:smash', r, 0, '', e.x, e.y); } } return;
+    }
+    if (e.a !== PIN || Math.hypot(dx, dy) > e.r + r.st.radius + 6) return;
+    if (r !== me) { e.tt = race.t; return; }
+    // Right on the nose of the first skittle: strike. Anywhere else, only what is in the way.
+    if (!e.ph && Math.abs(dx) < 30) { let n = 0; race.level.near(e.y - 10, e.y + 260, (q) => { if (q.k === 'own' && q.a === PIN && q.b === e.b) { q.dead = true; n++; race.ev('mine:pin', r, dx, '', q.x, q.y); } }); if (n > 6) { race.gain(r, 0.28); r.boost = Math.max(r.boost, 1.3); race.ev('mine:strike', r, n, '', e.x, e.y); } return; }
+    e.dead = true; this.down[e.b] = (this.down[e.b] ?? 0) + 1; race.gain(r, 0.02); race.ev('mine:pin', r, dx, '', e.x, e.y);
+  }
+  scout(r: { x: number; y: number; v: number }, look: number, n: number, line: (i: number, y: number) => number, cost: number[]) {
+    this.race.level.near(r.y + 6, r.y + look + 460, (e) => {
+      if (e.k !== 'own') return;
+      if (e.a === GLASS) { const y = e.b - 16; if (r.y < y && y < r.y + look) for (let i = 0; i < n; i++) if (Math.abs(line(i, y) - e.x) < e.r + 12) cost[i] += 1.7; }
+      else if (!e.ph && e.y < r.y + look) for (let i = 0; i < n; i++) { const d = Math.abs(line(i, e.y) - e.x); cost[i] += d < 26 ? -1 : Math.min(0.5, d / 700); }
+    });
+  }
+  /** Reading a mirror takes a moment longer, and one gets it wrong more often. */
+  hand(inp: Input, sk: Hand, dt: number, rng: () => number): boolean {
+    const d = this.race.duel, b = d.on ? d.beat : null, n = special(b); if (!b || !n) { this.key = -1; return false; }
+    const k = d.n * 32 + d.at - (d.phase === 'act' ? 32 : 0); if (k !== this.key) { this.key = k; this.wrong = rng() < sk.blunder * (n === SLY ? 1.1 : 0.4) + 0.01; this.wait = sk.react * (n === SLY ? 1.9 : 1.3) + 0.12; }
+    if ((this.wait -= dt) > 0) return n === SLY; if (!this.wrong) return false;
+    if (b.m === 'goL' || b.m === 'goR') inp.dx = Math.max(-7, Math.min(7, ((b.m === 'goL' ? 0.85 : -0.85) - d.side) * 95)); else if (d.asks) { inp.moves.push('dash'); inp.aim = b.m === 'upL' ? 0.6 : -0.6; } return true;
+  }
+}
+
+
+const sly = (m: 'goL' | 'goR' | 'upL' | 'upR', t = m === 'goL' || m === 'goR' ? 1.3 : 2): Step => ({ m, n: SLY, t, w: 0.75 }), real = (m: 'upL' | 'upR', t = 1.7): Step => ({ m, n: REAL, t, w: 1.1 });
+
 export const fair: Chapter = {
   name: ['La Foire aux Reflets', 'The Fair of Reflections'], line: ['Lequel de vous deux a payé ?', 'Which one of you two has paid?'], news: ['pane', 'juggle', 'double'],
-  theme: 11, len: 71000, diff: 0.55, egg: 'jar', shell: 1,
-  foes: { n: 9, hard: 0.58, gap: [-2100, 1050], wrist: [3.8, 8.7], tie: 1, pace: 0 },
-  poster: 'pane', toys: WILD, lay,
+  theme: 11, len: 90500, diff: 0.55, egg: 'jar', shell: 1,
+  host: { n: ['L’Ovule forain', 'The Showman Egg'], say: [['Qui a le ticket ?', 'Who has the ticket?'], ['On ne touche pas la vitre !', 'No fingers on the glass!'], ['Encore un tour ?', 'One more go?'], ['Je vois double…', 'I am seeing double…']] },
+  how: ['Dans son miroir, tout est à l’envers.', 'In its mirror, everything is the wrong way round.'],
+  fight: { first: 1.6, layers: [
+    { calm: [1.7, 2.2], combos: [['goL', 'upR', 'goR', sly('goR', 1.9)], ['upL', sly('upL', 2.6), ['beat', 3], 'charge'], ['goR', sly('goR'), 'goL', 'up']] },
+    { calm: [1.5, 1.9], combos: [[sly('goL'), sly('goR'), 'upL', sly('upL'), 'up'], [['turn', 1.4], sly('upR'), 'goL', sly('goL'), 'charge'], ['goR', 'goL', sly('goL'), ['mash', 8], sly('upR')], [sly('upL'), 'back', sly('goR'), 'upR']] },
+    { calm: [1.2, 1.6], pace: 0.86, combos: [[real('upL', 2.2), 'goR', real('upR'), 'goL', 'charge'], [real('upR'), sly('goL'), real('upL'), real('upR'), ['mash', 8], 'up'], ['goL', 'goR', real('upR'), sly('upR'), real('upL')], [['turn', 1.3], real('upR'), real('upL'), sly('goR'), 'charge']] },
+  ], words: { turn: ['TOURNE, MANÈGE !', 'SPIN THE CAROUSEL!'], beat: ['EN MUSIQUE !', 'TO THE MUSIC!'], charge: ['Prends ton élan…', 'Wind up…'] } },
+  foes: { n: 9, hard: 0.62, gap: [-2100, 1050], wrist: [3.8, 8.7], tie: 1, pace: 0 },
+  poster: 'pane', toys: ['hoops', 'babies', 'drift'], lay, act: (race) => new Fair(race),
 };

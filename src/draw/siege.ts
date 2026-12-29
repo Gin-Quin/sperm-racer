@@ -90,7 +90,7 @@ export function pimples(b: Board, d: Duel) {
 }
 
 /** A small sign for each move. */
-function sign(c: C2, m: MoveKind) {
+export function sign(c: C2, m: MoveKind) {
   const arrow = (a: number) => { c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, 9); c.lineTo(0, -9); c.moveTo(-6.5, -2.5); c.lineTo(0, -9.5); c.lineTo(6.5, -2.5); c.stroke(); c.restore(); };
   c.beginPath(); switch (m) {
     case 'up': arrow(0); return; case 'upL': arrow(-0.75); return; case 'upR': arrow(0.75); return; case 'goL': arrow(-1.571); return; case 'goR': arrow(1.571); return; case 'back': arrow(3.1416); return;
