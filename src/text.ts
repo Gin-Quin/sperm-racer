@@ -22,7 +22,7 @@ export const GENE: Record<Clade, Record<Slot, { n: Bi; d: Bi }>> = {
     head: { n: ['Langue élastique', 'Elastic tongue'], d: ['Gobe les lettres d’ADN à distance.', 'Slurps up DNA letters from afar.'] },
     tail: { n: ['Cuisses de championne', 'Champion thighs'], d: ['Ton dash va plus loin et vise des cibles plus éloignées.', 'Your dash goes further and locks on to more distant targets.'] },
     skin: { n: ['Peau rebond', 'Bouncy skin'], d: ['Toucher une paroi te propulse au lieu de te freiner.', 'Walls launch you instead of slowing you down.'] },
-    core: { n: ['Sang-froid', 'Cold blood'], d: ['Une réserve d’énergie en plus, pleine dès le départ.', 'Extra energy storage, full from the start.'] },
+    core: { n: ['Sang-froid', 'Cold blood'], d: ['Tu attends bien moins longtemps entre deux dashs, et entre deux marches arrière.', 'A much shorter wait between two dashes, and between two reverses.'] },
   },
   hen: {
     head: { n: ['Crête aérodynamique', 'Aerodynamic comb'], d: ['Plus rapide, et l’aspiration derrière les rivaux est renforcée.', 'Faster, with a stronger slipstream behind rivals.'] },
@@ -37,7 +37,7 @@ export const GENE: Record<Clade, Record<Slot, { n: Bi; d: Bi }>> = {
     core: { n: ['Réserve d’eau', 'Water tank'], d: ['Tu glisses très longtemps sans frétiller. Pouce reposé.', 'You glide for ages without wiggling. Rested thumb.'] },
   },
   eel: {
-    head: { n: ['Museau conducteur', 'Conductive snout'], d: ['Frétiller recharge ton énergie bien plus vite.', 'Wiggling recharges your energy much faster.'] },
+    head: { n: ['Museau conducteur', 'Conductive snout'], d: ['Chaque frétillement raccourcit l’attente avant le prochain dash et la prochaine marche arrière.', 'Every wiggle shortens the wait before your next dash and your next reverse.'] },
     tail: { n: ['Flagelle 220 volts', '220-volt tail'], d: ['Ta marche arrière électrocute les rivaux autour de toi.', 'Reversing electrocutes nearby rivals.'] },
     skin: { n: ['Peau isolante', 'Insulated skin'], d: ['La glaire et l’encre glissent sur toi.', 'Slime and ink slide right off you.'] },
     core: { n: ['Pile au lithium', 'Lithium battery'], d: ['Ta vitesse maximale grimpe encore plus haut.', 'Your top speed climbs even higher.'] },
@@ -49,7 +49,7 @@ export const GENE: Record<Clade, Record<Slot, { n: Bi; d: Bi }>> = {
     core: { n: ['Cryptobiose', 'Cryptobiosis'], d: ['Le premier choc de la course ? Même pas senti.', 'The first crash of the race? Didn’t feel a thing.'] },
   },
   bread: {
-    head: { n: ['Tête de croissant', 'Croissant head'], d: ['Départ canon à chaque course, avec de l’énergie en plus.', 'Rocket start every race, plus bonus energy.'] },
+    head: { n: ['Tête de croissant', 'Croissant head'], d: ['Départ canon à chaque course.', 'Rocket start every race.'] },
     tail: { n: ['Flagelle baguette', 'Baguette tail'], d: ['En marche arrière, ton flagelle frappe plus loin, et tu repars plus fort.', 'Your tail hits further as you reverse, and you set off again faster.'] },
     skin: { n: ['Croûte dorée', 'Golden crust'], d: ['Chaque lettre rapporte plus et t’offre un bouclier.', 'Every letter pays more and gives you a shield.'] },
     core: { n: ['Levure', 'Yeast'], d: ['Chaque lettre attrapée te rend plus rapide jusqu’à l’arrivée.', 'Every letter you grab makes you faster until the finish.'] },
@@ -58,10 +58,10 @@ export const GENE: Record<Clade, Record<Slot, { n: Bi; d: Bi }>> = {
 /** The same effects in a few words. */
 const SHORT: Record<Clade, Record<Slot, Bi>> = {
   octo: { head: ['Tête plus petite', 'Smaller head'], tail: ['Vitesse monte plus vite', 'Speed builds faster'], skin: ['Presque invisible', 'Nearly invisible'], core: ['Garde ton élan', 'Keeps your momentum'] },
-  frog: { head: ['Attire les lettres', 'Pulls letters in'], tail: ['Dash très long', 'Very long dash'], skin: ['Rebondit sur les murs', 'Bounces off walls'], core: ['Plus d’énergie', 'More energy'] },
+  frog: { head: ['Attire les lettres', 'Pulls letters in'], tail: ['Dash très long', 'Very long dash'], skin: ['Rebondit sur les murs', 'Bounces off walls'], core: ['Dash plus souvent', 'Dash more often'] },
   hen: { head: ['Plus rapide', 'Faster'], tail: ['Accélère si on te cogne', 'Speeds up when hit'], skin: ['Bouclier régulier', 'Regular shield'], core: ['Rythme facile', 'Easy rhythm'] },
   cactus: { head: ['Dash qui casse tout', 'Dash smashes all'], tail: ['Ignore les courants', 'Ignores currents'], skin: ['Sonne qui te touche', 'Stuns on contact'], core: ['Glisse longtemps', 'Long glide'] },
-  eel: { head: ['Recharge rapide', 'Fast recharge'], tail: ['Marche arrière électrique', 'Electric reverse'], skin: ['Rien ne colle', 'Nothing sticks'], core: ['Vitesse max en hausse', 'Higher top speed'] },
+  eel: { head: ['Frétiller rend le dash', 'Wiggling readies dash'], tail: ['Marche arrière électrique', 'Electric reverse'], skin: ['Rien ne colle', 'Nothing sticks'], core: ['Vitesse max en hausse', 'Higher top speed'] },
   tardi: { head: ['Insensible à l’acide', 'Acid-proof'], tail: ['Tourne au quart de tour', 'Razor-sharp turns'], skin: ['Chocs amortis', 'Softer crashes'], core: ['Un choc gratuit', 'One free crash'] },
   bread: { head: ['Turbo immédiat', 'Instant turbo'], tail: ['Claque plus loin', 'Longer slap'], skin: ['Lettre = bouclier', 'Letter = shield'], core: ['Lettre = vitesse', 'Letter = speed'] },
 };

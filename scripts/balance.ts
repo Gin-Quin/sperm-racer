@@ -61,9 +61,9 @@ export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
       inp.dx = (Math.max(-10, Math.min(10, tx - (me.tx - off))) + o - off) / 1.4; off = o;
       if ((next -= dt) <= 0) { inp.strokes.push({ amp: 60, dt: 0 }); next = (1 / sk.rate) * (1 + (rng() - 0.5) * 2 * sk.jitter); }
     }
-    if (sk.knows && race.t > 0) for (const h of level.holesNear(me.y)) if (h.seal && !h.open && me.y > h.y0 - 900 && me.y < h.y0 - 20) { const [a, b] = level.span(me.x, me.y + 40); aimed = h.seal < 0 ? -0.12 : 1.12; late.length = 0; if (me.y > h.y0 - 330 && me.rush < 1.6 && me.energy >= 1 && Math.min(me.x - a, b - me.x) < 40) { inp.moves = ['dash']; inp.aim = h.seal * 0.5; } }
+    if (sk.knows && race.t > 0) for (const h of level.holesNear(me.y)) if (h.seal && !h.open && me.y > h.y0 - 900 && me.y < h.y0 - 20) { const [a, b] = level.span(me.x, me.y + 40); aimed = h.seal < 0 ? -0.12 : 1.12; late.length = 0; if (me.y > h.y0 - 330 && me.rush < 1.6 && me.butt <= 0 && Math.min(me.x - a, b - me.x) < 40) { inp.moves = ['dash']; inp.aim = h.seal * 0.5; } }
     // Ricochets: notice a target, then flick at it, missing now and then.
-    if (me.energy >= 1 && !me.strike && race.t > 0) {
+    if (me.butt <= 0 && !me.strike && race.t > 0) {
       const t = race.aimAt(null);
       if (t && (eye += dt) > sk.react + (race.rico > 0 ? 0.08 : 0.3 + sk.blunder)) { eye = 0; const [x, y] = race.posOf(t); if (rng() > sk.blunder * 0.8) { inp.moves = inp.moves.filter((m) => m !== 'dash').concat('dash'); inp.aim = Math.atan2(x - me.x, y - me.y) + (rng() - 0.5) * 0.4; } }
       if (!t) eye = 0;

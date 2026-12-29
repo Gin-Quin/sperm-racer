@@ -6,9 +6,8 @@ import { btn, h } from '../dom';
 import { eggView } from '../draw/egg';
 import { bi, tr } from '../i18n';
 import { Level } from '../level';
-import { makeRacer, Race } from '../race';
+import { KM, makeRacer, Race } from '../race';
 import { hardness } from '../solo';
-import { KM } from '../stage';
 import { current, meetEgg, newSeed, persist, save } from '../store';
 import { EGG_TXT } from '../text';
 import { blankWorld, EGGS, makeWorld, THEMES, TUNE_OF, type EggKind } from '../world';
@@ -50,7 +49,7 @@ export function speed() {
   let top = 0, best = 0, t = 0; const log: [number, number][] = [[0, 0]], km = () => (me.y - y0) / KM;
   const tile = (name: string) => { const v = h('b', null, '0'); return { v, el: h('div', null, v, h('small', null, name)) }; }, now = tile('km/h'), far = tile(tr('parcourus', 'covered')), fast = tile(tr('km/h max', 'km/h max')), kick = tile(tr('km/h/s max', 'km/h/s max'));
   const over = () => {
-    const s = b.speed, was = { ...s }, d = km(), rec = (v: number, old: number) => v > old && old > 0 && h('span', { class: 'tag y' }, tr('record', 'record')), peak = Math.round(top), won = bounty(peak, mark); save.nuc += won; s.top = Math.max(s.top, top); s.acc = Math.max(s.acc, best); s.km += d; persist(); done();
+    const s = b.speed, was = { ...s }, d = km(), rec = (v: number, old: number) => v > old && old > 0 && h('span', { class: 'tag y' }, tr('record', 'record')), peak = Math.round(top), won = bounty(peak, mark); save.nuc += won; s.top = Math.max(s.top, top); s.acc = Math.max(s.acc, best); s.km += d; b.life.wiggles += race.wiggles; persist(); done();
     show(screen('veil center', h('div', { class: 'paper mid center' }, bestOf(top, won ? tr('Nouveau record !', 'New record!') : tr('Vitesse max', 'Top speed'), won > 0),
       won ? [h('p', null, tr(`${kmh(peak - mark)} de mieux`, `${kmh(peak - mark)} better`)), h('p', { class: 'row', style: 'justify-content:center' }, coin(won), tr('nucléotides gagnés', 'nucleotides won'))] : h('p', { class: 'sm' }, mark ? tr(`Record à battre : ${kmh(mark)}`, `Record to beat: ${kmh(mark)}`) : tr('Voilà ton record. À toi de le battre.', 'That is your record. Now beat it.')), beastView(170, 138, () => b.pack, { pad: 4 }),
       h('dl', { class: 'facts' }, h('dt', null, tr('Distance', 'Distance')), h('dd', null, dist(d)), h('dt', null, tr('Accélération max', 'Top acceleration')), h('dd', null, acc(best), ' ', rec(best, was.acc)), h('dt', null, tr('Durée', 'Time')), h('dd', null, secs(t)), h('dt', null, tr('Au compteur', 'On the clock')), h('dd', null, dist(s.km)))),
@@ -78,10 +77,10 @@ export function fight(k: EggKind) {
   audio.unlock(); void keepAwake(true); const b = current()!, world = makeWorld({ seed: newSeed(), diff: Math.min(1, hardness(save.skill, save.runs) * 0.85), egg: k, twist: 'none' }), level = new Level(world), me = makeRacer('me', 'me', b.name, mySkin(), unpackGenome(b.genes));
   // The last stretch before the Egg is always clear: straight to the point.
   const race = new Race({ level, racers: [me], emit: stage.handle }); me.y = level.len - 2500; me.x = me.tx = me.px = level.cx(me.y); me.v = 480; me.rush = 0.8; me.drive = 1; race.t = 0.7; race.started = race.stretch = true;
-  stage.begin(race); audio.play(TUNE_OF[world.theme]); show(pauseUi(out, tr('Arrêter le combat', 'Stop the fight'))); let end = 0;
+  stage.begin(race); audio.play(TUNE_OF[world.theme]); show(pauseUi(() => { b.life.wiggles += race.wiggles; persist(); out(); }, tr('Arrêter le combat', 'Stop the fight'))); let end = 0;
   stage.onTick = (_, dt) => {
     if (me.fin === null) return; if (!end) { ui.replaceChildren(); stage.banner = tr('Percé !', 'You are in!'); } if ((end += dt) < 2.8) return;
-    const time = me.fin - me.docked, was = save.eggs[k] ?? 0, rec = was > 0 && time < was, wig = num(race.peak, 1); meetEgg(k); if (!was || rec) save.eggs[k] = time; persist(); done(); audio.play(-1);
+    const time = me.fin - me.docked, was = save.eggs[k] ?? 0, rec = was > 0 && time < was, wig = num(race.peak, 1); meetEgg(k); if (!was || rec) save.eggs[k] = time; b.life.wiggles += race.wiggles; persist(); done(); audio.play(-1);
     show(screen('veil center', h('div', { class: 'paper mid center' }, eggView(130, k), h('div', { class: 'big pop' }, secs(time)), h('h3', null, bi(EGG_TXT[k].n)), h('p', null, tr(`Jusqu’à ${wig} frétillements par seconde`, `Up to ${wig} wiggles per second`)), rec ? h('span', { class: 'tag y' }, tr(`Record battu de ${secs(was - time)}`, `Best time beaten by ${secs(was - time)}`)) : was > 0 && h('p', { class: 'sm dim' }, tr(`Meilleur temps : ${secs(was)}`, `Best time: ${secs(was)}`))),
       btn(tr('Recommencer', 'Again'), () => fight(k), 'go'), h('div', { class: 'row' }, btn(tr('Entraînement', 'Training'), training, 's'), btn(tr('Accueil', 'Home'), nav.home, 's')))); if (rec) party(60);
   };

@@ -13,7 +13,7 @@ import { puffCols, ribbonCol, shapeOf } from './draw/trail';
 import { bi, ordinal, tr, type Bi } from './i18n';
 import { Thumb } from './input';
 import { at, type Fork } from './level';
-import { BROOD, calm, gust, layerOf, Race, standing, WARN, waveY, wavesPast, type Ev, type Input, type Racer } from './race';
+import { BROOD, calm, gust, layerOf, Race, standing, WARN, waveY, wavesPast, type Ev, type Input, type Racer, KM } from './race';
 import { EGG_TXT, howOf, LANE_TXT, LEAD, PASS, PASSED } from './text';
 
 interface Part { x: number; y: number; vx: number; vy: number; g: number; t: number; life: number; r: number; k: number; c: string; rot: number; world: boolean }
@@ -30,8 +30,6 @@ const ESCAPED: Bi[] = [['Elle boude.', 'She is sulking.'], ['Semée !', 'Lost he
 const SPAT: Bi[] = [['Beurk, trop salé !', 'Yuck, too salty!'], ['Ptouh !', 'Ptooey!'], ['Pas assez cuit !', 'Undercooked!']];
 const CONF = ['#ff5d6c', '#4aa8ff', '#ffc93c', '#4fd08a', '#b78bff'];
 
-/** A kilometre, in units of the track: a racer at v is shown at v / 4 km/h. */
-export const KM = 14_400;
 const clampTo = (d: number, m: number) => Math.max(-m, Math.min(m, d));
 
 export class Stage {
@@ -139,7 +137,7 @@ export class Stage {
       case 'splat': if (on) { f.goo(); this.burst(e.x, e.y, 14, ['#fffaf0', '#ffc338'], 200, 6); } break;
       case 'goo': f.goo(); break;
       case 'bounce': f.ring(); this.burst(e.x, e.y, 8, ['#7ed957'], 160, 4); break;
-      case 'noenergy': this.hot('noenergy'); f.bump(); break;
+      case 'notyet': this.hot('notyet'); f.bump(); break;
       case 'warn': f.siren(); audio.boss(); this.warned = this.t; break;
       case 'egg': if (me) { f.impact(); audio.boss(); this.shake = 20; this.flashIt('#fff', 0.7); this.burst(e.x, e.y + 20, 44, ['#ff9ec4', '#ffb3d0', '#fff'], 520, 9); this.pop(this.thumb.lazy ? tr('TAPE EN RYTHME !', 'TAP ALONG!') : tr('FRÉTILLE À FOND !', 'WIGGLE LIKE MAD!'), '#ffe45c', true); } else { f.touch(); this.burst(e.x, e.y + 20, 10, ['#ff9ec4', '#fff'], 280, 6); const l = this.race!; if (l.stunts && r.fin === null && l.racers.every((x) => x === e.r || (x.dig <= 0 && x.fin === null))) this.say(tr(`${e.r!.name} attaque l’Ovule !`, `${e.r!.name} is at the Egg!`), true, true); /* what the tune leaps for */ } break;
       case 'dig': { const n = layerOf(e.a ?? 0), rate = calm(e.r!.rate); if (me) { f.dig(e.a ?? 0, rate); this.shake = Math.max(this.shake, 2 + rate * 0.45); this.burst(e.x, e.y + 22, 2 + Math.round(rate / 2.5), [LAYER_COL[n], '#fff'], 170 + rate * 28, 6, n ? 3 : 0); } else if (Math.random() < 0.3) this.burst(e.x, e.y + 16, 1, [LAYER_COL[n]], 170, 5, n ? 3 : 0); break; }
@@ -331,26 +329,22 @@ export class Stage {
     c.globalAlpha = 1; this.parts = this.parts.filter((p) => p.t < p.life);
   }
 
-  /** Rush and energy hug the player, where the eyes already are. */
+  /** Rush, and the wait after a move, hug the player, where the eyes already are. */
   private meGauges(r: Race, v: View) {
     const m = r.me; if (m.dig > 0 || (r.t < 0 && !r.tuto)) return;
     if (m.gun || m.gulp > 0) return;
-    const c = this.c, Z = v.S * v.fat, [x, y] = project(v, m.x, m.y + m.z * LIFT), big = 1 + (m.mega > 0 ? 0.7 : 0), R = 46 * Z * big, no = this.t - (this.hudHot.noenergy ?? -9) < 0.45;
+    const c = this.c, Z = v.S * v.fat, [x, y] = project(v, m.x, m.y + m.z * LIFT), big = 1 + (m.mega > 0 ? 0.7 : 0), R = 46 * Z * big, no = this.t - (this.hudHot.notyet ?? -9) < 0.45;
     c.lineCap = 'round';
     const arc = (a0: number, a1: number, w: number, col: string) => { c.strokeStyle = col; c.lineWidth = w * Z; c.beginPath(); c.arc(x, y, R, a0, a1); c.stroke(); };
     // Rush on the right
     arc(-0.8, 0.8, 10, INK); const g = Math.min(1, m.rush / m.st.rushMax); if (g > 0.02) arc(0.8 - 1.6 * g, 0.8, 5.6, m.rush > 2.6 ? CONF[Math.floor(this.t * 12) % 5] : rushColor(m.rush + 0.75));
-    // Energy pips on the left
-    const n = r.drill ? 0 : m.st.energy, gap = 1.4 / n;
-    for (let i = 0; i < n; i++) {
-      const a = Math.PI + 0.7 - gap * (i + 0.5), f = Math.max(0, Math.min(1, m.energy - i)), px = x + Math.cos(a) * R, py = y + Math.sin(a) * R, q = 6.4 * Z;
-      c.fillStyle = no ? '#ff4f6d' : INK; c.beginPath(); c.arc(px, py, q, 0, 7); c.fill();
-      c.fillStyle = f >= 1 ? '#ffe45c' : '#ff8a3c'; c.beginPath(); c.arc(px, py, q * 0.68 * (f >= 1 ? 1 : f * 0.8), 0, 7); c.fill();
-    }
+    // The wait before the next headbutt, on the left: an arc that fills up, then goes away. The one before the next dodge sits at the back.
+    const wait = (left: number, mid: number, bad: boolean) => { if (left <= 0 || r.drill) return; const f = 1 - Math.min(1, left / m.st.rest), a = mid - 0.7; arc(a, a + 1.4, 10, bad ? '#ff4f6d' : INK); if (f > 0.02) arc(a, a + 1.4 * f, 5.6, '#fff'); };
+    if (!m.strike && m.dash <= 0) wait(m.butt, Math.PI, no); if (m.brake <= 0) wait(m.dodge, Math.PI / 2, false);
     // Reversing: a spring being wound up
     if (m.brake > 0) { const q = Math.min(1, m.brake / 0.6); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 11 * Z; c.beginPath(); c.arc(x, y, R + 16 * Z, Math.PI * 0.5 - 0.8 * q, Math.PI * 0.5 + 0.8 * q); c.stroke(); c.strokeStyle = q >= 1 ? '#ffe45c' : '#fff'; c.lineWidth = 6 * Z; c.stroke(); }
     // What a flick would hit
-    if (m.energy >= 1 && !m.strike && m.stun <= 0 && !r.drill) { const t = r.aimAt(null); if (t) {
+    if (m.butt <= 0 && m.dash <= 0 && !m.strike && m.stun <= 0 && !r.drill) { const t = r.aimAt(null); if (t) {
       const [tx, ty] = r.posOf(t), [px, py] = project(v, tx, ty), q = (30 + Math.sin(this.t * 12) * 3) * Z, hot = r.rico > 0; c.save(); c.translate(px, py); c.rotate(this.t * (hot ? 4 : 1.6)); c.lineCap = 'round';
       for (const [w, col] of [[8, INK], [4, hot ? '#ffe45c' : '#fff']] as const) { c.strokeStyle = col; c.lineWidth = w * Z; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, q, i * 2.094, i * 2.094 + 1.1); c.stroke(); } } c.restore();
     } }

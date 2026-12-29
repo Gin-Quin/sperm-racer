@@ -42,8 +42,11 @@ export const levelOfPack = (s: string) => Math.max(0, Math.floor(s.length / 8) -
 /** What the server accepts. */
 export const goodPack = (s: unknown): s is string => typeof s === 'string' && s.length >= 8 && s.length <= MAX_PACK && s.length % 8 === 0 && /^AQ[A-Za-z0-9_-]+$/.test(s);
 
+/** What a creature has been up to since these things are counted. Races only, except for the wiggles. */
+export interface Life { wiggles: number; km: number; /** Best pace against the Egg, in wiggles per second. */ rate: number; /** Headbutts that landed, and the longest chain. */ butts: number; chain: number; /** Eggs gone through, kind by kind, in the order of `EGGS`. */ eggs: number[] }
+export const newLife = (): Life => ({ wiggles: 0, km: 0, rate: 0, butts: 0, chain: 0, eggs: [0, 0, 0, 0, 0] });
 /** A creature as it is shown to other people. */
-export interface Exhibit { id: string; name: string; born: number; wins: number; firsts: number; pack: string; /** Mutations (see genes.ts). Missing from showcases published before they became permanent. */ genes?: string; /** Best speed in a race, in km/h. Missing from showcases published before it was kept. */ fast?: number }
+export interface Exhibit { id: string; name: string; born: number; wins: number; firsts: number; pack: string; /** Mutations (see genes.ts). Missing from showcases published before they became permanent. */ genes?: string; /** Best speed in a race, in km/h. Missing from showcases published before it was kept. */ fast?: number; /** Same thing. */ life?: Life }
 export interface Shelf { owner: string; at: number; beasts: Exhibit[] }
 export const MAX_EXHIBITS = 60;
 /** Place of rival `i` out of `n` in the pecking order, from 0 (hopeless) to 1 (fearsome). One alone is a decent opponent. */

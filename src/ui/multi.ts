@@ -18,7 +18,7 @@ import { createRoom, Net, within, type NetEvent } from '../net';
 import { makeRacer, Race } from '../race';
 import { rivalGenes, train } from '../solo';
 import { EMOTES } from '../stage';
-import { clocked, current, levelOf, meetEgg, persist, save } from '../store';
+import { current, levelOf, logged, meetEgg, persist, save } from '../store';
 import { ruleOf } from '../text';
 import { CIRCUIT_THEME, EGGS, makeCircuit, makeWorld, TUNE_OF } from '../world';
 import { framed } from './forms';
@@ -161,7 +161,7 @@ function results() {
   const n = net!, rows = mp.rows!, room = n.room!, info = mp.info; stage.onTick = stage.onEvent = null; stage.clock = null; stage.banner = ''; const it = mp.race; mp.race = null; const mine = rows.findIndex((r) => r.id === n.you) + 1, last = !!info && info.index === info.of - 1 && info.of > 1;
   // One podium, one evolution: for the real creature, here as in solo.
   if (it && info && mine && mp.paid !== info.seed) {
-    mp.paid = info.seed; if (it.me.dig > 0) meetEgg(it.level.world.egg); const b = current()!, won = rows[mine - 1].time !== null && mine <= podiumOf(rows.length); b.races++; if (clocked(b, stage.topSpeed)) syncShelf(); save.nuc += Math.round(it.me.nuc) + it.me.babies * 3; if (it.stunts) save.coins[it.level.world.circuit!] |= it.stunts.coins;
+    mp.paid = info.seed; if (it.me.dig > 0) meetEgg(it.level.world.egg); const b = current()!, won = rows[mine - 1].time !== null && mine <= podiumOf(rows.length); b.races++; logged(b, it, stage.topSpeed); syncShelf(); save.nuc += Math.round(it.me.nuc) + it.me.babies * 3; if (it.stunts) save.coins[it.level.world.circuit!] |= it.stunts.coins;
     if (won) { b.wins++; if (mine === 1) b.firsts++; b.todo.push({ cat: prizes(unpackBody(b.pack), mulberry(info.seed + b.wins), 1)[0], stars: 2, seed: info.seed + b.wins, first: mine === 1, gift: it.gotGene, egg: info.egg }); if (!save.homes.includes(info.theme)) save.homes.push(info.theme); } persist();
   }
   backdropRace(); hold(true); /* until the end of the cup */ audio.play(-1); clearTimeout(mp.hold); const go = () => { clearTimeout(mp.hold); mp.hold = 0; if (net && net.room && net.room.phase !== 'race' && net.room.phase !== 'lobby') after(net.room); }; mp.hold = window.setTimeout(go, 9000);

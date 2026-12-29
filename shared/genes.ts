@@ -15,7 +15,8 @@ export const MAX_LV = 3;
 
 export interface Stats {
   vmax: number; accel: number; coast: number; handling: number; radius: number;
-  energy: number; energyGain: number; startEnergy: number;
+  /** Seconds to wait after a headbutt before the next one, and after a dodge before the next one. `hurry`: what each wiggle takes off that wait. */
+  rest: number; hurry: number;
   /** Rush: the speed that builds up while you wiggle. Gain per stroke, ceiling, loss per second, share kept after a shock. */
   rushGain: number; rushMax: number; fade: number; shock: number;
   grooveGain: number; grooveTol: number;
@@ -24,7 +25,7 @@ export interface Stats {
   wallBounce: number; currentRes: number; goo: number; acidProof: boolean; steady: boolean;
   thorns: number; spinZap: number; slapRange: number; slapBoost: number;
   featherCd: number; freeHits: number; startBoost: number; stealth: number;
-  /** Ricochet: how far it aims, how wide it hits, how long you get to chain another. */
+  /** Ricochet: how far it aims, how wide it hits, how long you get to chain another once the wait is over. */
   reach: number; blast: number; rico: number; hitSpikes: boolean;
   /** Families with two genes or more, each with its own effect on ricochets. */
   inst: Partial<Record<Clade, number>>;
@@ -32,7 +33,7 @@ export interface Stats {
 
 export const BASE: Stats = {
   vmax: 405, accel: 1.9, coast: 0.95, handling: 8, radius: 15,
-  energy: 3, energyGain: 0.05, startEnergy: 1,
+  rest: 1, hurry: 0,
   rushGain: 0.022, rushMax: 3, fade: 0.3, shock: 0.4,
   grooveGain: 0.085, grooveTol: 0.3,
   dashTime: 0.45, dashSmash: false, panic: 0,
@@ -57,7 +58,7 @@ export const GENE_FX: Record<Clade, Record<Slot, Fx>> = {
     head: (s, l) => { s.magnet = by(l, 120, 160, 210); },
     tail: (s, l) => { s.dashTime *= by(l, 1.45, 1.75, 2.1); s.reach *= by(l, 1.3, 1.5, 1.7); },
     skin: (s, l) => { s.wallBounce = by(l, 0.5, 0.7, 0.9); },
-    core: (s, l) => { s.energy += by(l, 1, 2, 3); s.startEnergy += by(l, 1, 2, 3); },
+    core: (s, l) => { s.rest *= by(l, 0.65, 0.5, 0.35); },
   },
   hen: {
     head: (s, l) => { s.vmax *= by(l, 1.05, 1.075, 1.1); s.draft += by(l, 0.06, 0.09, 0.12); },
@@ -72,7 +73,7 @@ export const GENE_FX: Record<Clade, Record<Slot, Fx>> = {
     core: (s, l) => { s.coast *= by(l, 0.5, 0.35, 0.22); s.fade *= by(l, 0.7, 0.55, 0.4); },
   },
   eel: {
-    head: (s, l) => { s.energyGain *= by(l, 1.6, 2, 2.5); },
+    head: (s, l) => { s.hurry = by(l, 0.08, 0.12, 0.17); },
     tail: (s, l) => { s.spinZap = by(l, 130, 170, 210); },
     skin: (s, l) => { s.goo = by(l, 0.7, 0.85, 1); },
     core: (s, l) => { s.rushMax += by(l, 0.5, 0.8, 1.1); },
@@ -84,7 +85,7 @@ export const GENE_FX: Record<Clade, Record<Slot, Fx>> = {
     core: (s, l) => { s.freeHits = l; },
   },
   bread: {
-    head: (s, l) => { s.startBoost = by(l, 1, 1.4, 1.8); s.startEnergy += 2; },
+    head: (s, l) => { s.startBoost = by(l, 1, 1.4, 1.8); },
     tail: (s, l) => { s.slapRange *= by(l, 1.5, 1.8, 2.1); s.slapBoost = by(l, 0.35, 0.5, 0.65); },
     skin: (s, l) => { s.nucMul = by(l, 1.5, 2, 2.5); s.letterShield = true; },
     core: (s, l) => { s.yeast = by(l, 0.02, 0.028, 0.036); },

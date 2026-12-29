@@ -58,7 +58,7 @@ export class Stunts {
   private leave(z: Zone) {
     const { me, ev, gain } = this.q;
     if (z.k === 'chase' && this.fish) { this.fish.gone = 0.01; ev('lost', me); }
-    if (z.k === 'mirror') { if (this.twin.on) { me.boost = Math.max(me.boost, 1.7); me.energy = Math.min(me.st.energy, me.energy + 1); gain(me, 0.45); ev('fusion', me); } this.twin.on = false; this.twin.t = 0; }
+    if (z.k === 'mirror') { if (this.twin.on) { me.boost = Math.max(me.boost, 1.7); gain(me, 0.45); ev('fusion', me); } this.twin.on = false; this.twin.t = 0; }
     ev('zoneout', me, z.n, z.k);
   }
 
@@ -130,7 +130,7 @@ export class Stunts {
     const lo = at(L.lo, r.y) + 26, hi = at(L.hi, r.y) - 26, carry = L.bend(r.y) - L.bend(y0) + H.vx * dt; r.tx += carry; r.x += carry; r.tx = clamp(r.tx, lo, hi); r.x = clamp(r.x + clamp((r.tx - r.x) * (1 - Math.exp(-grip * dt)), -side, side), lo, hi);
     r.lean += (clamp((r.x - r.px) / dt / 520, -1, 1) - r.lean) * (1 - Math.exp(-12 * dt)); r.px = r.x;
     if (r === me) gain(r, 0.1 * dt);
-    L.near(y0, r.y, (e) => { if (e.k === 'hoop' && Math.abs(r.x - e.x) < e.r + 8 && !(r === me && e.tt)) { if (r === me) { e.tt = t; gain(r, 0.16); r.energy = Math.min(r.st.energy, r.energy + 0.34); ev('hoop', r, 0, '', e.x, e.y); } r.boost = Math.max(r.boost, 0.9); } });
+    L.near(y0, r.y, (e) => { if (e.k === 'hoop' && Math.abs(r.x - e.x) < e.r + 8 && !(r === me && e.tt)) { if (r === me) { e.tt = t; gain(r, 0.16); ev('hoop', r, 0, '', e.x, e.y); } r.boost = Math.max(r.boost, 0.9); } });
     if (r === me) L.near(y0 - 70, r.y + 70, (e) => { if (e.k === 'coin' && e.b > 0 && Math.abs(r.x - e.x) < 44) this.coin(e); });
     if (r.y >= H.y1) this.land(r, H); return true;
   }
@@ -140,7 +140,7 @@ export class Stunts {
   private land(r: Racer, H: Hop) {
     const { me, level: L, ev, gain } = this.q, t = this.q.t; r.hop = null; r.z = 0; r.tx = r.x; r.v = Math.max(H.v * 0.62, r.st.vmax * 1.4); r.inv = Math.max(r.inv, 0.35); let best = 0;
     L.near(r.y - 110, r.y + 110, (e) => { if (e.k !== 'bull') return; const d = Math.abs(r.x - e.x); if (d < e.r + 6) { best = Math.max(best, d < e.r * 0.42 ? 2 : 1); if (r === me) e.tt = t; } });
-    if (best) { r.boost = Math.max(r.boost, best > 1 ? 1.5 : 0.8); if (r === me) { gain(r, best > 1 ? 0.3 : 0.12); if (best > 1) r.energy = Math.min(r.st.energy, r.energy + 0.5); } }
+    if (best) { r.boost = Math.max(r.boost, best > 1 ? 1.5 : 0.8); if (r === me) { gain(r, best > 1 ? 0.3 : 0.12); } }
     if (r === me) this.landed = t; ev('land', r, best);
   }
 
@@ -152,7 +152,7 @@ export class Stunts {
     if (r === me && this.twin.on) k *= 1.07;
     if (L.zone('road', y) || L.zone('circle', y)) k *= this.cars(r, dt);
     const d = r === me && L.zone('dance', y); if (d) {
-      const [row, col] = this.tileOf(d, r.x, y), id = row + '/' + col; if (id !== this.tile) { this.tile = id; if (lit(d, row, col, t)) { this.disco++; gain(r, 0.045); r.boost = Math.max(r.boost, 0.25); ev('tile', r, this.disco); if (this.disco % 12 === 0) { r.boost = Math.max(r.boost, 1.2); r.energy = Math.min(r.st.energy, r.energy + 1); ev('disco', r, this.disco); } } else if (this.disco) { ev('offbeat', r, this.disco); this.disco = 0; } }
+      const [row, col] = this.tileOf(d, r.x, y), id = row + '/' + col; if (id !== this.tile) { this.tile = id; if (lit(d, row, col, t)) { this.disco++; gain(r, 0.045); r.boost = Math.max(r.boost, 0.25); ev('tile', r, this.disco); if (this.disco % 12 === 0) { r.boost = Math.max(r.boost, 1.2); ev('disco', r, this.disco); } } else if (this.disco) { ev('offbeat', r, this.disco); this.disco = 0; } }
       if (this.disco > 3) k *= 1.05 + 0.06 * Math.min(1, this.disco / 12);
     }
     return k;
@@ -165,7 +165,7 @@ export class Stunts {
       if (c.on < 0.6 || this.wrecks.has(c.id)) return; const dx = r.x - c.x, dy = r.y - c.y, s = Math.sin(c.a), q = Math.cos(c.a), lx = dx * q - dy * s, ly = dx * s + dy * q, same = c.v > 0;
       if (!c.round && same && ly < -c.l && ly > -c.l - 230 && Math.abs(lx) < c.w + 8) { k = Math.max(k, 1.12); if (r === me) { this.tow = true; gain(r, 0.1 * dt); } }
       const ox = c.w + rad * 0.72 - Math.abs(lx), oy = c.l + rad * 0.6 - Math.abs(ly);
-      if (ox <= 0 || oy <= 0) { if (r === me && r.inv <= 0 && ox > -24 && Math.abs(ly) < c.l && !((this.passed.get(c.id) ?? -9) > t - 5)) { this.passed.set(c.id, t); r.energy = Math.min(r.st.energy, r.energy + 0.2); gain(r, 0.08); ev('honk', r, Math.sign(dx), c.k, c.x, c.y); } return; }
+      if (ox <= 0 || oy <= 0) { if (r === me && r.inv <= 0 && ox > -24 && Math.abs(ly) < c.l && !((this.passed.get(c.id) ?? -9) > t - 5)) { this.passed.set(c.id, t); gain(r, 0.08); ev('honk', r, Math.sign(dx), c.k, c.x, c.y); } return; }
       if (r.hop) return; this.passed.set(c.id, t);
       if (c.k === 'ramp' && same && ly < 0 && Math.abs(lx) < c.w - 2) { r.brake = 0; r.hop = { y0: r.y, y1: r.y + 900, h: 115, v: Math.max(1080, r.v), vx: 0, k: 'ramp' }; ev('ramp', r); return; }
       if (hard) { this.wrecks.set(c.id, [t, Math.sign(-dx || 1)]); ev('crash', r, 0, c.k, c.x, c.y); return; }
@@ -186,10 +186,10 @@ export class Stunts {
       case 'cannon': if (Math.hypot(dx, dy) < e.r + rad * 0.4 && !(r.gunId === e.id)) { r.gun = e; r.gunId = e.id; r.gunT = 0; r.brake = 0; r.dash = 0; ev('load', r, 0, '', e.x, e.y); } return true;
       case 'juggle': if (jugZ(e, t) < LOW && Math.hypot(dx, dy) < e.r + rad * 0.7) { if (smash) { e.dead = true; ev('pop', r, e.r, 'juggle', e.x, e.y); } else hit(r, e.x, 'juggle'); } return true;
       case 'coin': if (r === me && !e.b && Math.hypot(dx, dy) < e.r + rad + 12) this.coin(e); return true;
-      case 'radar': if (r === me && !e.tt && dy > 0 && dy < 60) { e.tt = t; if (r.v > LIMIT) { r.boost = Math.max(r.boost, 1.2); gain(r, 0.2); r.energy = Math.min(r.st.energy, r.energy + 0.5); ev('flash', r, Math.round(r.v / 4)); } else ev('slow', r, Math.round(r.v / 4)); } return true;
+      case 'radar': if (r === me && !e.tt && dy > 0 && dy < 60) { e.tt = t; if (r.v > LIMIT) { r.boost = Math.max(r.boost, 1.2); gain(r, 0.2); ev('flash', r, Math.round(r.v / 4)); } else ev('slow', r, Math.round(r.v / 4)); } return true;
       case 'toll': if (Math.abs(dy) < 15 && Math.abs(dx) < e.r && !(e.tt && t - e.tt < 1.2)) { const open = barrier(e, t); if (open < 0.6) { e.tt = t; if (!smash) { hit(r, r.x - 1, 'toll'); r.tx = r.x; } ev('snap', r, 0, '', e.x, e.y); } else if (r === me && e.a && !e.near) { e.near = true; r.boost = Math.max(r.boost, 0.8); gain(r, 0.1); ev('pass', r, 0, '', e.x, e.y); } } return true;
       case 'amp': {
-        if (Math.abs(dy) > e.r + rad * 0.5) return true; const front = ampX(e, t), dir = e.a < 0 ? 1 : -1, in_ = (front - r.x) * dir + rad * 0.8; if (in_ <= 0) { if (r === me && !e.near && in_ > -26 && ampOut(e, t) > 0.7 && r.inv <= 0) { e.near = true; r.energy = Math.min(r.st.energy, r.energy + 0.2); gain(r, 0.08); ev('near', r); } return true; }
+        if (Math.abs(dy) > e.r + rad * 0.5) return true; const front = ampX(e, t), dir = e.a < 0 ? 1 : -1, in_ = (front - r.x) * dir + rad * 0.8; if (in_ <= 0) { if (r === me && !e.near && in_ > -26 && ampOut(e, t) > 0.7 && r.inv <= 0) { e.near = true; gain(r, 0.08); ev('near', r); } return true; }
         if (r.mega <= 0) { r.x += dir * Math.min(in_, 900 * dt); r.tx = Math.max(r.tx * dir, r.x * dir + 34) * dir; if (ampOut(e, t) > 0.3 && in_ > 6) { if (r.dash > 0) return true; if (hit(r, r.x - dir * 9, 'amp')) r.tx = r.x + dir * 70; } } return true;
       }
       case 'pane': if (!e.a && Math.abs(dy) < 13 && Math.abs(dx) < e.r + 2) { e.dead = true; e.tt = t; if (r === me || r.kind === 'bot') { ev('glass', r, e.r, '', e.x, e.y); if (smash || r.spin > 0) { if (r === me) gain(r, 0.12); } else if (r.mega <= 0) { if (r.shield) hit(r, e.x, 'pane'); else { r.v *= 0.6; r.rush *= 0.74; r.inv = Math.max(r.inv, 0.45); } } } } else if (e.a && r === me && !e.near && Math.abs(dy) < 13 && Math.abs(dx) < e.r) { e.near = true; gain(r, 0.07); r.boost = Math.max(r.boost, 0.5); ev('door', r, 0, '', e.x, e.y); } return true;

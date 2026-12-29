@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { goodPack, levelOfPack, MAX_EXHIBITS, rivalLevel, strength, type Exhibit, type Shelf } from '../shared/beast';
+import { goodPack, levelOfPack, MAX_EXHIBITS, newLife, rivalLevel, strength, type Exhibit, type Life, type Shelf } from '../shared/beast';
 import { BARE, goodGenes } from '../shared/genes';
 import { mulberry, shuffle } from '../shared/rng';
 import {
@@ -51,6 +51,7 @@ async function addressOf(key: string): Promise<string> {
   const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sperm-racer/shelf/' + key))), abc = 'abcdefghijklmnopqrstuvwxyz234567';
   return [...b.slice(0, 10)].map((x) => abc[x & 31]).join('');
 }
+const lifeOf = (l: Partial<Life>): Life => ({ wiggles: Math.floor(num(l.wiggles, 0, 1e9)), km: num(l.km, 0, 1e7), rate: num(l.rate, 0, 99), butts: Math.floor(num(l.butts, 0, 1e8)), chain: Math.floor(num(l.chain, 0, 9999)), eggs: newLife().eggs.map((_, i) => Math.floor(num(Array.isArray(l.eggs) ? l.eggs[i] : 0, 0, 99999))) });
 async function shelfApi(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'PUT' && req.method !== 'DELETE') return none('put or delete', 405);
   if (num(Number(req.headers.get('content-length') ?? 0), 0, 1e12) > 260_000) return none('too big', 413);
@@ -62,7 +63,7 @@ async function shelfApi(req: Request, env: Env): Promise<Response> {
   const beasts: Exhibit[] = [];
   for (const x of (Array.isArray(j.beasts) ? j.beasts.slice(0, MAX_EXHIBITS) : []) as Partial<Exhibit>[]) {
     if (!x || typeof x !== 'object' || !goodPack(x.pack) || typeof x.id !== 'string' || !/^[a-z0-9]{4,24}$/.test(x.id)) continue;
-    beasts.push({ id: x.id, name: clean(x.name, 22, '?'), born: Math.floor(num(x.born, 0, 4e12)), wins: Math.floor(num(x.wins, 0, 99999)), firsts: Math.floor(num(x.firsts, 0, 99999)), pack: x.pack, genes: goodGenes(x.genes) ? x.genes : BARE, ...(typeof x.fast === 'number' && { fast: Math.floor(num(x.fast, 0, 99999)) }) });
+    beasts.push({ id: x.id, name: clean(x.name, 22, '?'), born: Math.floor(num(x.born, 0, 4e12)), wins: Math.floor(num(x.wins, 0, 99999)), firsts: Math.floor(num(x.firsts, 0, 99999)), pack: x.pack, genes: goodGenes(x.genes) ? x.genes : BARE, ...(typeof x.fast === 'number' && { fast: Math.floor(num(x.fast, 0, 99999)) }), ...(x.life && typeof x.life === 'object' && { life: lifeOf(x.life) }) });
   }
   if (!beasts.length) return none('empty', 400);
   return (await shelf.write({ owner: clean(j.name, 14, '?'), at: Date.now(), beasts })) ? Response.json({ id }) : none('slow down', 429);

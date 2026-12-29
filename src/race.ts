@@ -14,6 +14,8 @@ export interface Input { dx: number; strokes: Stroke[]; moves: Move[]; /** Secon
 export const NO_INPUT: Input = { dx: 0, strokes: [], moves: [], still: 0 };
 
 export const BOT_KINDS = ['sprinter', 'clever', 'brute', 'sleeper', 'tourist', 'cheat'] as const;
+/** Game units in a kilometre: at 4 units per second, the dial says 1 km/h. */
+export const KM = 14_400;
 /** Extra speed per point of rush. */
 export const RUSH = 0.38;
 /** Rush has no ceiling, but it gets harder and harder to come by: past `EASY` (as a share of `rushMax`) every gain shrinks, and never down to nothing. */
@@ -78,7 +80,8 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
   rush: number; transe: boolean;
   /** Seconds spent reversing: the racer spins on the spot, slow but out of reach, and springs forward on release. `twirl` is the angle of the spin. */
   brake: number; twirl: number;
-  energy: number;
+  /** Seconds before the next headbutt, and before the next dodge (reversing). They only run once the move is over. */
+  butt: number; dodge: number;
   inv: number; stun: number; dash: number; /** Time left out of reach. */ spin: number;
   boost: number; panic: number; /** Before the tail can lash out again. */ lash: number; mega: number;
   /** Seconds left on a wave, the pipe being ridden, the rail underfoot. */
@@ -111,7 +114,7 @@ export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: S
   return {
     id, kind, bot: kind === 'bot', name, skin, genome, st,
     x: 0, y: 0, v: 0, tx: 0, px: 0, lean: 0, drive: 0, groove: 0, phase: Math.random() * 6, rush: 0, transe: false, brake: 0, twirl: 0,
-    energy: Math.min(st.energy, st.startEnergy),
+    butt: 0, dodge: 0,
     inv: 0, stun: 0, dash: 0, spin: 0, boost: 0, panic: 0, lash: 0, mega: 0, surf: 0, waves: -1, whirl: 0, pipe: null, rail: null,
     babies: 0, shield: st.featherCd > 0, shieldT: 0, spinHit: false, freeHits: st.freeHits,
     nuc: 0, letters: 0, goo: 0, rubbing: false,
@@ -137,6 +140,8 @@ export class Race {
   gotGene = false; drafting = false; stretch = false;
   /** Ricochets in a row, and the time left to chain another. */
   chainN = 0; rico = 0; best = 0; downed = 0; wind = 0;
+  /** For the card of the creature: headbutts that landed, wiggles, whether easy mode did some of the work, and where it all began. */
+  butts = 0; wiggles = 0; eased = false; private from = 0;
   /** The siege: when the Egg woke up, what it takes to stand its breath, the player's best pace. */
   woke: number | null = null; hold: number; peak = 0; duel: Duel;
   /** Only on the circuits. */
@@ -158,13 +163,16 @@ export class Race {
       r.x = r.tx = r.px = o.level.cx(r.y) + (i % per - (cols - 1) / 2) * 56;
       r.net.x = r.x; r.net.y = r.y;
     });
-    this.order = [...o.racers];
+    this.order = [...o.racers]; this.from = this.me.y;
     if (o.level.world.circuit !== undefined || o.level.world.story) { const race = this; this.stunts = new Stunts({ me: this.me, racers: this.racers, level: this.level, get t() { return race.t; }, gain: (r, a) => this.gain(r, a), hit: (r, x, why) => this.hit(r, x, why), ev: (k, r, a, s, x, y) => this.ev(k, r, a, s, x, y), take: (r, e) => this.take(r, e) }); }
   }
 
   private ev(k: string, r: Racer | null, a?: number, s?: string, x?: number, y?: number) {
     this.emit({ k, x: x ?? r?.x ?? 0, y: y ?? r?.y ?? 0, r: r ?? undefined, a, s });
   }
+
+  /** How far the player has come, in kilometres. */
+  get km() { return Math.max(0, this.me.y - this.from) / KM; }
 
   /** Turns real time into race time: a very short stop on big moments (solo only, online clocks are shared). */
   pace(dt: number): number {
@@ -207,13 +215,13 @@ export class Race {
 
   private control(r: Racer, dt: number, inp: Input) {
     const t = this.t; if (this.drill) inp = { ...inp, moves: [], still: 0 };
-    if (inp.auto) this.glide(r, dt, inp); else for (const s of inp.strokes) this.stroke(r, s, t);
+    if (inp.auto) { this.eased = true; this.glide(r, dt, inp); } else for (const s of inp.strokes) this.stroke(r, s, t);
     if (t - r.lastStroke > 0.6) r.groove = Math.max(0, r.groove - 0.55 * dt);
     r.drive *= Math.exp(-0.85 * dt * (r.st.coast / 0.95));
     if (t < 0) { r.tx += inp.dx * 0.5; return; }
     if (r.dig > 0) { if (r.fin === null) this.duel.answer(r, dt, inp); return; }
     // Rush only fades when the thumb stops, and a well-timed brake protects it for a second.
-    const idle = t - r.lastStroke > 0.45, aloft = !!r.hop || !!r.gun || r.gulp > 0, braking = inp.still > HOLD && r.stun <= 0 && !r.strike && !r.pipe && !aloft;
+    const idle = t - r.lastStroke > 0.45, aloft = !!r.hop || !!r.gun || r.gulp > 0, braking = inp.still > HOLD && (r.brake > 0 || r.dodge <= 0) && r.stun <= 0 && !r.strike && !r.pipe && !aloft;
     if (idle && (!braking || r.brake > 1)) r.rush = Math.max(0, r.rush - r.st.fade * dt);
     if (braking) this.reverse(r, dt); else if (r.brake > 0) this.relaunch(r);
     if (!r.transe && r.rush >= 1.5) { r.transe = true; this.ev('transe', r); } else if (r.transe && r.rush < 1.2) { r.transe = false; this.ev('transeOff', r); }
@@ -225,7 +233,7 @@ export class Race {
 
   /** Easy mode: a steady, honest pace without a thumb. Against the Egg, one tap per second is enough to keep up; under its gaze, a thumb held down stops everything. */
   private glide(r: Racer, dt: number, inp: Input) {
-    const dig = r.dig > 0; r.kick = inp.tap ? 1 : Math.max(0, r.kick - dt / 1.15); if (this.t < 0 || r.fin !== null || r.pipe || inp.still > 0 || (dig && inp.held && this.duel.kind === 'guard')) return;
+    const dig = r.dig > 0; r.kick = inp.tap ? 1 : Math.max(0, r.kick - dt / 1.15); if (this.t < 0 || r.fin !== null || r.pipe || (inp.still > 0 && (dig || r.brake > 0 || r.dodge <= 0)) || (dig && inp.held && this.duel.kind === 'guard')) return;
     const rate = dig ? NUDGE + KICK * Math.min(1, r.kick * 2.5) : GLIDE; r.auto += rate * dt; if (r.auto >= 1) { r.auto -= 1; this.stroke(r, { amp: 60, dt: 1 / rate }, this.t); }
   }
 
@@ -244,7 +252,7 @@ export class Race {
   }
   /** Letting go: a gentle push, just enough not to lose too much time. */
   private relaunch(r: Racer) {
-    const c = clamp(r.brake / 0.6, 0, 1), top = r.st.vmax * (r.bot ? r.ai.base * r.ai.pace : 1) * (1 + RUSH * r.rush); r.brake = 0;
+    const c = clamp(r.brake / 0.6, 0, 1), top = r.st.vmax * (r.bot ? r.ai.base * r.ai.pace : 1) * (1 + RUSH * r.rush); r.brake = 0; r.dodge = r.st.rest;
     r.boost = Math.max(r.boost, 0.25 + 0.4 * c + r.st.slapBoost * c); r.drive = Math.max(r.drive, 0.9); r.v = Math.max(r.v, top * (0.66 + 0.2 * c));
     this.ev('relaunch', r, c);
   }
@@ -256,6 +264,7 @@ export class Race {
 
   private stroke(r: Racer, s: Stroke, t: number) {
     const f = clamp(s.amp / 55, 0.45, 1), iv = clamp(s.dt > 0 ? s.dt : t - r.lastStroke, 1 / TOP_RATE, 1);
+    if (r.kind === 'me' && r.fin === null) this.wiggles++;
     r.drive = Math.min(1.12, r.drive + 0.275 * f); r.lastStroke = t; r.beat += (Math.min(iv, 0.7) - r.beat) * 0.24;
     if (this.digging(r)) { this.ev('stroke', r, 1); this.duel.moved(r); this.headbutt(r); return; }
     if (iv < 0.62) {
@@ -263,7 +272,7 @@ export class Race {
       if (err < r.st.grooveTol) r.groove = Math.min(1, r.groove + r.st.grooveGain); else r.groove = Math.max(0, r.groove - 0.1);
     } else r.ema += (0.25 - r.ema) * 0.3;
     if (t > 0 && r.fin === null) {
-      r.energy = Math.min(r.st.energy, r.energy + r.st.energyGain * (0.5 + r.groove * 0.5));
+      r.butt -= r.st.hurry; r.dodge -= r.st.hurry;
       this.gain(r, r.st.rushGain * (0.45 + 0.55 * r.groove) * (1.3 - Math.min(EASY, r.rush / r.st.rushMax)));
     }
     if (r.stun > 0) r.stun -= 0.05;
@@ -327,9 +336,9 @@ export class Race {
 
   doMove(r: Racer, m: Move, aim = 0): boolean {
     if (r.stun > 0 || r.dig > 0 || r.strike || r.pipe || r.hop || r.gun || r.gulp > 0 || this.t < 0) return false;
-    if (r.energy < 1) { if (r.kind === 'me') this.ev('noenergy', r); return false; }
     if (r.dash > 0) return false;
-    r.energy -= 1; const t = r.kind === 'me' ? this.aimAt(aim) : null;
+    if (r.butt > 0) { if (r.kind === 'me') this.ev('notyet', r); return false; }
+    r.butt = r.st.rest; const t = r.kind === 'me' ? this.aimAt(aim) : null;
     if (t) { r.strike = t; r.strikeT = 0; r.brake = 0; } else r.dash = r.st.dashTime;
     this.ev(m, r); return true;
   }
@@ -356,7 +365,7 @@ export class Race {
   hit(r: Racer, fromX: number, why = ''): boolean {
     if (r.inv > 0 || r.mega > 0 || r.strike || r.dig > 0 || r.hop || r.gun || r.gulp > 0) return false;
     if (r.spin > 0) {
-      if (r.kind === 'me' && !r.spinHit && r.brake > 0 && r.brake < SHARP) { r.spinHit = true; r.energy = Math.min(r.st.energy, r.energy + 0.6); this.gain(r, 0.3); this.ev('perfect', r); }
+      if (r.kind === 'me' && !r.spinHit && r.brake > 0 && r.brake < SHARP) { r.spinHit = true; this.gain(r, 0.3); this.ev('perfect', r); }
       return false;
     }
     if (r.shield) { r.shield = false; r.shieldT = 0; r.inv = 1; this.ev('shieldpop', r); return false; }
@@ -410,9 +419,9 @@ export class Race {
 
   private impact(r: Racer, t: Target, dx: number) {
     const s = r.st, [x, y] = this.posOf(t), n = ++this.chainN, lead = !!t.r && t.r.rank === 1; this.best = Math.max(this.best, n);
-    r.strike = null; r.inv = Math.max(r.inv, 0.45); r.boost = Math.max(r.boost, 0.6); r.energy = Math.min(s.energy, r.energy + 1); r.drive = 1;
+    r.strike = null; r.inv = Math.max(r.inv, 0.45); r.boost = Math.max(r.boost, 0.6); r.drive = 1;
     this.gain(r, t.r ? 0.18 : 0.1); r.v = Math.max(r.v, s.vmax * (1 + RUSH * r.rush) * 1.2);
-    this.freeze = 0.05; this.rico = s.rico;
+    this.freeze = 0.05; this.rico = s.rest + s.rico; this.butts++;
     this.topple(t, dx); if (lead) this.ev('dethrone', t.r!, 0, t.r!.name);
     this.ev('strike', r, n, t.r ? 'racer' : t.m ? 'boulder' : t.e!.k, x, y);
     const I = s.inst;
@@ -445,6 +454,7 @@ export class Race {
     for (const q of ['inv', 'stun', 'dash', 'boost', 'panic', 'lash', 'spin', 'mega', 'goo', 'surf', 'whirl'] as const) if (r[q] > 0) r[q] -= dt;
     if (s.featherCd && !r.shield) { r.shieldT += dt; if (r.shieldT > s.featherCd) { r.shield = true; this.ev('shieldup', r); } }
     r.phase += dt * (this.digging(r) ? 3 + calm(r.rate) * 3.3 : 4 + 14 * Math.min(1.1, r.drive) + 4 * Math.min(4, r.rush) + (r.dash > 0 ? 14 : 0));
+    if (r.dash <= 0 && !r.strike) r.butt -= dt; if (r.brake <= 0) r.dodge -= dt;
     if (r.fin !== null) return;
     if (r.dig > 0) { this.siege(r, dt); return; }
     if (this.t < 0) { r.x += (r.tx - r.x) * (1 - Math.exp(-6 * dt)); this.walls(r, dt); return; }
@@ -475,7 +485,7 @@ export class Race {
       });
     }
     if (me && r.rail && r.rail !== was) this.ev('rail', r);
-    if (me && was && !r.rail && r.y >= was.y1 - 30 && was.got > 0.7 && !was.used) { was.used = true; r.energy = Math.min(s.energy, r.energy + 1); r.boost = Math.max(r.boost, 1.1); this.gain(r, 0.22); this.ev('railend', r); }
+    if (me && was && !r.rail && r.y >= was.y1 - 30 && was.got > 0.7 && !was.used) { was.used = true; r.boost = Math.max(r.boost, 1.1); this.gain(r, 0.22); this.ev('railend', r); }
 
     if (r.dash > 0) r.v = Math.max(r.v, s.vmax * (r.bot ? r.ai.base : 1) * (1.45 + 0.3 * r.rush));
     else r.v += (target - r.v) * (1 - Math.exp(-(target > r.v ? (r.surf > 0 ? 6 : s.accel) : r.brake > 0 ? 3.6 : r.stun > 0 ? 5 : s.coast * 1.5) * dt));
@@ -542,7 +552,7 @@ export class Race {
     L.near(r.y - 170, r.y + Math.max(170, me ? pull : 0), (e) => {
       const ex = entX(e, t), ey = entY(e, t), dx = r.x - ex, dy = r.y - ey, d = Math.hypot(dx, dy);
       if (S && S.touch(r, e, dt)) return;
-      const near = () => { if (me && !e.near && r.inv <= 0 && dy > 0 && d < e.r + rad + 15) { e.near = true; r.energy = Math.min(r.st.energy, r.energy + 0.15); this.gain(r, 0.06); this.ev('near', r); } };
+      const near = () => { if (me && !e.near && r.inv <= 0 && dy > 0 && d < e.r + rad + 15) { e.near = true; this.gain(r, 0.06); this.ev('near', r); } };
       const pop = () => { e.dead = true; this.ev('pop', r, e.r, e.k, ex, ey); };
       switch (e.k) {
         case 'nuc': case 'gene': case 'shield':
@@ -567,7 +577,7 @@ export class Race {
         }
         case 'bumper': { // springs back, and gives more than it takes
           if (d >= e.r + rad * 0.9 || (e.tt && t - e.tt < 0.35)) return; const side = Math.sign(dx || (r.tx - ex) || 1);
-          e.tt = t; r.x += side * 6; r.tx = r.x + side * 118; r.boost = Math.max(r.boost, 0.6); if (dy < 0) r.y += 4; if (me) { r.energy = Math.min(r.st.energy, r.energy + 0.35); this.gain(r, 0.05); } this.ev('bumper', r, side, '', ex, ey); return;
+          e.tt = t; r.x += side * 6; r.tx = r.x + side * 118; r.boost = Math.max(r.boost, 0.6); if (dy < 0) r.y += 4; if (me) this.gain(r, 0.05); this.ev('bumper', r, side, '', ex, ey); return;
         }
         case 'whirl': { // skim it for speed, stay out of the eye
           if (r.mega > 0 || d > e.r) return; const k = 1 - d / e.r; r.whirl = 0.25; r.tx += ((-dx / (d || 1)) * 150 * k + e.a * (dy < 0 ? 1 : -1) * 70 * k) * dt; if (me) { this.gain(r, 0.22 * dt); if (!e.near) { e.near = true; this.ev('whirl', r, 0, '', ex, ey); } }
@@ -596,7 +606,7 @@ export class Race {
   }
 
   private take(r: Racer, e: Ent) {
-    e.dead = true; this.freeze = 0.05; r.energy = Math.min(r.st.energy, r.energy + 1);
+    e.dead = true; this.freeze = 0.05;
     if (r.st.letterShield && !r.shield) { r.shield = true; this.ev('shieldup', r); }
     if (e.k === 'shield') { r.shield = true; this.gain(r, 0.05); r.boost = Math.max(r.boost, 0.6); this.ev('shieldgot', r, 0, '', e.x, e.y); return; }
     if (e.k === 'gene') { this.gotGene = true; this.gain(r, 0.2); r.boost = 1; this.ev('gene', r, 0, '', e.x, e.y); return; }
@@ -668,7 +678,7 @@ export class Race {
     if (ai.think <= 0) { ai.think = 0.1 + 0.12 * (1 - ai.skill); if (this.steer(r) && Math.random() < ai.skill * 0.45 && ai.back <= 0) ai.back = 0.45 + 0.3 * Math.random(); }
     if (ai.back > 0) { ai.back -= dt; this.reverse(r, dt); } else if (r.brake > 0) this.relaunch(r);
     const [a, b] = L.span(r.x, r.y + 80); r.tx += clamp(a + (b - a) * ai.goal - r.tx, -330 * dt, 330 * dt);
-    if (ai.cd <= 0) { ai.cd = 7 + Math.random() * 7; if (Math.random() < 0.4) { r.energy = 1; this.doMove(r, 'dash'); } }
+    if (ai.cd <= 0) { ai.cd = 7 + Math.random() * 7; if (Math.random() < 0.4) { r.butt = 0; this.doMove(r, 'dash'); } }
   }
 
   /** Picks the least dangerous line ahead, inside the path this rival is on. Returns true when nothing looks safe. */

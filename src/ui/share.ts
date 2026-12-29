@@ -57,7 +57,7 @@ async function sendLink(url: string, text: string) {
 }
 
 // ------------------------------------------------------------------ public showcase
-const exhibit = (b: Beast): Exhibit => ({ id: b.id, name: b.name, born: b.born, wins: b.wins, firsts: b.firsts, pack: b.pack, genes: b.genes, fast: b.fast });
+const exhibit = (b: Beast): Exhibit => ({ id: b.id, name: b.name, born: b.born, wins: b.wins, firsts: b.firsts, pack: b.pack, genes: b.genes, fast: b.fast, life: b.life });
 export const ownerName = () => save.name || tr('quelqu’un', 'somebody');
 /** Sends the whole collection. Only ever called once the player has asked for a link. */
 export async function publish(): Promise<string> {
