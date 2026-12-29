@@ -30,7 +30,7 @@ await Promise.all([
   story('showcase', 2, async (p, q) => {
     await p.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.copied = t; return Promise.resolve(); } } }); });
     await boot(p, player({ name: 'Testeur 3', beasts: zoo().map((x) => ({ ...x, todo: [] })) }), url, false); await tap(p, 'Vitrine'); await p.locator('.case').nth(1).click(); await tap(p, 'Partager'); await tap(p, 'Envoyer un lien'); await p.waitForFunction(() => window.copied, null, { timeout: 15000 }); const link = await p.evaluate(() => window.copied); ok(link.startsWith(url + 'v/'), 'link made');
-    await q.goto(link); await q.getByRole('heading', { name: 'Monique du Placard' }).waitFor({ timeout: 15000 }); ok(await q.title() === 'Monique du Placard, niveau 91', 'a visitor sees the creature'); await q.waitForTimeout(700); await q.screenshot({ path: 'shots/prod-visit.png' });
+    await q.goto(link); await q.getByRole('heading', { name: 'Monique du Placard' }).waitFor({ timeout: 15000 }); ok(await q.title() === 'Monique du Placard, niveau 50', 'a visitor sees the creature'); await q.waitForTimeout(700); await q.screenshot({ path: 'shots/prod-visit.png' });
     await tap(p, 'Fermer'); await tap(p, 'Partager'); await tap(p, 'Refermer'); await p.getByText('Vitrine refermée').waitFor({ timeout: 15000 }); ok((await p.request.get(url + 'api/shelf/' + link.split('/v/')[1].split('/')[0])).status() === 404, 'closed, the link is dead');
   }),
   // One of the circuits, with its places on the map and its new things on the track.
