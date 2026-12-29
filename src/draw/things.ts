@@ -6,7 +6,8 @@ import { BODY, INK, Pen, sprite, type C2, type P } from './ink';
 import { eyesOn } from './themes';
 
 export interface View { W: number; H: number; S: number; camX: number; camY: number; boil: number; t: number; anchor: number; /** Racers are drawn a little bigger when the camera pulls back. */ fat: number; /** Something is being announced: nobody else talks. */ hush?: boolean }
-export const NUC = ['#ff5d6c', '#4aa8ff', '#ffc93c', '#4fd08a'];
+// No red among the letters: red reads as danger, and is the colour of the traps in many places.
+export const NUC = ['#d75aff', '#4aa8ff', '#ffc93c', '#4fd08a'];
 const LETTER = ['A', 'T', 'G', 'C'];
 
 export const X = (v: View, x: number) => v.W / 2 + (x - v.camX) * v.S;
