@@ -7,7 +7,7 @@ import { makeRacer, Race, type Input } from '../src/race';
 import { afterRace, trackOf, PODIUM, soloBots, trips, type Trip } from '../src/solo';
 
 const EGG = packBody({ shape: 0, col: 0, seed: 1, home: 0, layers: [] });
-export interface Skill { name: string; rate: number; jitter: number; react: number; blunder: number; /** Strokes per second against the Egg, with nothing else to do. */ sprint: number; /** Plays in easy mode: steers, and wiggles against the Egg only. */ lazy?: boolean; /** Knows the track by heart: heads for the secret passages, and flicks through them. */ knows?: boolean }
+export interface Skill { name: string; rate: number; jitter: number; react: number; blunder: number; /** Strokes per second against the Egg, with nothing else to do. */ sprint: number; /** Plays in easy mode: keeps the thumb down, steers, and wiggles against the Egg only. */ lazy?: boolean; /** Knows the track by heart: heads for the secret passages, and flicks through them. */ knows?: boolean }
 export const SKILLS: Skill[] = [
   { name: 'debutant', rate: 3.0, jitter: 0.3, react: 0.32, blunder: 0.32, sprint: 4.8 },
   { name: 'moyen', rate: 3.8, jitter: 0.16, react: 0.22, blunder: 0.13, sprint: 6.3 },
@@ -43,7 +43,7 @@ export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
       late.push([race.t + sk.react * 0.7, goal]); danger = best > 2.3;
       if (danger && race.t > rest && rng() > sk.blunder * 2) { still = 0.4; rest = race.t + 1.6; }
     }
-    if (sk.lazy) inp.auto = true;
+    if (sk.lazy) inp.auto = inp.held = true;
     const d = race.duel; if (me.dig > 0) {
       // Against the Egg: the attack is seen after a while, now and then not at all.
       still = 0; if (d.kind !== 'plain' && d.phase !== 'calm' && !d.result) { if ((noticed += dt) === dt) sure = rng() > sk.blunder * 0.9; } else noticed = 0;

@@ -1,5 +1,5 @@
 // One-thumb controller: wiggle to swim, flick up to dash, pull back to reverse. Against the Egg: taps and circles.
-// In easy mode the creature swims by itself: the thumb only steers, and may rest on the screen or leave it. Against the Egg, there is no easy mode.
+// In easy mode, pressing the screen is enough to wiggle: the thumb rests there and only steers. Lifted, the creature slows down. Against the Egg, there is no easy mode.
 import { HOLD, type Input, type Move, type Stroke } from './race';
 
 interface Pt { x: number; y: number; t: number }
@@ -39,7 +39,7 @@ export class Thumb {
     window.addEventListener('keydown', (e) => {
       if (!this.enabled || e.repeat || (e.target as HTMLElement)?.tagName === 'INPUT') return;
       const m: Record<string, Move> = { ArrowUp: 'dash' };
-      if (e.key === ' ') { e.preventDefault(); this.downs.push({ x: -1, y: -1, t: performance.now() }); }
+      if (e.key === ' ') { e.preventDefault(); this.keys.add(' '); this.downs.push({ x: -1, y: -1, t: performance.now() }); }
       if (m[e.key]) { this.aim = this.keys.has('ArrowLeft') ? -0.7 : this.keys.has('ArrowRight') ? 0.7 : 0; this.moves.push(m[e.key]); e.preventDefault(); }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { // alternating arrows is the keyboard wiggle
         e.preventDefault(); this.keys.add(e.key); const d = e.key === 'ArrowLeft' ? -1 : 1;
@@ -116,13 +116,15 @@ export class Thumb {
     const dx = p.t - this.since < 180 ? 0 : Math.abs(p.x - o.x); if (p.y < this.low - 34 || (dx > 24 && dx > 1.3 * Math.abs(p.y - o.y))) this.back = false;
   }
 
+  /** Is the screen pressed? The space bar does as well. */
+  get held() { return this.pressed || this.keys.has(' '); }
   /** `lazy`: whether easy mode counts right now. */
   read(dt: number, lazy = this.lazy): Input {
     const now = performance.now();
     while (this.trail.length && now - this.trail[0].t > 420) this.trail.shift();
     if (this.keys.has('ArrowLeft')) this.dx -= 330 * dt; if (this.keys.has('ArrowRight')) this.dx += 330 * dt;
     if (!lazy && !this.back && this.pressed && this.last && (this.rest += Math.min(dt, 0.05)) > HOLD) this.pull(this.last);
-    const r: Input = { aim: this.aim, dx: this.dx, strokes: this.strokes, moves: this.moves, still: this.back || this.keys.has('still') ? 1 : 0, turn: this.turn, auto: lazy };
+    const r: Input = { aim: this.aim, dx: this.dx, strokes: this.strokes, moves: this.moves, still: this.back || this.keys.has('still') ? 1 : 0, turn: this.turn, auto: lazy, held: this.held };
     this.dx = this.turn = 0; this.strokes = []; this.moves = [];
     return r;
   }

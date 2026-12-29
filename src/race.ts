@@ -10,7 +10,7 @@ export type Move = 'dash';
 export interface Stroke { amp: number; dt: number }
 export interface Input { dx: number; strokes: Stroke[]; moves: Move[]; /** Seconds spent reversing: thumb pulled back, or at rest. */ still: number; /** Dash direction, in radians from straight ahead. */ aim?: number; /** Reach of the thumb: grows when the camera pulls back. */ k?: number;
   /** Against the Egg: pimples touched (-1 for the next one), and circles drawn, in radians. */ pokes?: number[]; turn?: number;
-  /** Easy mode: the creature swims by itself, up to the Egg. `tap`: the thumb has just landed. */ auto?: boolean; tap?: boolean }
+  /** Easy mode, up to the Egg: the creature wiggles as long as the screen is pressed. `held`: the thumb is on the screen, `tap`: it has just landed. */ auto?: boolean; held?: boolean; tap?: boolean }
 export const NO_INPUT: Input = { dx: 0, strokes: [], moves: [], still: 0 };
 
 export const BOT_KINDS = ['sprinter', 'clever', 'brute', 'sleeper', 'tourist', 'cheat'] as const;
@@ -190,7 +190,7 @@ export class Race {
 
   step(dt: number, inp: Input) {
     const n = Math.max(1, Math.ceil(dt / 0.02), Math.ceil((dt * this.me.v) / 24)); // small steps at high speed: nothing thin may be jumped over
-    for (let i = 0; i < n; i++) this.sub(dt / n, i === 0 ? inp : { dx: 0, strokes: [], moves: [], still: inp.still, k: inp.k, auto: inp.auto });
+    for (let i = 0; i < n; i++) this.sub(dt / n, i === 0 ? inp : { dx: 0, strokes: [], moves: [], still: inp.still, k: inp.k, auto: inp.auto, held: inp.held });
   }
 
   private sub(dt: number, inp: Input) {
@@ -238,10 +238,10 @@ export class Race {
     for (const m of inp.moves) this.doMove(r, m, inp.aim ?? 0);
   }
 
-  /** Easy mode: a steady, honest pace without a thumb, as far as the Egg. */
+  /** Easy mode: a steady, honest pace for as long as the screen is pressed, as far as the Egg. Tapping goes no faster than holding. */
   private glide(r: Racer, dt: number, inp: Input) {
     if (this.t < 0 || (inp.still > 0 && (r.brake > 0 || r.dodge <= 0))) return;
-    r.auto += GLIDE * dt; if (r.auto >= 1) { r.auto -= 1; this.stroke(r, { amp: 60, dt: 1 / GLIDE }, this.t); }
+    r.auto += GLIDE * dt; if (!inp.held && !inp.tap) r.auto = Math.min(1, r.auto); else if (r.auto >= 1) { r.auto -= 1; this.stroke(r, { amp: 60, dt: 1 / GLIDE }, this.t); }
   }
 
   /** Backing up: the racer spins like a top, slows down, and nothing can touch it. */

@@ -18,7 +18,7 @@ import { EGG_TXT, howOf, LANE_TXT, LEAD, PASS, PASSED } from './text';
 
 interface Part { x: number; y: number; vx: number; vy: number; g: number; t: number; life: number; r: number; k: number; c: string; rot: number; world: boolean }
 interface Pop { s: string; t: number; c: string; big: boolean }
-export type Guide = 'wiggle' | 'steer' | 'dash' | 'back' | 'turn' | null;
+export type Guide = 'wiggle' | 'steer' | 'dash' | 'back' | 'turn' | 'hold' | null;
 
 export const EMOTES = ['😂', '😱', '😭', '👋', '💀'];
 const OUCH: Record<string, Bi> = {
@@ -446,11 +446,12 @@ export class Stage {
     // Countdown
     if (r.t < 0.6 && !r.tuto) {
       const n = Math.ceil(-r.t), f = r.t < 0 ? -r.t - Math.floor(-r.t) : 0.9;
-      if (n <= 3) this.text(n > 0 ? String(n) : this.thumb.lazy ? tr('PARTEZ !', 'GO!') : tr('FRÉTILLE !', 'WIGGLE!'), W / 2, H * 0.36, (n > 0 ? 110 + f * 40 : 62) * k, { f: n > 0 ? '#fff' : '#ffe45c', w: W - 30 });
-      if (n > 0 && !this.thumb.lazy) this.text(tr('Frétille déjà pour un départ canon', 'Start wiggling now for a rocket start'), W / 2, H * 0.36 + 88 * k, 15 * k, { font: BODY });
+      if (n <= 3) this.text(n > 0 ? String(n) : this.thumb.lazy ? tr('APPUIE !', 'PRESS!') : tr('FRÉTILLE !', 'WIGGLE!'), W / 2, H * 0.36, (n > 0 ? 110 + f * 40 : 62) * k, { f: n > 0 ? '#fff' : '#ffe45c', w: W - 30 });
+      if (n > 0) this.text(this.thumb.lazy ? tr('Garde le pouce posé pour frétiller', 'Keep your thumb down to wiggle') : tr('Frétille déjà pour un départ canon', 'Start wiggling now for a rocket start'), W / 2, H * 0.36 + 88 * k, 15 * k, { font: BODY });
     }
     if (this.banner) this.text(this.banner, W / 2, H * (siege ? 0.31 : 0.4), 46 * k, { f: '#ffe45c', w: W - 40 });
     if (this.guide) this.ghost(this.guide, W / 2, H * 0.8, k);
+    else if (this.lazy && !r.tuto && r.t > 1 && !this.thumb.held && r.t - m.lastStroke > 1.2) this.ghost('hold', W / 2, H * 0.8, k); // easy mode, and nobody pressing
   }
 
   /** Signs above a fork: what each path has to give. The one ahead of the player lights up. */
@@ -518,6 +519,7 @@ export class Stage {
         case 'dash': { const f = (t % 1.1) / 1.1; return [0, 60 - Math.min(1, f * 3) * 150, f < 0.45 ? 1 : 0]; }
         case 'back': { const f = (t % 1.9) / 1.9; return [0, -70 + Math.min(1, f * 5) * 120, f < 0.72 ? 1 : 0]; }
         case 'turn': return [Math.cos(t * 9) * 44, Math.sin(t * 9) * 44, 1];
+        case 'hold': { const f = (t % 2) / 2; return [0, 26 - Math.min(1, f * 5) * 26, f < 0.85 ? 1 : 0]; }
         default: return [0, 0, 1];
       }
     };
