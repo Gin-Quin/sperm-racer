@@ -216,6 +216,8 @@ export const fx = {
   perfect() { [84, 91].forEach((m, i) => tone(hz(m), 0.16, { type: 'triangle', g: 0.18, at: ac ? ac.currentTime + i * 0.06 : 0 })); },
   transe() { [60, 67, 72, 79].forEach((m, i) => tone(hz(m), 0.35, { type: 'sawtooth', g: 0.09, at: ac ? ac.currentTime + i * 0.04 : 0 })); buzz([10, 20, 10, 20, 30]); },
   shield() { tone(880, 0.2, { type: 'triangle', to: 440, g: 0.2 }); noise(0.12, 3000, { g: 0.14 }); },
+  /** The bubble gives way: a pop, then splinters that ring on their way down. */
+  unshield(me: boolean) { const g = me ? 1 : 0.35; tone(620, 0.12, { type: 'square', to: 1500, g: 0.15 * g }); noise(0.2, 4200, { g: 0.4 * g, q: 0.8, type: 'highpass' }); [96, 91, 88, 84, 79].forEach((m, i) => tone(hz(m), 0.2, { type: 'triangle', g: 0.13 * g, at: ac ? ac.currentTime + 0.03 + i * 0.045 : 0 })); if (me) buzz([30, 20, 15]); },
   goo() { tone(160, 0.2, { to: 70, g: 0.2, type: 'triangle' }); noise(0.18, 350, { g: 0.2, q: 3 }); },
   count(go: boolean) { tone(go ? 880 : 440, go ? 0.45 : 0.16, { type: 'square', g: 0.16 }); buzz(go ? 40 : 10); },
   /** One blow against the shell: duller on the outside, sharper as it gives way. */

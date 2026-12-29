@@ -130,7 +130,7 @@ export class Stage {
       case 'relaunch': if (me) { f.relaunch(); this.shake = Math.max(this.shake, 3); this.burst(e.x, e.y - 30, 8, ['#ffe45c', '#ff8a3c', '#fff'], 260, 5); } break;
       case 'stretch': f.stretch(); this.pop(tr('Dernière ligne droite !', 'Final stretch!'), '#ffe45c', true); break;
       case 'free': f.shield(); this.pop(tr('Même pas mal !', 'Didn’t feel a thing!'), '#d9a08a'); break;
-      case 'shieldpop': if (on) { f.shield(); this.burst(e.x, e.y, 14, ['#fff'], 200, 5); } break;
+      case 'shieldpop': if (on) { f.unshield(me); this.burst(e.x, e.y, me ? 16 : 8, ['#5fe0ff', '#fff'], 340, 5, 1); if (me) { this.shake = Math.max(this.shake, 8); this.pop(tr('Bouclier brisé !', 'Shield broken!'), '#8fe3ff'); } } break;
       case 'shieldup': if (me) f.near(); break;
       case 'stunned': if (me) { f.bump(); this.shake = 8; this.pop(e.s ? tr(`Coup d’épaule de ${e.s} !`, `Shoved by ${e.s}!`) : tr('Aïe !', 'Ouch!'), '#ff8a3c'); } break;
       case 'knock': f.pop(); this.burst(e.x, e.y, 12, ['#fff', '#ffe45c'], 330, 6, 1); break;

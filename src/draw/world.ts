@@ -7,6 +7,7 @@ import { bi, type Bi } from '../i18n';
 import type { Look } from '../world';
 import { drawSwimmer, excess, type Mood } from './swimmer';
 import * as show from './circuit';
+import { shield } from './shield';
 import { DISPLAY, BODY, floorDots, INK, Pen, scaleOf, sprite, type C2, type P } from './ink';
 import { boulder, crest, current, highest, lowest, NUC, pipe, project, put, rail, thing, X, Y, type View } from './things';
 import { eyesOn, SCENERY } from './themes';
@@ -154,9 +155,9 @@ function racer(c: C2, v: View, L: Level, r: Racer, me: boolean, dark: boolean) {
     drawSwimmer(c, { skin: r.skin, genome: r.genome, phase: r.phase, drive: r.dig > 0 ? Math.min(1.1, 0.3 + r.rate / 9) : r.brake > 0 ? 0.1 : r.drive, lean: r.lean, rush: r.rush, mood: moodOf(r), t: v.t, boil: v.boil, ghost: r.fin !== null && r.kind !== 'me', star: me });
     c.globalAlpha = 1;
   }
+  if (r.twirl) c.rotate(-r.twirl); if (turn) c.rotate(-turn); c.translate(0, 3); shield(c, r, v.t, v.boil);
   c.restore();
   c.save(); c.translate(x, y - up); c.scale(S, S);
-  if (r.shield) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.setLineDash([10, 5]); c.lineDashOffset = v.t * 30; c.beginPath(); c.arc(0, 0, 27, 0, 7); c.stroke(); c.setLineDash([]); }
   if (r.spin > 0) { c.strokeStyle = me ? '#ffc93c' : '#ffffff'; c.lineWidth = 5; c.lineCap = 'round'; for (const o of [0, 2.1, 4.2]) { c.beginPath(); c.arc(0, 0, 33, v.t * 18 + o, v.t * 18 + o + 1.2); c.stroke(); } }
   if (r.stun > 0) for (let i = 0; i < 3; i++) { const a = v.t * 7 + i * 2.1; c.save(); c.translate(Math.cos(a) * 21, -25 + Math.sin(a) * 6); sprite(c, 'stun', 22, 22, v.boil, (p) => p.star(0, 0, 8, { f: '#ffe45c', lw: 2 })); c.restore(); }
   c.restore();

@@ -356,7 +356,7 @@ export class Race {
     if (o.kind === 'me' && k !== 'push' && (!from || from.bot)) { if (this.grace > 0) return; this.grace = 7; }
     if (k !== 'push' && o.st.stealth && Math.random() < o.st.stealth) { this.ev('missed', o); return; }
     if (k !== 'push' && (o.spin > 0 || o.mega > 0 || (o.inv > 0 && k === 'stun'))) { this.ev('block', o); return; }
-    if (k !== 'push' && o.shield) { o.shield = false; o.shieldT = 0; this.ev('shieldpop', o); return; }
+    if (k !== 'push' && o.shield) { o.shield = false; o.shieldT = 0; o.inv = Math.max(o.inv, 1); this.ev('shieldpop', o); return; } // out of reach for a moment, or the same contact would strike again at once
     if (k === 'stun') { o.stun = Math.max(o.stun, o.bot ? a : a * 0.6); o.v *= 0.45; o.rush *= 0.6; o.inv = Math.max(o.inv, a + 0.8); this.ev('stunned', o, a, from?.name); }
     if (k === 'push') o.tx += a;
   }
