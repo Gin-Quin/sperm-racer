@@ -264,7 +264,7 @@ function rush(t: Tale) {
   t.done();
 }
 
-// ==================================================================== 9. Josiane's Lymph Node. Something behind, something ahead, and the light goes out.
+// ==================================================================== 9. The Teeth of the White Blood Cell: Josiane's lymph node. Something behind, something ahead, and the light goes out.
 function pit(t: Tale) {
   t.bare(900, 235);
   let a = t.y; t.part(245, 3000, (g) => { row(g, 'pillar', [-0.45, 0.45, -0.45, 0.45], 450, 620, 46); letters(g, [0.5, 450], [-0.5, 1070]); });
