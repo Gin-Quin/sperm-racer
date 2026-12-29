@@ -3,7 +3,7 @@ import { n2 } from '../../shared/rng';
 import { TINTS } from '../beast/kit';
 import { tr } from '../i18n';
 import { DISPLAY, dots, INK, Pen, sprite, type P } from '../draw/ink';
-import { at, backdrop, clamp, ease, guy, lerp, PINK, pop, recruit, shake, span, tad, type Guy, type Shot, type Wear } from './cast';
+import { at, backdrop, clamp, ease, guy, lerp, PINK, pop, recruit, shake, span, tad, youngster, type Guy, type Shot, type Wear } from './cast';
 import { M } from './marks';
 import { goo, veil } from './valley';
 
@@ -50,9 +50,12 @@ export function descent(f: Shot) {
 }
 
 // ------------------------------------------------------------------ the line
-const platoon = (c: Shot['c'], r: number) => sprite(c, `@platoon${r % 4}`, 12 * GAP * 128, 250, 0, (p) => { p.lk = 2.2; for (let i = 0; i < 12; i++) at(p.c, (i - 5.5) * GAP * 128, 0, 1, 0, () => guy(p, { col: [11, 0, 7, 3, 9, 1, 5, 12][(i * 5 + r * 3) % 8], face: 'calm' }, 1)); }, 0.16);
+/** Who stands in place `i` of row `r`. It never depends on how far they are: nobody may change face or colour while the camera backs away. */
+const place = (i: number, r: number) => (((i + floor(n2(r + 9, 41) * RANK)) % RANK) + RANK) % RANK, who = (slot: number) => slot * 13;
+/** A whole rank in one drawing, for those far away: the very same ones, only finer or coarser. */
+export const RANK = 40, rank = (c: Shot['c'], fine: boolean) => sprite(c, `@rank${fine}`, RANK * GAP * 128, 250, 0, (p) => { for (let j = 0; j < RANK; j++) at(p.c, (j - (RANK - 1) / 2) * GAP * 128, 0, 1, 0, () => youngster(p.c, who(j), 0)); }, fine ? 0.15 : 0.06);
 /** Rows, from the first one to the horizon, and how far apart everybody stands. */
-const LANES = 58, GAP = 1.05, DEPTH = 2.7;
+const LANES = 58, GAP = 1.05, DEPTH = 2.7, FOG = 35;
 export function line(f: Shot) {
   const { c, t, H } = f, s = t - M.count + 0.3, slide = ease(span(s, 0.4, 3.6)), up = ease(span(s, 2.6, 7.6)), hor = lerp(-H * 0.02, -H * 0.5, up);
   // The camera walks along the first ones, then backs away and climbs.
@@ -63,11 +66,14 @@ export function line(f: Shot) {
   // A lane painted on the floor under each row.
   for (let r = LANES; r >= -3; r--) { const z = r * DEPTH - cz, y = hor + ((cy + 0.95) * F) / z; if (z < 0.4 || y > H + 60) continue; c.globalAlpha = min(1, 26 / z); c.fillStyle = r % 2 ? '#e4d6f7' : ACCENT; const th = (F * 0.5) / z * min(1, cy / 4 + 0.12); c.fillRect(-300, y - th * 0.4, 600, th * 0.5); c.globalAlpha = 1; }
   for (let r = LANES; r >= -3; r--) {
-    if (r === 14) { const m = c.createLinearGradient(0, hor, 0, hor + 150); m.addColorStop(0, '#f6ecfd'); m.addColorStop(0.25, 'rgba(246,236,253,.8)'); m.addColorStop(1, 'rgba(246,236,253,0)'); c.fillStyle = m; c.fillRect(-300, hor, 600, 150); }
-    const z = r * DEPTH - cz; if (z < 0.5) continue; const k = F / z, y = hor + cy * k, half = 215 / k + 1, size = k / 128;
-    // Far away, a dozen at a time.
-    if (size < 0.1) { const w = 12 * GAP * k; for (let x = -(((cx + r * 2.3) * k) % w) - 240 - w; x < 240 + w; x += w) at(c, x, y, size, 0, () => platoon(c, r)); continue; }
-    for (let i = floor((cx - half) / GAP); i <= (cx + half) / GAP; i++) { const x = (i * GAP - cx) * k, hop = max(0, sin(t * 7 - i * 0.55 - r * 1.7)) ** 6 * 0.16 * k; if (abs(x) > 250 || y - 90 * size > H + 40) continue; at(c, x, y - hop, size, 0, () => recruit(c, abs(i * 7 + r * 5 + (i & 3)), f.boil + (i & 1), size < 0.34)); }
+    const z = r * DEPTH - cz; if (z < 0.5) continue;
+    // The air between these rows and those behind: they fade little by little, and never all at once. Three rows at a time: fainter veils would add up to a wrong colour.
+    if (z > FOG && r < LANES && r % 3 === 0) { c.globalAlpha = 1 - Math.exp(-min(DEPTH * 3, z - FOG) / 45); c.fillStyle = '#f6ecfd'; c.fillRect(-300, hor, 600, ((cy + 0.95) * F) / (z + DEPTH)); c.globalAlpha = 1; }
+    const k = F / z, y = hor + cy * k, half = 215 / k + 1, size = k / 128;
+    // Far away, a whole rank at a time.
+    if (size < 0.1) { const w = RANK * GAP * k, first = (-place(0, r) * GAP + ((RANK - 1) / 2) * GAP - cx) * k; for (let x = first - Math.ceil((first + 240 + w / 2) / w) * w; x < 240 + w / 2; x += w) at(c, x, y, size, 0, () => rank(c, size > 0.04)); continue; }
+    const jump = 0.16 * k * span(size, 0.1, 0.2);
+    for (let i = floor((cx - half) / GAP); i <= (cx + half) / GAP; i++) { const x = (i * GAP - cx) * k, hop = max(0, sin(t * 7 - i * 0.55 - r * 1.7)) ** 6 * jump; if (abs(x) > 250 || y - 90 * size > H + 40) continue; at(c, x, y - hop, size, 0, () => recruit(c, who(place(i, r)), f.boil + (i & 1), size)); }
   }
   // Roll call: the one who inspects them all has only just begun.
   if (up < 0.6) { const z = -0.75 - cz, k = F / z, x = (lerp(-4.6, 6.6, span(s, 0, 4)) - cx) * k; if (z > 0.3) at(c, x, hor + (cy - 0.05) * k, k / 128, sin(t * 8) * 0.04, () => guy(new Pen(c, 77, f.boil), { col: 6, face: 'stern', look: [0.6, -0.3], wear: ['cap', 'tache', 'whistle'] }, t)); }

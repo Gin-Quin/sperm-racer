@@ -3,7 +3,7 @@ import { newFrame } from '../draw/ink';
 import { BODY, INK, type C2 } from '../draw/ink';
 import { bi } from '../i18n';
 import { creature, recruit, tad, type Shot } from './cast';
-import { descent, diploma, drill, line, pushUps, samurai, sly } from './camp';
+import { descent, diploma, drill, line, pushUps, rank, samurai, sly } from './camp';
 import { heir, HEIR, logo, silhouette, you, type Hatch } from './finale';
 import { END, LINES, LOGO, M, SHOW } from './marks';
 import { crowd, drone, fight, start, tails } from './rush';
@@ -18,7 +18,7 @@ const SHOTS: [number, Draw, string][] = [
 const shotAt = (t: number) => { let i = SHOTS.length - 1; while (i && t < SHOTS[i][0]) i--; return i; };
 export const shotName = (t: number) => `${shotAt(t) + 1}. ${SHOTS[shotAt(t)][2]}`;
 /** The heavy drawings, made a few at a time before the film starts. */
-export function* prepare(c: C2): Generator<void> { for (let b = 0; b < 3; b++) { creature(c, 'heir', HEIR(), b, 1); yield; } silhouette(c); yield; for (let i = 0; i < 40; i++) { recruit(c, i, i % 3, true); if (i % 4 === 3) yield; } for (let k = 0; k < 8; k++) { for (let n = 0; n < 8; n++) tad(c, k, (n / 8) * 6.2832 + 0.01); yield; } }
+export function* prepare(c: C2): Generator<void> { for (let b = 0; b < 3; b++) { creature(c, 'heir', HEIR(), b, 1); yield; } silhouette(c); yield; for (const fine of [true, false]) { rank(c, fine); yield; } for (let i = 0; i < 40; i++) { for (const size of [0.2, 0.4]) recruit(c, i, i % 3, size); if (i % 4 === 3) yield; } for (let k = 0; k < 8; k++) { for (let n = 0; n < 8; n++) tad(c, k, (n / 8) * 6.2832 + 0.01); yield; } }
 
 export { strike } from './cast';
 export interface Page { /** Pixels of the canvas. */ W: number; H: number; still: boolean; /** Room kept at the bottom of the phone, in units. */ low: number; hatch: Hatch | null }

@@ -111,8 +111,12 @@ const COLS = [11, 0, 7, 3, 9, 1, 5, 12];
 export const tad = (c: C2, i: number, ph: number) => { const k = ((i % COLS.length) + COLS.length) % COLS.length, n = ((Math.floor((ph / (PI * 2)) * 8) % 8) + 8) % 8; sprite(c, `@tad${k}|${n}`, 40, 100, 0, (p) => {
   const q = TINTS[COLS[k]], a: P[] = []; p.jit = 0; for (let j = 0; j < 11; j++) { const f = j / 10; a.push([sin((n / 8) * PI * 2 - f * 5.4) * 11 * f ** 0.7, -22 + f * 66]); }
   p.ribbon(a, (f) => 9 * (1 - f) ** 0.8 + 1.8, { f: q.a, lw: 2.6 }); p.blob(0, -30, 13, 15, { f: q.a, lw: 3, w: 0 }); p.blob(-4, -36, 3, 5, { f: '#fff', s: false, a: 0.7, rot: 0.6 }); }, 1.3); };
-/** A youngster standing to attention, as a ready-made drawing, for the long line. */
-export const recruit = (c: C2, i: number, boil: number, small: boolean) => { const k = i % COLS.length, faces: Face[] = ['calm', 'proud', 'stern', 'calm', 'gasp']; at(c, 0, 0, small ? 1 : 1, 0, () => sprite(c, `@rec${k}|${i % 5}|${small ? 's' : 'b'}`, 220, 250, boil, (p) => { p.lk = small ? 1.9 : 1; guy(p, { col: COLS[k], face: faces[i % 5], look: [0, -0.2] }, 1); }, small ? 0.3 : 1.1)); };
+/** A youngster standing to attention. The same strokes whatever the size of the drawing: forty of them, by colour and by face. */
+export const youngster = (c: C2, i: number, boil: number) => { const faces: Face[] = ['calm', 'proud', 'stern', 'calm', 'gasp']; guy(new Pen(c, 500 + (i % 40), boil), { col: COLS[i % COLS.length], face: faces[i % 5], look: [0, -0.2] }, 1); };
+/** The sharpness of the ready-made drawings, from the closest to the farthest: only the pixels differ. */
+const FINE = [1.1, 0.5, 0.22];
+/** The same, ready-made, for the long line. `size`: how big it is on the page. */
+export const recruit = (c: C2, i: number, boil: number, size: number) => { const hi = size <= FINE[2] ? FINE[2] : size <= FINE[1] ? FINE[1] : FINE[0]; sprite(c, `@rec${i % 40}|${hi}`, 220, 250, boil, (p, x) => youngster(x, i, p.boil), hi); };
 
 /** Those who live in the valley. Without their own eyes, so that the film can give them the look it wants. */
 const cast = new Map<string, Body>();
