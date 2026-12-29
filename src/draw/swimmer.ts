@@ -2,20 +2,33 @@
 import type { Genome } from '../../shared/genes';
 import type { Skin } from '../../shared/protocol';
 import { packBody, unpackBody, type Body } from '../../shared/beast';
-import { drawBeast } from '../beast/draw';
+import { drawBeast, reach } from '../beast/draw';
 import { TINTS } from '../beast/kit';
 import { CLADE_COLOR } from './clades';
 import { INK, Pen, sprite, type C2, type P } from './ink';
 
 export type Mood = 'go' | 'hurt' | 'sleep' | 'happy';
-/** Body radius on the track, against 62 in the workshop. */
-const K = 0.285, BOX = 116;
+/** Body radius on the track, against 62 in the workshop. Usual box of a creature, and the most pixels its longest side may ask for (times the sharpness of the screen). */
+const K = 0.285, BOX = 116, SHARP = 560;
 
 const bodies = new Map<string, Body>();
 /** Unpacked creatures, kept for as long as they race. */
 export function bodyOf(pack: string): Body { let b = bodies.get(pack); if (!b) { if (bodies.size > 60) bodies.clear(); b = unpackBody(pack); bodies.set(pack, b); } return b; }
+interface Room { x: number; y: number; w: number; h: number }
+const rooms = new WeakMap<Body, Room>();
+/** Box a creature is drawn in on the track, and its middle: larger than usual when parts were enlarged or moved away, so that nothing is cut off. */
+function roomOf(b: Body): Room {
+  let o = rooms.get(b); if (o) return o;
+  const [l, t, r, d] = reach(b).map((v) => v * K), L = Math.min(-BOX / 2, l), T = Math.min(-BOX / 2 - 5, t), R = Math.max(BOX / 2, r), D = Math.max(BOX / 2 + 5, d);
+  rooms.set(b, (o = { x: (L + R) / 2, y: (T + D) / 2, w: R - L, h: D - T })); return o;
+}
+/** How far a creature sticks out of the usual box. */
+export const excess = (pack: string) => { const o = roomOf(bodyOf(pack)); return Math.max(0, Math.abs(o.x) + o.w / 2 - BOX / 2, Math.abs(o.y) + o.h / 2 - BOX / 2 - 5); };
 /** The creature itself, without its aura: three drawings made once. */
-export const beastSprite = (c: C2, pack: string, boil: number, star = false, big = false) => sprite(c, (big ? 'beast+' : star ? 'beast*' : 'beast|') + pack, BOX, BOX + 10, boil, (p, x) => { x.scale(K, K); drawBeast(x, bodyOf(pack), { t: 1 + p.boil * 0.3, boil: p.boil, float: true, bare: true, noTail: true }); }, big ? 4 : star ? 1.6 : 1.1, !star && !big);
+export function beastSprite(c: C2, pack: string, boil: number, star = false, big = false) {
+  const b = bodyOf(pack), o = roomOf(b), hi = Math.min(big ? 4 : star ? 1.6 : 1.1, SHARP / Math.max(o.w, o.h)); c.save(); c.translate(o.x, o.y);
+  sprite(c, (big ? 'beast+' : star ? 'beast*' : 'beast|') + pack, o.w, o.h, boil, (p, x) => { x.translate(-o.x, -o.y); x.scale(K, K); drawBeast(x, b, { t: 1 + p.boil * 0.3, boil: p.boil, float: true, bare: true, noTail: true }); }, hi, !star && !big); c.restore();
+}
 /** The plainest creature there is. */
 export const NAKED = packBody({ shape: 0, col: 11, seed: 1, home: 0, layers: [] });
 

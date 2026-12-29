@@ -90,6 +90,16 @@ export function extent(b: Body, bare = false): [number, number, number, number] 
   return [max(l, -260), max(t, -260), min(r, 260), min(d, 230)];
 }
 const UP = new Set(['hat', 'top']);
+/** Room that surely holds every stroke of a creature without its aura, however far its parts were moved or enlarged: left, top, right, bottom. A few drawings overflow their frame, hence the margin. */
+export function reach(b: Body): [number, number, number, number] {
+  let l = -90, t = -90, r = 90, d = 90;
+  for (const k of b.layers) {
+    const p = partOf(k.p); if (k.hide || p.cat === 'skin' || p.cat === 'aura') continue;
+    const w = (p.box[0] * 1.1 + 14) * k.s, h = (p.box[1] * 1.1 + 14) * k.s, cs = abs(cos(k.r)), sn = abs(sin(k.r)), W = w * cs + h * sn + 6, H = w * sn + h * cs + 6;
+    for (const x of k.pair ? [k.x, -k.x] : [k.x]) { l = min(l, x - W); r = max(r, x + W); } t = min(t, k.y - H); d = max(d, k.y + H);
+  }
+  return [l, t, r, d];
+}
 
 /** New parts get smaller as the creature gets busier: early features stay big, late ones become details. */
 export const sizeAt = (n: number) => max(0.36, 1 / (1 + n / 36));

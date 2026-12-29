@@ -5,7 +5,7 @@ import { BOT_KINDS, gust, resting, standing, waveY, wavesPast, type Race, type R
 import { egg, inYolk, siegeTags } from './egg';
 import { bi, type Bi } from '../i18n';
 import type { Look } from '../world';
-import { drawSwimmer, type Mood } from './swimmer';
+import { drawSwimmer, excess, type Mood } from './swimmer';
 import * as show from './circuit';
 import { DISPLAY, BODY, floorDots, INK, Pen, scaleOf, sprite, type C2, type P } from './ink';
 import { boulder, crest, current, highest, lowest, NUC, pipe, project, put, rail, thing, X, Y, type View } from './things';
@@ -135,7 +135,7 @@ const RUSHC = ['#ffffff', '#ffe45c', '#ff8a3c', '#ff4fa0'];
 export const rushColor = (rush: number) => RUSHC[Math.max(0, Math.min(3, Math.floor(rush + 0.25)))];
 
 function racer(c: C2, v: View, L: Level, r: Racer, me: boolean, dark: boolean) {
-  const [wx, wy, turn] = r.fin === null ? standing(L, r) : inYolk(L, r, v.t), [x, y] = project(v, wx, wy); if (y < -120 || y > v.H + 130 || x < -90 || x > v.W + 90) return;
+  const [wx, wy, turn] = r.fin === null ? standing(L, r) : inYolk(L, r, v.t), [x, y] = project(v, wx, wy), far = excess(r.skin.pack) * v.S * v.fat * 1.5; if (y < -120 - far || y > v.H + 130 + far || x < -90 - far || x > v.W + 90 + far) return;
   if (r.gulp > 0) return; if (r.z > 4) show.shadow(c, v, r);
   const S = v.S * v.fat, giant = r.mega > 0 ? 1 + 0.75 * Math.min(1, r.mega * 3) : 1, k = S * (r.st.radius < 13 ? 0.82 : 1) * (me ? 1.2 : 0.98) * giant * (r.pipe ? 0.85 : 1) * show.soar(r.z) * (r.gun ? 0.8 : 1), up = r.z * show.LIFT * v.S, out = r.gun ? 0.42 * Math.sin(r.lean / 0.7) : 0;
   c.save(); c.translate(x + (r.gun ? Math.sin(out) * 62 * v.S : 0), y - up - (r.gun ? Math.cos(out) * 62 * v.S : 0)); c.scale(k, k); if (turn) c.rotate(turn);

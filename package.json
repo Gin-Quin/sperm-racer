@@ -37,7 +37,8 @@
     "perf": "node scripts/perf.mjs",
     "shots": "node scripts/shots.mjs",
     "art": "node scripts/art.mjs",
-    "variants": "node scripts/variants.mjs"
+    "variants": "node scripts/variants.mjs",
+    "fit": "node scripts/fit.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
