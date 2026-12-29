@@ -1,5 +1,5 @@
 // One-thumb controller: wiggle to swim, flick up to dash, pull back to reverse. Against the Egg: taps and circles.
-// In easy mode the creature swims by itself: the thumb only steers, and may rest on the screen or leave it.
+// In easy mode the creature swims by itself: the thumb only steers, and may rest on the screen or leave it. Against the Egg, there is no easy mode.
 import { HOLD, type Input, type Move, type Stroke } from './race';
 
 interface Pt { x: number; y: number; t: number }
@@ -116,12 +116,13 @@ export class Thumb {
     const dx = p.t - this.since < 180 ? 0 : Math.abs(p.x - o.x); if (p.y < this.low - 34 || (dx > 24 && dx > 1.3 * Math.abs(p.y - o.y))) this.back = false;
   }
 
-  read(dt: number): Input {
+  /** `lazy`: whether easy mode counts right now. */
+  read(dt: number, lazy = this.lazy): Input {
     const now = performance.now();
     while (this.trail.length && now - this.trail[0].t > 420) this.trail.shift();
     if (this.keys.has('ArrowLeft')) this.dx -= 330 * dt; if (this.keys.has('ArrowRight')) this.dx += 330 * dt;
-    if (!this.lazy && !this.back && this.pressed && this.last && (this.rest += Math.min(dt, 0.05)) > HOLD) this.pull(this.last);
-    const r: Input = { aim: this.aim, dx: this.dx, strokes: this.strokes, moves: this.moves, still: this.back || this.keys.has('still') ? 1 : 0, turn: this.turn, auto: this.lazy, held: this.pressed };
+    if (!lazy && !this.back && this.pressed && this.last && (this.rest += Math.min(dt, 0.05)) > HOLD) this.pull(this.last);
+    const r: Input = { aim: this.aim, dx: this.dx, strokes: this.strokes, moves: this.moves, still: this.back || this.keys.has('still') ? 1 : 0, turn: this.turn, auto: lazy };
     this.dx = this.turn = 0; this.strokes = []; this.moves = [];
     return r;
   }

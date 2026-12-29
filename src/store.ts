@@ -64,7 +64,7 @@ syncPrefs(); persist();
 export const current = () => save.beasts.find((b) => b.id === save.cur) ?? save.beasts[0] ?? null;
 /** A race is over, won, lost or given up: everything about it goes to the card of the creature. Says which records fell. */
 export function logged(b: Beast, r: Race, kmh: number) {
-  const l = b.life, rate = r.eased ? 0 : Math.round(r.peak * 10) / 10, fell = { speed: b.fast > 0 && kmh > b.fast, rate: l.rate > 0 && rate > l.rate };
+  const l = b.life, rate = Math.round(r.peak * 10) / 10, fell = { speed: b.fast > 0 && kmh > b.fast, rate: l.rate > 0 && rate > l.rate };
   b.fast = Math.max(b.fast, kmh); l.wiggles += r.wiggles; l.km += r.km; l.rate = Math.max(l.rate, rate); l.butts += r.butts; l.chain = Math.max(l.chain, r.best); if (r.me.fin !== null) l.eggs[EGGS.indexOf(r.level.world.egg)]++;
   return fell;
 }

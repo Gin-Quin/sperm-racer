@@ -69,7 +69,7 @@ export class Duel {
       const i = p < 0 ? this.spots.findIndex((s) => !s.hit) : p, s = this.spots[i]; if (!s || s.hit) continue; s.hit = this.t; this.h.ev('bosspop', r, i); this.h.bite(r, POP);
       if (this.on && this.spots.every((x) => x.hit)) { this.win(r); this.rest(); return; }
     }
-    if (this.kind === 'jar') { this.turned += (inp.turn ?? 0) + (inp.auto && inp.held ? 9 * dt : 0); if (Math.abs(this.turned) >= this.need) { this.win(r); this.rest(); } }
+    if (this.kind === 'jar') { this.turned += inp.turn ?? 0; if (Math.abs(this.turned) >= this.need) { this.win(r); this.rest(); } }
   }
   /** A stroke of the player. Under the gaze of the Egg, it is one too many. */
   moved(r: Racer) { if (this.kind === 'guard' && this.asks && this.t > BLINK) this.lose(r); }

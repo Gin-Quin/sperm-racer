@@ -1,0 +1,26 @@
+// Easy mode with real touches: the creature swims by itself, the thumb steers, flicks and pulls back; then the Egg, where everybody wiggles: node scripts/easy.mjs [baseUrl]
+import { boot, launch, phone, player } from './lib.mjs';
+const url = process.argv[2] ?? 'http://localhost:8787/', b = await launch(); let bad = 0;
+const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m); };
+const story = async (name, save, trip, fn) => { const p = await phone(b, { dpr: 1 }); try { await boot(p, player({ music: false, lazy: true, ...save }), url); if (trip) await p.evaluate((t) => { G.run(G.trip(t)); const r = window.R = G.stage.race; r.t = -0.05; for (const x of r.racers) if (x !== r.me) { x.y = 100; x.ai.base = 0.05; } window.T = (type, x, y) => document.getElementById('game').dispatchEvent(new PointerEvent(type, { pointerId: 3, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, isPrimary: true })); window.log = []; const h = G.stage.handle; r.emit = (e) => { if (e.r === r.me) log.push(e.k); h(e); };
+    window.slide = (x0, y0, x1, y1, ms) => new Promise((done) => { const t0 = performance.now(), f = () => { const q = Math.min(1, (performance.now() - t0) / ms); T('pointermove', x0 + (x1 - x0) * q, y0 + (y1 - y0) * q); q < 1 ? requestAnimationFrame(f) : done(); }; requestAnimationFrame(f); }); }, trip); await fn(p); } catch (e) { ok(false, `${name}: ${e.message.split('\n')[0]}`); } ok(!p.errs.length, `${name}: no page errors ${p.errs.slice(0, 3)}`); await p.context().close(); };
+const at = (p) => p.evaluate(() => ({ y: R.me.y, x: R.me.x, tx: R.me.tx, v: R.me.v, rush: R.me.rush, brake: R.me.brake, wig: R.wiggles, t: R.t }));
+await Promise.all([
+  story('track', {}, { theme: 1, seed: 11 }, async (p) => {
+    await p.waitForFunction(() => R.t > 4); let a = await at(p); ok(a.v > 250 && a.rush > 0.2, `swims without a thumb (${Math.round(a.v / 4)} km/h, rush ${a.rush.toFixed(2)})`); ok(Math.abs(a.wig / a.t - 4.3) < 0.6, `steady pace (${(a.wig / a.t).toFixed(1)}/s)`);
+    // A resting thumb is not a thumb that reverses.
+    await p.evaluate(() => { log.length = 0; T('pointerdown', 195, 600); }); await p.waitForTimeout(1500); ok(!await p.evaluate(() => log.includes('reverse')), 'a thumb resting on the screen changes nothing');
+    const dir = await p.evaluate(async () => { const m = R.me, [lo, hi] = R.level.span(m.x, m.y), s = m.x - lo > hi - m.x ? -1 : 1, x0 = m.tx - R.level.cx(m.y); await slide(195, 600, 195 + s * 60, 600, 250); return { s, d: (m.tx - R.level.cx(m.y) - x0) * s, brake: m.brake }; }); ok(dir.d > 15, `steers (${dir.d.toFixed(0)} units the right way)`);
+    await p.evaluate(async () => { log.length = 0; await slide(195, 600, 195, 730, 110); }); await p.waitForTimeout(500); a = await at(p); ok(a.brake > 0, 'pulled back, it reverses'); await p.evaluate(() => T('pointerup', 195, 730)); await p.waitForTimeout(400); const l = await p.evaluate(() => log); ok(l.includes('relaunch') && (await at(p)).brake === 0, 'let go, off it goes again');
+    await p.waitForTimeout(1200); await p.evaluate(async () => { log.length = 0; R.me.butt = 0; T('pointerdown', 195, 650); await slide(195, 650, 195, 500, 100); T('pointerup', 195, 500); }); await p.waitForTimeout(150); ok((await p.evaluate(() => log)).some((k) => ['dash', 'strike'].includes(k)) || await p.evaluate(() => R.me.dash > 0), 'flicked, it dashes');
+    a = await at(p); await p.evaluate(() => { G.stage.paused = true; }); await p.waitForTimeout(500); const c = await at(p); await p.evaluate(() => { G.stage.paused = false; }); await p.waitForTimeout(700); const d = await at(p); ok(c.y - a.y < 60 && d.y > c.y + 100, 'a pause stops it, then it swims on');
+  }),
+  story('egg', {}, { theme: 2, seed: 11, egg: 'plain' }, async (p) => {
+    await p.waitForFunction(() => R.t > 0.2); await p.evaluate(() => { const L = R.level, m = R.me; m.y = L.len - 2900; m.x = m.tx = m.px = L.cx(m.y); G.stage.cam.y = m.y; });
+    await p.waitForFunction(() => log.includes('warn')); await p.waitForTimeout(500); await p.screenshot({ path: 'shots/easy-warn.png' }); ok(/frétiller/.test(await p.evaluate(() => G.stage.toast.s)), 'the alarm says that wiggling is due');
+    await p.evaluate(() => T('pointerdown', 195, 640)); await p.waitForFunction(() => R.me.dig > 0); const d0 = await p.evaluate(() => R.me.dig); await p.waitForTimeout(500); await p.screenshot({ path: 'shots/easy-egg.png' }); await p.evaluate(async () => { for (let i = 0; i < 4; i++) { T('pointerup', 195, 640); await new Promise((r) => setTimeout(r, 300)); T('pointerdown', 195, 640); await new Promise((r) => setTimeout(r, 200)); } });
+    const d1 = await p.evaluate(() => R.me.dig); ok(d1 <= d0, `neither rest nor taps dig (${d0.toFixed(3)}, ${d1.toFixed(3)})`); await p.screenshot({ path: 'shots/easy-still.png' });
+    await p.evaluate(async () => { for (let i = 0; i < 16; i++) await slide(i % 2 ? 235 : 155, 640, i % 2 ? 155 : 235, 640, 120); }); const e = await p.evaluate(() => [R.me.dig, R.me.rate]); ok(e[0] > d1 + 0.03 && e[1] > 4, `wiggling digs (${e[0].toFixed(3)}, ${e[1].toFixed(1)}/s)`);
+  }),
+]);
+await b.close(); console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); process.exit(bad ? 1 : 0);

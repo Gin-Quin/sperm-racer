@@ -138,8 +138,8 @@ export class Stage {
       case 'goo': f.goo(); break;
       case 'bounce': f.ring(); this.burst(e.x, e.y, 8, ['#7ed957'], 160, 4); break;
       case 'notyet': this.hot('notyet'); f.bump(); break;
-      case 'warn': f.siren(); audio.boss(); this.warned = this.t; break;
-      case 'egg': if (me) { f.impact(); audio.boss(); this.shake = 20; this.flashIt('#fff', 0.7); this.burst(e.x, e.y + 20, 44, ['#ff9ec4', '#ffb3d0', '#fff'], 520, 9); this.pop(this.thumb.lazy ? tr('TAPE EN RYTHME !', 'TAP ALONG!') : tr('FRÉTILLE À FOND !', 'WIGGLE LIKE MAD!'), '#ffe45c', true); } else { f.touch(); this.burst(e.x, e.y + 20, 10, ['#ff9ec4', '#fff'], 280, 6); const l = this.race!; if (l.stunts && r.fin === null && l.racers.every((x) => x === e.r || (x.dig <= 0 && x.fin === null))) this.say(tr(`${e.r!.name} attaque l’Ovule !`, `${e.r!.name} is at the Egg!`), true, true); /* what the tune leaps for */ } break;
+      case 'warn': f.siren(); audio.boss(); this.warned = this.t; if (this.lazy) this.say(tr('À toi de frétiller : l’Ovule ne se perce pas tout seul !', 'Your turn to wiggle: the Egg will not crack itself!'), true, true); break;
+      case 'egg': if (me) { f.impact(); audio.boss(); this.shake = 20; this.flashIt('#fff', 0.7); this.burst(e.x, e.y + 20, 44, ['#ff9ec4', '#ffb3d0', '#fff'], 520, 9); this.pop(tr('FRÉTILLE À FOND !', 'WIGGLE LIKE MAD!'), '#ffe45c', true); } else { f.touch(); this.burst(e.x, e.y + 20, 10, ['#ff9ec4', '#fff'], 280, 6); const l = this.race!; if (l.stunts && r.fin === null && l.racers.every((x) => x === e.r || (x.dig <= 0 && x.fin === null))) this.say(tr(`${e.r!.name} attaque l’Ovule !`, `${e.r!.name} is at the Egg!`), true, true); /* what the tune leaps for */ } break;
       case 'dig': { const n = layerOf(e.a ?? 0), rate = calm(e.r!.rate); if (me) { f.dig(e.a ?? 0, rate); this.shake = Math.max(this.shake, 2 + rate * 0.45); this.burst(e.x, e.y + 22, 2 + Math.round(rate / 2.5), [LAYER_COL[n], '#fff'], 170 + rate * 28, 6, n ? 3 : 0); } else if (Math.random() < 0.3) this.burst(e.x, e.y + 16, 1, [LAYER_COL[n]], 170, 5, n ? 3 : 0); break; }
       case 'layer': { const n = e.a ?? 1; if (!me) { this.burst(e.x, e.y, 9, [LAYER_COL[n - 1], '#fff'], 330, 6, 3); break; } f.layer(n); this.shake = 22; this.flashIt(LAYER_COL[n - 1], 0.75); this.burst(e.x, e.y, 34, [LAYER_COL[n - 1], '#fff'], 620, 11, 3); this.burst(e.x, e.y, 16, ['#ffe45c', '#fff'], 480, 9, 1); this.pop(n === 1 ? tr('Première couche !', 'First layer down!') : tr('Plus qu’une couche !', 'One layer left!'), LAYER_COL[n], true); break; }
       case 'held': f.perfect(); this.pop(tr('Même pas décoiffé !', 'Not a hair out of place!'), '#8ee06a', true); break;
@@ -218,7 +218,7 @@ export class Stage {
     const r = this.race; if (!r) { this.c.fillStyle = '#ffe3c9'; this.c.fillRect(0, 0, 9999, 9999); return; }
     if (this.clock) r.t = this.clock();
     if (!this.paused) {
-      const inp = this.mode === 'attract' ? this.autopilot(r, dt) : this.touch(r, this.thumb.read(dt)), reach = Math.pow(0.95 / this.cam.z, 0.7);
+      const inp = this.mode === 'attract' ? this.autopilot(r, dt) : this.touch(r, this.thumb.read(dt, this.lazy)), reach = Math.pow(0.95 / this.cam.z, 0.7);
       // Zoomed out, the same flick of the thumb must still cross the same share of the screen.
       if (this.mode === 'race') { inp.dx *= reach; inp.k = reach; if (this.mirror) { inp.dx = -inp.dx; if (inp.aim) inp.aim = -inp.aim; } }
       r.step(this.mode === 'race' ? r.pace(dt) : dt, inp); this.camera(r, dt); this.commentary(r, dt);
@@ -230,6 +230,8 @@ export class Stage {
     this.turned += clampTo((this.mirror && r.me.dig <= 0 ? 1 : 0) - this.turned, dt / 0.32);
     this.draw(r, dt);
   }
+  /** Easy mode stops at the Egg: there, everybody wiggles. */
+  private get lazy() { return this.thumb.lazy && !(this.race && this.race.me.dig > 0); }
   private autopilot(r: Race, dt: number): Input {
     const m = r.me, L = r.level; m.inv = 1; m.rush = Math.min(m.rush, 0.8); this.auto -= dt;
     if (m.y > L.len - 1500) { for (const o of r.racers) { o.y -= L.len - 3000; o.x = o.tx = o.px = L.cx(o.y); } this.cam.y = m.y; this.cam.x = m.x; }
@@ -237,7 +239,7 @@ export class Stage {
     const [a, b] = L.span(m.x, m.y + 140);
     return { dx: (a + (b - a) * (0.5 + 0.26 * Math.sin(this.t * 0.7)) - m.tx) * dt * 2, strokes, moves: [], still: this.t % 11 > 10.3 ? 1 : 0 };
   }
-  /** A thumb has just landed: in easy mode it speeds things up, and it bursts whatever pimple is under it. */
+  /** A thumb has just landed: in easy mode it fires the cannon, and it bursts whatever pimple is under it. */
   private touch(r: Race, inp: Input): Input {
     const l = this.thumb.downs.splice(0); if (!l.length) return inp; inp.tap = true; const d = r.duel; if (!d.asks || !d.spots.length) return inp;
     const hy = this.H / (this.W / 400); inp.pokes = [];
@@ -436,8 +438,8 @@ export class Stage {
     // Ricochet chain
     const ca = this.t - (this.hudHot.chain ?? -9); if (this.chain > 1 && ca < 1.1) { c.globalAlpha = Math.min(1, (1.1 - ca) * 3); this.text(`×${this.chain}`, W / 2, H * 0.42, (62 + this.chain * 6) * k * (1 + Math.max(0, 0.16 - ca) * 3), { f: ['#fff', '#ffe45c', '#ff8a3c', '#ff4fa0'][Math.min(3, this.chain - 2)] }); c.globalAlpha = 1; }
     // Pop-ups
-    if (siege && m.fin === null) { const [px, py] = project(this.view(), ...this.where(r, { ...m, dig: 0.001, slip: 0 })); const d = r.duel, jar = d.asks && d.kind === 'jar', lazy = this.thumb.lazy; if (jar) lid(board, d, px, py); else dial(board, r, px, py, lazy); pimples(board, d); shout(board, d, m, lazy);
-      if (jar && !lazy && Math.abs(d.turned) < 4) this.ghost('turn', px, py + 100 * k, k); else if (d.kind === 'urchin' && d.on && (d.phase === 'warn' || d.asks) && m.brake <= 0) this.ghost('back', W / 2, H * 0.84, k); else if (!lazy && !d.asks && r.t - m.docked > 0.9 && m.rate < 1.8 && m.stun <= 0) this.ghost('wiggle', W / 2, H * 0.87, k); } alarm(board, this.t - this.warned, r.level.world.gold, bi(EGG_TXT[r.level.world.egg].n), howOf(r.level.world));
+    if (siege && m.fin === null) { const [px, py] = project(this.view(), ...this.where(r, { ...m, dig: 0.001, slip: 0 })); const d = r.duel, jar = d.asks && d.kind === 'jar'; if (jar) lid(board, d, px, py); else dial(board, r, px, py); pimples(board, d); shout(board, d, m);
+      if (jar && Math.abs(d.turned) < 4) this.ghost('turn', px, py + 100 * k, k); else if (d.kind === 'urchin' && d.on && (d.phase === 'warn' || d.asks) && m.brake <= 0) this.ghost('back', W / 2, H * 0.84, k); else if (!d.asks && r.t - m.docked > 0.9 && m.rate < 1.8 && m.stun <= 0) this.ghost('wiggle', W / 2, H * 0.87, k); } alarm(board, this.t - this.warned, r.level.world.gold, bi(EGG_TXT[r.level.world.egg].n), howOf(r.level.world));
     let py = H * (siege ? 0.31 : r.tuto ? 0.43 : 0.3); const busy = this.t - this.warned < 2.4; for (const q of this.pops) { q.t += 1 / 60; const a = Math.min(1, (1.25 - q.t) * 3.4), s = (q.big ? 32 : 21) * k * (1 + Math.max(0, 0.14 - q.t) * 2.6); if (a > 0 && !busy) { c.globalAlpha = a; this.text(q.s, W / 2, py - q.t * 24, s, { f: q.c, w: W - 40 * k }); } py -= (q.big ? 52 : 40) * k; }
     c.globalAlpha = 1; this.pops = this.pops.filter((q) => q.t < 1.25);
     if (this.toast.t > 0 && this.toast.s && !this.fork && (!busy || this.toast.top)) { c.globalAlpha = Math.min(1, this.toast.t * 2.4); c.font = `700 ${13.5 * k}px ${BODY}`; const w = Math.min(W - 24, c.measureText(this.toast.s).width + 26 * k), y = busy ? H * 0.27 + 92 * k : top + (siege ? 172 : 124) * k; c.fillStyle = INK; c.beginPath(); c.roundRect(W / 2 - w / 2, y - 14 * k, w, 28 * k, 14 * k); c.fill(); this.text(this.toast.s, W / 2, y + 1, 13.5 * k, { font: BODY, lw: 0, f: '#ffe9d2', w: w - 20 * k }); c.globalAlpha = 1; }

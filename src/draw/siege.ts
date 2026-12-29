@@ -44,7 +44,7 @@ const WORDS = () => [tr('Mollo…', 'Barely…'), tr('Ça chatouille', 'It tickl
 /** Place of a pace on the dial, from 0 to 1: tighter and tighter, so that the needle always has somewhere to go. */
 const SPOT = (rate: number) => (1 - Math.exp(-rate / 10)) / (1 - Math.exp(-TOP_RATE / 10));
 /** The one thing that matters: a dial under the player's tail, for the pace of the thumb. */
-export function dial(b: Board, race: Race, x: number, y0: number, lazy: boolean) {
+export function dial(b: Board, race: Race, x: number, y0: number) {
   const { c, k, t } = b, y = y0 - 38 * k, me = race.me, f = Math.min(1, SPOT(me.rate)), n = WORD_AT.filter((q) => me.rate >= q).length, col = TINT[n], air = race.air, R = 150 * k, A = (q: number) => Math.PI * (0.74 - 0.48 * q), arc = (p: number, q: number, w: number, s: string, r = R) => { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, A(q), A(p)); c.stroke(); };
   c.lineCap = 'round'; arc(0, 1, 24 * k, INK); c.globalAlpha = 0.25; arc(0, 1, 14 * k, '#fff'); c.globalAlpha = 1; if (f > 0.02) arc(0, f, 14 * k, col);
   c.lineCap = 'butt'; for (const q of WORD_AT) arc(SPOT(q) - 0.003, SPOT(q) + 0.003, 14 * k, INK);
@@ -52,7 +52,6 @@ export function dial(b: Board, race: Race, x: number, y0: number, lazy: boolean)
   if (air) { const q = SPOT(race.hold); c.globalAlpha = air > 0 ? 0.55 + 0.45 * Math.sin(t * 16) : 1; arc(q, 1, 6 * k, '#8ee06a', R + 16 * k); c.globalAlpha = 1; const a = A(q); c.save(); c.translate(x + Math.cos(a) * (R + 19 * k), y + Math.sin(a) * (R + 19 * k)); c.rotate(a + Math.PI / 2); c.fillStyle = '#8ee06a'; c.strokeStyle = INK; c.lineWidth = 3 * k; c.beginPath(); c.moveTo(0, 13 * k); c.lineTo(9 * k, -5 * k); c.lineTo(-9 * k, -5 * k); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   const a = A(f) + (n > 2 ? Math.sin(t * 55) * 0.02 * n : 0); c.fillStyle = INK; c.beginPath(); c.arc(x + Math.cos(a) * R, y + Math.sin(a) * R, 14 * k, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + Math.cos(a) * R, y + Math.sin(a) * R, 9 * k, 0, 7); c.fill();
   const d = race.duel; if (d.asks) return; if (me.open > 0 && me.brake <= 0) { b.text(tr('Point faible : fonce !', 'Weak spot: go!'), x, y + R + 34 * k, (27 + Math.sin(t * 20) * 2) * k, { f: '#8ee06a', w: b.W - 40 * k }); return; }
-  if (lazy && !air) { b.text(me.kick > 0.15 ? tr('Bien tapé !', 'Nice tap!') : tr('Tape !', 'Tap!'), x, y + R + 34 * k, (me.kick > 0.15 ? 23 : 28 + Math.sin(t * 9) * 3) * k, { f: me.kick > 0.15 ? '#8ee06a' : '#ffe45c' }); b.text(tr('une tape par seconde suffit', 'one tap per second is enough'), x, y + R + 58 * k, 13 * k, { font: BODY }); return; }
   const word = air < 0 ? (me.rate >= race.hold ? tr('Tu tiens bon !', 'Holding on!') : tr('PLUS VITE !', 'FASTER!')) : air > 0 ? tr('Accroche-toi…', 'Hold tight…') : WORDS()[n], j = n > 3 || (air < 0 && me.rate < race.hold) ? 2.5 * k : 0;
   b.text(word, x + (Math.random() - 0.5) * j, y + R + 34 * k + (Math.random() - 0.5) * j, (21 + n * 2.5) * k, { f: air < 0 ? (me.rate >= race.hold ? '#8ee06a' : '#ff8fa3') : col, w: b.W - 40 * k });
   b.text(tr(`${me.rate.toFixed(1).replace('.', ',')} frétillements par seconde`, `${me.rate.toFixed(1)} wiggles per second`), x, y + R + 58 * k, 13 * k, { font: BODY });
@@ -78,14 +77,14 @@ export function pimples(b: Board, d: Duel) {
 }
 
 /** What to do right now, in two or three words, across the forehead of the Egg. */
-export function shout(b: Board, d: Duel, me: Racer, lazy: boolean) {
+export function shout(b: Board, d: Duel, me: Racer) {
   if (!d.on) return; const { k, t } = b, warn = d.phase === 'warn', y = b.H * 0.275, say = (s: string, f: string, z = 38) => b.text(s, b.W / 2, y, (z + Math.sin(t * 22) * 1.6) * k, { f, w: b.W - 36 * k });
   if (d.kind === 'guard') {
     const left = d.len - d.t; if (warn) say(tr('Trois…', 'Three…'), '#ffb03c', 46); else if (d.phase === 'calm' && left < 1.5 && me.stun <= 0) say(left > 0.75 ? tr('Un…', 'One…') : tr('Deux…', 'Two…'), left > 0.75 ? '#fff' : '#ffe45c', left > 0.75 ? 34 : 40);
-    else if (d.asks) { say(tr('SOLEIL !', 'FREEZE!'), '#ff4f6d', 54); b.text(lazy ? tr('Garde le pouce posé', 'Hold your thumb down') : tr('Ne bouge plus !', 'Do not move!'), b.W / 2, y + 37 * k, 21 * k, {}); }
-    if (warn && lazy) b.text(tr('Pose le pouce !', 'Thumb down!'), b.W / 2, y + 37 * k, 21 * k, {}); return;
+    else if (d.asks) { say(tr('SOLEIL !', 'FREEZE!'), '#ff4f6d', 54); b.text(tr('Ne bouge plus !', 'Do not move!'), b.W / 2, y + 37 * k, 21 * k, {}); }
+    return;
   }
   if (d.kind === 'urchin') { if (d.asks && me.brake > 0) say(tr('Tiens bon…', 'Hold it…'), '#8ee06a', 30); else if (warn || d.asks) say(me.brake > 0 ? tr('C’est bien, reste là', 'Good, stay there') : tr('RECULE !', 'BACK OFF!'), me.brake > 0 ? '#8ee06a' : '#ff4f6d', me.brake > 0 ? 28 : 54); return; }
   if (d.kind === 'spots') { if (warn) say(tr('Ça gonfle…', 'It is swelling…'), '#ffb03c', 32); else if (d.asks && d.t < 0.9) say(tr('CRÈVE-LES !', 'BURST THEM!'), '#ffe45c', 46); return; }
-  if (d.kind === 'jar') { if (warn) say(tr('Le couvercle !', 'The lid!'), '#ffb03c', 34); else if (d.asks) say(lazy ? tr('POUCE POSÉ !', 'HOLD!') : tr('DÉVISSE !', 'UNSCREW!'), '#ffe45c', 46); }
+  if (d.kind === 'jar') { if (warn) say(tr('Le couvercle !', 'The lid!'), '#ffb03c', 34); else if (d.asks) say(tr('DÉVISSE !', 'UNSCREW!'), '#ffe45c', 46); }
 }

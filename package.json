@@ -20,6 +20,7 @@
     "gestures": "bun scripts/gestures.ts",
     "test:solo": "node scripts/solo.mjs",
     "test:bosses": "node scripts/bosses.mjs",
+    "test:easy": "node scripts/easy.mjs",
     "test:mutations": "node scripts/mutations.mjs",
     "test:forms": "node scripts/forms.mjs",
     "test:training": "node scripts/training.mjs",

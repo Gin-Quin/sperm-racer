@@ -7,7 +7,7 @@ import { makeRacer, Race, type Input } from '../src/race';
 import { afterRace, trackOf, PODIUM, soloBots, trips, type Trip } from '../src/solo';
 
 const EGG = packBody({ shape: 0, col: 0, seed: 1, home: 0, layers: [] });
-export interface Skill { name: string; rate: number; jitter: number; react: number; blunder: number; /** Strokes per second against the Egg, with nothing else to do. */ sprint: number; /** Plays in easy mode: steers, taps, and nothing else. */ lazy?: boolean; /** Knows the track by heart: heads for the secret passages, and flicks through them. */ knows?: boolean }
+export interface Skill { name: string; rate: number; jitter: number; react: number; blunder: number; /** Strokes per second against the Egg, with nothing else to do. */ sprint: number; /** Plays in easy mode: steers, and wiggles against the Egg only. */ lazy?: boolean; /** Knows the track by heart: heads for the secret passages, and flicks through them. */ knows?: boolean }
 export const SKILLS: Skill[] = [
   { name: 'debutant', rate: 3.0, jitter: 0.3, react: 0.32, blunder: 0.32, sprint: 4.8 },
   { name: 'moyen', rate: 3.8, jitter: 0.16, react: 0.22, blunder: 0.13, sprint: 6.3 },
@@ -49,9 +49,8 @@ export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
       still = 0; if (d.kind !== 'plain' && d.phase !== 'calm' && !d.result) { if ((noticed += dt) === dt) sure = rng() > sk.blunder * 0.9; } else noticed = 0;
       const seen = noticed > sk.react + 0.15 && sure, asks = d.asks && seen;
       if (d.kind === 'urchin' && seen && noticed > sk.react + 0.35) inp.still = 1;
-      if (d.kind === 'jar' && asks) { if (sk.lazy) inp.held = true; else inp.turn = dt * (1.1 + sk.rate * 0.18) * 6.28; }
+      if (d.kind === 'jar' && asks) inp.turn = dt * (1.1 + sk.rate * 0.18) * 6.28;
       if (d.kind === 'spots' && asks && (tap -= dt) <= 0) { tap = sk.react + 0.28 + rng() * 0.2; if (rng() > sk.blunder) inp.pokes = [-1]; }
-      if (sk.lazy && !asks && (tap -= dt) <= 0) { tap = 0.9; inp.tap = true; } if (sk.lazy && d.kind === 'guard' && (d.phase === 'warn' || d.asks) && seen) inp.held = true;
       if (!(asks && d.kind !== 'spots') && inp.still === 0 && !(d.kind === 'guard' && d.phase === 'warn' && seen && noticed > 0.8) && !(asks && d.kind === 'spots') && (next -= dt) <= 0) { inp.strokes.push({ amp: 60, dt: 0 }); next = (1 / (sk.sprint * (race.air ? 1.1 : 1))) * (1 + (rng() - 0.5) * 2 * sk.jitter); }
     } else if (still > 0) { still -= dt; inp.still = 1; }
     else {

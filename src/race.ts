@@ -10,7 +10,7 @@ export type Move = 'dash';
 export interface Stroke { amp: number; dt: number }
 export interface Input { dx: number; strokes: Stroke[]; moves: Move[]; /** Seconds spent reversing: thumb pulled back, or at rest. */ still: number; /** Dash direction, in radians from straight ahead. */ aim?: number; /** Reach of the thumb: grows when the camera pulls back. */ k?: number;
   /** Against the Egg: pimples touched (-1 for the next one), and circles drawn, in radians. */ pokes?: number[]; turn?: number;
-  /** Easy mode: the creature swims by itself. `held`: the thumb is on the screen, `tap`: it has just landed. */ auto?: boolean; held?: boolean; tap?: boolean }
+  /** Easy mode: the creature swims by itself, up to the Egg. `tap`: the thumb has just landed. */ auto?: boolean; tap?: boolean }
 export const NO_INPUT: Input = { dx: 0, strokes: [], moves: [], still: 0 };
 
 export const BOT_KINDS = ['sprinter', 'clever', 'brute', 'sleeper', 'tourist', 'cheat'] as const;
@@ -30,8 +30,8 @@ export const ease = (q: number) => (q <= EASY ? 1 : 0.5 / (0.5 + q - EASY));
 export const HOLD = 0.22;
 /** Reversing: turns per second, and how long the tail needs between two lashes. */
 const TWIRL = 2.3, LASH = 3;
-/** Easy mode, in strokes per second: on the track, against the Egg, and what a tap adds there for a good second. */
-const GLIDE = 4.3, NUDGE = 4.4, KICK = 3.8;
+/** Easy mode, in strokes per second. On the track only: against the Egg, everybody wiggles. */
+const GLIDE = 4.3;
 /** Rush needed to burst through the skin of a sealed path. */
 export const BURST = 1.6;
 /** How many little ones can follow at once. */
@@ -101,8 +101,8 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
   dig: number; fin: number | null; rank: number; hits: number;
   /** Digging: strokes per second, time between two strokes, place around the Egg (wanted, current), how far the Egg blew the racer away. */
   rate: number; beat: number; spot: number; turn: number; slip: number; docked: number;
-  /** Time left to enjoy a soft spot of the Egg. Rivals: time left to answer its attack, and whether they will manage. Easy mode: strokes due, and what is left of the last tap. */
-  open: number; trial: number; pass: boolean; auto: number; kick: number;
+  /** Time left to enjoy a soft spot of the Egg. Rivals: time left to answer its attack, and whether they will manage. Easy mode: strokes due. */
+  open: number; trial: number; pass: boolean; auto: number;
   lastStroke: number; ema: number; strike: Target | null; strikeT: number;
   ai: { kind: number; /** Where this rival likes to sit compared with the best human. */ gap: number; /** How closely it follows that place: 1 as usual, 0 for a rival who runs its own race and waits for nobody. */ tie: number; base: number; cap: number; pace: number; skill: number; /** Strokes per second against the Egg. */ wrist: number; /** What it is up to there (sprint, cruise or slump, as a share of its usual pace), for how long, and how moody it is, from 0 to 1. */ gear: number; gearT: number; nerve: number; peck: number; goal: number; think: number; wob: number; cd: number; /** Time left reversing. */ back: number };
   net: { y: number; x: number; v: number; t: number; dig: number; /** Off the ground, over there. */ air?: boolean };
@@ -125,7 +125,7 @@ export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: S
     inv: 0, stun: 0, dash: 0, spin: 0, boost: 0, panic: 0, lash: 0, mega: 0, surf: 0, waves: -1, whirl: 0, pipe: null, rail: null,
     babies: 0, shield: st.featherCd > 0, shieldT: 0, spinHit: false, freeHits: st.freeHits,
     nuc: 0, letters: 0, goo: 0, rubbing: false,
-    dig: 0, fin: null, rank: 1, hits: 0, rate: 0, beat: 0.25, spot: 0, turn: 0, slip: 0, docked: 0, open: 0, trial: 0, pass: true, auto: 0, kick: 0, lastStroke: -9, ema: 0.25, strike: null, strikeT: 0,
+    dig: 0, fin: null, rank: 1, hits: 0, rate: 0, beat: 0.25, spot: 0, turn: 0, slip: 0, docked: 0, open: 0, trial: 0, pass: true, auto: 0, lastStroke: -9, ema: 0.25, strike: null, strikeT: 0,
     ai: { kind: 0, gap: 0, tie: 1, base: 0.9, cap: 2, pace: 1, skill: 0.6, wrist: 5, gear: 1, gearT: 0.8 + Math.random() * 2, nerve: Math.random(), peck: 0, goal: 0.5, think: Math.random() * 0.2, wob: Math.random() * 6, cd: 5 + Math.random() * 6, back: 0 },
     net: { y: 0, x: 0, v: 0, t: 0, dig: 0 }, hop: null, z: 0, gun: null, gunT: 0, gunId: -1, gulp: 0, veer: 0, drift: 0, skew: 0,
   };
@@ -147,8 +147,8 @@ export class Race {
   gotGene = false; drafting = false; stretch = false;
   /** Ricochets in a row, and the time left to chain another. */
   chainN = 0; rico = 0; best = 0; downed = 0; wind = 0;
-  /** For the card of the creature: headbutts that landed, wiggles, whether easy mode did some of the work, and where it all began. */
-  butts = 0; wiggles = 0; eased = false; private from = 0;
+  /** For the card of the creature: headbutts that landed, wiggles, and where it all began. */
+  butts = 0; wiggles = 0; private from = 0;
   /** The siege: when the Egg woke up, what it takes to stand its breath, the player's best pace. */
   woke: number | null = null; hold: number; peak = 0; duel: Duel;
   /** Only on the circuits. */
@@ -190,7 +190,7 @@ export class Race {
 
   step(dt: number, inp: Input) {
     const n = Math.max(1, Math.ceil(dt / 0.02), Math.ceil((dt * this.me.v) / 24)); // small steps at high speed: nothing thin may be jumped over
-    for (let i = 0; i < n; i++) this.sub(dt / n, i === 0 ? inp : { dx: 0, strokes: [], moves: [], still: inp.still, k: inp.k, auto: inp.auto, held: inp.held });
+    for (let i = 0; i < n; i++) this.sub(dt / n, i === 0 ? inp : { dx: 0, strokes: [], moves: [], still: inp.still, k: inp.k, auto: inp.auto });
   }
 
   private sub(dt: number, inp: Input) {
@@ -222,7 +222,7 @@ export class Race {
 
   private control(r: Racer, dt: number, inp: Input) {
     const t = this.t; if (this.drill) inp = { ...inp, moves: [], still: 0 };
-    if (inp.auto) { this.eased = true; this.glide(r, dt, inp); } else for (const s of inp.strokes) this.stroke(r, s, t);
+    if (inp.auto && r.dig <= 0) this.glide(r, dt, inp); else for (const s of inp.strokes) this.stroke(r, s, t);
     if (t - r.lastStroke > 0.6) r.groove = Math.max(0, r.groove - 0.55 * dt);
     r.drive *= Math.exp(-0.85 * dt * (r.st.coast / 0.95));
     if (t < 0) { r.tx += inp.dx * 0.5; return; }
@@ -238,10 +238,10 @@ export class Race {
     for (const m of inp.moves) this.doMove(r, m, inp.aim ?? 0);
   }
 
-  /** Easy mode: a steady, honest pace without a thumb. Against the Egg, one tap per second is enough to keep up; under its gaze, a thumb held down stops everything. */
+  /** Easy mode: a steady, honest pace without a thumb, as far as the Egg. */
   private glide(r: Racer, dt: number, inp: Input) {
-    const dig = r.dig > 0; r.kick = inp.tap ? 1 : Math.max(0, r.kick - dt / 1.15); if (this.t < 0 || r.fin !== null || r.pipe || (inp.still > 0 && (dig || r.brake > 0 || r.dodge <= 0)) || (dig && inp.held && this.duel.kind === 'guard')) return;
-    const rate = dig ? NUDGE + KICK * Math.min(1, r.kick * 2.5) : GLIDE; r.auto += rate * dt; if (r.auto >= 1) { r.auto -= 1; this.stroke(r, { amp: 60, dt: 1 / rate }, this.t); }
+    if (this.t < 0 || (inp.still > 0 && (r.brake > 0 || r.dodge <= 0))) return;
+    r.auto += GLIDE * dt; if (r.auto >= 1) { r.auto -= 1; this.stroke(r, { amp: 60, dt: 1 / GLIDE }, this.t); }
   }
 
   /** Backing up: the racer spins like a top, slows down, and nothing can touch it. */
