@@ -3,8 +3,9 @@
 import { statsOf, type Genome, type Stats } from '../shared/genes';
 import { AWAY, Duel, THICK } from './boss';
 import { F, type Back, type GameEvent, type Skin, type StateRow } from '../shared/protocol';
+import { n2 } from '../shared/rng';
 import { Stunts, type Hop } from './stunts';
-import { at, bandX, entX, entY, gateX, LOOSE, ROLL, SKIN, WORM, wormAt, type Band, type Ent, type Level } from './level';
+import { at, bandX, entX, entY, gateX, LOOSE, picketAhead, ROLL, SKIN, WORM, wormAt, type Band, type Ent, type Level } from './level';
 
 export type Move = 'dash';
 export interface Stroke { amp: number; dt: number }
@@ -153,6 +154,8 @@ export class Race {
   woke: number | null = null; hold: number; peak = 0; duel: Duel;
   /** Only on the circuits. */
   stunts: Stunts | null = null;
+  /** Picket lines: the last one that saw the player coming, and how many were dodged. */
+  private seen: Ent | null = null; slipped = 0;
   private near = false; private shell: number; private gale = false; private swept = 0;
   private freeze = 0; private grace = 0; private lastTouch = -9;
   private emit: (e: Ev) => void;
@@ -177,6 +180,9 @@ export class Race {
   private ev(k: string, r: Racer | null, a?: number, s?: string, x?: number, y?: number) {
     this.emit({ k, x: x ?? r?.x ?? 0, y: y ?? r?.y ?? 0, r: r ?? undefined, a, s });
   }
+
+  /** The picket line the player is about to meet, a second and a half ahead at most. */
+  picket(): Ent | null { const r = this.me; return r.hop || r.pipe || r.gun ? null : picketAhead(this.level, r.x, r.y, Math.max(260, r.v * 1.5)); }
 
   /** How far the player has come, in kilometres. */
   get km() { return Math.max(0, this.me.y - this.from) / KM; }
@@ -206,6 +212,7 @@ export class Race {
     }
     this.contacts(dt); this.stepThings(dt); this.rank();
     if (!this.stretch && !this.tuto && this.me.y > this.level.len - 9000) { this.stretch = true; this.ev('stretch', this.me); }
+    const line = this.me.dig <= 0 && this.t > 0 ? this.picket() : null; if (line && line !== this.seen) { this.seen = line; this.ev('picket', this.me, 0, '', line.x, line.y); }
     if (!this.near && !this.tuto && this.me.y > this.level.len - WARN) { this.near = true; this.ev('warn', this.me); }
   }
 
@@ -392,7 +399,9 @@ export class Race {
   aimAt(aim: number | null, skip?: Target | null): Target | null {
     const r = this.me, s = r.st; let top: Target | null = null, cost = 1e9;
     if (r.dig > 0 || r.pipe || r.hop || r.gun || r.gulp > 0) return null;
+    const line = picketAhead(this.level, r.x, r.y - 30, s.reach + 30); // nobody ricochets across a picket line
     const see = (x: number, y: number, bias: number, t: Target) => {
+      if (line && y > line.y - 30) return;
       const dx = x - r.x, dy = y - r.y, d = Math.hypot(dx, dy); if (d > s.reach || d < 20 || dy < -14) return;
       if (this.level.holesNear(y).length) { const [lo, hi] = this.level.span(r.x, y); if (x < lo - 6 || x > hi + 6) return; } // not through an island
       const a = Math.abs(Math.atan2(dx, dy) - (aim ?? 0)); if (a > (aim === null ? 1.3 : 0.68)) return;
@@ -408,6 +417,7 @@ export class Race {
   private home(r: Racer, dt: number) {
     const t = r.strike!, [x, y] = this.posOf(t), dx = x - r.x, dy = y - r.y, d = Math.hypot(dx, dy) || 1; r.strikeT += dt;
     if ((t.r ? t.r.dig > 0 : t.m ? !!t.m.gone : !!t.e!.dead) || r.strikeT > 0.7 || r.y >= this.level.len - 4) { r.strike = null; r.dash = 0.16; r.tx = r.x; return; }
+    if (r.mega <= 0 && picketAhead(this.level, r.x, r.y - 20, 50)) { r.strike = null; r.dash = 0.1; r.tx = r.x; return; } // the line gets the last word
     const go = (1050 + (t.r ? t.r.v : t.m ? 380 : 0)) * dt;
     r.lean += (clamp(dx / d, -1, 1) - r.lean) * Math.min(1, 20 * dt);
     const far = d > go + 16, m = far ? go : Math.max(0, d - 14);
@@ -598,6 +608,12 @@ export class Race {
           if (d < 26 && !(e.tt && t - e.tt < 1.5)) { e.tt = t; r.v *= 0.6; r.rush *= 0.75; r.tx = r.x + e.a * 130; this.ev('dizzy', r, 0, '', ex, ey); } return;
         }
         case 'worm': for (let i = 0; i < WORM; i++) { const [wx, wy] = wormAt(e, t, i); if (Math.hypot(r.x - wx, r.y - wy) < e.r * 0.86 + rad * 0.7) { if (!smash) this.hit(r, wx, 'worm'); return; } } return;
+        case 'picket': { // no way round: spin through, or get stung. `tt`, `b`: when and where somebody last went through
+          if (Math.abs(dy) > e.r * 0.86 + rad * 0.72 || r.x < e.lo - 20 || r.x > e.hi + 20) return; if (smash) return pop();
+          const fresh = !e.tt || t - e.tt > 0.5 || Math.abs(e.b - r.x) > 60; if (fresh || me) { e.tt = t; e.b = r.x; }
+          const late = r.spin <= 0 && r.dodge > r.st.rest - 0.35, spun = r.spin > 0 || late, tx = r.tx; if (!late && this.hit(r, r.x, 'picket')) { r.tx = tx; r.dash = 0; } else if (spun) { r.inv = Math.max(r.inv, 0.25); if (me && e.a !== 1) { e.a = 1; this.slipped++; this.ev('slipped', r, r.spinHit ? 1 : 0); } } // in time is in time, even if the thumb let go a touch too soon
+          return;
+        }
         case 'spike': case 'bact':
           if (d >= e.r * 0.86 + rad * 0.72) return near();
           if (smash || (e.k === 'bact' && (r.dash > 0 || r.spin > 0 || r.st.thorns > 0))) pop(); else this.hit(r, ex, e.k);
@@ -690,6 +706,8 @@ export class Race {
     if (r.stun > 0 || r.pipe || r.gun || r.gulp > 0) return;
     ai.think -= dt; ai.cd -= dt;
     if (ai.think <= 0) { ai.think = 0.1 + 0.12 * (1 - ai.skill); if (this.steer(r) && Math.random() < ai.skill * 0.45 && ai.back <= 0) ai.back = 0.45 + 0.3 * Math.random(); }
+    // A picket line: the clever ones spin in time, the others get stung. Each has made up its mind beforehand.
+    const line = ai.back <= 0 && picketAhead(L, r.x, r.y, 70 + r.v * 0.2); if (line && n2(line.id, Math.floor(ai.nerve * 997)) < 0.3 + 0.65 * ai.skill) ai.back = 0.5;
     if (ai.back > 0) { ai.back -= dt; this.reverse(r, dt); } else if (r.brake > 0) this.relaunch(r);
     const [a, b] = L.span(r.x, r.y + 80); r.tx += clamp(a + (b - a) * ai.goal - r.tx, -330 * dt, 330 * dt);
     if (ai.cd <= 0) { ai.cd = 7 + Math.random() * 7; if (Math.random() < 0.4) { r.butt = 0; this.doMove(r, 'dash'); } }

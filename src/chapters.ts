@@ -35,6 +35,8 @@ const skittles = (g: G, dy: number, rows: number, k: Kind = 'pillar', r = 42) =>
 const needle = (g: G, u: number, dy: number, gap: number, r = 19) => { const w = gap / 2 / g.f.h(g.y + dy); one(g, 'spike', u - w, dy, r); one(g, 'spike', u + w, dy, r); };
 /** A row of urchins growing out of one bank, over a share of the width. */
 const hedge = (g: G, side: number, dy: number, share: number) => { const h = g.f.h(g.y + dy), n = Math.floor((share * 2 * h) / 40); for (let i = 0; i < n; i++) one(g, 'spike', side * (1 - (14 + i * 40) / h), dy, 16); };
+/** A chain of urchins from bank to bank, without a gap: dodge, or be slowed down. Needs a clear run-up, and some 1500 units before the next one. */
+const picket = (g: G, dy: number) => one(g, 'picket', 0, dy, 17);
 /** Something crossing the whole path, over and over. */
 const cross = (g: G, k: 'spike' | 'bact', dy: number, reach = 0.5, speed = 1, ph = 0, u = 0) => one(g, k, u, dy, k === 'bact' ? 22 : 19, g.f.h(g.y + dy) * reach, speed, ph);
 const door = (g: G, dy: number, r: number, speed: number, ph = 0) => one(g, 'gate', 0, dy, r, g.f.h(g.y + dy) * 0.38, speed, ph);
@@ -126,29 +128,32 @@ function snack(t: Tale) {
 // ==================================================================== 4. Grumpy Undergrowth. The first things that sting. They never move.
 function woods(t: Tale) {
   t.bare(600);
-  // The shield comes first: the first mistake is free.
-  t.part(250, 3000, (g) => { g.give('shield', 0, 250); one(g, 'spike', 0, 950, 20); needle(g, 0, 1600, 230); row(g, 'spike', [-0.75, 0, 0.75], 2300, 0, 20); });
+  t.part(250, 3000, (g) => { one(g, 'ring', 0, 250, 40); one(g, 'spike', 0, 950, 20); needle(g, 0, 1600, 230); row(g, 'spike', [-0.75, 0, 0.75], 2300, 0, 20); });
   t.cut(470, 2100, [railway(0.35), { k: 'letters', h: 175, f: (g, len) => { row(g, 'spike', [0.4, -0.4, 0.4], 350, 620, 19); letters(g, [-0.4, 350], [0.4, 970]); one(g, 'ring', 0, len - 150, 40); } }], 160);
+  // On strike! The first line stands alone, at the end of a straight.
+  t.part(240, 2300, (g) => { rings(g, [0, 0], 200, 450); picket(g, 1450); });
   // Trees on one side, urchins on the other.
-  t.part(310, 3500, (g) => { for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1; one(g, 'pillar', s * 0.42, 350 + i * 640, 48); one(g, 'spike', -s * 0.72, 350 + i * 640, 20); } letters(g, [-0.42, 1310]); kids(g, 0.42, 1900); });
-  // Hedges: the gap swaps sides.
-  t.part(250, 2900, (g) => { for (let i = 0; i < 4; i++) hedge(g, i % 2 ? 1 : -1, 350 + i * 680, 0.42); rings(g, [0.45, -0.45, 0.45], 350, 680); });
+  t.part(310, 2860, (g) => { for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1; one(g, 'pillar', s * 0.42, 350 + i * 640, 48); one(g, 'spike', -s * 0.72, 350 + i * 640, 20); } letters(g, [-0.42, 1310]); kids(g, 0.42, 1900); });
+  // Hedges: the gap swaps sides. Then there is no gap.
+  t.part(250, 3300, (g) => { for (let i = 0; i < 3; i++) hedge(g, i % 2 ? 1 : -1, 350 + i * 680, 0.42); rings(g, [0.45, -0.45, 0.45], 350, 680); picket(g, 2550); });
   // The thread knows the way. Trust it.
   t.curve(260, 240, 2800, (g) => { const u = weave(0.45, 1.25); g.band('rail', 100, 2700, 24, u); for (let i = 0; i < 5; i++) { const y = 425 + i * 520, q = (y - 100) / 2600; one(g, 'spike', u(q) > 0 ? u(q) - 0.62 : u(q) + 0.62, y, 19); } });
-  t.part(450, 3300, (g) => { g.give('shield', 0, 150); for (const [u, dy] of [[-0.42, 800], [0.42, 1650], [-0.42, 2500]] as const) { for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + 0.26, x = Math.sin(a), y = Math.cos(a); if (Math.abs(x) > 0.4) one(g, 'spike', u + (x * 160) / 450, dy + y * 160, 17); } } letters(g, [-0.42, 800], [0.42, 1650], [-0.42, 2500]); one(g, 'ring', 0, 2950, 42); });
+  t.part(450, 3300, (g) => { one(g, 'ring', 0, 150, 42); for (const [u, dy] of [[-0.42, 800], [0.42, 1650], [-0.42, 2500]] as const) { for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + 0.26, x = Math.sin(a), y = Math.cos(a); if (Math.abs(x) > 0.4) one(g, 'spike', u + (x * 160) / 450, dy + y * 160, 17); } } letters(g, [-0.42, 800], [0.42, 1650], [-0.42, 2500]); one(g, 'ring', 0, 2950, 42); });
   t.part(470, 2100, (g) => { skittles(g, 200, 4); });
   t.cut(560, 2500, [
     { k: 'pinball', h: 165, f: (g, len) => { for (let i = 0; i * 340 < len - 200; i++) one(g, 'bumper', i % 2 ? 0.46 : -0.46, 120 + i * 340, 35); } },
-    { k: 'shield', h: 160, f: (g, len) => { for (let i = 0; 260 + i * 560 < len; i++) needle(g, i % 2 ? 0.25 : -0.25, 260 + i * 560, 150); g.give('shield', 0, 540); } },
+    { k: 'letters', h: 160, f: (g, len) => { for (let i = 0; 260 + i * 560 < len; i++) needle(g, i % 2 ? 0.25 : -0.25, 260 + i * 560, 150); letters(g, [0, 540]); } },
     calm(),
   ], -200);
   // Fresh air: a clearing, and speed.
   t.mood(1); t.part(480, 3300, (g) => { const u = weave(0.38, 1); g.band('flow', 40, 3250, 110, u); for (let i = 0; i < 6; i++) one(g, 'ring', u((i * 500 + 260) / 3210), 300 + i * 500, 44); for (let i = 0; i < 4; i++) one(g, 'spike', -Math.sign(u((i * 700 + 500) / 3210) || 1) * 0.55, 540 + i * 700, 20); letters(g, [u(0.5), 1650]); });
+  // Two lines, one after the other: dodge, get going again, dodge.
+  t.part(240, 3700, (g) => { picket(g, 750); rings(g, [-0.3, 0.3], 1250, 500); picket(g, 2450); });
   // Islands and urchins: one glance ahead, always.
-  t.part(345, 4000, (g) => { for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1; g.isle(s * 0.36, 400 + i * 720, 190, 84); one(g, 'spike', -s * 0.72, 400 + i * 720, 20); } letters(g, [0.3, 760], [-0.36, 1480], [0.3, 2200]); });
+  t.part(345, 2600, (g) => { for (let i = 0; i < 3; i++) { const s = i % 2 ? 1 : -1; g.isle(s * 0.36, 400 + i * 720, 190, 84); one(g, 'spike', -s * 0.72, 400 + i * 720, 20); } letters(g, [0.3, 760], [-0.36, 1480], [0.3, 2200]); });
   t.part(330, 1700, (g) => { t.tramps(g, 200, [-0.55, 0, 0.55], 700, 115, 56); for (const u of [-0.7, -0.35, 0, 0.35, 0.7]) one(g, 'spike', u, 560, 18); t.bulls(g, 900, [-0.55, 0, 0.55]); });
-  // The exam: four gaps, each a little tighter.
-  t.part(230, 2700, (g) => { [[0, 210], [-0.35, 185], [0.3, 165], [-0.1, 150]].forEach(([u, w], i) => needle(g, u, 350 + i * 640, w)); rings(g, [0, -0.35, 0.3, -0.1], 350, 640); });
+  // The exam: a gap, no gap, a tighter gap, no gap.
+  t.part(230, 3500, (g) => { [[0, 190], [-0.3, 155]].forEach(([u, w], i) => { needle(g, u, 350 + i * 1800, w); one(g, 'ring', u, 350 + i * 1800, 40); }); picket(g, 1150); picket(g, 2950); });
   t.done();
 }
 
@@ -168,6 +173,8 @@ function marsh(t: Tale) {
   t.part(320, 2700, (g) => { for (let i = 0; i < 3; i++) { const y = 260 + i * 800; for (const u of [-0.7, -0.14, 0.4]) one(g, 'acid', u, y + 330, 92, 74); t.tramps(g, y, [i % 2 ? 0.35 : -0.35, i % 2 ? -0.75 : 0.75], 660, 110, 54); t.bulls(g, y + 660, [i % 2 ? 0.35 : -0.35], 70); } });
   t.mood(1); t.curve(280, 235, 2700, (g) => { const u = weave(0.48, 1.2); g.band('rail', 60, 2650, 24, u); for (let i = 0; i < 4; i++) { const y = 500 + i * 580, q = (y - 60) / 2590; one(g, 'acid', u(q) > 0 ? -0.75 : 0.75, y, 86, 66); } });
   t.part(345, 3900, (g) => { for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1; g.isle(s * 0.36, 420 + i * 900, 210, 86); cross(g, 'bact', 870 + i * 900, 0.5, 0.9, i * 1.9); } g.give('shield', 0.8, 420); letters(g, [-0.5, 1320], [0.5, 2220]); });
+  // The strike has spread. Between two lines, germs keep swimming about.
+  t.part(250, 2300, (g) => { picket(g, 700); cross(g, 'bact', 1300, 0.45, 0.9); picket(g, 2150); });
   // Hop over the first, spin through the second, ricochet off the third: one answer each.
   t.part(265, 3300, (g) => { one(g, 'acid', 0, 560, 170, 90); t.tramps(g, 250, [-0.4, 0.4], 600, 105, 56); t.bulls(g, 850, [-0.4, 0.4], 70); cross(g, 'spike', 1450, 0.55, 1, 1); cross(g, 'spike', 1750, 0.55, 1, 2.6); for (let i = 0; i < 4; i++) one(g, 'bact', [-0.3, -0.05, 0.2, 0.45][i], 2250 + i * 235, 22); });
   // Two rows of germs swimming in opposite directions: the hole is in the middle, then it is not.
@@ -196,6 +203,8 @@ function glacier(t: Tale) {
     { k: 'pinball', h: 165, f: (g, len) => { for (let i = 0; i * 340 < len - 200; i++) one(g, 'bumper', i % 2 ? 0.46 : -0.46, 120 + i * 340, 35); } },
     { k: 'letters', h: 168, f: (g, len) => { for (let i = 0; 300 + i * 620 < len; i++) cross(g, 'spike', 300 + i * 620, 0.5, 1, i * 2); letters(g, [0, 610], [0, 1230]); } },
   ], 200); shut(t, -1, 3);
+  // A door that never shuts between two lines that never open.
+  t.part(240, 2350, (g) => { picket(g, 650); door(g, 1400, 84, 0.7, 1); picket(g, 2150); });
   t.mood(1); t.bare(500, 260); t.leap(2000, 215, 1150);
   t.part(470, 3400, (g) => { const u = weave(0.36, 1); g.band('flow', 0, 3350, 105, u); for (let i = 0; i < 4; i++) one(g, 'boulder', -Math.sign(u((600 + i * 750) / 3350)) * 0.35, 600 + i * 750, 54); rings(g, [u(0.12), u(0.4), u(0.7)], 400, 980); letters(g, [u(0.9), 3000]); });
   t.part(250, 2900, (g) => { for (let i = 0; i < 3; i++) hedge(g, i % 2 ? 1 : -1, 300 + i * 600, 0.45); door(g, 2100, 78, 0.8); one(g, 'acid', 0, 2560, 80, 62); });

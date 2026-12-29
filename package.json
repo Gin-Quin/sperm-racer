@@ -34,6 +34,7 @@
     "test:back": "node scripts/back.mjs",
     "test:story": "node scripts/scenario.mjs",
     "test:shield": "node scripts/shield.mjs",
+    "test:picket": "node scripts/picket.mjs",
     "test:film": "node scripts/film.mjs",
     "test:prod": "node scripts/prod.mjs",
     "test:safari": "sh scripts/safari.sh",

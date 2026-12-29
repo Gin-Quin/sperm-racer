@@ -26,7 +26,7 @@ export const LESSONS = {
   spike: { n: ['L’oursin', 'The urchin'], d: ['Il pique : tu perds presque tout ton élan. Il ne bouge pas, toi si.', 'It stings: most of your momentum is gone. It stays put. You do not have to.'] },
   shield: { n: ['Le bouclier', 'The shield'], d: ['Il encaisse le prochain choc à ta place.', 'It takes the next hit for you.'] },
   bact: { n: ['La bactérie', 'The germ'], d: ['Elle traverse la piste. Vise derrière elle, ou ricoche dessus.', 'It crosses the track. Aim behind it, or ricochet off it.'] },
-  reverse: { n: ['La marche arrière', 'Reverse gear'], d: ['Pouce vers le bas : tu tournes, plus lent, mais rien ne te touche.', 'Thumb down: you spin, slower, but nothing can touch you.'] },
+  picket: { n: ['Le piquet de grève', 'The picket line'], d: ['Aucun trou. Esquive juste avant : pouce vers le bas, tu tournes et rien ne te touche.', 'No gap at all. Dodge just before it: thumb down, you spin and nothing can touch you.'] },
   acid: { n: ['La flaque', 'The puddle'], d: ['Elle colle et mange ton élan. Contourne, ou saute par-dessus.', 'It is sticky and eats your momentum. Go round, or jump over.'] },
   gate: { n: ['La porte coulissante', 'The sliding door'], d: ['Jamais fermée. Vise là où l’ouverture va être, pas là où elle est.', 'It never shuts. Aim for where the opening will be, not where it is.'] },
   boulder: { n: ['Le rocher qui roule', 'The rolling boulder'], d: ['Il descend droit sur toi. Choisis ton côté tôt.', 'It comes straight down at you. Pick your side early.'] },
@@ -64,9 +64,9 @@ export const STORY: Chapter[] = [
   { name: ['Le Potager de Tante Odile', 'Aunt Odile’s Vegetable Patch'], line: ['Suis la ficelle, pas les limaces.', 'Follow the string, not the slugs.'], news: ['flow', 'rail', 'baby'], theme: 10, len: 51000, diff: 0, egg: 'plain', shell: 0.65, foes: { n: 5, hard: 0, gap: [-1900, -300], wrist: [1.8, 3.1], tie: 1, pace: 0 } },
   { name: ['Le Goûter à Ressorts', 'The Bouncy Snack'], line: ['Même le flan rebondit.', 'Even the custard bounces.'], news: ['bubble', 'bumper', 'tramp'], theme: 6, len: 52000, diff: 0, egg: 'plain', shell: 0.8, foes: { n: 6, hard: 0, gap: [-2000, -100], wrist: [2, 3.6], tie: 1, pace: 0 } },
   // Challenging: one kind of danger at a time.
-  { name: ['Le Sous-bois des Grincheux', 'Grumpy Undergrowth'], line: ['On regarde, on ne touche pas.', 'Look, but do not touch.'], news: ['fork', 'spike', 'shield'], theme: 2, len: 52000, diff: 0.1, egg: 'spots', shell: 0.75, foes: { n: 7, hard: 0.05, gap: [-2200, 150], wrist: [2.2, 4.4], tie: 1, pace: 0 } },
-  { name: ['Le Marais Mal Luné', 'The Moody Marsh'], line: ['Quelque chose a bougé.', 'Something moved.'], news: ['bact', 'reverse', 'acid'], theme: 1, len: 56000, diff: 0.18, egg: 'urchin', shell: 0.85, foes: { n: 8, hard: 0.12, gap: [-2200, 350], wrist: [2.6, 5.5], tie: 1, pace: 0 } },
-  { name: ['Le Glacier à Tiroirs', 'The Sliding Glacier'], line: ['Prière de fermer la porte.', 'Kindly shut the door.'], news: ['gate', 'boulder', 'sealed'], theme: 5, len: 60500, diff: 0.26, egg: 'jar', shell: 0.9, foes: { n: 9, hard: 0.2, gap: [-2300, 450], wrist: [2.7, 5.6], tie: 1, pace: 0 } },
+  { name: ['Le Sous-bois des Grincheux', 'Grumpy Undergrowth'], line: ['On regarde, on ne touche pas.', 'Look, but do not touch.'], news: ['fork', 'spike', 'picket'], theme: 2, len: 58200, diff: 0.1, egg: 'spots', shell: 0.75, foes: { n: 7, hard: 0.05, gap: [-2200, 150], wrist: [2.2, 4.4], tie: 1, pace: 0 } },
+  { name: ['Le Marais Mal Luné', 'The Moody Marsh'], line: ['Quelque chose a bougé.', 'Something moved.'], news: ['bact', 'shield', 'acid'], theme: 1, len: 58700, diff: 0.18, egg: 'urchin', shell: 0.85, foes: { n: 8, hard: 0.12, gap: [-2200, 350], wrist: [2.6, 5.5], tie: 1, pace: 0 } },
+  { name: ['Le Glacier à Tiroirs', 'The Sliding Glacier'], line: ['Prière de fermer la porte.', 'Kindly shut the door.'], news: ['gate', 'boulder', 'sealed'], theme: 5, len: 63200, diff: 0.26, egg: 'jar', shell: 0.9, foes: { n: 9, hard: 0.2, gap: [-2300, 450], wrist: [2.7, 5.6], tie: 1, pace: 0 } },
   // The bridge to the big ones.
   { name: ['L’Orbite des Objets Perdus', 'The Lost Property Orbit'], line: ['Ce qui monte redescend ailleurs.', 'What goes up comes down elsewhere.'], news: ['whirl', 'rotor', 'cannon'], theme: 4, len: 64000, diff: 0.33, egg: 'guard', shell: 1, foes: { n: 9, hard: 0.3, gap: [-2300, 700], wrist: [3.2, 7.0], tie: 1, pace: 0 } },
   // As hard as the circuits.
@@ -98,7 +98,7 @@ export const lessonsFor = (i: number, played: boolean): Lesson[] => (played ? []
 
 /** What each thing on a track is called in the lessons. Whatever is not listed explains itself, or goes with something that is. */
 export const TAUGHT: { ent: Partial<Record<Kind, Lesson>>; band: Record<'flow' | 'against' | 'rail' | 'pipe', Lesson>; zone: Partial<Record<ZoneKind, Lesson>> } = {
-  ent: { nuc: 'letters', shield: 'shield', ring: 'ring', bumper: 'bumper', whirl: 'whirl', baby: 'baby', bubble: 'bubble', pillar: 'bank', spike: 'spike', bact: 'bact', gate: 'gate', rotor: 'rotor', acid: 'acid', boulder: 'boulder', worm: 'worm', tramp: 'tramp', bull: 'tramp', hoop: 'cannon', cannon: 'cannon', juggle: 'juggle', timer: 'timer', pane: 'pane' },
+  ent: { nuc: 'letters', shield: 'shield', ring: 'ring', bumper: 'bumper', whirl: 'whirl', baby: 'baby', bubble: 'bubble', pillar: 'bank', spike: 'spike', picket: 'picket', bact: 'bact', gate: 'gate', rotor: 'rotor', acid: 'acid', boulder: 'boulder', worm: 'worm', tramp: 'tramp', bull: 'tramp', hoop: 'cannon', cannon: 'cannon', juggle: 'juggle', timer: 'timer', pane: 'pane' },
   band: { flow: 'flow', against: 'against', rail: 'rail', pipe: 'pipe' }, zone: { tube: 'folk', mirror: 'double', chase: 'chase', dark: 'dark' },
 };
 /** Where a level shows something for the first time, for the picture on its card. */
@@ -108,7 +108,6 @@ export function sight(l: Level, k: Lesson): [number, number] | null {
   for (const z of l.zones) if (TAUGHT.zone[z.k] === k || (k === 'giant' && z.lanes.some((q) => q.ramps > 0.5))) spots.push([l.cx(z.y0 + 700), z.y0 + 700]);
   for (const h of l.holes) if (k === 'bank' ? h.islet : k === 'sealed' && h.seal) spots.push([h.lo[0] + h.seal * 60, h.y0 - (h.seal ? 120 : -60)]);
   if (k === 'fork') for (const f of l.forks) spots.push([l.cx(f.y), f.y + 500]);
-  if (k === 'reverse') for (const e of l.ents) if (e.k === 'spike' && e.a) spots.push([e.x, e.y]);
   if (k === 'drift') { let best = 0; for (let y = 1500; y < l.len * 0.3; y += 100) { const d = Math.abs(l.bend(y + 400) - l.bend(y - 400)); if (d > best) { best = d; spots.splice(0, 9, [l.cx(y), y]); } } }
   return spots.sort((a, b) => a[1] - b[1])[0] ?? null;
 }

@@ -2,7 +2,7 @@
 // A synthetic thumb (rhythm + reflexes) raises creatures from zero, choosing its races like a player would.
 import { packBody } from '../shared/beast';
 import { mulberry } from '../shared/rng';
-import { bandX, entX, gateX, WORM, wormAt } from '../src/level';
+import { bandX, entX, gateX, picketAhead, WORM, wormAt } from '../src/level';
 import { makeRacer, Race, type Input } from '../src/race';
 import { afterRace, trackOf, PODIUM, soloBots, trips, type Trip } from '../src/solo';
 
@@ -18,7 +18,7 @@ export const SKILLS: Skill[] = [
 export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
   const level = trackOf(trip), rng = mulberry(trip.world.seed + salt), me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {}), count: Record<string, number> = {}, marks: number[] = [];
   const race = new Race({ level, racers: [...bots, me], emit: (e) => { if (e.r === me || !e.r) count[e.k] = (count[e.k] ?? 0) + 1; if (e.r === me && STRONG.includes(e.k)) marks.push(race.t); } });
-  let next = -1, think = 0, goal = 0.5, danger = false, still = 0, eye = 0, top = 0, sum = 0, n = 0, wave = 0, off = 0, aimed = 0.5, swaps = 0, rank = 0, rest = 0, tap = 0, noticed = 0, sure = true; const late: [number, number][] = [], dt = 1 / 50;
+  let next = -1, think = 0, goal = 0.5, danger = false, still = 0, eye = 0, top = 0, sum = 0, n = 0, wave = 0, off = 0, aimed = 0.5, swaps = 0, rank = 0, rest = 0, met = -1, tap = 0, noticed = 0, sure = true; const late: [number, number][] = [], dt = 1 / 50;
   while (race.t < 260 && me.fin === null) {
     const inp: Input = { dx: 0, strokes: [], moves: [], still: 0 };
     if ((think -= dt) <= 0) {
@@ -43,6 +43,8 @@ export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
       late.push([race.t + sk.react * 0.7, goal]); danger = best > 2.3;
       if (danger && race.t > rest && rng() > sk.blunder * 2) { still = 0.4; rest = race.t + 1.6; }
     }
+    // A picket line has no gap: pull back in time, unless it was seen too late.
+    const line = me.dig <= 0 && picketAhead(level, me.x, me.y, me.v * (0.42 - sk.react * 0.5) + 40); if (line && line.id !== met) { met = line.id; if (rng() > sk.blunder * 1.2) { still = 0.45; rest = race.t + 1.6; } }
     if (sk.lazy) inp.auto = inp.held = true;
     const d = race.duel; if (me.dig > 0) {
       // Against the Egg: the attack is seen after a while, now and then not at all.

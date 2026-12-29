@@ -22,7 +22,7 @@ export type Guide = 'wiggle' | 'steer' | 'dash' | 'back' | 'turn' | 'hold' | nul
 
 export const EMOTES = ['😂', '😱', '😭', '👋', '💀'];
 const OUCH: Record<string, Bi> = {
-  spike: ['Aïe, ça pique !', 'Ouch, prickly!'], bact: ['Bactérie vexée', 'Offended germ'], worm: ['Ver 1, toi 0', 'Worm 1, you 0'], boulder: ['Strike !', 'Strike!'], gate: ['La porte !', 'Mind the gate!'], folk: ['Regarde devant !', 'Look where you’re going!'], amp: ['Trop de basses', 'Too much bass'], juggle: ['Ballon !', 'Ball!'], valve: ['Pincé !', 'Pinched!'], rotor: ['Tour de mixeur', 'Through the blender'],
+  spike: ['Aïe, ça pique !', 'Ouch, prickly!'], picket: ['Un piquet, ça pique !', 'Never cross a picket!'], bact: ['Bactérie vexée', 'Offended germ'], worm: ['Ver 1, toi 0', 'Worm 1, you 0'], boulder: ['Strike !', 'Strike!'], gate: ['La porte !', 'Mind the gate!'], folk: ['Regarde devant !', 'Look where you’re going!'], amp: ['Trop de basses', 'Too much bass'], juggle: ['Ballon !', 'Ball!'], valve: ['Pincé !', 'Pinched!'], rotor: ['Tour de mixeur', 'Through the blender'],
 };
 const SQUEEZED: Bi[] = [['On pousse pas !', 'No pushing!'], ['L’Ovule ? Tout droit !', 'The Egg? Straight on!'], ['Pardon, pardon…', 'Sorry, sorry…'], ['Ces jeunes…', 'Kids these days…'], ['Tu me chatouilles !', 'That tickles!']];
 const BROKEN: Bi[] = [['Sept ans de malheur !', 'Seven years’ bad luck!'], ['C’était un miroir.', 'That was a mirror.'], ['Bonjour, moi.', 'Hello, me.'], ['Tu paieras la vitre !', 'You are paying for that!']];
@@ -123,6 +123,8 @@ export class Stage {
       case 'zap': f.pop(); this.zaps.push({ x0: e.r!.x, y0: e.r!.y, x1: e.x, y1: e.y, t: 0 }); this.burst(e.x, e.y, 10, ['#ffe94a', '#fff'], 260, 5, 1); break;
       case 'strike': { const n = e.a ?? 1; f.strike(n); this.shake = Math.min(14, 7 + n * 1.5); this.burst(e.x, e.y, 14 + n * 3, ['#fff', '#ffe45c', '#ff7aa8'], 380 + n * 30, 6, 1); this.chain = n; this.hot('chain'); if (n === 1 && e.s === 'racer') this.pop(tr('Ricochet !', 'Ricochet!'), '#ffc93c'); break; }
       case 'dethrone': this.pop(tr('Couronne volée !', 'Crown stolen!'), '#ffc93c', true); f.perfect(); break;
+      case 'picket': f.whistle(); break;
+      case 'slipped': if (!e.a) { f.near(); this.pop(tr('Passé !', 'Slipped through!'), '#8ee06a'); } break;
       case 'near': f.near(); this.burst(e.x, e.y, 3, ['#fff'], 200, 3); break;
       case 'perfect': f.perfect(); this.pop(tr('Esquive parfaite !', 'Perfect dodge!'), '#8ee06a', true); this.burst(e.x, e.y, 14, ['#8ee06a', '#fff'], 260, 5, 1); break;
       case 'transe': if (me) { f.transe(); this.pop(tr('IVRESSE !', 'SPEED HIGH!'), '#ff7aa8', true); this.flashIt('#ffc93c', 0.35); } break;
@@ -452,6 +454,7 @@ export class Stage {
     if (this.banner) this.text(this.banner, W / 2, H * (siege ? 0.31 : 0.4), 46 * k, { f: '#ffe45c', w: W - 40 });
     if (this.guide) this.ghost(this.guide, W / 2, H * 0.8, k);
     else if (this.lazy && !r.tuto && r.t > 1 && !this.thumb.held && r.t - m.lastStroke > 1.2) this.ghost('hold', W / 2, H * 0.8, k); // easy mode, and nobody pressing
+    else if (!siege && !r.slipped && m.brake <= 0 && m.mega <= 0 && r.picket()) this.ghost('back', W / 2, H * 0.84, k); // until the first line is dodged
   }
 
   /** Signs above a fork: what each path has to give. The one ahead of the player lights up. */

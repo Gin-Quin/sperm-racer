@@ -51,6 +51,8 @@ export const robot = (p) => p.evaluate(() => {
       if (k === 'spots' && D.asks && D.t > 0.3) { if (now - (R.poked ?? 0) > 330) { R.poked = now; const s = D.spots.find((x) => !x.hit), b = cv.getBoundingClientRect(); up(); if (s) { send('pointerdown', b.left + s.u * b.width, b.top + s.v * b.height); send('pointerup', b.left + s.u * b.width, b.top + s.v * b.height); } } return; }
     }
     if (R.idle) { if (down) { send('pointerup', cx, R.y); down = false; } return; }
+    // No way round a picket line: pull back.
+    { const m = window.G?.stage.race?.me, L = window.G?.stage.race?.level; let line = 0; if (m && L && R.steer && !queue.length && m.dodge <= 0) L.near(m.y, m.y + 60 + m.v * 0.35, (e) => { if (e.k === 'picket') line = e.id + 1; }); if (line && line !== R.line) { R.line = line; queue.push({ g: 'back', t: 0 }); } }
     const q = queue[0];
     if (q) {
       q.t += dt; const f = q.t;

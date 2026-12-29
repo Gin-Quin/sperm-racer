@@ -69,6 +69,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
   - Finir un niveau, quelle que soit la place, révèle le suivant. Les niveaux verrouillés affichent un « ? ». Le 12 reste réservé et sans piste (`locked` dans `src/story.ts`).
   - Les anciens résultats sont conservés. Si un niveau a été sauté, il faut le terminer pour retrouver la suite.
   - Les niveaux ouverts proposent chacun une catégorie d'évolution différente. Le dernier niveau ouvert a la priorité sur les morceaux de base qui manquent à la créature.
+  - Le piquet de grève (`picket`, dessiné dans `src/draw/picket.ts`) est une chaîne d'oursins sans aucun trou, à partir du niveau 4 : il faut esquiver (marche arrière) au moment de passer, sinon l'élan s'envole. Le coup de boule ne passe pas et les ricochets s'arrêtent devant ; un géant ou un bouclier passent. Personne n'est jamais arrêté. Un pouce fantôme montre le geste jusqu'à la première esquive réussie de la course. En poser un demande une ligne droite dégagée et 1400 unités avant le suivant (`pnpm story plan` le vérifie).
   - Trois nouveautés par niveau, expliquées avant la première course (`LESSONS`), puis à la demande.
   - `save.feats` garde pour chacun la part parcourue au mieux (90 % pour la piste, 10 % pour l'Ovule), la meilleure place et le meilleur temps.
   - Un podium y donne une évolution comme ailleurs. Les rivaux dépendent du niveau, jamais des résultats passés du joueur, et une course du scénario ne change pas la difficulté des courses libres.
@@ -127,6 +128,7 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 - `pnpm test:bosses` : les cinq combats, avec les bons gestes, sans y répondre, puis avec l'option pouce tranquille, qui s'arrête à l'Ovule (`node scripts/bosses.mjs http://localhost:8787/ jar,easy-jar` pour choisir), avec une planche dans `shots/`
 - `pnpm test:easy` : le pouce tranquille en course (rien sans appuyer, frétille quand on appuie, en dirigeant, coup sec, marche arrière, pause), puis l'Ovule, qui exige de frétiller
 - `pnpm test:shield` : un seul bouclier à la fois, le répit d'une seconde quand il se brise, et une planche de son éclatement dans `shots/`
+- `pnpm test:picket` : le piquet de grève, tout droit, au coup de boule, esquivé, en pouce tranquille, aux niveaux 4, 5 et 6, avec une planche dans `shots/`
 - `pnpm test:mutations` : la marche arrière, les mutations des niveaux 10, 20, 30 et 40, le niveau 50, et l'absence de pouvoirs
 - `pnpm test:beat` : écoute la Boîte à Rythme et vérifie que chaque partie tombe sur les temps de la course, même après une pause
 - `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:back`

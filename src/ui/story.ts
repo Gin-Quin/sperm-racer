@@ -72,7 +72,7 @@ function closeUp(w: number, hh: number, i: number, k: Lesson, zoom = 1) {
 /** The page last looked at. At first, the newest open level. */
 let page = -1;
 /** What stands for each level on its page. */
-const POSTER: Lesson[] = ['ring', 'rail', 'tramp', 'spike', 'bact', 'gate', 'whirl', 'folk', 'chase', 'pane', 'against'];
+const POSTER: Lesson[] = ['ring', 'rail', 'tramp', 'picket', 'bact', 'gate', 'whirl', 'folk', 'chase', 'pane', 'against'];
 const GRADES = [{ n: ['Facile', 'Easy'], f: '#3ed6b0' }, { n: ['Corsé', 'Spicy'], f: '#ffc93c' }, { n: ['Difficile', 'Hard'], f: '#ff7aa8' }, { n: ['Extrême', 'Extreme'], f: '#ff5d5d' }] as const;
 const grade = (i: number) => (i < 3 ? 0 : i < 7 ? 1 : i < 10 ? 2 : 3);
 /** The mood of a level, from a smile to a pair of horns. */

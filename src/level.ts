@@ -6,7 +6,7 @@ import type { Look, World } from './world';
 
 export type Kind =
   | 'nuc' | 'gene' | 'shield' | 'ring' | 'bumper' | 'whirl' | 'baby'
-  | 'bubble' | 'pillar' | 'spike' | 'bact' | 'curtain' | 'gate' | 'rotor' | 'acid' | 'boulder' | 'worm'
+  | 'bubble' | 'pillar' | 'spike' | 'bact' | 'curtain' | 'gate' | 'rotor' | 'acid' | 'boulder' | 'worm' | 'picket'
   // Only on the circuits: see `stunts.ts`.
   | 'tramp' | 'hoop' | 'bull' | 'cannon' | 'juggle' | 'timer' | 'valve' | 'amp' | 'pane' | 'coin';
 
@@ -166,6 +166,10 @@ export const gateX = (e: Ent, t: number) => e.x + e.a * Math.sin(t * e.b + e.ph)
 export const WORM = 9;
 export function wormAt(e: Ent, t: number, i: number): [number, number] {
   const q = t * e.b + e.ph - i * 0.085; return [e.x + e.a * Math.sin(q), e.y + 46 * Math.sin(q * 3.1 + i * 0.35)];
+}
+/** The next picket line across the path that contains x, up to `d` further on. There is no gap in it: only a dodge gets through for free. */
+export function picketAhead(l: Level, x: number, y: number, d: number): Ent | null {
+  let e: Ent | null = null; l.near(y, y + d, (q) => { if (q.k === 'picket' && x > q.lo - 20 && x < q.hi + 20 && (!e || q.y < e.y)) e = q; }); return e;
 }
 /** Speed of a boulder rolling towards the racers, and how far ahead it breaks loose. */
 export const ROLL = 230, LOOSE = 1500;

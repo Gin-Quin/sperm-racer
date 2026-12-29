@@ -8,6 +8,7 @@ import type { Look } from '../world';
 import { drawSwimmer, excess, type Mood } from './swimmer';
 import * as tubes from './tubes';
 import * as show from './circuit';
+import { picket } from './picket';
 import { shield } from './shield';
 import { DISPLAY, BODY, floorDots, INK, Pen, scaleOf, sprite, type C2, type P } from './ink';
 import { boulder, crest, current, highest, lowest, NUC, pipe, project, put, rail, thing, X, Y, type View } from './things';
@@ -203,7 +204,7 @@ function night(c: C2, v: View, race: Race, vis: Ent[], t: number, dim = 1) {
 export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   const L = race.level, b = L.world.look, y0 = lowest(v) - 130, y1 = highest(v) + 200, t = Math.max(0, race.t), me = race.me, half = v.W / v.S / 2 + 140;
   const S = race.stunts; backdrop(c, v, L); litter(c, v, L); if (S) show.ground(c, v, race, b, t);
-  const vis: Ent[] = []; L.near(y0, y1, (e) => { if (e.k === 'worm' || e.k === 'gate' || e.k === 'amp' || e.k === 'timer' || Math.abs(e.x - v.camX) < half + e.r + Math.abs(e.k === 'spike' || e.k === 'bact' ? e.a : 0)) vis.push(e); });
+  const vis: Ent[] = []; L.near(y0, y1, (e) => { if (e.k === 'worm' || e.k === 'gate' || e.k === 'picket' || e.k === 'amp' || e.k === 'timer' || Math.abs(e.x - v.camX) < half + e.r + Math.abs(e.k === 'spike' || e.k === 'bact' ? e.a : 0)) vis.push(e); });
   const bands = L.empty ? [] : [...new Set([...L.bandsNear(y0), ...L.bandsNear(me.y), ...L.bandsNear(y1)])].filter((q) => q.y1 > y0 && q.y0 < y1);
   for (const q of bands) if (q.k === 'flow' || q.k === 'against') current(c, v, b, q);
   for (const e of vis) if (e.k === 'acid' || e.k === 'whirl') thing(c, v, b, race, e, t);
@@ -213,6 +214,7 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   if (S) for (const e of vis) if (e.k === 'bull') show.stunt(c, v, b, race, e, t);
   for (const e of vis) if (!LATER.has(e.k) && !(S && e.k !== 'bull' && show.stunt(c, v, b, race, e, t))) thing(c, v, b, race, e, t);
   if (S) { tubes.folk(c, v, race, t); show.bars(c, v, race, b, t); }
+  for (const e of vis) if (e.k === 'picket') picket(c, v, b, e, t);
   for (const m of race.mines) put(c, v, m.x, m.y, 1, Math.sin(v.t * 9 + m.x) * 0.15, () => sprite(c, 'mine', 50, 56, v.boil, (p) => { p.blob(0, 2, 15, 19, { f: '#fffaf0', lw: 3 }); eyesOn(p, 0, 0, 5, 3); p.line([[-8, -6], [-2, -3]], 2); p.line([[8, -6], [2, -3]], 2); }));
   for (const e of vis) if (e.k === 'curtain' || e.k === 'gate') thing(c, v, b, race, e, t);
   for (const s of race.shots) put(c, v, s.x, s.y, 1, Math.atan2(s.vx, s.vy), () => sprite(c, 'shot', 20, 44, v.boil, (p) => p.poly([[0, -18], [6, 15], [-6, 15]], { f: '#ff8fb5', lw: 2.4 })));
@@ -232,7 +234,7 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   if (away && L.world.twist === 'night') night(c, v, race, vis, t);
   const dark = S && away ? L.zone('dark', me.y) : null; if (dark) { night(c, v, race, vis, t, Math.min(1, (me.y - dark.y0) / 500, (dark.y1 - me.y) / 400)); show.glow(c, v, race); }
 }
-const LATER = new Set(['acid', 'whirl', 'curtain', 'gate']);
+const LATER = new Set(['acid', 'whirl', 'curtain', 'gate', 'picket']);
 
 /** A boulder on its way down. */
 function mob(c: C2, v: View, b: Look, race: Race, m: Race['mobs'][number]) {

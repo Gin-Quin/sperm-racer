@@ -9,7 +9,7 @@ import { faults } from './open';
 const what = process.argv[2] ?? 'all', N = Number(process.argv[3] ?? 24), only = Number(process.argv[4] ?? 0) - 1, shard = process.argv[5], of = 8;
 const list = STORY.map((_, i) => i).filter((i) => playable(i) && (only < 0 || only === i)), name = (i: number) => `${String(i + 1).padStart(2)}. ${STORY[i].name[0]}`;
 /** Things that hurt or chase: banned from the first three levels. */
-const NASTY = ['spike', 'bact', 'gate', 'rotor', 'boulder', 'worm', 'acid', 'whirl', 'curtain', 'juggle', 'amp', 'valve', 'pane'];
+const NASTY = ['spike', 'picket', 'bact', 'gate', 'rotor', 'boulder', 'worm', 'acid', 'whirl', 'curtain', 'juggle', 'amp', 'valve', 'pane'];
 /** Somebody who has raced here dozens of times: knows what comes next, takes the shortcuts, never dawdles. */
 const EXPERT: Skill = { name: 'expert', rate: 5.6, jitter: 0.05, react: 0.1, blunder: 0.01, sprint: 9.2, knows: true };
 const CAST = [...SKILLS.filter((s) => !s.lazy), EXPERT, ...SKILLS.filter((s) => s.lazy)];
@@ -44,6 +44,10 @@ if (what === 'plan' || what === 'all') {
     if (l.forks.length && !known.has('fork')) oops('fourche jamais expliquée');
     if (i < 3) for (const k of NASTY) if (n[k]) oops(`${k} dans un niveau facile`);
     for (const k of STORY[i].news) { const s = sight(l, k); if (!s) oops(`${k} annoncé mais introuvable`); else console.log(`   ${LESSONS[k].n[0]} : à ${Math.round((s[1] / l.len) * 100)} %`); }
+    // A picket line has no gap: the run-up must be clear, the way out too, and the next line far enough for a second dodge.
+    const lines = l.ents.filter((e) => e.k === 'picket').sort((a, b) => a.y - b.y); lines.forEach((e, k) => {
+      const y = e.y.toFixed(0), next = lines[k + 1]; if (next && next.y - e.y < 1400) oops(`piquets trop proches (y ${y})`); if (Math.abs(l.span(e.x, e.y)[0] - e.lo) > 14 || Math.abs(l.span(e.x, e.y)[1] - e.hi) > 14) oops(`piquet qui ne va pas d’une rive à l’autre (y ${y})`);
+      l.near(e.y - 1000, e.y + 440, (q) => { if (q !== e && ((q.k !== 'picket' && NASTY.includes(q.k) && q.y > e.y - 440) || (q.k === 'tramp' && q.y < e.y))) oops(`${q.k} trop près d’un piquet (y ${y})`); }); });
     // Everything to pick up must be within reach.
     for (const h of l.holes) h.open = true;
     const lost = (e: Ent) => { const [a, b] = l.span(e.x, e.y); return e.x < a + 14 || e.x > b - 14; }; for (const e of l.ents) if (['nuc', 'shield', 'ring', 'baby', 'cannon', 'tramp'].includes(e.k) && lost(e)) oops(`${e.k} dans le mur (y ${e.y.toFixed(0)})`);
@@ -59,7 +63,7 @@ if (what === 'play' || what === 'all') {
   for (const i of list) {
     console.log(`\n${name(i)}`); for (const sk of CAST) {
       const l = rows.filter((r) => r.i === i && r.who === sk.name), avg = (f: (r: Row) => number) => l.reduce((a, r) => a + f(r), 0) / Math.max(1, l.length), c = (k: string) => avg((r) => r.count[k] ?? 0).toFixed(1), gone = l.filter((r) => r.siege);
-      console.log(`   ${sk.name.padEnd(10)} podium ${(avg((r) => +(r.place <= PODIUM)) * 100).toFixed(0).padStart(3)} %, premier ${(avg((r) => +(r.place === 1)) * 100).toFixed(0).padStart(3)} %, durée ${avg((r) => r.time).toFixed(0)} s, Ovule ${(gone.reduce((a, r) => a + r.siege, 0) / Math.max(1, gone.length)).toFixed(0)} s (arrivée ${avg((r) => r.came).toFixed(1)}e), vitesse ${avg((r) => r.avg).toFixed(0)}, chocs ${avg((r) => r.hits).toFixed(1)}, bosses ${c('bump')}, géant ${c('sequence')}, passages ${c('burst')}, dépassements ${avg((r) => r.swaps).toFixed(0)}`);
+      console.log(`   ${sk.name.padEnd(10)} podium ${(avg((r) => +(r.place <= PODIUM)) * 100).toFixed(0).padStart(3)} %, premier ${(avg((r) => +(r.place === 1)) * 100).toFixed(0).padStart(3)} %, durée ${avg((r) => r.time).toFixed(0)} s, Ovule ${(gone.reduce((a, r) => a + r.siege, 0) / Math.max(1, gone.length)).toFixed(0)} s (arrivée ${avg((r) => r.came).toFixed(1)}e), vitesse ${avg((r) => r.avg).toFixed(0)}, chocs ${avg((r) => r.hits).toFixed(1)}, piquets passés ${c('slipped')}, bosses ${c('bump')}, géant ${c('sequence')}, passages ${c('burst')}, dépassements ${avg((r) => r.swaps).toFixed(0)}`);
     }
   }
 }
