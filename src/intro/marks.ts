@@ -23,7 +23,7 @@ export const M = Object.fromEntries(Object.entries(SAID).map(([k, r]) => [k, fil
 /** The joke: the light comes on, the music stops dead, the species is named, a second of nothing but a hat, and the last tune bursts in with the podium. */
 export const LIGHT = M.anyway - 0.46, SHOW = M.you - 0.7;
 /** The end is not spoken: the logo, on a beat of the last tune, then the egg. */
-export const LOGO = M.over + 1.32, EGG = LOGO + 2.1, END = EGG + 3.5;
+export const LOGO = M.over + 1.32, /** Its second word, half a beat later. */ RACER = LOGO + 0.24, EGG = LOGO + 2.1, END = EGG + 3.5;
 
 /** What is said, for those who watch without sound or do not speak French. From, to, text. */
 export const LINES = ([

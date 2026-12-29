@@ -6,7 +6,7 @@ import { TINTS } from '../beast/kit';
 import { tr } from '../i18n';
 import { DISPLAY, dots, INK, Pen, sprite, type C2, type P } from '../draw/ink';
 import { at, backdrop, clamp, creature, ease, guy, layer, lerp, local, PINK, pop, shades, shake, span, type Shot } from './cast';
-import { EGG, END, LIGHT, LOGO, M } from './marks';
+import { EGG, END, LIGHT, LOGO, M, RACER } from './marks';
 import { veil } from './valley';
 
 const { sin, cos, PI, max, abs } = Math;
@@ -83,10 +83,10 @@ export interface Hatch { /** The creature that waits in the egg. */ pack: string
 /** Black, the logo, then an egg falls, cracks, and what comes out is the player's first creature. Without `h`, the egg has already hatched: only the logo. */
 export function logo(f: Shot, h: Hatch | null) {
   const { c, t, H } = f, p = new Pen(c, 63, f.boil), on = span(t, LOGO, LOGO + 0.12), e = t - EGG, land = 0.42; flat(f, '#05030c'); if (on <= 0) return;
-  flat(f, '#ffe3c9', '#ffcfa8'); const lift = h ? ease(span(e, -0.45, 0.1)) : 0, Y = lerp(-20, -H * 0.62, lift), kick = Math.exp(-(t - LOGO) * 8) * 9 + Math.exp(-max(0, t - LOGO - 0.34) * 8) * (t > LOGO + 0.34 ? 9 : 0) + (e > land ? Math.exp(-(e - land) * 9) * 9 : 0); c.save(); shake(f, kick);
+  flat(f, '#ffe3c9', '#ffcfa8'); const lift = h ? ease(span(e, -0.45, 0.1)) : 0, Y = lerp(-20, -H * 0.62, lift), kick = Math.exp(-(t - LOGO) * 8) * 9 + Math.exp(-max(0, t - RACER) * 8) * (t > RACER ? 12 : 0) + (e > land ? Math.exp(-(e - land) * 9) * 9 : 0); c.save(); shake(f, kick);
   c.save(); c.globalAlpha = 0.5; c.fillStyle = '#ffd3a8'; c.beginPath(); for (let i = 0; i < 14; i++) { const a = t * 0.12 + (i / 14) * PI * 2; c.moveTo(0, 0); c.lineTo(cos(a) * 1000, sin(a) * 1000); c.lineTo(cos(a + 0.22) * 1000, sin(a + 0.22) * 1000); } c.fill(); c.restore();
   const word = (s: string, x: number, y: number, fill: string, u: number) => { if (u <= 0) return; const k = lerp(2.6, 1, ease(clamp(u))) * (u >= 1 ? 1 + Math.exp(-(u - 1) * 3) * sin((u - 1) * 14) * 0.05 : 1); at(c, x, y, k, -0.087, () => { c.globalAlpha = clamp(u * 2); c.font = `100px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 24; c.strokeStyle = INK; c.strokeText(s, 3, 6); c.strokeText(s, 0, 0); c.fillStyle = fill; c.fillText(s, 0, 0); c.globalAlpha = 1; }); };
-  if (e < 3) at(c, 0, Y - ease(span(e, 2.4, 2.85)) * 220, lerp(0.92, 0.72, lift), 0, () => { word('Sperm', -16, -42, '#ffc93c', (t - LOGO) / 0.16); word('Racer', 20, 46, '#ff7aa8', (t - LOGO - 0.2) / 0.16); });
+  if (e < 3) at(c, 0, Y - ease(span(e, 2.4, 2.85)) * 220, lerp(0.92, 0.72, lift), 0, () => { word('Sperm', -16, -42, '#ffc93c', (t - LOGO) / 0.1); word('Racer', 20, 46, '#ff7aa8', (t - RACER + 0.1) / 0.1); });
   if (h && e > 0) hatch(f, p, h, e, land); c.restore();
   veil(f, '#fff', (1 - span(t, LOGO, LOGO + 0.25)) * (f.still ? 0 : 0.7));
 }

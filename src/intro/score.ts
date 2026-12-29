@@ -4,6 +4,7 @@ import { studio, type Studio } from '../audio';
 import { dayAt } from './camp';
 import { CATCH, FALL, HAT } from './finale';
 import creme from './gouttes/09-creme.mp3';
+import blows from './logo.mp3';
 import { EGG, END, LIGHT, LOGO, M, PIECES, SHOW } from './marks';
 import { DIVE, LOOK, MEET, OUT, RISE } from './rush';
 import { PLOP } from './valley';
@@ -69,8 +70,7 @@ function score(first: number, last: number, recordedDrop: boolean): Cue[] {
   slide(LIGHT - 0.05, 0.07, 1100, 260, 0.26, 'square'); slide(LIGHT + 0.25, 0.34, 210, 520, 0.14, 'triangle'); slide(LIGHT + HAT, 0.1, 900, 600, 0.12, 'square'); slide(LIGHT + HAT + 0.35, 0.07, 1000, 700, 0.07, 'square'); for (const k of [0.75, 1.3]) for (let i = 0; i < 4; i++) slide(LIGHT + k + i * 0.045, 0.03, 4300, 4500, 0.045, 'square');
   // Alone with you.
   puffs(SHOW, 1.2, 2600, 0.13, { to: 700, q: 0.8 }); slide(SHOW + 0.25, 0.5, 1000, 420, 0.05, 'triangle'); slide(FALL, CATCH - FALL - 0.02, 1700, 500, 0.06); puffs(CATCH - 0.24, 0.22, 700, 0.2, { to: 2400, q: 1.2 }); slide(CATCH, 0.07, 700, 260, 0.24, 'square'); ting(CATCH + 0.12);
-  // The name of the game, then an egg.
-  for (const t of [LOGO + 0.08, LOGO + 0.34]) { slide(t, 0.6, 130, 34, 0.6); puffs(t, 0.5, 1800, 0.36, { to: 240, q: 0.5 }); }
+  // The name of the game has its own recording. Then an egg.
   slide(EGG, 0.42, 1500, 260, 0.1); slide(EGG + 0.42, 0.22, 170, 60, 0.5); slide(EGG + 0.48, 0.3, 200, 560, 0.18, 'triangle'); for (const k of [1, 1.45, 1.85]) { puffs(EGG + k, 0.06, 3200, 0.5, { q: 1.2 }); puffs(EGG + k + 0.05, 0.05, 2300, 0.34, { q: 1.6 }); slide(EGG + k, 0.06, 320, 120, 0.2, 'square'); }
   ting(EGG + 2.06, 0.14); slide(EGG + 2.5, 0.14, 900, 1500, 0.1, 'triangle'); slide(EGG + 2.68, 0.12, 1100, 1700, 0.09, 'triangle');
   return l.sort((a, b) => a[0] - b[0]);
@@ -78,6 +78,8 @@ function score(first: number, last: number, recordedDrop: boolean): Cue[] {
 
 /** How loud, once and for all: nothing changes during the film. The tune of the race was mixed softer than the other two. `HOLLOW`: decibels taken out of the tunes where a voice lives. */
 const LEVEL = 0.68, RACE = 1.6, HOLLOW = -5, VOICED = 1.35;
+/** The two blows of the logo, one for each word: half a beat of the last tune apart, in one recording. */
+const BLOWS = 1.5;
 const AHEAD = 0.25;
 
 /** The last recordings that were heard, ready to be played again. Not all of them: a phone has little memory. */
@@ -89,14 +91,14 @@ export async function warm() { for (const { url } of [...ENDS, ...TUNES]) await 
 /** Everything that is heard. The film asks it what time it is: the voice cannot wait, so the pictures follow it. */
 export class Sound {
   private cues: Cue[]; private next = 0; private S: Studio | null = null; private zero = 0; private desk: AudioNode[] = []; private voice: AudioBuffer | null = null; private race: AudioBuffer | null = null; private tune: AudioBuffer | null = null; private end: AudioBuffer | null = null; private live = new Set<AudioBufferSourceNode>(); private over = false;
-  private drop: AudioBuffer | null = null;
+  private drop: AudioBuffer | null = null; private blows: AudioBuffer | null = null;
   constructor(private mix: Mix = MIX) { this.cues = mix.solo ? [] : score(TUNES[mix.tune].key, ENDS[mix.end].key, !!mix.drop); }
   /** Fetches the recordings. Never fails: offline, the film is silent. */
   async load() {
     const put = (url: string | undefined, ch: number, f: (b: AudioBuffer) => void) => (url ? get(url, ch).then(f, () => { /* the rest plays on */ }) : null);
     const drop = put(this.mix.drop, 2, (b) => { this.drop = b; });
     if (this.mix.solo) { await drop; return; }
-    await Promise.all([drop, put(VOICE, 1, (b) => { this.voice = b; }), put(TUNES[this.mix.tune].url, 2, (b) => { this.tune = b; }), put(ENDS[this.mix.end].url, 2, (b) => { this.end = b; }), this.mix.race ? put(audio.FIRST_TUNE, 2, (b) => { this.race = b; }) : null]);
+    await Promise.all([drop, put(blows, 2, (b) => { this.blows = b; }), put(VOICE, 1, (b) => { this.voice = b; }), put(TUNES[this.mix.tune].url, 2, (b) => { this.tune = b; }), put(ENDS[this.mix.end].url, 2, (b) => { this.end = b; }), this.mix.race ? put(audio.FIRST_TUNE, 2, (b) => { this.race = b; }) : null]);
   }
   /** Plays a stretch of a recording, or what is left of it at the moment `t`. */
   private spin(b: AudioBuffer | null, [from, to, start, rise = 0.015, fall = 0.015]: Part, t: number, out: AudioNode, g: number) {
@@ -112,6 +114,7 @@ export class Sound {
       this.S = { ...G, music, sfx, tone: (f, d, o) => G.tone(f, d, { out: sfx, ...o }), noise: (d, f, o) => G.noise(d, f, { out: sfx, ...o }) }; this.zero = now - t; while (this.next < this.cues.length && this.cues[this.next][0] < t) this.next++;
       for (const [a, b, at] of PIECES) this.spin(this.voice, [at, at + b - a, a], t, sfx, VOICED);
       if (this.drop) this.spin(this.drop, [PLOP, PLOP + this.drop.duration, 0, 0.002], t, sfx, 1);
+      if (this.blows) this.spin(this.blows, [LOGO - 0.006, LOGO + this.blows.duration, 0, 0.002], t, sfx, BLOWS);
       // The tune, up to the race if the race has its own. Then nothing at all, for as long as it takes to name the species. Then the end.
       const main = TUNES[this.mix.tune], last = ENDS[this.mix.end], own = this.mix.race && this.race;
       this.spin(this.tune, own ? [PLOP, RUN + 0.04, main.skip, 0.01, 0.12] : [PLOP, LIGHT, main.skip, 0.01, 0.02], t, music, main.gain); if (own) this.spin(this.race, [RUN, LIGHT, 0, 0.005, 0.02], t, music, RACE);
