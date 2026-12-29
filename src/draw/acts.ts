@@ -27,6 +27,7 @@ export interface Art {
   /** Hides the usual display: rank, speed, progress. */ quiet?(race: Race): boolean;
   /** On top of the usual display. */ hud?(b: Board, race: Race, stage: Stage): void;
   /** Draws one move of the Egg's combos its own way, on the screen. Return true to leave out the usual words. */ move?(b: Board, race: Race, d: Duel): boolean;
+  /** Something else than a boxing glove for `goL` and `goR`. Called with every picture of the fight; return true to put the glove away. */ glove?(c: C2, v: View, race: Race): boolean;
   /** Over everything, once the race is over: `age` seconds after the player's finish (`won`), or after everybody lost (`lost`). */
   cover?(b: Board, race: Race, age: number, how: 'won' | 'lost', stage: Stage): void;
   /** How many seconds that lasts before the result comes up (3.2 and 5 by default). */ won?: number; lost?: number;

@@ -19,6 +19,7 @@ export interface Chapter {
   /** What this level adds: explained before the first race on it. */ news: Lesson[];
   /** What stands for the level on its card. */ poster: Lesson;
   theme: number; /** Another place lends its scenery and its colours; the tune and the prize stay those of `theme`. */ dress?: number;
+  /** Another tune than that of `theme` (numbers of `TUNE_OF`): with the tune of a circuit, `t.tune(n)` leaps to its parts. */ tune?: number;
   len: number; diff: number; egg: EggKind; /** How tough the Egg is: 1 takes some 40 strokes for each of its layers, and half as many again when it has a `fight`. */ shell: number;
   /** This Egg never blows. */ calm?: boolean;
   /** What the Egg does to defend itself (see `boss.ts`). Without it, the usual habits of its kind. */ fight?: Fight; /** How to beat it, in a few words. */ how?: Bi;

@@ -34,12 +34,12 @@ if (what === 'plan' || what === 'all') {
   const known = new Set<Lesson>();
   for (const i of STORY.map((_, i) => i).filter(playable)) {
     for (const k of STORY[i].news) { if (known.has(k)) oops(`${k} expliqué deux fois`); known.add(k); } if (!list.includes(i)) continue;
-    const l = new Level(makeStory(i, 1)), n: Record<string, number> = {}; for (const e of l.ents) n[e.k] = (n[e.k] ?? 0) + 1; for (const b of l.bands) n[b.k] = (n[b.k] ?? 0) + 1; for (const z of l.zones) if (z.k !== 'mood') n[z.k] = (n[z.k] ?? 0) + 1; if (l.forks.length) n.fork = l.forks.length;
+    const l = new Level(makeStory(i, 1)), n: Record<string, number> = {}; for (const e of l.ents) n[e.k] = (n[e.k] ?? 0) + 1; for (const b of l.bands) n[b.k] = (n[b.k] ?? 0) + 1; for (const z of l.zones) if (z.k !== 'mood' && z.k !== 'own') n[z.k] = (n[z.k] ?? 0) + 1; if (l.forks.length) n.fork = l.forks.length;
     // How much there is to look at: things within the height of a screen, on average and at worst.
     let sum = 0, top = 0, c = 0; for (let y = 1000; y < l.len - 1000; y += 200) { let k = l.bands.filter((b) => b.y0 < y + 900 && b.y1 > y).length; l.near(y, y + 900, () => { k++; }); sum += k; top = Math.max(top, k); c++; }
     console.log(`\n${name(i)} : ${l.len} de long, reste ${Track.left.toFixed(0)}, ${(sum / c).toFixed(1)} choses à l’écran (${top} au plus)\n   ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
     if (Track.left < 250 || Track.left > 2600) oops(`reste ${Track.left.toFixed(0)} : ajuster la longueur`);
-    for (const e of l.ents) { const k = TAUGHT.ent[e.k]; if (!k || !known.has(k)) { oops(`${e.k} jamais expliqué`); break; } }
+    for (const e of l.ents) { if (e.k === 'own') continue; /* a level explains its own things by itself */ const k = TAUGHT.ent[e.k]; if (!k || !known.has(k)) { oops(`${e.k} jamais expliqué`); break; } }
     for (const b of l.bands) if (!known.has(TAUGHT.band[b.k])) oops(`${b.k} jamais expliqué`);
     for (const z of l.zones) { const k = TAUGHT.zone[z.k]; if (k && !known.has(k)) oops(`${z.k} jamais expliqué`); }
     if (l.forks.length && !known.has('fork')) oops('fourche jamais expliquée');
