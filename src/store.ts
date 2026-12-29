@@ -28,7 +28,7 @@ interface Save {
 }
 const KEY = 'sperm-racer-1';
 /** Levels of the story, the last one included. */
-export const LEVELS = 12;
+export const LEVELS = 13;
 const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 export const newSeed = () => Math.floor(Math.random() * 1e9);
 const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, feats: [], eggs: {}, tuto: false, intro: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });

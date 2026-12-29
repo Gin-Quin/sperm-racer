@@ -1,4 +1,4 @@
-// The story: twelve levels in a fixed order. Finishing one opens the next (`ui/story.ts`).
+// The story: thirteen levels in a fixed order. Finishing one opens the next (`ui/story.ts`).
 // Each level lives in its own file, in `levels/`. This one turns them into worlds and rivals for the race.
 import { mulberry, shuffle } from '../shared/rng';
 import { levelOfPack, rivalLevel, strength } from '../shared/beast';

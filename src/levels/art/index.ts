@@ -12,5 +12,6 @@ import { art as l09 } from './l09';
 import { art as l10 } from './l10';
 import { art as l11 } from './l11';
 import { art as l12 } from './l12';
+import { art as l13 } from './l13';
 
-export const ART: Art[] = [l01, l02, l03, l04, l05, l06, l07, l08, l09, l10, l11, l12];
+export const ART: Art[] = [l01, l02, l03, l04, l05, l06, l07, l08, l09, l10, l11, l12, l13];

@@ -1,4 +1,4 @@
-// The twelve levels of the story, in order. Each one lives in its own file, with its track, its rivals, its Egg and its rules; its pictures are in `art/`.
+// The thirteen levels of the story, in order. Each one lives in its own file, with its track, its rivals, its Egg and its rules; its pictures are in `art/`.
 import type { Chapter } from './kit';
 import { bath } from './l01';
 import { garden } from './l02';
@@ -11,6 +11,7 @@ import { tube } from './l08';
 import { node } from './l09';
 import { fair } from './l10';
 import { furnace } from './l11';
-import { sprint } from './l12';
+import { arrows } from './l12';
+import { sprint } from './l13';
 
-export const STORY: Chapter[] = [bath, garden, snack, woods, marsh, glacier, orbit, tube, node, fair, furnace, sprint];
+export const STORY: Chapter[] = [bath, garden, snack, woods, marsh, glacier, orbit, tube, node, fair, furnace, arrows, sprint];

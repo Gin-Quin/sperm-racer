@@ -1,4 +1,4 @@
-// Level 12, the very last picture: a splat, a tiny puddle at the foot of a daisy, and a single step back, from a tenth of a millimetre to the whole meadow. Josiane is lying there, a long way from the puddle, looking at the sky.
+// level 13, the very last picture: a splat, a tiny puddle at the foot of a daisy, and a single step back, from a tenth of a millimetre to the whole meadow. Josiane is lying there, a long way from the puddle, looking at the sky.
 // Sizes are in units of the final picture (400 across the screen). Whatever is close to the puddle has its own scale, so that ink stays ink at any distance.
 import { n2 } from '../../../shared/rng';
 import * as audio from '../../audio';
@@ -8,7 +8,7 @@ import { drawSwimmer } from '../../draw/swimmer';
 import { gazeOn } from '../../intro/cast';
 import { ordinal, tr } from '../../i18n';
 import type { Race, Racer } from '../../race';
-import { bell, butterfly, clamp, ease, GRASS, josiane, lerp, LYING, pad, prepare as sky, sheet, span } from './l12-flight';
+import { bell, butterfly, clamp, ease, GRASS, josiane, lerp, LYING, pad, prepare as sky, sheet, span } from './l13-flight';
 
 const { min, max, abs, sin, cos, exp, log, PI, floor } = Math;
 /** How long all of it lasts, in seconds; when the step back begins and ends; how close it starts. */

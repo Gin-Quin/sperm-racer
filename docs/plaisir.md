@@ -9,7 +9,7 @@
 2. **Réussir à esquiver** (à partir des niveaux intermédiaires). « Le plaisir de se sentir talentueux et précis dans sa course, c'est important. Si le jeu est trop facile, il va vite être abandonné. Il faut des endroits où on a peu de place, des endroits dangereux. Il faut des combats contre les ovules épiques, rapides et surprenants. »
    Le danger se voit venir, se comprend en une demi-seconde, et se passe avec un geste net. Un échec doit toujours sembler être de sa propre faute.
 3. **Se sentir fort une fois qu'on récupère des bonus.** « Les lettres notamment, mais aussi les tuyaux. Jusqu'à niveaux intermédiaires, il faut enlever ça pour les niveaux les plus difficiles. »
-   Lettres (géant à la quatrième) et tuyaux : généreux jusqu'au niveau 7, rares aux niveaux 8 et 9, absents aux niveaux 10, 11 et 12.
+   Lettres (géant à la quatrième) et tuyaux : généreux jusqu'au niveau 7, rares aux niveaux 8 et 9, absents à partir du niveau 10.
 4. **Les événements spéciaux, uniques, en rapport avec l'univers de la procréation.** « Par exemple, la capote, ou la surprise à la fin du dernier scénario. Ou le globule blanc qui poursuit les spermatozoïdes. »
    Chaque niveau a **un** grand événement que l'on raconte à un ami, et que l'on ne voit dans aucun autre niveau.
 5. **Des changements de zones au sein d'un même niveau.** « Accélération soudaine, zone miroir, etc. Il faut apporter de la surprise. »
@@ -39,11 +39,11 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le rival à soi** : un seul adversaire que l'on reconnaît, avec une histoire commencée sous nos yeux, qui reste toujours à portée. On ne court plus contre dix inconnus, on court contre lui (le reflet évadé du niveau 10).
 - **Le mensonge honnête** : le jeu trompe, mais dit toujours comment il trompe, avec un signe qui ne sert qu'à ça (au niveau 10, tout ce qui est dans un miroir est à l'envers). La victoire est de ne pas tomber dans le panneau.
 - **Le dernier moment** : un danger annoncé, qui choisit sa place puis ne la change plus. Plus on s'écarte tard, plus la récompense est grosse. Esquiver devient un pari, pas une corvée (niveau 9 : « À UN POIL ! »).
-- **La règle apprise, puis trahie** : le joueur découvre un refuge, s'en sert deux fois, s'y croit en sécurité ; à la fin, le refuge cède, et tout le monde crie. Une seule fois par niveau, jamais sans une autre issue (niveau 9 : Josiane ne passe pas par les petits trous, jusqu'au jour où elle passe).
+- **La règle apprise, puis trahie** : le joueur découvre un refuge, s'en sert deux fois, s'y croit en sécurité ; à la fin, le refuge cède, et tout le monde crie. Une seule fois par niveau, jamais sans une autre issue (niveau 9 : le globule blanc ne passe pas par les petits trous, jusqu'au jour où il passe).
 - **Le monstre avant le monstre** : une ombre, un aileron, des passants qui fuient dans l'autre sens, un cœur qui bat. L'attente fait la moitié de la peur, et du rire.
-- **Faire peur** : foncer, et voir le décor s'écarter, affolé. La vitesse devient une clé : plus on ose, plus la porte s'ouvre (videurs du niveau 12).
-- **Le contraste des silences** : tout faire monter jusqu'à saturer, couper d'un coup le bruit et la lumière, puis laisser la musique s'ouvrir (décollage du niveau 12).
-- **Changer d'échelle** : découvrir, d'un seul recul continu, à quel point on est minuscule (fin du niveau 12).
+- **Faire peur** : foncer, et voir le décor s'écarter, affolé. La vitesse devient une clé : plus on ose, plus la porte s'ouvre (videurs du niveau 13).
+- **Le contraste des silences** : tout faire monter jusqu'à saturer, couper d'un coup le bruit et la lumière, puis laisser la musique s'ouvrir (décollage du niveau 13).
+- **Changer d'échelle** : découvrir, d'un seul recul continu, à quel point on est minuscule (fin du niveau 13).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
@@ -60,7 +60,7 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Piquets de grève** : au moins 1 400 unités entre deux, avec un élan dégagé avant.
 - **Les lieux ont un sens dans un voyage de spermatozoïde**, même absurde. Pas de voitures, pas de routes, pas de circulation sanguine, pas de gorge ni d'estomac.
 - **Le ton est absurde et tout public**, dessiné à la main, jamais réaliste, jamais sexuel : aucune scène d'amour, aucune anatomie, aucun fluide sur un personnage.
-- **Définitivement supprimés** : geysers, rangées de caisses, pause goûter, projecteurs, globules blancs ordinaires (Josiane est la seule), portiques à mutations.
+- **Définitivement supprimés** : geysers, rangées de caisses, pause goûter, projecteurs, globules blancs ordinaires (seul le gros globule blanc à dents, au niveau 9 et sur un circuit, est resté), portiques à mutations.
 - **Tous les textes existent en français et en anglais** (`Bi = [fr, en]`), en termes neutres.
 
 ## La difficulté
@@ -75,7 +75,8 @@ Le jeu était trop facile. Taux de podium visés avec les joueurs simulés (`bun
 | 8 et 9 | 0 à 5 % | 20 à 30 % | 50 à 60 % | 90 % |
 | 10 | 0 % | 5 à 15 % | 30 à 40 % | 75 % |
 | 11 | 0 % | 0 % | 10 à 20 % | 40 à 50 % |
-| 12 | 0 % | 0 % | 0 à 8 % | 20 à 30 % |
+| 12 | 0 % | 0 % | 5 à 12 % | 30 à 40 % |
+| 13 | 0 % | 0 % | 0 à 8 % | 20 à 30 % |
 
 Terminer un niveau, même dernier, ouvre le suivant : la difficulté porte sur le podium, jamais sur le droit d'avancer. La seule défaite définitive est celle de la capote.
 

@@ -1,4 +1,4 @@
-// Level 12, out in the open: the flight, from the first cloud to the last blade of grass. Everything is a function of how far along the flight is, so a pause freezes it and nothing drifts.
+// level 13, out in the open: the flight, from the first cloud to the last blade of grass. Everything is a function of how far along the flight is, so a pause freezes it and nothing drifts.
 // The picture is a plain camera that looks up at first, straight on at the top, then down. Whatever is far away is painted once.
 import { packBody, type Body } from '../../../shared/beast';
 import { n2 } from '../../../shared/rng';
@@ -11,7 +11,7 @@ import type { View } from '../../draw/things';
 import { gazeOn, local, tad, type Face } from '../../intro/cast';
 import { bi, ordinal, type Bi } from '../../i18n';
 import type { Race, Racer } from '../../race';
-import { along, type Finale, type Flight } from '../l12';
+import { along, type Finale, type Flight } from '../l13';
 
 const { min, max, abs, sin, cos, tan, atan2, exp, log, PI, floor, hypot } = Math;
 export const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), lerp = (a: number, b: number, u: number) => a + (b - a) * u, span = (t: number, a: number, b: number) => clamp((t - a) / (b - a)), ease = (u: number) => u * u * (3 - 2 * u);
@@ -29,7 +29,7 @@ const field = () => sheet('field', 8, 512, (c) => { const g = c.createLinearGrad
 const blind = (): Body => { const b = local(23, 6, true), none = (cat: 'eyes' | 'mouth') => ({ p: ofCat(cat)[0].id, v: 0, c: 0, x: 0, y: 0, s: 1e-3, r: 0, flip: false, back: false, hide: false, pair: false }); return { ...b, layers: [...b.layers, none('eyes'), none('mouth')] }; };
 /** Josiane, the creature on the left in the opening film. Her body is painted once; her eyes are looking at something else every time. */
 export function josiane(c: C2, t: number, face: Face, look = 0) {
-  sprite(c, 'l12josiane', 540, 540, 0, (p, x) => { p.jit = 0; drawCreature(x, blind(), { t: 1, boil: 0, calm: true, bare: true }); }, 1.3);
+  sprite(c, 'l13josiane', 540, 540, 0, (p, x) => { p.jit = 0; drawCreature(x, blind(), { t: 1, boil: 0, calm: true, bare: true }); }, 1.3);
   c.save(); c.translate(look, 0); gazeOn(new Pen(c, 4, floor(t * 7) % 3), face, t); c.restore();
 }
 /** How she lies in the grass, seen from here as in the last picture. */
@@ -41,13 +41,13 @@ const pale = (k: number) => sheet('pale' + k, 760, 620, (c) => {
 });
 const PUFFS: [number, number, number][][] = [[[-110, 22, 52], [-52, -10, 66], [22, -30, 78], [92, 2, 60], [138, 30, 38], [-10, 26, 74]], [[-92, 18, 48], [-24, -20, 72], [58, 0, 60], [112, 28, 36], [6, 24, 70]], [[-130, 28, 36], [-74, 4, 56], [-6, 12, 62], [60, -16, 66], [122, 20, 46], [20, 30, 60]]];
 /** A cloud without a hard edge: ink would weigh too much up here. */
-const cloud = (c: C2, i: number, tint = 0) => sprite(c, `l12cloud${i % 3}.${tint}`, 380, 220, 0, (p, x) => {
+const cloud = (c: C2, i: number, tint = 0) => sprite(c, `l13cloud${i % 3}.${tint}`, 380, 220, 0, (p, x) => {
   const all = (d: number, f: string, dx = 0, dy = 0) => { x.fillStyle = f; x.beginPath(); for (const [a, b, r] of PUFFS[i % 3]) { x.moveTo(a + dx + r + d, b + dy); x.arc(a + dx, b + dy, max(1, r + d), 0, 7); } x.fill(); }; void p;
   all(4, tint ? '#f7a8cf' : '#a6d8f0'); all(0, tint ? '#ffd3e6' : '#d9f1fb'); all(-7, tint ? '#ffe6f1' : '#ffffff', -5, -7);
 }, 0.8);
 /** A daisy from right above. */
-const daisy = (c: C2) => sprite(c, 'l12top', 120, 120, 0, (p) => { p.jit = 0; for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; p.blob(cos(a) * 35, sin(a) * 35, 20, 10.5, { f: '#fff', lw: 2.6, rot: a }); } p.blob(0, 0, 18, 18, { f: '#ffc93c', dots: '#f09c22', dr: 1.5, lw: 2.8 }); });
-const tuft = (c: C2, i: number) => sprite(c, `l12tuft${i % 3}`, 120, 120, 0, (p) => { p.jit = 0; for (let j = 0; j < 9; j++) { const a = (j / 9) * PI * 2 + i, l = 34 + n2(j, i + 40) * 22, w = 0.16; p.shape([[cos(a - 1.2) * 5, sin(a - 1.2) * 5], [cos(a - w) * l * 0.55, sin(a - w) * l * 0.55], [cos(a) * l, sin(a) * l], [cos(a + w) * l * 0.55, sin(a + w) * l * 0.55], [cos(a + 1.2) * 5, sin(a + 1.2) * 5]], { f: ['#4f9d55', '#5fb560', '#3f9a5c'][(j + i) % 3], lw: 2.4 }); } });
+const daisy = (c: C2) => sprite(c, 'l13top', 120, 120, 0, (p) => { p.jit = 0; for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; p.blob(cos(a) * 35, sin(a) * 35, 20, 10.5, { f: '#fff', lw: 2.6, rot: a }); } p.blob(0, 0, 18, 18, { f: '#ffc93c', dots: '#f09c22', dr: 1.5, lw: 2.8 }); });
+const tuft = (c: C2, i: number) => sprite(c, `l13tuft${i % 3}`, 120, 120, 0, (p) => { p.jit = 0; for (let j = 0; j < 9; j++) { const a = (j / 9) * PI * 2 + i, l = 34 + n2(j, i + 40) * 22, w = 0.16; p.shape([[cos(a - 1.2) * 5, sin(a - 1.2) * 5], [cos(a - w) * l * 0.55, sin(a - w) * l * 0.55], [cos(a) * l, sin(a) * l], [cos(a + w) * l * 0.55, sin(a + w) * l * 0.55], [cos(a + 1.2) * 5, sin(a + 1.2) * 5]], { f: ['#4f9d55', '#5fb560', '#3f9a5c'][(j + i) % 3], lw: 2.4 }); } });
 
 /** Radial strokes of speed from (x, y). `q`: how many and how long. */
 export function lines(c: C2, W: number, H: number, x: number, y: number, t: number, q: number, col: string) {
@@ -95,7 +95,7 @@ export function flight(c: C2, v: View, race: Race, a: Finale) {
   // ---- the sky
   const L0 = H * 2.7; c.drawImage(sky(), -40, hy - L0, W + 80, L0 + 2); if (hy - L0 > 0) { c.fillStyle = '#3a3f9e'; c.fillRect(-40, -40, W + 80, hy - L0 + 42); }
   const dark = clamp((high - 0.45) * 1.7) * clamp((hy - H * 0.2) / (H * 0.9)); if (dark > 0.02 && hy > 0) { c.globalAlpha = dark * 0.75; c.fillStyle = '#231c62'; c.fillRect(-40, -40, W + 80, hy - H * 0.5 + 40 > 0 ? min(hy, H * 1.1) : 0); c.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { const y = hy - H * (0.55 + n2(i, 71) * 1.6), x = ((n2(i, 72) * W * 1.3 - camX * 0.06) % (W * 1.2)) - W * 0.1; if (y < -10 || y > H) continue; c.globalAlpha = dark * (0.5 + 0.5 * sin(v.t * 4 + i)); c.beginPath(); c.arc(x, y, (1 + n2(i, 73) * 1.7) * k, 0, 7); c.fill(); } c.globalAlpha = 1; }
-  const sx = cx + W * 0.27 - camX * 0.1, sy = hy - H * 0.47; if (sy > -H * 0.5 && sy < H * 1.4) { c.save(); c.translate(sx, sy); c.scale(k * 1.05, k * 1.05); c.globalAlpha = 0.28; c.fillStyle = '#fff6c0'; c.beginPath(); for (let i = 0; i < 12; i++) { const g = v.t * 0.07 + (i / 12) * PI * 2; c.moveTo(0, 0); c.lineTo(cos(g) * 760, sin(g) * 760); c.lineTo(cos(g + 0.2) * 760, sin(g + 0.2) * 760); } c.fill(); c.globalAlpha = 1; sprite(c, 'l12sun', 130, 130, 0, (p) => p.blob(0, 0, 47, 47, { f: '#ffd84a', dots: '#ffb93a', dr: 1.8, lw: 3.6, w: 0.015 })); c.translate(0, 4); c.scale(0.62, 0.62); gazeOn(new Pen(c, 9, v.boil), 'bliss', v.t); c.restore(); }
+  const sx = cx + W * 0.27 - camX * 0.1, sy = hy - H * 0.47; if (sy > -H * 0.5 && sy < H * 1.4) { c.save(); c.translate(sx, sy); c.scale(k * 1.05, k * 1.05); c.globalAlpha = 0.28; c.fillStyle = '#fff6c0'; c.beginPath(); for (let i = 0; i < 12; i++) { const g = v.t * 0.07 + (i / 12) * PI * 2; c.moveTo(0, 0); c.lineTo(cos(g) * 760, sin(g) * 760); c.lineTo(cos(g + 0.2) * 760, sin(g + 0.2) * 760); } c.fill(); c.globalAlpha = 1; sprite(c, 'l13sun', 130, 130, 0, (p) => p.blob(0, 0, 47, 47, { f: '#ffd84a', dots: '#ffb93a', dr: 1.8, lw: 3.6, w: 0.015 })); c.translate(0, 4); c.scale(0.62, 0.62); gazeOn(new Pen(c, 9, v.boil), 'bliss', v.t); c.restore(); }
   // ---- somebody, on the horizon: too big and too far to be sure
   if (hy > -H * 0.6 && hy < H * 1.5) {
     const z = k * 1.06 * (1 + 0.3 * u), shy = u > 0.555 && u < 0.6 ? 1 : u > 0.6 ? 2 : (v.t % 3.4) < 0.16 ? 1 : 0; c.save(); c.translate(cx - W * 0.05 - camX * 0.16, hy - 92 * z); c.scale(z, z); c.globalAlpha = 0.6 * clamp((u - 0.2) / 0.16); c.drawImage(pale(shy), -400, -300); c.restore();

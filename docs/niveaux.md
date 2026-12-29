@@ -7,7 +7,7 @@ Lis d'abord [plaisir.md](plaisir.md). Ce guide dit où sont les choses et commen
 - `src/levels/lNN.ts` : la piste (`lay`), les rivaux, l'Ovule et son combat, et les règles propres au niveau (`act`). **N'importe jamais de code d'affichage** : les vérifications tournent sans écran.
 - `src/levels/art/lNN.ts` : ses images, ses sons, ses mots (`Art`, défini dans `src/draw/acts.ts`).
 
-Les fichiers communs utiles : `src/levels/kit.ts` (outils de piste et champs de `Chapter`), `src/levels/lessons.ts` (ce qui s'explique avant la première course), `src/acts.ts` (points d'accroche des règles), `src/boss.ts` (les combats), `src/tracks.ts` et `src/generate.ts` (outils de construction), `src/stunts.ts` (trampolines, canons, habitants, Josiane, miroirs…), `src/race.ts` (la course), `src/draw/ink.ts` (dessin : `Pen`, `sprite`), `src/draw/things.ts` (`View`, `X`, `Y`, `put`), `src/audio.ts` (`fx.*`).
+Les fichiers communs utiles : `src/levels/kit.ts` (outils de piste et champs de `Chapter`), `src/levels/lessons.ts` (ce qui s'explique avant la première course), `src/acts.ts` (points d'accroche des règles), `src/boss.ts` (les combats), `src/tracks.ts` et `src/generate.ts` (outils de construction), `src/stunts.ts` (trampolines, canons, habitants, globule blanc, miroirs…), `src/race.ts` (la course), `src/draw/ink.ts` (dessin : `Pen`, `sprite`), `src/draw/things.ts` (`View`, `X`, `Y`, `put`), `src/audio.ts` (`fx.*`).
 
 Lis la piste et l'`act` d'un ou deux autres niveaux avant de commencer.
 
@@ -55,7 +55,7 @@ fight: { first: 1.6, layers: [
 
 - **Chaque Ovule a son caractère et ses enchaînements**, jamais ceux d'un autre niveau. `words` change ce qu'il crie, `Art.move` dessine un coup à ta façon. `shell` règle ses points de vie.
 - La première couche présente les coups, la deuxième les enchaîne, la troisième accélère et surprend. Environ la moitié des dégâts vient des enchaînements réussis.
-- Durée visée pour le joueur « moyen » : niveau 1 : 12 à 15 s, 2 : 18 s, 3 : 20 à 22 s, 4 : 28 s, 5 : 30 s, 6 : 35 s, 7 : 40 s, 8 : 42 s, 9 : 48 s, 10 : 50 s, 11 : capote 35 s puis Ovule 45 s.
+- Durée visée pour le joueur « moyen » : niveau 1 : 12 à 15 s, 2 : 18 s, 3 : 20 à 22 s, 4 : 28 s, 5 : 30 s, 6 : 35 s, 7 : 40 s, 8 : 42 s, 9 : 48 s, 10 : 50 s, 11 : capote 35 s puis Ovule 45 s, 12 : 50 s, 13 : pas d'Ovule.
 - Longueur des enchaînements : 1 ou 2 coups aux niveaux 1 et 2, 2 ou 3 aux niveaux 3 à 5, 3 ou 4 aux niveaux 6 à 8, 4 à 6 ensuite.
 
 ## Les nouveautés expliquées : `news`
@@ -64,7 +64,7 @@ Trois au plus par niveau, avec texte dans `lessons.ts`. Une nouveauté d'un nive
 
 ## Dessiner
 
-- Tout passe par `Pen` et `sprite` (mis en cache par nom : préfixe les tiens par `lNN`). Traits épais, couleur `INK`, aplats, yeux ronds. Regarde `src/draw/world.ts` et `src/draw/josiane.ts`.
+- Tout passe par `Pen` et `sprite` (mis en cache par nom : préfixe les tiens par `lNN`). Traits épais, couleur `INK`, aplats, yeux ronds. Regarde `src/draw/world.ts` et `src/draw/circuit.ts`.
 - Garde 60 images par seconde sur un téléphone moyen : pas de `filter`, pas de flou, pas de dégradé recréé à chaque image, rien d'alloué par centaines.
 - Lisible en 390 × 844 et en 360 × 620.
 

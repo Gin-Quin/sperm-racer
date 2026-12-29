@@ -1,4 +1,4 @@
-// The story: twelve levels to leaf through with the thumb, one per page, and what each of them teaches before its first race.
+// The story: thirteen levels to leaf through with the thumb, one per page, and what each of them teaches before its first race.
 // The race itself and its result are those of `solo.ts`.
 import * as audio from '../audio';
 import { close, keepAwake, nav, screen, show, stage, ui } from '../app';
@@ -68,7 +68,7 @@ function closeUp(w: number, hh: number, i: number, k: Lesson, zoom = 1) {
   }, true);
 }
 
-// ------------------------------------------------------------------ the twelve levels
+// ------------------------------------------------------------------ the thirteen levels
 /** The page last looked at. At first, the newest open level. */
 let page = -1;
 const GRADES = [{ n: ['Facile', 'Easy'], f: '#3ed6b0' }, { n: ['Corsé', 'Spicy'], f: '#ffc93c' }, { n: ['Difficile', 'Hard'], f: '#ff7aa8' }, { n: ['Extrême', 'Extreme'], f: '#ff5d5d' }] as const;
