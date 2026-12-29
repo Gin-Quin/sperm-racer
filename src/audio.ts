@@ -62,7 +62,6 @@ function noise(dur: number, f: number, o: { q?: number; g?: number; to?: number;
 export interface Studio { ac: AudioContext; music: GainNode; sfx: AudioNode; hz: typeof hz; tone: typeof tone; noise: typeof noise }
 export const studio = (): Studio | null => ac && { ac, music, sfx, hz, tone, noise };
 /** The tune of the very first races. */
-export const FIRST_TUNE = stampede;
 
 // ------------------------------------------------------------------ music
 /** Tunes of each world, in stage order. A world with several plays them in turn. */
