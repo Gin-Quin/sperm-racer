@@ -16,7 +16,7 @@ import type { Trip } from '../solo';
 import { current, maxed, persist, save } from '../store';
 import { lessonsFor, LESSONS, makeStory, playable, sight, STORY, type Lesson } from '../story';
 import { EGG_TXT, howOf } from '../text';
-import { LOOKS } from '../world';
+import { looksAt } from '../world';
 import { unpackBody } from '../../shared/beast';
 import { mulberry } from '../../shared/rng';
 import { icon } from './icons';
@@ -115,7 +115,7 @@ export function chapters() {
   const turn = (i: number) => { settle(Math.max(0, Math.min(STORY.length - 1, i))); place(0); }, place = (dx: number) => { track.style.transform = `translateX(${dx - at * (reel.clientWidth - 44)}px)`; };
   /** The place takes the colours of the level in front, and only the pages about to be seen get their picture. */
   const settle = (i: number) => {
-    if (i === at) return; const first = at < 0; at = page = i; const ok = i <= last, { theme, dress = theme } = STORY[i], l = LOOKS[dress][0]; if (!first) audio.fx.ui();
+    if (i === at) return; const first = at < 0; at = page = i; const ok = i <= last, { theme, dress = theme } = STORY[i], l = looksAt(dress)[0]; if (!first) audio.fx.ui();
     box.style.setProperty('--bg', ok ? l.bg : '#2c1a54'); box.style.setProperty('--dot', ok ? l.bg2 : '#3b2670'); box.classList.toggle('dusk', !ok || l.dark);
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
     pages.forEach((p, k) => { p.classList.toggle('front', k === i); (p.firstChild as HTMLButtonElement).tabIndex = k === i ? 0 : -1; });

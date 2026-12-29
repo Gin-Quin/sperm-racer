@@ -9,7 +9,7 @@ import type { Bi } from './i18n';
 import type { Kind, Level, ZoneKind } from './level';
 import { makeRacer, type Racer } from './race';
 import { NAMES, rivalGenes, train } from './solo';
-import { LOOKS, type EggKind, type World } from './world';
+import { looksAt, NODE, type EggKind, type World } from './world';
 
 // ------------------------------------------------------------------ what has to be explained
 export const LESSONS = {
@@ -37,7 +37,7 @@ export const LESSONS = {
   folk: { n: ['Les habitants', 'The locals'], d: ['Colle-toi derrière pour l’aspiration. Ceux qui ont fait demi-tour arrivent en face.', 'Tuck in behind one for a tow. Those who turned back come straight at you.'] },
   giant: { n: ['Le mastodonte', 'The big softy'], d: ['Son dos est un matelas. Prends-le par l’arrière : tu décolles.', 'Its back is a mattress. Come up from behind and you take off.'] },
   pipe: { n: ['Le tuyau', 'The pipe'], d: ['Il t’avale et te recrache bien plus loin. Prends-le toujours.', 'It swallows you and spits you out much further on. Always take it.'] },
-  chase: { n: ['Josiane', 'Josiane'], d: ['Elle te suit, et parfois elle bondit. Avalé, tu perds du temps, pas la course.', 'She follows, and sometimes she pounces. Being swallowed costs time, not the race.'] },
+  chase: { n: ['Josiane', 'Josiane'], d: ['Ce globule blanc te prend pour un microbe, et parfois bondit. Avalé, tu perds du temps, pas la course.', 'This white blood cell takes you for a germ, and sometimes pounces. Being swallowed costs time, not the race.'] },
   dark: { n: ['Le noir', 'The dark'], d: ['Les yeux blancs sont des dangers. Ce qui brille se ramasse.', 'White eyes mean danger. Whatever glows is for you.'] },
   worm: { n: ['Le ver géant', 'The giant worm'], d: ['Il traverse tout le lac. Passe derrière sa queue.', 'It crosses the whole lake. Pass behind its tail.'] },
   pane: { n: ['Les miroirs', 'Mirrors'], d: ['La porte est le cadre où tu ne te vois pas.', 'The way out is the frame that does not show your face.'] },
@@ -71,7 +71,7 @@ export const STORY: Chapter[] = [
   { name: ['L’Orbite des Objets Perdus', 'The Lost Property Orbit'], line: ['Ce qui monte redescend ailleurs.', 'What goes up comes down elsewhere.'], news: ['whirl', 'rotor', 'cannon'], theme: 4, len: 64000, diff: 0.33, egg: 'guard', shell: 1, foes: { n: 9, hard: 0.3, gap: [-2300, 700], wrist: [3.2, 7.0], tie: 1, pace: 0 } },
   // As hard as the circuits.
   { name: ['L’Heure de Trompe', 'Rush Hour Tube'], line: ['Tout le monde est pressé. Pour aller où ?', 'Everybody is in a hurry. Where to?'], news: ['folk', 'giant', 'pipe'], theme: 3, dress: 13, len: 68500, diff: 0.4, egg: 'spots', shell: 1, foes: { n: 9, hard: 0.42, gap: [-2300, 750], wrist: [3.2, 7.05], tie: 1, pace: 0 } },
-  { name: ['La Fosse à Josiane', 'Josiane’s Pit'], line: ['Elle a déjà faim.', 'She is hungry already.'], news: ['chase', 'dark', 'worm'], theme: 7, len: 71500, diff: 0.48, egg: 'urchin', shell: 1, foes: { n: 9, hard: 0.5, gap: [-2200, 850], wrist: [3.3, 7.2], tie: 1, pace: 0 } },
+  { name: ['Le Ganglion de Josiane', 'Josiane’s Lymph Node'], line: ['Ici, le microbe, c’est toi.', 'In here, you are the germ.'], news: ['chase', 'dark', 'worm'], theme: 7, dress: NODE, len: 71500, diff: 0.48, egg: 'urchin', shell: 1, foes: { n: 9, hard: 0.5, gap: [-2200, 850], wrist: [3.3, 7.2], tie: 1, pace: 0 } },
   { name: ['La Foire aux Reflets', 'The Fair of Reflections'], line: ['Lequel de vous deux a payé ?', 'Which one of you two has paid?'], news: ['pane', 'juggle', 'double'], theme: 11, len: 71000, diff: 0.55, egg: 'jar', shell: 1, foes: { n: 9, hard: 0.58, gap: [-2100, 1050], wrist: [3.8, 8.7], tie: 1, pace: 0 } },
   // Extreme: learn it by heart.
   { name: ['La Fournaise sans Frein', 'The Brakeless Furnace'], line: ['Apprends-la par cœur, ou apprends à perdre.', 'Learn it by heart, or learn to lose.'], news: ['drift', 'against', 'timer'], theme: 8, len: 90500, diff: 0.8, egg: 'guard', shell: 1.1, foes: { n: 9, hard: 0.9, gap: [-600, 900], wrist: [6.4, 10.8], tie: 0, pace: 0.09 } },
@@ -83,7 +83,7 @@ export const playable = (i: number) => !!STORY[i] && !STORY[i].locked;
 /** `seed`: who turns up. The track itself never changes. */
 export function makeStory(i: number, seed: number): World {
   const c = STORY[i]; if (!playable(i)) throw new Error(`level ${i + 1} has no track yet`);
-  return { seed, theme: c.theme, dress: c.dress, look: { ...LOOKS[c.dress ?? c.theme][0], id: `s${i}.0` }, name: c.name, len: c.len, diff: c.diff, gold: false, egg: c.egg, shape: 'mixed', twist: 'none', mix: ['bubbles', 'pillars'], letters: 0, racers: c.foes.n + 1, story: { id: i, line: c.line, lay: (l) => LAYS[i](l), shell: c.shell, calm: !!c.calm } };
+  return { seed, theme: c.theme, dress: c.dress, look: { ...looksAt(c.dress ?? c.theme)[0], id: `s${i}.0` }, name: c.name, len: c.len, diff: c.diff, gold: false, egg: c.egg, shape: 'mixed', twist: 'none', mix: ['bubbles', 'pillars'], letters: 0, racers: c.foes.n + 1, story: { id: i, line: c.line, lay: (l) => LAYS[i](l), shell: c.shell, calm: !!c.calm } };
 }
 /** The rivals of a level: as strong as the level says, whatever the player has won or lost before. `looks`: how evolved they look. */
 export function storyBots(i: number, seed: number, looks = 2 + i * 3): Racer[] {

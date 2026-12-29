@@ -45,19 +45,24 @@ function chasm(c: C2, v: View, race: Race, z: Zone, b: Look) {
   // Both edges, torn like paper.
   c.lineJoin = 'round'; for (const [y, on, dir] of [[z.y0, z.y0 > lowest(v) - 60, 1], [z.y1, z.y1 < highest(v) + 60, -1]] as const) { if (!on) continue; const x0 = X(v, at(race.level.lo, y)), x1 = X(v, at(race.level.hi, y)), n = 16, q: P[] = []; for (let i = 0; i <= n; i++) q.push([x0 + ((x1 - x0) * i) / n, rag(Y(v, y), i + (dir > 0 ? 0 : 40)) - dir * (i % 2 ? 0 : 9) * S]); quad(c, [...q, [x1, Y(v, y) + dir * 34 * S], [x0, Y(v, y) + dir * 34 * S]]); c.fillStyle = b.bg; c.fill(); c.beginPath(); q.forEach(([x, yy], i) => (i ? c.lineTo(x, yy) : c.moveTo(x, yy))); c.strokeStyle = b.line; c.lineWidth = 5 * S; c.stroke(); }
 }
-/** The belly of Josiane heaves, and everything she has ever swallowed floats about. */
+/** Inside Josiane: clear jelly, held together by threads, and her last meals, each kept in its own bubble. */
 function gut(c: C2, v: View, race: Race, z: Zone) {
-  const n = z.n ? (race.t % z.n) / z.n : 0, S = v.S, L = race.level; c.save(); c.lineCap = 'round';
-  for (let y = Math.floor(Math.max(z.y0 + 300, lowest(v)) / 230) * 230; y < Math.min(z.y1, highest(v) + 60); y += 230) { const a = at(L.lo, y), b = at(L.hi, y), w = 12 + 8 * Math.sin(v.t * 2.4 - y / 260); c.strokeStyle = 'rgba(200,52,79,.38)'; c.lineWidth = w * S; c.beginPath(); c.moveTo(X(v, a), Y(v, y)); c.quadraticCurveTo(X(v, (a + b) / 2), Y(v, y + 80), X(v, b), Y(v, y)); c.stroke(); }
+  const n = z.n ? (race.t % z.n) / z.n : 0, S = v.S, L = race.level; c.save(); c.lineCap = 'round'; c.strokeStyle = 'rgba(122,79,208,.2)'; c.lineWidth = 5 * S;
+  // The threads cross from one side to the other, and tremble.
+  for (let i = Math.floor((lowest(v) - 500) / 260); i * 260 < highest(v) + 60; i++) { const y0 = i * 260, y1 = y0 + 180 + n2(i, 35) * 300, s = i % 2 ? 1 : -1; if (y0 < z.y0 + 330 || y1 > z.y1) continue; const [a, d] = s > 0 ? [L.lo, L.hi] : [L.hi, L.lo], xa = X(v, at(a, y0)), xb = X(v, at(d, y1)), q = Math.sin(v.t * 2 + i) * 16 * S; c.beginPath(); c.moveTo(xa, Y(v, y0)); c.quadraticCurveTo((xa + xb) / 2 + q, Y(v, y0 + 30) + q, xb, Y(v, y1)); c.stroke(); }
   c.restore();
-  for (let i = Math.floor((lowest(v) - 200) / 470); i * 470 < highest(v) + 100; i++) { const y = (i + n2(i, 31) * 0.6) * 470; if (y < z.y0 + 500 || y > z.y1 - 200) continue; const a = at(L.lo, y), w = at(L.hi, y) - a, u = n2(i, 32) < 0.5 ? 0.13 : 0.87, k = Math.floor(n2(i, 33) * 4); put(c, v, a + w * u, y + Math.sin(v.t * 2 + i) * 7, 0.9, Math.sin(v.t + i) * 0.35, () => sprite(c, 'junk' + k, 90, 90, v.boil, (p) => {
-    if (k === 0) { p.shape([[-20, -30], [2, -30], [4, 6], [28, 14], [28, 28], [-20, 28]], { f: '#6d5a48', lw: 3 }); for (const q of [-18, -8, 2]) p.line([[-8, q], [3, q + 2]], 2, '#fff'); }
-    else if (k === 1) { p.blob(0, 8, 24, 18, { f: '#ffd93c', lw: 3 }); p.blob(12, -14, 14, 13, { f: '#ffd93c', lw: 3 }); p.dot(15, -17, 2.6); p.poly([[24, -14], [38, -9], [24, -6]], { f: '#ff8a3c', lw: 2.4 }); }
-    else if (k === 2) { p.shape([[-34, 4], [-20, -22], [0, -30], [20, -22], [34, 4], [17, -2], [0, 4], [-17, -2]], { f: '#5fb0ff', lw: 3 }); p.line([[0, 0], [0, 26], [8, 32], [13, 25]], 3.4); }
-    else { p.poly([[-26, -8], [26, -8], [26, 26], [-26, 26]], { f: '#c8744a', lw: 3 }); p.shape([[-26, -8], [-16, -28], [16, -28], [26, -8]], { f: '#e08a5c', lw: 3 }); p.poly([[-6, -13], [6, -13], [6, 3], [-6, 3]], { f: '#ffd93c', lw: 2.4 }); }
+  // Her nucleus, far too big to be seen in one go
+  for (let i = Math.ceil((lowest(v) - 400) / 2100); i * 2100 < highest(v) + 400; i++) { const y = i * 2100; if (y < z.y0 + 800 || y > z.y1 - 500) continue; put(c, v, L.cx(y) + (n2(i, 36) - 0.5) * 160, y, 1, Math.sin(v.t * 0.5 + i) * 0.1, () => { c.globalAlpha = 0.34; sprite(c, 'nucleus', 460, 420, 0, (p) => { const f = CELL.shine; p.limb([[-110, 60], [0, -70], [110, 50]], 62, f, 0); for (const [x, yy, r] of [[-112, 62, 86], [0, -76, 92], [112, 52, 80]]) p.blob(x, yy, r, r * 0.92, { f, s: false }); for (const [x, yy, r] of [[-130, 40, 22], [14, -96, 26], [96, 62, 20]]) p.blob(x, yy, r, r * 0.8, { f: CELL.core, s: false }); }); }); }
+  for (let i = Math.floor((lowest(v) - 200) / 470); i * 470 < highest(v) + 100; i++) { const y = (i + n2(i, 31) * 0.6) * 470; if (y < z.y0 + 500 || y > z.y1 - 200) continue; const a = at(L.lo, y), w = at(L.hi, y) - a, u = n2(i, 32) < 0.5 ? 0.13 : 0.87, k = Math.floor(n2(i, 33) * 4); put(c, v, a + w * u, y + Math.sin(v.t * 2 + i) * 7, 0.9, Math.sin(v.t + i) * 0.35, () => sprite(c, 'meal' + k, 110, 110, v.boil, (p) => {
+    p.blob(0, 0, 46, 46, { f: '#f7f2ff', lw: 3, a: 0.9 }); const out = (x: number, yy: number, d: number) => { for (const s of [-1, 1]) { p.line([[x + s * d - 4, yy - 4], [x + s * d + 4, yy + 4]], 2.6); p.line([[x + s * d - 4, yy + 4], [x + s * d + 4, yy - 4]], 2.6); } };
+    if (k === 0) { for (let j = 0; j < 9; j++) { const q = j * 0.698; p.line([[Math.cos(q) * 17, Math.sin(q) * 17], [Math.cos(q) * 28, Math.sin(q) * 28]], 3); p.dot(Math.cos(q) * 29, Math.sin(q) * 29, 4); } p.blob(0, 0, 20, 20, { f: '#ff8a5c', lw: 3 }); out(0, -2, 7); p.line([[-5, 9], [0, 7], [5, 9]], 2.4); } // a virus
+    else if (k === 1) { p.blob(0, 8, 24, 18, { f: '#ffd93c', lw: 3 }); p.blob(12, -14, 14, 13, { f: '#ffd93c', lw: 3 }); p.dot(15, -17, 2.6); p.poly([[24, -14], [38, -9], [24, -6]], { f: '#ff8a3c', lw: 2.4 }); } // a mistake
+    else if (k === 2) { for (const j of [-1, 0, 1]) p.line([[-22, j * 6], [-31, j * 8 - 3], [-37, j * 9 + 2]], 2.4); p.blob(3, 0, 27, 16, { f: '#5fc48a', lw: 3 }); out(10, -2, 6); p.line([[5, 8], [10, 6], [15, 8]], 2.4); } // a germ
+    else { p.blob(0, 0, 28, 25, { f: '#f0566a', lw: 3 }); p.blob(0, 1, 16, 13, { f: '#d23a55', s: false }); out(0, -2, 8); p.line([[-4, 8], [0, 6], [4, 8]], 2.4); } // a red cell that was in the way
+    p.blob(-24, -27, 8, 5, { f: '#fff', s: false, rot: -0.7 });
   })); }
-  // About to hiccup: the whole place blushes.
-  if (z.n && race.me.y > z.y0 && race.me.y < z.y1 && n > 0.84) { c.save(); c.globalAlpha = ((n - 0.84) / 0.16) * 0.28; c.fillStyle = '#ff3d5c'; c.fillRect(0, 0, v.W, v.H); c.restore(); }
+  // About to hiccup: the whole place turns violet.
+  if (z.n && race.me.y > z.y0 && race.me.y < z.y1 && n > 0.84) { c.save(); c.globalAlpha = ((n - 0.84) / 0.16) * 0.28; c.fillStyle = CELL.core; c.fillRect(0, 0, v.W, v.H); c.restore(); }
 }
 
 // ------------------------------------------------------------------ single things
@@ -131,34 +136,51 @@ export function bars(c: C2, v: View, race: Race, b: Look, t: number) {
 }
 
 // ------------------------------------------------------------------ Josiane
-/** Nobody has ever seen all of her. `o`: how far her mouth is open, from 0 to 1. */
+/** A big white blood cell with teeth. Nobody has ever seen all of her. `o`: how far her mouth is open, from 0 to 1. */
 export function josiane(c: C2, v: View, race: Race) {
   const f = race.stunts?.fish; if (!f) return; const me = race.me, y = Y(v, f.y), S = v.S; if (y > v.H + 620 * S) return; const lunge = f.lunge < 0 ? 1 : f.lunge < WIND ? 1 - f.lunge / WIND : 0, o = f.full > 0 ? 0.16 + 0.12 * Math.abs(Math.sin(v.t * 13)) : Math.max(0.12, (0.34 + 0.12 * Math.sin(v.t * 3) + 0.62 * lunge) * (1 - Math.min(1, f.bite * 1.5))), sh = lunge > 0 && f.lunge > 0 ? Math.sin(v.t * 60) * 3 : 0;
-  c.save(); c.translate(X(v, f.x) + sh * S, y); c.scale(S * 1.18, S * 1.18); const p = new Pen(c, 5, v.boil, INK, 1.6), body = '#4a3a92', dark = '#35286e', wag = Math.sin(v.t * 7) * 0.16;
-  // Tail and fins first, then the bulk
-  c.save(); c.translate(0, 330); c.rotate(wag); p.shape([[-20, -30], [-84, 90], [-30, 74], [0, 104], [30, 74], [84, 90], [20, -30]], { f: '#ff5f8a', lw: 5 }); c.restore(); for (const s of [-1, 1]) { c.save(); c.translate(s * 146, 190); c.rotate(s * (0.4 + Math.sin(v.t * 9) * 0.25)); p.shape([[0, -24], [s * 92, 10], [s * 76, 40], [s * 84, 66], [0, 40]], { f: '#ff5f8a', lw: 5 }); c.restore(); }
-  p.blob(0, 176, 176, 186, { f: body, dots: dark, dr: 2.2, lw: 6, n: 14, w: 0.03 }); for (const [x, yy, r] of [[-70, 250, 20], [54, 290, 26], [90, 214, 14], [-24, 310, 13], [-112, 190, 12]]) p.blob(x, yy, r, r * 0.8, { f: '#6a55c0', s: false });
-  // The mouth: far too many teeth
-  const H = 34 + o * 96, top = 34; p.blob(0, top, 158, H + 24, { f: '#6a55c0', lw: 6, n: 14, w: 0.02 }); const m = p.blob(0, top, 134, H, { f: '#6b1230', lw: 5, n: 14, w: 0.02 }); c.save(); c.clip(m); p.blob(0, top + H * 0.78, 74, H * 0.62, { f: '#ff7a9c', lw: 4 }); p.line([[0, top + H * 0.4], [0, top + H]], 4); c.restore();
+  c.save(); c.translate(X(v, f.x) + sh * S, y); c.scale(S * 1.18, S * 1.18); const p = new Pen(c, 5, v.boil, INK, 1.6), t = v.t;
+  // What she drags behind her: jelly, stretched into fingers that let go of a drop now and then
+  for (const [x, len, k] of [[-92, 18, 0], [-14, 58, 1], [78, 30, 2]] as const) { const w = Math.sin(t * 5 + k * 2) * 22, e = 330 + len + Math.sin(t * 3 + k) * 14; p.shape([[x - 52, 280], [x - 34 + w * 0.3, e - 40], [x - 24 + w * 0.7, e - 10], [x + w * 0.7, e + 8], [x + 24 + w * 0.7, e - 10], [x + 34 + w * 0.3, e - 40], [x + 52, 280]], { f: CELL.body, lw: 5 }); const q = (t * 0.7 + k * 0.37) % 1; p.blob(x + w * 0.7, e + 14 + q * 60, 11 * (1 - q), 12 * (1 - q), { f: CELL.body, lw: 3 }); }
+  // Two soft arms, reaching for whoever swims ahead
+  for (const s of [-1, 1]) { const g = Math.sin(t * 5 + s) * 10, up = 30 + lunge * 46; c.save(); c.translate(s * 150, 196); p.shape([[-s * 12, 34], [s * 44, 38 + g * 0.4], [s * 74, 4 + g], [s * 82, -up + g], [s * 66, -up - 18 + g], [s * 54, -up + 8 + g], [s * 40, -up - 8 + g], [s * 32, -6 + g * 0.6], [-s * 8, -34]], { f: CELL.body, lw: 5 }); c.restore(); }
+  // The bulk: a bag of jelly that never keeps its shape, with everything showing through
+  const rim: P[] = []; for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.2832, r = 1 + 0.04 * Math.sin(a * 6 + t * 2.6) + 0.026 * Math.sin(a * 4 - t * 1.9); rim.push([Math.cos(a) * 186 * r, 180 + Math.sin(a) * 182 * r]); }
+  const hull = p.shape(rim, { f: CELL.body, dots: CELL.dots, dr: 2.2, lw: 6 }); p.clip(hull, () => {
+    for (const [x, yy, r] of [[-128, 204, 11], [-112, 262, 8], [134, 226, 10], [112, 288, 12], [-70, 330, 9], [62, 338, 8], [0, 196, 8], [146, 172, 7], [-146, 156, 8]]) p.blob(x + Math.sin(t * 1.4 + x) * 5, yy + Math.cos(t * 1.7 + r) * 5, r, r, { f: CELL.grain, s: false });
+    // Her nucleus: a string of lobes curled up on one side, like the real ones, seen through the jelly
+    const n = Math.sin(t * 1.3) * 5, lobes = [[-58, 226 + n, 30], [-66, 282 - n, 36], [-10, 316 + n, 33], [44, 284 - n, 29]] as const; p.line(lobes.map(([x, yy]) => [x, yy] as P), 30, CELL.shine); for (const [x, yy, r] of lobes) p.blob(x, yy, r, r * 0.94, { f: CELL.shine, s: false, n: 9, w: 0.05 }); for (const [x, yy, r] of lobes) p.blob(x + 3, yy + 3, r * 0.6, r * 0.52, { f: CELL.core, s: false, a: 0.55 });
+  });
+  // The mouth: far too many teeth, and nothing but jelly behind them
+  const H = 34 + o * 96, top = 34; p.blob(0, top, 158, H + 24, { f: CELL.lip, lw: 6, n: 14, w: 0.03 }); const m = p.blob(0, top, 134, H, { f: CELL.maw, lw: 5, n: 14, w: 0.02 }); p.clip(m, () => { for (const [x, u, r] of [[-62, 0.5, 20], [8, 0.72, 27], [70, 0.38, 17], [-14, 0.1, 11], [40, -0.2, 8]]) { const yy = top + H * u + Math.sin(t * 2.4 + x) * 5; p.blob(x, yy, r, r, { f: CELL.core, s: false }); p.blob(x - r * 0.3, yy - r * 0.35, r * 0.28, r * 0.24, { f: CELL.shine, s: false }); } });
   for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const a = (i - 4) / 4.6, x = Math.sin(a * 1.35) * 134, e = Math.sqrt(Math.max(0.02, 1 - (x / 134) ** 2)) * H, l = (22 + 16 * n2(i, s + 3)) * (0.5 + o * 0.7), b = top + s * e; p.poly([[x - 12, b + s * 5], [x + 12, b + s * 5], [x + (n2(i, 9) - 0.5) * 9, b - s * l]], { f: '#fffbe8', lw: 3 }); }
   // Eyes that never leave the player
   const look = Math.max(-1, Math.min(1, (me.x - f.x) / 160)); for (const s of [-1, 1]) { const ex = s * 104, ey = 122 + H * 0.2; p.blob(ex, ey, 43, 46, { f: '#fff', lw: 5 }); p.dot(ex + look * 14, ey - 16, 17); p.dot(ex + look * 14 - 5, ey - 22, 5, '#fff'); p.line([[ex - s * 40, ey - 34 + lunge * 16], [ex + s * 34, ey - 52 - lunge * 8]], 11, INK); }
-  if (f.full > 0) for (const s of [-1, 1]) p.blob(s * 150, 110 + Math.sin(v.t * 13) * 10, 34, 40, { f: body, lw: 5 });
-  // Her lamp
-  const [lx, ly] = bulb(v.t); p.limb([[0, 118], [-40 + lx * 0.2, 0], [lx * 0.6, -120], [lx, ly]], 8, '#6a55c0', 3.4); c.restore(); lamp(c, v, f.x + lx * 1.18, f.y - ly * 1.18);
+  if (f.full > 0) for (const s of [-1, 1]) p.blob(s * 150, 110 + Math.sin(v.t * 13) * 10, 34, 40, { f: CELL.body, lw: 5 });
+  // Her feeler: an antibody, and the light it carries
+  const [lx, ly] = bulb(v.t); p.limb([[0, -H + 14], [lx * 0.3, -H * 0.5 - 62], [lx * 0.7, -140], [lx, ly]], 8, CELL.lip, 3.4); for (const s of [-1, 1]) { p.limb([[lx, ly], [lx + s * 22, ly - 26], [lx + s * 33, ly - 50]], 8, CELL.lip, 3.4); p.blob(lx + s * 34, ly - 53, 9, 9, { f: '#7dffd0', lw: 3 }); } c.restore(); lamp(c, v, f.x + lx * 1.18, f.y - ly * 1.18);
 }
+/** Colours of a white blood cell, as seen under a microscope: nearly white, with a violet heart. */
+const CELL = { body: '#e9e2ff', dots: '#d3c6fb', grain: '#b9a4f2', core: '#7a4fd0', shine: '#a987ee', lip: '#c4b2f7', maw: '#2c1763' };
 const bulb = (t: number) => [Math.sin(t * 1.7) * 46, -176 - Math.sin(t * 2.3) * 14];
 /** In the dark, the lamp still shows. So do her eyes. */
 export function glow(c: C2, v: View, race: Race) { const f = race.stunts?.fish; if (!f) return; const [x, y] = bulb(v.t); lamp(c, v, f.x + x * 1.18, f.y - y * 1.18); for (const s of [-1, 1]) put(c, v, f.x + s * 122, f.y - 170, 1, 0, () => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, 0, 26, 30, 0, 0, 7); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(0, -10, 12, 0, 7); c.fill(); }); }
 export function lamp(c: C2, v: View, x: number, y: number) { put(c, v, x, y, 1 + Math.sin(v.t * 9) * 0.06, 0, () => { c.fillStyle = 'rgba(125,255,208,.16)'; for (const r of [120, 80, 48]) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); } sprite(c, 'lamp', 70, 70, v.boil, (p) => { p.blob(0, 0, 23, 24, { f: '#7dffd0', lw: 4 }); p.blob(-6, -7, 7, 8, flat('#fff')); }); }); }
 
-/** The other end of Josiane, wide open, right across the track. */
+/** Josiane from very close, wide open, right across the track: teeth, then nothing but jelly. */
 export function maw(c: C2, v: View, race: Race, front: boolean) {
   const L = race.level; for (const z of L.zones) {
-    if (z.k !== 'belly' || z.y0 < lowest(v) - 420 || z.y0 > highest(v) + 260) continue; const y = z.y0, lo = at(L.lo, y), hi = at(L.hi, y), w = hi - lo, cx = (lo + hi) / 2, S = v.S, open = 0.5 + 0.5 * Math.sin(v.t * 3); c.save(); const p = new Pen(c, 9, v.boil, INK, 1.4);
-    if (!front) { c.fillStyle = '#6b1230'; quad(c, strip(v, race, y - 30, y + 330)); c.save(); c.globalAlpha = 0.92; c.fill(); c.restore(); put(c, v, cx, y + 120, 1, 0, () => { p.shape([[-w * 0.3, -150], [-w * 0.36, 30], [-w * 0.2, 130], [0, 150 + open * 14], [w * 0.2, 130], [w * 0.36, 30], [w * 0.3, -150]], { f: '#ff7a9c', lw: 5 }); p.line([[0, -140], [0, 90]], 5, '#c8344f'); }); c.restore(); continue; }
+    if (z.k !== 'belly' || z.y0 < lowest(v) - 420 || z.y0 > highest(v) + 260) continue; const y = z.y0, lo = at(L.lo, y), hi = at(L.hi, y), w = hi - lo, cx = (lo + hi) / 2, S = v.S; c.save(); const p = new Pen(c, 9, v.boil, INK, 1.4);
+    if (!front) {
+      // Her skin, opening like a curtain of jelly: the edges ripple, drops hang from them.
+      c.fillStyle = CELL.maw; quad(c, strip(v, race, y - 30, y + 330)); c.fill(); c.clip(); const edge = (dy: number, up: number, k: number): P[] => Array.from({ length: 15 }, (_, i) => [((i / 14) - 0.5) * (w + 40), -dy + up * (12 + 11 * Math.sin(i * 1.5 + v.t * 3 + k) + 8 * Math.sin(i * 0.7 - v.t * 2))] as P);
+      put(c, v, cx, y, 1, 0, () => {
+        for (let i = 0; i < 9; i++) { const r = 9 + n2(i, 44) * 17, x = (n2(i, 45) - 0.5) * w * 0.86, yy = -40 - n2(i, 46) * 220 + Math.sin(v.t * 2 + i) * 7; p.blob(x, yy, r, r, { f: CELL.core, s: false }); p.blob(x - r * 0.3, yy - r * 0.35, r * 0.28, r * 0.24, { f: CELL.shine, s: false }); }
+        p.shape([...edge(-18, -1, 0), [w / 2 + 60, 90], [-w / 2 - 60, 90]], { f: CELL.lip, lw: 5 }); p.shape([...edge(318, 1, 2), [w / 2 + 60, -420], [-w / 2 - 60, -420]], { f: CELL.lip, lw: 5 });
+      }); c.restore(); continue;
+    }
     put(c, v, cx, y, 1, 0, () => {
-      const R = w / 2; for (const s of [-1, 1]) p.shape([[s * (R + 150), 130], [s * (R - 26), 66], [s * (R - 34), -120], [s * (R - 8), -250], [s * (R + 150), -300]], { f: '#4a3a92', dots: '#35286e', dr: 2.2, lw: 6 }); // corners of the lips
+      const R = w / 2; for (const s of [-1, 1]) p.shape([[s * (R + 150), 130], [s * (R - 26), 66], [s * (R - 34), -120], [s * (R - 8), -250], [s * (R + 150), -300]], { f: CELL.body, dots: CELL.dots, dr: 2.2, lw: 6 }); // corners of the lips
       for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const yy = 48 - i * 56, l = 40 + 20 * n2(i, s + 6); p.poly([[s * (R - 24), yy + 21], [s * (R - 24), yy - 21], [s * (R - 24 - l), yy + 5]], { f: '#fffbe8', lw: 3.4 }); }
       for (const s of [-1, 1]) { p.blob(s * (R + 46), -150, 47, 50, { f: '#fff', lw: 5.4 }); p.dot(s * (R + 46) - s * 13, -130, 18); p.dot(s * (R + 46) - s * 18, -137, 5, '#fff'); p.line([[s * (R + 4), -206], [s * (R + 92), -186]], 12); }
     }); c.restore();

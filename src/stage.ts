@@ -152,7 +152,7 @@ export class Stage {
       case 'bossoff': if (me) this.pop(tr('Il s’est ouvert tout seul…', 'It came off by itself…'), '#fff'); break;
       case 'finish': if (me) { f.win(); audio.bossEnd(!this.podium || r.rank <= this.podium); this.shake = 24; this.flashIt('#fff', 0.95); this.burst(e.x, e.y, 60, CONF, 700, 10, 1); for (let i = 0; i < 60; i++) this.confetti(); } else if (r.fin === null) { f.through(); this.burst(e.x, e.y, 20, CONF, 420, 7, 1); const left = this.podium - this.race!.racers.filter((x) => x.fin !== null).length, who = e.r!.name; this.say(left > 0 ? tr(`${who} est passé ! Reste ${left} place${left > 1 ? 's' : ''}.`, `${who} is in! ${left} place${left > 1 ? 's' : ''} left.`) : tr(`${who} est passé !`, `${who} is in!`), true); } break;
       // ---- circuits
-      case 'zone': if (e.s === 'flip') { this.mirror = true; f.flip(); this.pop(tr('Image inversée !', 'Picture flipped!'), '#ff9ad0', true); } else if (e.s === 'mirror') { f.twin(true); this.pop(tr('Tiens, un double !', 'Hello, double!'), '#7dffe0', true); } else if (e.s === 'dark') { f.gust(1); this.pop(tr('Qui a éteint ?', 'Who turned off the lights?'), '#8fe3ff', true); } else if (e.s === 'belly') { f.gulp(); this.shake = 12; this.pop(tr('Dans la gueule de Josiane', 'Down Josiane’s throat'), '#ff9fb0', true); } break;
+      case 'zone': if (e.s === 'flip') { this.mirror = true; f.flip(); this.pop(tr('Image inversée !', 'Picture flipped!'), '#ff9ad0', true); } else if (e.s === 'mirror') { f.twin(true); this.pop(tr('Tiens, un double !', 'Hello, double!'), '#7dffe0', true); } else if (e.s === 'dark') { f.gust(1); this.pop(tr('Qui a éteint ?', 'Who turned off the lights?'), '#8fe3ff', true); } else if (e.s === 'belly') { f.gulp(); this.shake = 12; this.pop(tr('Dans la gelée de Josiane', 'Inside Josiane’s jelly'), '#d8c8ff', true); } break;
       case 'zoneout': if (e.s === 'flip') { this.mirror = false; f.flip(); } break;
       case 'boing': if (me) { const n = e.a ?? 1; f.boing(n); this.shake = Math.max(this.shake, 4); this.burst(e.x, e.y, 10, [accent.accent, '#fff'], 300, 5, 1); if (n > 1) this.pop(tr(`Boing ×${n} !`, `Boing ×${n}!`), '#ffe45c', n > 2); } else if (on) this.burst(e.x, e.y, 3, ['#fff'], 160, 4); break;
       case 'land': if (me) { const n = e.a ?? 0; f.land(n); this.shake = Math.max(this.shake, n ? 9 : 6); this.burst(e.x, e.y, 12 + n * 9, n > 1 ? CONF : ['#fff', accent.accent], 320 + n * 90, 6, n ? 1 : 0); if (n > 1) this.pop(tr('En plein dans le mille !', 'Bullseye!'), '#ffe45c', true); else if (n) this.pop(tr('Joli !', 'Nice landing!'), '#fff'); } else if (on) this.burst(e.x, e.y, 4, ['#fff'], 170, 4); break;
@@ -178,11 +178,11 @@ export class Stage {
       case 'offbeat': if ((e.a ?? 0) > 5) this.pop(tr('Pas de travers…', 'Two left feet…'), '#d0b8ff'); break;
       case 'hunt': f.roar(); this.shake = 14; this.pop(tr('JOSIANE ARRIVE !', 'HERE COMES JOSIANE!'), '#ff5f8a', true); break;
       case 'lost': f.twin(false); this.pop(bi(ESCAPED[Math.floor(Math.random() * ESCAPED.length)]), '#8ee06a', true); break;
-      case 'breath': this.pop(tr('Elle sent le thon…', 'Her breath smells of tuna…'), '#ff9fb0'); break;
+      case 'breath': this.pop(tr('Elle sent le désinfectant…', 'She smells of disinfectant…'), '#ff9fb0'); break;
       case 'windup': f.growl(); break;
       case 'lunge': f.gust(1); this.shake = Math.max(this.shake, 6); break;
       case 'clack': f.clack(); this.shake = 13; if ((e.a ?? 999) < 330) this.pop(tr('CLAC !', 'SNAP!'), '#fff', true); break;
-      case 'gulp': if (me) { f.gulp(); this.shake = 18; this.flashIt('#6b1230', 0.8); this.pop(tr('Miam ?', 'Yum?'), '#ff9fb0', true); } else if (on) { f.gulp(); this.burst(e.x, e.y, 6, ['#ff9fb0'], 200, 5); } break;
+      case 'gulp': if (me) { f.gulp(); this.shake = 18; this.flashIt('#3a1f80', 0.8); this.pop(tr('Miam ?', 'Yum?'), '#ff9fb0', true); } else if (on) { f.gulp(); this.burst(e.x, e.y, 6, ['#ff9fb0'], 200, 5); } break;
       case 'spit': if (me) { f.burp(false); this.shake = 14; this.burst(e.x, e.y, 26, ['#c4fff0', '#7dffd0', '#fff'], 460, 8); this.pop(bi(SPAT[Math.floor(Math.random() * SPAT.length)]), '#7dffd0', true); } else if (on) this.burst(e.x, e.y, 10, ['#7dffd0', '#fff'], 330, 6); break;
       case 'punch': if (me) { f.strike(4); this.shake = 16; this.pop(tr('Dans les dents !', 'Right in the teeth!'), '#ffe45c', true); } break;
       case 'hiccup': f.hiccup(); this.shake = 13; this.pop('HIPS !', '#ffe45c', true); break;

@@ -47,10 +47,15 @@ export const LOOKS: Look[][] = [
   // The five circuits. The second set is what they turn into along the way.
   [L(0, '#fff0c4', '#ffdf98', '#ffcf7c', '#ffb0a0', '#e8403c', '#bd2836', '#20123f', '#ffc93c', '#3f58e0', '#c8d2ff', '#ffffff'), L(1, '#2c1b66', '#221453', '#3d2985', '#6a45b8', '#ff5a4a', '#cf3344', '#140a33', '#ffd84a', '#3fd8e8', '#d8fbff', '#ffd0e4')],
   [L(1, '#3a1d5e', '#30174f', '#512b7c', '#7340a0', '#ff9486', '#e36d68', '#1a0a33', '#ffe45c', '#4fe0d0', '#d2fff8', '#ffc9dd'), L(0, '#ffe3d3', '#ffd0bd', '#ffbcaa', '#fff3cc', '#c2508f', '#9f3a75', '#2a0f33', '#ffc93c', '#2f5fd8', '#ccdaff', '#fff4ec')],
-  [L(1, '#0a2347', '#071a38', '#10345f', '#1c4f80', '#4a3a92', '#352974', '#040d20', '#7dffd0', '#ff5f8a', '#ffd0dc', '#9fd8ff'), L(0, '#ffa9b6', '#ff93a5', '#f8839a', '#ffc6cc', '#c8344f', '#a1233f', '#3a0a24', '#ffe45c', '#5f3fd0', '#d8ccff', '#ffe3d8')],
+  [L(1, '#0a2347', '#071a38', '#10345f', '#1c4f80', '#4a3a92', '#352974', '#040d20', '#7dffd0', '#ff5f8a', '#ffd0dc', '#9fd8ff'), L(0, '#e4daff', '#d4c7fb', '#c6b6f6', '#f4eeff', '#7657cf', '#5f42b4', '#20123f', '#ffc93c', '#f03f7c', '#ffd0dc', '#8ff0d8')],
   [L(1, '#1b1038', '#140b2c', '#2d1b5c', '#432a86', '#ff3d8f', '#cc2370', '#0a0520', '#3ff0ff', '#ffe14a', '#fff6c2', '#b99aff'), L(0, '#ffe14a', '#ffd21f', '#ffc400', '#fff3a6', '#2a1a6e', '#1d1152', '#1a0b3a', '#ff3d8f', '#12a7c9', '#c9f6ff', '#ffffff')],
   [L(0, '#e4f3ff', '#cce5fb', '#b7d6f5', '#ffffff', '#8a6bdc', '#6b4dbe', '#20123f', '#ffd45c', '#ff4f86', '#ffd0dc', '#c4fff0'), L(1, '#2a1f63', '#211751', '#3a2c82', '#5a48b4', '#bfe6ff', '#93c4ee', '#120a35', '#ffd45c', '#ff6f9c', '#ffd8e4', '#d8c8ff')],
 ];
+/** Josiane's lymph node only lends its scenery to level 9 of the story: no creature can live there, so it stays out of `LOOKS`. */
+export const NODE = 17;
+const NODE_LOOKS = [L(1, '#1d2458', '#171d4a', '#2b3474', '#3f4a98', '#c3aefc', '#a48bee', '#0b0e2c', '#ffe45c', '#ff5f8a', '#ffd0dc', '#8ff0e0'), L(1, '#14484c', '#0f3a3e', '#1f5c5f', '#2f7a78', '#f4dc9a', '#ddbd6c', '#06201f', '#ffe45c', '#ff5f7a', '#ffd2dc', '#a8f0e0')];
+/** The two sets of colours of any scenery. */
+export const looksAt = (scenery: number): Look[] => (scenery === NODE ? NODE_LOOKS : LOOKS[scenery]);
 /** Places drawn at random. The ones after them belong to the circuits. */
 export const THEMES = 12;
 /** Tune played in each theme: five recorded worlds for all places, then one per circuit (`SCENES` in audio.ts). */

@@ -4,14 +4,14 @@
 import { G } from './generate';
 import type { Kind, LaneKind, Level } from './level';
 import { Track } from './tracks';
-import { LOOKS } from './world';
+import { looksAt } from './world';
 
 type Us = number[];
 class Tale extends Track {
   constructor(l: Level, private toys: string[]) { super(l); this.capsule = true; this.shields = 9; }
   /** Nothing is dropped at random here: every prize has its place. */
   override prize(g: G, u: number, dy: number, or: Kind | '' = '') { if (or) g.at(or, u, dy, 38); }
-  override mood(k: 0 | 1, y = this.y) { const { theme, dress = theme, story } = this.w; this.zone('mood', y, y + 60, { look: { ...LOOKS[dress][k], id: `s${story!.id}.${k}` } }); }
+  override mood(k: 0 | 1, y = this.y) { const { theme, dress = theme, story } = this.w; this.zone('mood', y, y + 60, { look: { ...looksAt(dress)[k], id: `s${story!.id}.${k}` } }); }
   /** A stretch with nothing at all: time to breathe, and to look ahead. */
   bare(len: number, h = 230) { this.part(h, len, () => {}); }
   /** A bend, and what lies in it. */
@@ -264,7 +264,7 @@ function rush(t: Tale) {
   t.done();
 }
 
-// ==================================================================== 9. Josiane's Pit. Something behind, something ahead, and the light goes out.
+// ==================================================================== 9. Josiane's Lymph Node. Something behind, something ahead, and the light goes out.
 function pit(t: Tale) {
   t.bare(900, 235);
   let a = t.y; t.part(245, 3000, (g) => { row(g, 'pillar', [-0.45, 0.45, -0.45, 0.45], 450, 620, 46); letters(g, [0.5, 450], [-0.5, 1070]); });
@@ -287,7 +287,7 @@ function pit(t: Tale) {
   t.part(430, 3000, (g) => { one(g, 'worm', 0, 600, 27, 270, 1); for (const u of [-0.6, 0, 0.6]) cross(g, 'bact', 1350, 0.22, 1, u * 4, u); one(g, 'worm', 0, 2250, 27, 270, -1, 2); letters(g, [0.8, 1000], [-0.8, 1750]); });
   t.bare(600);
   t.cut(560, 2800, [pipeway(t), { k: 'pinball', h: 180, f: (g, len) => { for (let i = 0; i * 330 < len - 200; i++) one(g, i % 3 === 2 ? 'bubble' : 'bumper', i % 2 ? 0.45 : -0.45, 100 + i * 330, 35); } }, { k: 'sealed', h: 165, f: (g, len) => { g.band('flow', 40, len - 40, 62, weave(0.3, 1)); letters(g, [0, len * 0.5]); } }], 220); shut(t, 1, 3);
-  t.part(440, 3700, (g) => { for (let i = 0; i < 4; i++) one(g, 'acid', i % 2 ? 0.45 : -0.45, 400 + i * 480, 112, 84); one(g, 'worm', 0, 2350, 27, 270, 1); row(g, 'boulder', [0.4, -0.4], 2900, 500, 52); letters(g, [0.8, 880]); });
+  t.part(440, 3700, (g) => { for (let i = 0; i < 4; i++) cross(g, 'bact', 400 + i * 480, 0.3, 0.9, i * 2, i % 2 ? 0.45 : -0.45); one(g, 'worm', 0, 2350, 27, 270, 1); row(g, 'boulder', [0.4, -0.4], 2900, 500, 52); letters(g, [0.8, 880]); });
   t.curve(-300, 215, 2100, (g) => { g.band('rail', 60, 2050, 24, weave(0.52, 1.2)); });
   // The last hunt: all the way down, half of it blind.
   a = t.y; t.part(310, 3300, (g) => { for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1; g.isle(s * 0.4, 340 + i * 620, 200, 82); one(g, 'spike', -s * 0.68, 540 + i * 620, 20); } letters(g, [-0.85, 960]); }); const b = t.y;

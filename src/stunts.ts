@@ -5,7 +5,7 @@ import type { Racer } from './race';
 
 /** A flight, from take-off to landing. `vx`: sideways push of a cannon. */
 export interface Hop { y0: number; y1: number; h: number; v: number; vx: number; k: 'tramp' | 'gun' | 'fly' | 'ramp' | 'burp' }
-/** The angler fish. `gap`: how far behind the player she is, `bite`: jaws closing, `full`: chewing, `gone`: on her way out. */
+/** Josiane, a white blood cell. `gap`: how far behind the player she is, `bite`: jaws closing, `full`: chewing, `gone`: on her way out. */
 export interface Fish { x: number; y: number; v: number; bite: number; full: number; gone: number; t: number; lunge: number; snack: number; near: boolean }
 /** What the stunts need from the race. */
 export interface Ring {

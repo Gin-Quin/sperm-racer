@@ -69,7 +69,7 @@ const TUNES = [[stampede], [toxicMarsh, marshRace], [underwood], [midnight], [ta
 /** The tune of a circuit leaps along with the track (`tune` in tracks.ts): for each part, where to in the file. Then it plays on, into the finale. `loop`: bars that come round again instead. `soft`: without a crash of cymbals. */
 interface Scene { url: string; at: number; loop?: [number, number]; soft?: boolean }
 const scenes = (url: string, ...at: number[]): Scene[] => at.map((a) => ({ url, at: a }));
-/** Josiane: something stirs, she hunts, lights out, down her throat, the burp, and the last hunt. */
+/** Josiane: something stirs, she hunts, lights out, inside her, the burp, and the last hunt. */
 const [stir, hunt, dark, burp, last] = scenes(josiane, 6.857, 20.19, 80.19, 46.857, 53.523);
 /** The world played by the drum machine: that tune alone keeps in time with the race. Its parts are in beat.ts. */
 const DRUMS = 8;
