@@ -36,6 +36,9 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **La foule** : on ne court pas seul ; les rivaux prennent les mêmes pièges, et on les voit se tromper.
 - **La dernière ligne droite** : la fin de la piste accélère toujours, l'arrivée face à l'Ovule doit être un choc.
 - **L'apprentissage** : une idée se rencontre seule et sans risque, puis deux fois de plus près, puis mêlée à ce que l'on connaît déjà, puis retournée.
+- **Faire peur** : foncer, et voir le décor s'écarter, affolé. La vitesse devient une clé : plus on ose, plus la porte s'ouvre (videurs du niveau 12).
+- **Le contraste des silences** : tout faire monter jusqu'à saturer, couper d'un coup le bruit et la lumière, puis laisser la musique s'ouvrir (décollage du niveau 12).
+- **Changer d'échelle** : découvrir, d'un seul recul continu, à quel point on est minuscule (fin du niveau 12).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

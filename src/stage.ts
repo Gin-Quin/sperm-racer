@@ -456,7 +456,7 @@ export class Stage {
       if (siege) { standings(board, r); if (m.fin === null) { this.text(bi(EGG_TXT[r.level.world.egg].n), W - 14 * k, top + 26 * k, 27 * k, { a: 'right', f: '#ff7aa8', w: 142 * k }); this.text(tr(`couche ${layerOf(m.dig) + 1} sur 3`, `layer ${layerOf(m.dig) + 1} of 3`), W - 14 * k, top + 51 * k, 13 * k, { a: 'right', font: BODY }); } } else if (!alone) this.progress(r, k, top);
     }
     // The four letters of the current sequence
-    if (!siege && !alone && (!r.tuto || m.letters > 0)) {
+    if (!siege && !alone && ((!r.tuto && !r.level.world.story?.bare) || m.letters > 0)) {
       const done = m.mega > 0 && m.letters && m.letters % 4 === 0 ? 4 : m.letters % 4;
       for (let i = 0; i < 4; i++) { const x = W - (122 - i * 34) * k, y = top + 24 * k, age = this.t - (this.hudHot['letter' + i] ?? -9), full = i < done; c.fillStyle = INK; c.globalAlpha = full ? 1 : 0.4; c.beginPath(); c.arc(x, y, 16 * k, 0, 7); c.fill(); c.globalAlpha = 1; if (!full) { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2 * k; c.stroke(); }
         if (full) { c.save(); c.translate(x, y + (m.mega > 0 ? Math.sin(this.t * 14 + i) * 4 * k : 0)); const q = k * (1.12 + Math.max(0, 0.4 - age) * 2.4); c.scale(q, q); nucSprite(c, this.letters[i], boil); c.restore(); } }

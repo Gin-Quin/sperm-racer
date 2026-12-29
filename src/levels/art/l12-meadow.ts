@@ -13,6 +13,8 @@ import { bell, butterfly, clamp, ease, GRASS, josiane, lerp, LYING, pad, prepare
 const { min, max, abs, sin, cos, exp, log, PI, floor } = Math;
 /** How long all of it lasts, in seconds; when the step back begins and ends; how close it starts. */
 export const SHOW = 11.4; const BACK = 0.75, STILL = 8.1, CLOSE = 620;
+/** Where the puddle is in the final picture, the height as a share of half the screen. */
+const PX = 122, PY = 0.7;
 const MILK = { f: '#fffaf0', s: '#cdbbe4' };
 /** How close we are, `age` seconds after the splat. One movement, slow to start and slow to stop. */
 const zoom = (age: number) => { const u = span(age, BACK, STILL), e = lerp(ease(u), u, 0.45 * sin(PI * clamp(u * 1.15))); return exp(log(CLOSE) * (1 - e)); };
@@ -24,7 +26,7 @@ function far(H: number) {
     p.shape([[-1000, 40], [-260, HOR - 26], [-150, HOR - 40], [-30, HOR - 6], [70, HOR - 48], [180, HOR - 30], [1000, 30], [1000, 200], [-1000, 200]], { f: '#a6dba0', dots: '#8fcf8c', dr: 2, lw: 3.4 });
     for (const [x, y, s, f, d] of [[132, HOR + 2, 0.72, '#ff9ec4', '#ff7fb0'], [182, HOR + 10, 0.95, '#ffc06a', '#ffa648'], [-176, HOR + 6, 0.8, '#ff9ec4', '#ff7fb0']] as const) { c.save(); c.translate(x, y); c.scale(s, s); p.ribbon([[0, 0], [3, -40], [0, -78]], (u) => 15 * (1 - u * 0.45), { f: '#b98ad0', lw: 3 }); p.blob(0, -106, 56, 50, { f, dots: d, dr: 2, lw: 3.4, n: 12, w: 0.07 }); p.blob(-22, -126, 11, 7, { f: '#fff', s: false, a: 0.7, rot: -0.5 }); c.restore(); }
     p.shape([[-1000, 30], [-220, -12], [-90, 4], [60, -8], [220, 6], [1000, 30], [1000, h + 200], [-1000, h + 200]], { f: GRASS, lw: 3.6 }); c.fillStyle = dots('#6dbf6c', 2, 9); c.fillRect(-1000, 26, 2000, h);
-    for (let i = 0; i < 30; i++) { const x = (n2(i, 5) - 0.5) * 460, y = 34 + n2(i, 6) * (H - 30), s = 0.5 + y / 420; c.save(); c.translate(x, y); c.scale(s, s); if (i % 3) p.line([[-6, 0], [-4, -9], [0, 0], [2, -12], [6, 0]], 2.4, '#4f9d55'); else { const q = ['#fff', '#ffc93c', '#ff9ec4'][floor((i % 9) / 3)]; for (let j = 0; j < 5; j++) p.dot(cos(j * 1.257) * 4.6, -8 + sin(j * 1.257) * 4.6, 3.3, q); p.dot(0, -8, 2.6, '#ff8f3a'); } c.restore(); }
+    for (let i = 0; i < 30; i++) { const x = (n2(i, 5) - 0.5) * 460, y = 34 + n2(i, 6) * (H - 30), s = 0.5 + y / 420; if (Math.hypot(x - PX, y - H * PY) < 92) continue; /* drawn on its own, from much closer */ c.save(); c.translate(x, y); c.scale(s, s); if (i % 3) p.line([[-6, 0], [-4, -9], [0, 0], [2, -12], [6, 0]], 2.4, '#4f9d55'); else { const q = ['#fff', '#ffc93c', '#ff9ec4'][floor((i % 9) / 3)]; for (let j = 0; j < 5; j++) p.dot(cos(j * 1.257) * 4.6, -8 + sin(j * 1.257) * 4.6, 3.3, q); p.dot(0, -8, 2.6, '#ff8f3a'); } c.restore(); }
   });
 }
 /** The daisy, 100 units tall, its foot at (0, 0). */
@@ -54,7 +56,7 @@ function puddle(c: C2, r: Racer, s: number, t: number, boil: number, me: boolean
 }
 
 export function landing(b: Board, race: Race, age: number) {
-  const { c, W, H, k, t, boil } = b, hh = H / 2 / k, Z = zoom(age), me = race.me, px = 122, py = hh * 0.7, g = Z ** -0.55, ax = lerp(-6, px, g), ay = lerp(46, py, g), J = { x: -34, y: min(110, hh * 0.36 - 69) };
+  const { c, W, H, k, t, boil } = b, hh = H / 2 / k, Z = zoom(age), me = race.me, px = PX, py = hh * PY, g = Z ** -0.55, ax = lerp(-6, px, g), ay = lerp(46, py, g), J = { x: -34, y: min(110, hh * 0.36 - 69) };
   c.save(); c.translate(W / 2, H / 2); c.scale(k, k); const jolt = exp(-age * 9) * sin(age * 70) * 14; c.translate(0, jolt);
   /** Something that stands at (x, y) from the puddle; `size`: how many units of the final picture 100 of its own are worth. */
   const stand = (x: number, y: number, size: number, f: () => void, rot = 0) => { const s = (size * Z) / 100, X = ax + x * Z, Y = ay + y * Z; if (s < 0.012 || X < -200 - 160 * s || X > 200 + 160 * s || Y < -hh - 60 * s || Y - 130 * s > hh) return; c.save(); c.translate(X, Y); c.scale(s, s); if (rot) c.rotate(rot); f(); c.restore(); };
@@ -89,7 +91,7 @@ export function landing(b: Board, race: Race, age: number) {
   if (age < 0.62) { const u = ease(span(age, 0.1, 0.6)), p = new Pen(c, 5, 0), R = hh * 1.35; c.globalAlpha = 1; if (age < 0.1) { c.fillStyle = MILK.f; c.fillRect(-230, -hh - 40, 460, hh * 2 + 80); } else p.shape(Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * PI * 2, q = (i % 2 ? 1 : 0.62 + n2(i, 12) * 0.2) * R * (1 - u); return [ax + cos(a) * q, ay + sin(a) * q] as P; }), { ...MILK, lw: 5 }); }
   c.restore();
   // Whoever got here deserves to be told which place it was, then to be left alone with the view.
-  const say = span(age, 0.5, 0.68) * (1 - span(age, 2.9, 3.4)); if (say > 0) { const z = 1 + max(0, 0.9 - age) * 1.3; c.globalAlpha = say; b.text(`${ordinal(me.rank)} !`, W / 2, H * 0.2, 84 * k * z, { f: me.rank <= 3 ? '#ffe45c' : '#fff' }); b.text(me.rank <= 3 ? tr('SPLAT ! Et sur le podium.', 'SPLAT! And on the podium.') : tr('SPLAT ! Mais avec panache.', 'SPLAT! But with style.'), W / 2, H * 0.2 + 66 * k, 21 * k, { w: W - 40 * k }); c.globalAlpha = 1; }
+  const say = span(age, 0.5, 0.68) * (1 - span(age, 2.9, 3.4)); if (say > 0) { const z = 1 + max(0, 0.9 - age) * 1.3; c.globalAlpha = say; b.text(tr(`${ordinal(me.rank)} !`, `${ordinal(me.rank)}!`), W / 2, H * 0.2, 84 * k * z, { f: me.rank <= 3 ? '#ffe45c' : '#fff' }); b.text(me.rank <= 3 ? tr('SPLAT ! Et sur le podium.', 'SPLAT! And on the podium.') : tr('SPLAT ! Mais avec panache.', 'SPLAT! But with style.'), W / 2, H * 0.2 + 66 * k, 21 * k, { w: W - 40 * k }); c.globalAlpha = 1; }
   const here = ease(span(age, STILL + 0.5, STILL + 0.95)); if (here > 0) { const x = W / 2 + px * k, y = H / 2 + py * k, by = abs(sin(t * 3)) * 5 * k; c.save(); c.globalAlpha = here; c.translate(x, y + 13 * k + by); c.lineJoin = c.lineCap = 'round'; for (const [w, col] of [[8, '#20123f'], [4, '#fff']] as const) { c.strokeStyle = col; c.lineWidth = w * k; c.beginPath(); c.moveTo(0, 25 * k); c.lineTo(0, 0); c.moveTo(-8 * k, 9 * k); c.lineTo(0, 0); c.lineTo(8 * k, 9 * k); c.stroke(); } c.restore(); c.globalAlpha = here; b.text(tr('Tu es ici', 'You are here'), min(x, W - 60 * k), y + 54 * k, 21 * k, { f: '#fff' }); c.globalAlpha = 1; }
 }
 /** Sun and clouds, above the meadow only. */
