@@ -97,7 +97,7 @@ export function run(t: Trip, guests: Guest[] = []) {
     if (race.lost) { if (!end) { end = 1; ui.replaceChildren(); stage.banner = ''; } if (race.t - race.lost.t > (art?.lost ?? 5)) over(t, race, guests); return; }
     if (me.fin === null && done() < PODIUM) return;
     if (me.fin === null) { // the podium is taken: a few seconds to finish anyway, for the sake of honour
-      if (!late) { stage.banner = tr('Podium complet !', 'Podium full!'); audio.fx.lose(); } late += dt; if (late > 2.2) stage.banner = ''; if (late < 7.5 || race.act?.waits?.()) return; end = 9;
+      if (race.act?.waits?.()) return; if (!late) { stage.banner = tr('Podium complet !', 'Podium full!'); audio.fx.lose(); } late += dt; if (late > 2.2) stage.banner = ''; if (late < 7.5) return; end = 9;
     }
     if (end === 0) { ui.replaceChildren(); stage.banner = me.rank === 1 ? tr('Premier !', 'First place!') : me.rank <= PODIUM ? tr('Sur le podium !', 'On the podium!') : tr(`${ordinal(me.rank)} !`, `${ordinal(me.rank)}!`); }
     if ((end += dt) < (me.fin === null ? 3.2 : art?.won ?? 3.2)) return; leave();
