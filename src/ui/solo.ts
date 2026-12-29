@@ -88,7 +88,7 @@ export function run(t: Trip, guests: Guest[] = []) {
   audio.unlock(); void keepAwake(true); const b = current()!, me = makeRacer('me', 'me', b.name, mySkin(), myGenes()), racers = t.world.story ? storyBots(t.world.story.id, t.world.seed) : soloBots(t, guests); racers.splice(Math.floor(racers.length * 0.78), 0, me);
   const race = new Race({ level: trackOf(t), racers, emit: stage.handle }), W = t.world; if (race.stunts) race.stunts.had = save.coins[W.circuit ?? -1] ?? 0;
   if (W.story) race.ways = save.feats[W.story.id].ways ?? 0;
-  let end = 0, late = 0; stage.begin(race); stage.podium = PODIUM; audio.play(TUNE_OF[W.theme]);
+  let end = 0, late = 0; stage.begin(race); stage.podium = PODIUM; audio.play(W.story?.tune ?? TUNE_OF[W.theme]);
   const intro = introOf(W.story ? tr(`Niveau ${W.story.id + 1}`, `Level ${W.story.id + 1}`) : W.gold ? tr('Ovule en or', 'Golden egg') : '', bi(W.name), ruleOf(W)); show(pauseUi(() => over(t, race, guests))); ui.append(intro);
   const done = () => race.racers.filter((x) => x.fin !== null).length, art = artOf(race), last = W.story?.id === STORY.length - 1;
   const leave = () => { stage.onTick = null; if (last && me.fin !== null) ending(() => over(t, race, guests)); else over(t, race, guests); };

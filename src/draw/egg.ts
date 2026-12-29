@@ -67,7 +67,7 @@ export function egg(c: C2, v: View, race: Race) {
   if (kind === 'spots') marks(p, S * 2.5, v.t, d.on && d.move === 'pop' && d.phase === 'warn' ? 1.5 : 1); cap(c, S, race); const coy = d.on && !!artOf(race)?.coy?.(race); if (d.on && !coy) weak(c, S, race, v.t);
   face(p, S * 2.5, YOLK * 0.36 * S, f, race, v.t);
   if (L.world.gold && own) p.poly(([[-62, -8], [-72, -78], [-34, -40], [0, -92], [34, -40], [72, -78], [62, -8]] as P[]).map(([x, y]): P => [x * S * 1.5, y * S * 1.5 + YOLK * 0.02 * S]), { f: '#ffd23e', lw: 6 * S });
-  c.restore(); if (d.on && !coy) glove(c, v, race); if (d.asks && d.move === 'freeze') gaze(c, v, ex, ey + YOLK * 0.36 * S, d.t);
+  c.restore(); if (d.on && !coy && !artOf(race)?.glove?.(c, v, race)) glove(c, v, race); if (d.asks && d.move === 'freeze') gaze(c, v, ex, ey + YOLK * 0.36 * S, d.t);
   if (f === 'asleep') for (let i = 0; i < 3; i++) { const q = (v.t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - q; c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 6 * S; c.lineJoin = 'round'; c.font = `${(40 + i * 14) * S}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const zx = ex + (120 + q * 90 + Math.sin(q * 8) * 14) * S, zy = ey + (40 - q * 170) * S; c.strokeText('z', zx, zy); c.fillText('z', zx, zy); c.globalAlpha = 1; }
   if (air < 0) gale(c, v, ex, ey + YOLK * 0.36 * S + 80 * S, -air); else if (race.woke !== null) mutter(c, v, race, f, ex, ey);
 }

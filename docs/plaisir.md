@@ -38,6 +38,9 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **L'apprentissage** : une idée se rencontre seule et sans risque, puis deux fois de plus près, puis mêlée à ce que l'on connaît déjà, puis retournée.
 - **Le rival à soi** : un seul adversaire que l'on reconnaît, avec une histoire commencée sous nos yeux, qui reste toujours à portée. On ne court plus contre dix inconnus, on court contre lui (le reflet évadé du niveau 10).
 - **Le mensonge honnête** : le jeu trompe, mais dit toujours comment il trompe, avec un signe qui ne sert qu'à ça (au niveau 10, tout ce qui est dans un miroir est à l'envers). La victoire est de ne pas tomber dans le panneau.
+- **Le dernier moment** : un danger annoncé, qui choisit sa place puis ne la change plus. Plus on s'écarte tard, plus la récompense est grosse. Esquiver devient un pari, pas une corvée (niveau 9 : « À UN POIL ! »).
+- **La règle apprise, puis trahie** : le joueur découvre un refuge, s'en sert deux fois, s'y croit en sécurité ; à la fin, le refuge cède, et tout le monde crie. Une seule fois par niveau, jamais sans une autre issue (niveau 9 : Josiane ne passe pas par les petits trous, jusqu'au jour où elle passe).
+- **Le monstre avant le monstre** : une ombre, un aileron, des passants qui fuient dans l'autre sens, un cœur qui bat. L'attente fait la moitié de la peur, et du rire.
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
