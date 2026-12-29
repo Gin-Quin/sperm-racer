@@ -155,7 +155,7 @@ const GUIDE: Partial<Record<MoveKind, Guide>> = { back: 'back', charge: 'back', 
 function fight(b: Board, race: Race, stage: Stage, a: Latex) {
   const d = race.duel, m = d.move, { k, W, H } = b, px = W / 2, py = Math.max(H * 0.6, stripY(b) + 176 * k), me = race.me, beat = d.beat; bars(b, race, a);
   if (d.asks && m === 'mash') meter(b, d.count / beat!.n, px, py, tr('À fond !', 'Flat out!'), '#ff4fa0'); else if (d.on && m === 'charge') { const full = me.brake >= beat!.n; meter(b, me.brake / (beat!.n * (a.last ? 1.35 : 2)), px, py, full ? tr('Lâche !', 'Let go!') : tr('Recule…', 'Pull back…'), full ? '#8ee06a' : '#ffb03c', a.last ? 0.74 : 0.5); } else dial(b, race, px, py);
-  const q = M.cry, age = q ? b.t - q.t : 9; if (q && age < 1.3 && (d.phase === 'calm' || d.result === 'lost' && !d.asks && d.phase === 'act')) { b.c.globalAlpha = clamp((1.3 - age) * 4); b.text(q.s, W / 2, H * 0.275 - age * 10 * k, 38 * k * (1 + Math.max(0, 0.14 - age) * 3), { f: q.f, w: W - 36 * k }); b.c.globalAlpha = 1; }
+  const q = M.cry, age = q ? b.t - q.t : 9; if (q && age < 1.3 && (d.phase === 'calm' || d.result === 'lost' && !d.asks && d.phase === 'act')) { b.c.globalAlpha = clamp((1.3 - age) * 4); b.text(q.s, W / 2, Math.max(H * 0.275, stripY(b) + 30 * k) - age * 10 * k, 38 * k * (1 + Math.max(0, 0.14 - age) * 3), { f: q.f, w: W - 36 * k }); b.c.globalAlpha = 1; }
   pimples(b, d); shout(b, d, me); strip(b, d); if (!a.last) streak(b, d);
   const g = m && GUIDE[m]; if (g && (M.known[m!] ?? 0) < 2 && (d.phase === 'warn' || d.asks) && me.brake <= 0) stage.ghost(g, W / 2, H * 0.86, k); else if (!m && d.on && me.rate < 1.8 && me.stun <= 0) stage.ghost('wiggle', W / 2, H * 0.88, k);
 }
@@ -211,7 +211,7 @@ export const art: Art = {
     const { c, W, H, k } = b; if (how === 'won') { b.text(ordinal(race.me.rank), 16 * k, b.top + 26 * k, 44 * k, { a: 'left', f: race.me.rank <= (stage.podium || 99) ? '#ffe45c' : '#ff8fa3' }); standings(b, race); if (stage.banner) b.text(stage.banner, W / 2, H * 0.31, 46 * k, { f: '#ffe45c', w: W - 40 }); return; }
     const night = ease((age - 4.7) / 1.5); c.globalAlpha = night; c.fillStyle = '#0c0618'; c.fillRect(0, 0, W, H); c.globalAlpha = ease((age - 5.4) / 1.1) * (1 - ease((age - 8.5) / 0.6) * 0.4); c.font = `700 ${23 * k}px ${BODY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#efe7ff'; const l = bi(PHRASES[memo(race).phrase]).split(/(?<=[.]) /).flatMap((s) => lines(c, s, 320 * k)); l.forEach((s, i) => c.fillText(s, W / 2, H * 0.46 + (i - (l.length - 1) / 2) * 34 * k)); c.globalAlpha = 1;
   },
-  lost: 9.1,
+  lost: 9,
   grief: { n: ['Ici s’arrête le voyage', 'Here the journey ends'], d: [['Tout ce chemin appris par cœur, et personne pour le raconter.', 'All that way learned by heart, and nobody to tell.'], ['La lumière était juste là, de l’autre côté.', 'The light was right there, on the other side.'], ['À trois centièmes de millimètre près.', 'Three hundredths of a millimetre short.'], ['Tous ensemble, jusqu’au bout.', 'All together, to the very end.']] },
   // ---- what happens
   event(e, stage) {

@@ -78,11 +78,11 @@ export interface Body { mode: 'run' | 'sink' | 'flung' | 'push'; o: number; w: n
 /** Half the length of the dome, the reservoir at its tip, and how far ahead of its middle a racer's nose is. */
 export const DOME = 230, TIP = { h: 96, w: 40 }, NOSE = 26;
 /** Seconds of energy for the whole pack. Strokes of an ordinary thumb that the latex can take. What the last ounce of it is worth: it only gives way to a run-up of everybody at once. */
-export const LIMIT = 40, TOUGH = 610, LAST = 0.04;
+export const LIMIT = 40, TOUGH = 680, LAST = 0.04;
 /** A slip: energy it costs, in seconds. Rivals: share of the work they do over the whole time. What a good answer is worth, compared with an Egg. */
 const SLIP = 1.3, HELP = 0.17, WORTH = 0.95, BACK = 310;
 /** Whoever has been through the wall fears nothing any more: how often the blows of the rivals count double against the Egg. Some days the whole pack is on fire, some days it has slept badly. */
-const FORM = [0.5, 2.6];
+const FORM = [0, 3.6];
 const SPOTS = [-86, 86, -142, 142, -196, 196, -246, 246, -290, 290];
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
