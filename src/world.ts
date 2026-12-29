@@ -57,8 +57,15 @@ export const LOOKS: Look[][] = [
 /** Josiane's lymph node only lends its scenery to level 9 of the story: no creature can live there, so it stays out of `LOOKS`. */
 export const NODE = 17;
 const NODE_LOOKS = [L(1, '#1d2458', '#171d4a', '#2b3474', '#3f4a98', '#c3aefc', '#a48bee', '#0b0e2c', '#ffe45c', '#ff5f8a', '#ffd0dc', '#8ff0e0'), L(1, '#14484c', '#0f3a3e', '#1f5c5f', '#2f7a78', '#f4dc9a', '#ddbd6c', '#06201f', '#ffe45c', '#ff5f7a', '#ffd2dc', '#a8f0e0')];
+/** So does the shaft of light of level 12, in five shades, from the bottom up to broad daylight. */
+export const SHAFT = 18;
+const SHAFT_LOOKS = [
+  L(1, '#17123d', '#110d30', '#262060', '#372f86', '#4b62dc', '#384cb8', '#0a0722', '#ffe45c', '#ff5f7a', '#ffd0d8', '#9fd8ff'), L(1, '#4a2c86', '#3d2372', '#6141a4', '#8260c8', '#ff9d6e', '#ea7e50', '#1d0d3f', '#ffe45c', '#ff4f79', '#ffd0dc', '#ffd9c0'),
+  L(0, '#ffa884', '#ff9870', '#ffbf9f', '#ffd9b4', '#6a3fb8', '#54309a', '#20123f', '#fff06a', '#2f3fd8', '#c2ceff', '#ffe3d0'), L(0, '#ffe58c', '#ffda66', '#fff0b8', '#fffbe6', '#ff8f45', '#ec7626', '#20123f', '#4fc3ff', '#c8285a', '#ffc4d4', '#fff6d0'),
+  L(0, '#fffae0', '#fff3c0', '#ffffff', '#ffffff', '#ffd45c', '#f7bf38', '#20123f', '#4fc3ff', '#c8285a', '#ffc4d4', '#ffffff'),
+];
 /** The two sets of colours of any scenery. */
-export const looksAt = (scenery: number): Look[] => (scenery === NODE ? NODE_LOOKS : LOOKS[scenery]);
+export const looksAt = (scenery: number): Look[] => (scenery === NODE ? NODE_LOOKS : scenery === SHAFT ? SHAFT_LOOKS : LOOKS[scenery]);
 /** Places drawn at random. The ones after them belong to the circuits. */
 export const THEMES = 12;
 /** Tune played in each theme: five recorded worlds for all places, then one per circuit (`SCENES` in audio.ts). */

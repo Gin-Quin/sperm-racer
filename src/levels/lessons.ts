@@ -35,5 +35,6 @@ export const LESSONS = {
   drift: { n: ['La dérive', 'Drifting'], d: ['Plus tu vas vite, plus un virage te jette dehors. Un coup de frein, et tu t’accroches.', 'The faster you go, the more a bend throws you out. A touch of reverse, and you grip.'] },
   against: { n: ['Le contre-courant', 'The counter-current'], d: ['Il te freine de moitié. L’autre moitié de la piste est libre.', 'It nearly halves your speed. The other half of the track is free.'] },
   timer: { n: ['Le chronométreur', 'The timekeeper'], d: ['Passe devant lui à plus de 140 km/h : il s’emballe et te relance.', 'Go past it above 140 km/h: it gets excited and gives you a boost.'] },
+  crew: { n: ['Les videurs', 'The doormen'], d: ['La vitesse leur fait peur : plus tu fonces, plus ils s’écartent. Ralentis, et ils te serrent.', 'Speed scares them: the harder you charge, the wider they part. Slow down, and they close in.'] },
 } satisfies Record<string, { n: Bi; d: Bi }>;
 export type Lesson = keyof typeof LESSONS;
