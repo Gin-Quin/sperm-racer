@@ -323,7 +323,7 @@ export class Stage {
     renderRace(c, r, v, () => { if (this.mode === 'race') { if (r.drill) this.milestones(r, v); this.speedFx(r, v); this.brood(r, v); } }); if (this.mode === 'race') this.streaks(r, dt); this.particles(v, dt);
     for (const z of this.zaps) { z.t += dt; const [x0, y0] = project(v, z.x0, z.y0), [x1, y1] = project(v, z.x1, z.y1); for (const [w, col] of [[9, INK], [5, '#ffe94a'], [2, '#fff']] as const) { c.strokeStyle = col; c.lineWidth = w * v.S; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= 6; i++) c.lineTo(x0 + ((x1 - x0) * i) / 6 + (i % 6 ? Math.sin(i * 47 + Math.floor(z.t * 30) * 9) * 13 : 0), y0 + ((y1 - y0) * i) / 6); c.stroke(); } }
     this.zaps = this.zaps.filter((z) => z.t < 0.22);
-    if (this.mode === 'race') this.meGauges(r, v);
+    if (this.mode === 'race' && !r.act?.brawl && !r.lost) this.meGauges(r, v);
     for (const b of this.bubbles) {
       b.t += dt; const [x, y0] = project(v, ...this.where(r, b.r)), y = Math.max(120, Math.min(H - 120, y0)) - 58 * v.S, z = v.S * Math.min(1, b.t * 7);
       c.save(); c.translate(x, y); c.scale(z, z); new Pen(c, 4, boil).shape([[-24, -20], [0, -25], [24, -20], [25, 12], [8, 17], [0, 28], [-6, 17], [-25, 12]], { f: '#fff6e6', lw: 3 }); c.font = '26px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; c.fillText(b.s, 0, -2); c.restore();
@@ -354,7 +354,7 @@ export class Stage {
   /** Rush, and the wait after a move, hug the player, where the eyes already are. */
   private meGauges(r: Race, v: View) {
     const m = r.me; if (m.dig > 0 || (r.t < 0 && !r.tuto)) return;
-    if (m.gun || m.gulp > 0 || r.act?.brawl || r.lost) return;
+    if (m.gun || m.gulp > 0) return;
     const c = this.c, Z = v.S * v.fat, [x, y] = project(v, m.x, m.y + m.z * LIFT), big = 1 + (m.mega > 0 ? 0.7 : 0), R = 46 * Z * big, no = this.t - (this.hudHot.notyet ?? -9) < 0.45;
     c.lineCap = 'round';
     const arc = (a0: number, a1: number, w: number, col: string) => { c.strokeStyle = col; c.lineWidth = w * Z; c.beginPath(); c.arc(x, y, R, a0, a1); c.stroke(); };

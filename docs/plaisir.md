@@ -36,6 +36,9 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **La foule** : on ne court pas seul ; les rivaux prennent les mêmes pièges, et on les voit se tromper.
 - **La dernière ligne droite** : la fin de la piste accélère toujours, l'arrivée face à l'Ovule doit être un choc.
 - **L'apprentissage** : une idée se rencontre seule et sans risque, puis deux fois de plus près, puis mêlée à ce que l'on connaît déjà, puis retournée.
+- **Les rivaux deviennent des alliés** : pendant un court moment, tout le monde pousse contre le même mur, puis la course reprend de plus belle. On se retourne vers ceux que l'on combattait, et la victoire est commune (la capote du niveau 11).
+- **Tendre puis lâcher** : reculer pour prendre son élan, sentir la résistance, lâcher au bon moment. Plus l'attente est tendue, plus la détente fait plaisir.
+- **Le silence avant et après** : couper la musique une seconde avant un combat, ou juste avant l'explosion, la rend deux fois plus forte.
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
