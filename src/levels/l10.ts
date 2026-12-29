@@ -84,7 +84,7 @@ function lay(t: Tale) {
 /** How much the pack changes from one race to the next. */
 const FORM = 0.3;
 /** How much rivals at the Egg keep to the player's own progress. */
-const PULL = 4, DRAG = 0.5;
+const PULL = 4, DRAG = 0.6;
 /** What the reflection has to say for itself. */
 export const TAUNTS = 5;
 const sizeOf = (n: number) => (n === BIG ? 1.35 : n === SMALL ? 0.5 : 1);
@@ -148,7 +148,7 @@ export class Fair implements Act {
     }
     // At the Egg it digs exactly as well as the player, a little better after each slip, a little worse after a clean run.
     const d = race.duel; if (d.since < this.last && d.result) { if (d.result === 'lost') this.slips = Math.min(3, this.slips + 1); else if (!d.beat) this.slips = Math.max(-2, this.slips - 0.7); } this.last = d.since;
-    if (me.dig > 0) for (const o of race.racers) if (o.kind === 'bot' && o !== r) { const w = this.arm.get(o) ?? o.ai.wrist; this.arm.set(o, w); o.ai.wrist = w * Math.max(0.5, Math.min(1.6, 1 + PULL * (me.dig - o.dig))); if (o.dig > 0 && o.fin === null && o.stun <= 0 && o.dig < me.dig) o.dig = Math.min(o.dig + Math.min(0.025, DRAG * (me.dig - o.dig)) * dt, Math.floor(o.dig * 3 + 1) / 3 - 0.004); } // everybody in this fair copies everybody: nobody gets far ahead of the player, nobody stays far behind
+    if (me.dig > 0) for (const o of race.racers) if (o.kind === 'bot' && o !== r) { const w = this.arm.get(o) ?? o.ai.wrist; this.arm.set(o, w); o.ai.wrist = w * Math.max(0.5, Math.min(1.6, 1 + PULL * (me.dig - o.dig))); if (o.dig > 0 && o.fin === null && o.stun <= 0 && o.dig < me.dig) o.dig = Math.min(o.dig + Math.min(0.027, DRAG * (me.dig - o.dig)) * dt, Math.floor(o.dig * 3 + 1) / 3 - 0.004); } // everybody in this fair copies everybody: nobody gets far ahead of the player, nobody stays far behind
     if (me.dig > 0) { const want = me.dig + 0.015 + 0.028 * this.slips; r.ai.wrist = Math.max(1.5, Math.min(11, 6 + (want - r.dig) * 90)); }
   }
 
@@ -205,6 +205,6 @@ export const fair: Chapter = {
     { calm: [1.5, 1.9], combos: [[sly('goL'), sly('goR'), 'upL', sly('upL'), 'up'], [['turn', 1.4], sly('upR'), 'goL', sly('goL'), 'charge'], ['goR', 'goL', sly('goL'), ['mash', 8], sly('upR')], [sly('upL'), 'back', sly('goR'), 'upR']] },
     { calm: [1.2, 1.6], pace: 0.86, combos: [[real('upL', 2.2), 'goR', real('upR'), 'goL', 'charge'], [real('upR'), sly('goL'), real('upL'), real('upR'), ['mash', 8], 'up'], ['goL', 'goR', real('upR'), sly('upR'), real('upL')], [['turn', 1.3], real('upR'), real('upL'), sly('goR'), 'charge']] },
   ], words: { turn: ['TOURNE, MANÈGE !', 'SPIN THE CAROUSEL!'], beat: ['EN MUSIQUE !', 'TO THE MUSIC!'], charge: ['Prends ton élan…', 'Wind up…'] } },
-  foes: { n: 9, hard: 0.95, gap: [-450, 1650], wrist: [10, 15], tie: 1, pace: 0.14 },
+  foes: { n: 9, hard: 0.95, gap: [-400, 1700], wrist: [10.3, 15.3], tie: 1, pace: 0.15 },
   poster: 'pane', toys: ['hoops', 'babies', 'drift'], lay, act: (race) => new Fair(race),
 };

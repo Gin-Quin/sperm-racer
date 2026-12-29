@@ -36,6 +36,8 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **La foule** : on ne court pas seul ; les rivaux prennent les mêmes pièges, et on les voit se tromper.
 - **La dernière ligne droite** : la fin de la piste accélère toujours, l'arrivée face à l'Ovule doit être un choc.
 - **L'apprentissage** : une idée se rencontre seule et sans risque, puis deux fois de plus près, puis mêlée à ce que l'on connaît déjà, puis retournée.
+- **Le rival à soi** : un seul adversaire que l'on reconnaît, avec une histoire commencée sous nos yeux, qui reste toujours à portée. On ne court plus contre dix inconnus, on court contre lui (le reflet évadé du niveau 10).
+- **Le mensonge honnête** : le jeu trompe, mais dit toujours comment il trompe, avec un signe qui ne sert qu'à ça (au niveau 10, tout ce qui est dans un miroir est à l'envers). La victoire est de ne pas tomber dans le panneau.
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

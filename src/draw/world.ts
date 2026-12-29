@@ -174,7 +174,7 @@ function tag(c: C2, v: View, r: Racer, me: boolean) {
   const [x, y] = project(v, r.x, r.y), S = v.S * v.fat; if (me || r.fin !== null || r.dig > 0 || y < 40 || y > v.H + 20) return;
   const z = Math.max(12.5 * (v.W / 400), 11 * S); // readable however far the camera is
   c.font = `800 ${z}px ${BODY}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = z * 0.32;
-  c.strokeStyle = r.bot ? 'rgba(32,18,63,.7)' : INK; c.fillStyle = r.bot ? '#fff6e6' : '#ffe45c'; const half = c.measureText(r.name).width / 2 + z * 0.3; let ty = y - 47 * S;
+  c.strokeStyle = r.bot ? 'rgba(32,18,63,.7)' : INK; c.fillStyle = r.bot ? '#fff6e6' : '#ffe45c'; const half = c.measureText(r.name).width / 2 + z * 0.3; let ty = y - (r.star && r.rank === 1 ? 72 : 47) * S; // above its crown
   for (let i = 0; i < 4 && names.some((n) => Math.abs(n[0] - x) < n[2] + half && Math.abs(n[1] - ty) < z * 1.05); i++) ty -= z * 1.15; names.push([x, ty, half]);
   c.strokeText(r.name, x, ty); c.fillText(r.name, x, ty);
 }
