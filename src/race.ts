@@ -18,6 +18,11 @@ export const BOT_KINDS = ['sprinter', 'clever', 'brute', 'sleeper', 'tourist', '
 export const KM = 14_400;
 /** Extra speed per point of rush. */
 export const RUSH = 0.38;
+/** Swimming askew: weight of the cost of a diagonal, the steepest one that counts (these two together: 15 % at most), the drift that stays free, and the seconds it takes to be noticed.
+ *  A wiggling thumb goes back and forth faster than that, and pays next to nothing. */
+const SKEW = 1.6, STEEP = 0.42, FREE = 110, NOTICE = 0.12;
+/** Speed towards the Egg: a racer that crosses the stream loses a little of it. */
+export const onward = (r: Racer) => r.v * (1 - r.skew);
 /** Rush has no ceiling, but it gets harder and harder to come by: past `EASY` (as a share of `rushMax`) every gain shrinks, and never down to nothing. */
 const EASY = 0.8;
 export const ease = (q: number) => (q <= EASY ? 1 : 0.5 / (0.5 + q - EASY));
@@ -75,6 +80,8 @@ export interface Racer { /** Somebody worth naming on the track. */ star?: boole
   id: string; kind: 'me' | 'bot' | 'net'; bot: boolean; name: string; skin: Skin;
   genome: Genome; st: Stats;
   x: number; y: number; v: number; tx: number; px: number; lean: number;
+  /** Sideways speed across the stream, smoothed twice, and the share of forward speed it costs. */
+  veer: number; drift: number; skew: number;
   drive: number; groove: number; phase: number;
   /** 0 to 3 and beyond, without end: builds up while wiggling, slower and slower (see `ease`), and collapses on a shock. */
   rush: number; transe: boolean;
@@ -120,7 +127,7 @@ export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: S
     nuc: 0, letters: 0, goo: 0, rubbing: false,
     dig: 0, fin: null, rank: 1, hits: 0, rate: 0, beat: 0.25, spot: 0, turn: 0, slip: 0, docked: 0, open: 0, trial: 0, pass: true, auto: 0, kick: 0, lastStroke: -9, ema: 0.25, strike: null, strikeT: 0,
     ai: { kind: 0, gap: 0, tie: 1, base: 0.9, cap: 2, pace: 1, skill: 0.6, wrist: 5, gear: 1, gearT: 0.8 + Math.random() * 2, nerve: Math.random(), peck: 0, goal: 0.5, think: Math.random() * 0.2, wob: Math.random() * 6, cd: 5 + Math.random() * 6, back: 0 },
-    net: { y: 0, x: 0, v: 0, t: 0, dig: 0 }, hop: null, z: 0, gun: null, gunT: 0, gunId: -1, gulp: 0,
+    net: { y: 0, x: 0, v: 0, t: 0, dig: 0 }, hop: null, z: 0, gun: null, gunT: 0, gunId: -1, gulp: 0, veer: 0, drift: 0, skew: 0,
   };
 }
 
@@ -449,6 +456,12 @@ export class Race {
     return v;
   }
 
+  /** What a diagonal costs: a long way across the stream slows down, a wiggle or a quick dodge hardly does. Following the stream, or a rail, is free. */
+  private askew(r: Racer, across: number, dt: number) {
+    const e = 1 - Math.exp(-dt / NOTICE); r.veer += ((r.rail || this.drill ? 0 : across / dt) - r.veer) * e; r.drift += (r.veer - r.drift) * e;
+    const q = Math.min(STEEP, Math.max(0, Math.abs(r.drift) - FREE) / Math.max(r.v, r.st.vmax)); r.skew = SKEW * (1 - Math.sqrt(1 - q * q));
+  }
+
   private move(r: Racer, dt: number, k: number) {
     const L = this.level, s = r.st, twist = L.world.twist, me = r.kind === 'me';
     for (const q of ['inv', 'stun', 'dash', 'boost', 'panic', 'lash', 'spin', 'mega', 'goo', 'surf', 'whirl'] as const) if (r[q] > 0) r[q] -= dt;
@@ -458,9 +471,11 @@ export class Race {
     if (r.fin !== null) return;
     if (r.dig > 0) { this.siege(r, dt); return; }
     if (this.t < 0) { r.x += (r.tx - r.x) * (1 - Math.exp(-6 * dt)); this.walls(r, dt); return; }
+    const { skew } = r; r.skew = 0; // in a pipe, in the air or homing in, there is no such thing as a diagonal
     if (r.pipe) { this.ride(r, r.pipe, dt); return; }
     if (r.strike) { this.home(r, dt); return; }
     const S = this.stunts; if (S?.carry(r, dt, k)) { if (r.y >= L.len) this.dock(r); return; }
+    r.skew = skew;
 
     let target = this.speed(r), draft = false;
     for (const o of this.racers) { const dy = o.y - r.y; if (o !== r && dy > 34 && dy < 190 && Math.abs(o.x - r.x) < 26) { draft = true; break; } }
@@ -490,18 +505,18 @@ export class Race {
     if (r.dash > 0) r.v = Math.max(r.v, s.vmax * (r.bot ? r.ai.base : 1) * (1.45 + 0.3 * r.rush));
     else r.v += (target - r.v) * (1 - Math.exp(-(target > r.v ? (r.surf > 0 ? 6 : s.accel) : r.brake > 0 ? 3.6 : r.stun > 0 ? 5 : s.coast * 1.5) * dt));
 
-    const y0 = r.y;
-    r.y += r.v * dt;
+    const y0 = r.y, x0 = r.x; let stream = 0;
+    r.y += onward(r) * dt;
     // The stream carries everyone along its banks. The faster you go, the more a bend throws you outwards. Braking grips.
     const dy = r.y - y0;
     if (dy > 0) {
-      const slip = r.bot ? 0 : clamp((r.rush - 0.5) * 0.24, 0, 0.5) * (r.brake > 0 ? 0.3 : 1) * (8 / Math.max(8, s.handling)) * (twist === 'soap' ? 1.5 : 1), carry = L.flow(r.x, y0) * dy - (L.bend(r.y) - L.bend(y0)) * slip;
+      const slip = r.bot ? 0 : clamp((r.rush - 0.5) * 0.24, 0, 0.5) * (r.brake > 0 ? 0.3 : 1) * (8 / Math.max(8, s.handling)) * (twist === 'soap' ? 1.5 : 1), flow = L.flow(r.x, y0) * dy, carry = flow - (L.bend(r.y) - L.bend(y0)) * slip; stream = flow;
       r.tx += carry; r.x += carry; if (me && r.rail) r.rail.got += dy / (r.rail.y1 - r.rail.y0);
     }
     if (this.wind && Math.abs(this.wind) > 0.03) r.tx += this.wind * (r.bot ? 60 : 210) * (r.brake > 0 ? 0.3 : 1) * dt;
     const grip = s.handling * (twist === 'soap' && !r.bot ? 0.5 : 1), side = 640 * dt * k * (grip / 8);
     r.x += clamp((r.tx - r.x) * (1 - Math.exp(-grip * dt)), -side, side);
-    this.walls(r, dt);
+    this.walls(r, dt); this.askew(r, r.x - x0 - stream, dt);
     r.lean += (clamp((r.x - r.px) / dt / 520, -1, 1) - r.lean) * (1 - Math.exp(-12 * dt)); r.px = r.x;
 
     this.collide(r, dt); if (r.y >= L.len) this.dock(r);
@@ -729,7 +744,7 @@ export class Race {
     const f = (r.spin > 0 ? F.spin : 0) | (r.dash > 0 || r.strike ? F.dash : 0) | (r.stun > 0 ? F.stun : 0) | (r.brake > 0 ? F.still : 0)
       | (r.transe ? F.transe : 0) | (r.shield ? F.shield : 0) | (r.mega > 0 ? F.mega : 0) | (r.hop ? F.air : 0) | (r.gulp > 0 ? F.gulp : 0);
     const dig = this.digging(r);
-    return [r.id, Math.round(r.y + (dig ? r.dig * 1000 : 0)), Math.round(r.x), Math.round(dig ? r.rate * 100 : r.v), Math.round(r.drive * 100), f, Math.round(r.rush * 100), Math.round(this.t * 100)];
+    return [r.id, Math.round(r.y + (dig ? r.dig * 1000 : 0)), Math.round(r.x), Math.round(dig ? r.rate * 100 : onward(r)), Math.round(r.drive * 100), f, Math.round(r.rush * 100), Math.round(this.t * 100)];
   }
   applyRow(row: StateRow) {
     const r = this.racers.find((o) => o.id === row[0]); if (!r || r.kind !== 'net' || r.fin !== null) return;

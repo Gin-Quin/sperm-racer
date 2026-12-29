@@ -13,7 +13,7 @@ import { puffCols, ribbonCol, shapeOf } from './draw/trail';
 import { bi, ordinal, tr, type Bi } from './i18n';
 import { Thumb } from './input';
 import { at, type Fork } from './level';
-import { BROOD, calm, gust, layerOf, Race, standing, WARN, waveY, wavesPast, type Ev, type Input, type Racer, KM } from './race';
+import { BROOD, calm, gust, layerOf, onward, Race, standing, WARN, waveY, wavesPast, type Ev, type Input, type Racer, KM } from './race';
 import { EGG_TXT, howOf, LANE_TXT, LEAD, PASS, PASSED } from './text';
 
 interface Part { x: number; y: number; vx: number; vy: number; g: number; t: number; life: number; r: number; k: number; c: string; rot: number; world: boolean }
@@ -361,7 +361,7 @@ export class Stage {
   }
   /** Ribbon of light behind the player, longer and hotter with the rush. */
   private speedFx(r: Race, v: View) {
-    const m = r.me, f = Math.max(0, Math.min(1, (m.v - 480) / 560)); if (r.t <= 0 || !r.started || m.dig > 0) return; this.topSpeed = Math.max(this.topSpeed, Math.round(m.v / 4));
+    const m = r.me, f = Math.max(0, Math.min(1, (m.v - 480) / 560)); if (r.t <= 0 || !r.started || m.dig > 0) return; this.topSpeed = Math.max(this.topSpeed, Math.round(onward(m) / 4));
     if (!this.paused) { this.path.push([m.x, m.y - 30 + m.z * LIFT]); while (this.path.length > 60) this.path.shift(); }
     this.ribbon(v, m, this.path, f);
     // Friends leave theirs too.
@@ -430,7 +430,7 @@ export class Stage {
       if (m.mega > 0) { const w = 134 * k * Math.min(1, m.mega / 3.4); c.fillStyle = INK; c.beginPath(); c.roundRect(W - 141 * k, top + 45 * k, 138 * k, 9 * k, 5 * k); c.fill(); c.fillStyle = '#ffe45c'; c.beginPath(); c.roundRect(W - 139 * k, top + 47 * k, Math.max(5 * k, w), 5 * k, 3 * k); c.fill(); }
     }
     // Speed, growing with the rush
-    if (r.t > 0 && !siege && !r.drill) { const q = Math.min(1, m.rush / 3), v = Math.round(m.v / 4); this.speedSeen += (v - this.speedSeen) * 0.2; const j = q > 0.6 ? (q - 0.6) * 6 : 0; this.text(`${Math.round(this.speedSeen)} km/h`, (r.tuto ? 18 * k : W / 2) + (Math.random() - 0.5) * j, (r.tuto ? bot - 24 * k : top + 84 * k) + (Math.random() - 0.5) * j, (21 + 19 * q) * k, { a: r.tuto ? 'left' : 'center', f: m.brake > 0 ? '#a8c8ff' : rushColor(m.rush + 0.25) }); }
+    if (r.t > 0 && !siege && !r.drill) { const q = Math.min(1, m.rush / 3), v = Math.round(onward(m) / 4); this.speedSeen += (v - this.speedSeen) * 0.2; const j = q > 0.6 ? (q - 0.6) * 6 : 0; this.text(`${Math.round(this.speedSeen)} km/h`, (r.tuto ? 18 * k : W / 2) + (Math.random() - 0.5) * j, (r.tuto ? bot - 24 * k : top + 84 * k) + (Math.random() - 0.5) * j, (21 + 19 * q) * k, { a: r.tuto ? 'left' : 'center', f: m.brake > 0 ? '#a8c8ff' : rushColor(m.rush + 0.25) }); }
     if (this.fork && r.t > 0 && !siege) this.choices(this.fork, k, top, boil);
     this.waveCall(r, k, bot);
     // Ricochet chain
