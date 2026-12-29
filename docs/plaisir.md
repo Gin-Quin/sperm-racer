@@ -41,6 +41,9 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le dernier moment** : un danger annoncé, qui choisit sa place puis ne la change plus. Plus on s'écarte tard, plus la récompense est grosse. Esquiver devient un pari, pas une corvée (niveau 9 : « À UN POIL ! »).
 - **La règle apprise, puis trahie** : le joueur découvre un refuge, s'en sert deux fois, s'y croit en sécurité ; à la fin, le refuge cède, et tout le monde crie. Une seule fois par niveau, jamais sans une autre issue (niveau 9 : Josiane ne passe pas par les petits trous, jusqu'au jour où elle passe).
 - **Le monstre avant le monstre** : une ombre, un aileron, des passants qui fuient dans l'autre sens, un cœur qui bat. L'attente fait la moitié de la peur, et du rire.
+- **Faire peur** : foncer, et voir le décor s'écarter, affolé. La vitesse devient une clé : plus on ose, plus la porte s'ouvre (videurs du niveau 12).
+- **Le contraste des silences** : tout faire monter jusqu'à saturer, couper d'un coup le bruit et la lumière, puis laisser la musique s'ouvrir (décollage du niveau 12).
+- **Changer d'échelle** : découvrir, d'un seul recul continu, à quel point on est minuscule (fin du niveau 12).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

@@ -20,10 +20,12 @@ export interface Act {
   touch?(r: Racer, e: Ent, dt: number): void;
   /** For rivals and synthetic players: adds the danger (above 0) or the appeal (below 0) of each line ahead. `line(i, y)`: where line i goes through at y. */
   scout?(r: { x: number; y: number; v: number }, look: number, n: number, line: (i: number, y: number) => number, cost: number[]): void;
-  /** For `scripts/open.ts`, which proves that there is always a way through: what is shut at height y, at time t, as [from, to] across the track. */
-  shuts?(y: number, t: number): [number, number][];
+  /** For `scripts/open.ts`, which proves that there is always a way through: what is shut at height y, at time t, for somebody going at speed v, as [from, to] across the track. */
+  shuts?(y: number, t: number, v: number): [number, number][];
   /** A racer has reached the end of the track. Return true to keep it away from the Egg. */
   arrive?(r: Racer): boolean;
+  /** The podium is full, but the player is about to finish: true to let them get there, however long it takes. */
+  waits?(): boolean;
   /** True while the player is in a fight of the act's own (`race.duel` may be swapped for it): easy mode stops, as it does at the Egg. */
   brawl?: boolean;
   /** How a synthetic player answers what only this level asks. Return true when `inp` is complete. */

@@ -27,7 +27,7 @@ await Promise.all([
     await tap(p, 'En piste'); await tap(p, 'En piste'); await go(p); await finish(p);
     await p.getByRole('button', { name: /Faire évoluer/ }).waitFor({ timeout: 40000 });
     ok(await p.evaluate(() => G.current().todo[0].cat === 'mouth'), 'the evolution matches the card');
-    await p.evaluate(() => G.chapters()); ok(await front(p, 11) && await p.locator('[data-level="12"] .level').isDisabled(), 'finishing level 11 never opens the reserved slot');
+    await p.evaluate(() => G.chapters()); ok(await p.locator('[data-level="12"] .level').isEnabled(), 'finishing level 11 opens the last one');
   }),
   story('fourth', player(), async (p) => {
     await tap(p, 'Scénario'); await tap(p, 'En piste'); await tap(p, 'En piste'); await go(p);
