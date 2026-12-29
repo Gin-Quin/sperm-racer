@@ -236,7 +236,7 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   for (const q of bands) if (q.k === 'pipe') pipe(c, v, b, q, true);
   // Names for friends only; a crown is enough to spot the leader.
   names.length = 0; for (const r of race.racers) if ((r.kind === 'net' && !r.bot) || r.star) tag(c, v, r, r === me);
-  const lead = race.order[0]; if (lead && lead.fin === null && lead.dig <= 0 && !race.tuto && race.t > 0) put(c, v, lead.x, lead.y + 48 * v.fat + lead.z * show.LIFT * 1.5 + Math.sin(v.t * 5) * 2, v.fat, 0, () => sprite(c, 'crown', 40, 34, v.boil, (p) => { p.poly([[-14, 9], [-16, -8], [-7, 0], [0, -12], [7, 0], [16, -8], [14, 9]], { f: '#ffc93c', lw: 2.8 }); p.dot(0, 3, 2.6, '#ff5d6c'); }));
+  const lead = race.order[0]; if (lead && lead.fin === null && lead.dig <= 0 && !race.tuto && !race.act?.brawl && !race.lost && race.t > 0) put(c, v, lead.x, lead.y + 48 * v.fat + lead.z * show.LIFT * 1.5 + Math.sin(v.t * 5) * 2, v.fat, 0, () => sprite(c, 'crown', 40, 34, v.boil, (p) => { p.poly([[-14, 9], [-16, -8], [-7, 0], [0, -12], [7, 0], [16, -8], [14, 9]], { f: '#ffc93c', lw: 2.8 }); p.dot(0, 3, 2.6, '#ff5d6c'); }));
   for (const m of race.mobs) mob(c, v, b, race, m);
   if (away && L.world.twist === 'wind' && race.t > 0) wind(c, v, b, race.t);
   if (away && L.world.twist === 'night') night(c, v, race, vis, t);

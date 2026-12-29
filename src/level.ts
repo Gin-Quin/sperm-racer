@@ -64,6 +64,8 @@ export class Level {
   ents: Ent[] = []; bands: Band[] = []; holes: Hole[] = []; forks: Fork[] = []; zones: Zone[] = [];
   /** Clock of the race: some walls dance. */
   now = 0;
+  /** Are there letters to pick up on this track? */
+  lettered = true;
   /** Where a circuit looks its best, for its card. */
   peek = 0;
   start = 260; len: number; diff: number; seed: number;
@@ -80,7 +82,7 @@ export class Level {
     this.mid = new Float32Array(n); this.lo = new Float32Array(n); this.hi = new Float32Array(n);
     if (empty) for (let i = 0; i < n; i++) { const m = Math.sin((i * DS) / 900) * 18, h = 168 + Math.sin((i * DS) / 610) * 8; this.mid[i] = m; this.lo[i] = m - h; this.hi[i] = m + h; }
     else if (world.story) world.story.lay(this); else if (world.circuit !== undefined) compose(this); else generate(this);
-    for (const z of this.zones) (this.by[z.k] ??= []).push(z);
+    for (const z of this.zones) (this.by[z.k] ??= []).push(z); this.lettered = this.ents.some((e) => e.k === 'nuc');
     for (const e of this.ents) (this.buckets[Math.floor(e.y / BUCKET)] ??= []).push(e);
     const spread = <T extends { y0: number; y1: number }>(l: T[], out: T[][]) => { for (const o of l) for (let b = Math.floor(o.y0 / WIDE); b <= Math.floor(o.y1 / WIDE); b++) (out[b] ??= []).push(o); };
     spread(this.holes, this.holeAt); spread(this.bands, this.bandAt);

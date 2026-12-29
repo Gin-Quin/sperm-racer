@@ -413,7 +413,7 @@ export class Race {
   /** Best thing to bounce on in a direction; null looks all around. */
   aimAt(aim: number | null, skip?: Target | null): Target | null {
     const r = this.me, s = r.st; let top: Target | null = null, cost = 1e9;
-    if (r.dig > 0 || r.pipe || r.hop || r.gun || r.gulp > 0) return null;
+    if (r.dig > 0 || r.pipe || r.hop || r.gun || r.gulp > 0 || this.act?.brawl) return null;
     const line = picketAhead(this.level, r.x, r.y - 30, s.reach + 30); // nobody ricochets across a picket line
     const see = (x: number, y: number, bias: number, t: Target) => {
       if (line && y > line.y - 30) return;
