@@ -71,8 +71,8 @@ function score(first: number, last: number): Cue[] {
 
 /** How loud, once and for all: nothing changes during the film. `HOLLOW`: decibels taken out of the tunes where a voice lives. */
 const LEVEL = 0.68, HOLLOW = -5, VOICED = 1.35;
-/** The drums of the logo, played whole, as they were recorded. `STROKE`: when the first one falls, in the recording. The second blow comes 4.7 s later, as the egg opens. */
-const BLOWS = 0.5, STROKE = 0.43;
+/** The drums of the logo, as they were recorded. `STROKE`: when the first one falls, in the recording. `HUSH`: once the four strokes are over, how long the rumble takes to fade. */
+const BLOWS = 0.5, STROKE = 0.43, STROKES = 0.55, HUSH = 0.6;
 const AHEAD = 0.25;
 
 /** The recordings, ready to be played again. */
@@ -102,7 +102,7 @@ export class Sound {
       this.S = { ...G, music, sfx, tone: (f, d, o) => G.tone(f, d, { out: sfx, ...o }), noise: (d, f, o) => G.noise(d, f, { out: sfx, ...o }) }; this.zero = now - t; while (this.next < this.cues.length && this.cues[this.next][0] < t) this.next++;
       for (const [a, b, at] of PIECES) this.spin(this.voice, [at, at + b - a, a], t, sfx, VOICED);
       if (this.drop) this.spin(this.drop, [PLOP, PLOP + this.drop.duration, 0, 0.002], t, sfx, 1);
-      if (this.blows) this.spin(this.blows, [LOGO - STROKE, END, 0, 0.002, 0.3], t, sfx, BLOWS);
+      if (this.blows) this.spin(this.blows, [LOGO - STROKE, LOGO + STROKES + HUSH, 0, 0.002, HUSH], t, sfx, BLOWS);
       // The tune, then nothing at all, for as long as it takes to name the species. Then the end.
       this.spin(this.tune, [PLOP, LIGHT, TUNE.skip, 0.01, 0.02], t, music, TUNE.gain);
       this.spin(this.end, [SHOW - 0.04, END, LAST.skip, 0.01, 0.3], t, music, LAST.gain);
