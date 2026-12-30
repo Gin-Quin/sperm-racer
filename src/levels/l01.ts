@@ -57,13 +57,14 @@ export class Pool implements Act {
 
   step(dt: number) {
     const { race } = this, { me, level: L, t } = race; if (t <= 0) return; if (!this.out) { this.out = true; race.ev('mine:go', me); }
+    race.grace = max(race.grace, 1); // nobody shoves a beginner: rivals just race
     const z = me.dig > 0 ? null : this.zone(me.y); if (z !== this.here) { this.here = z; if (z) race.ev('mine:enter', me, z.n); }
     if (!this.wet && me.y > this.zoneOf(DECK).y0) { this.wet = true; race.ev('mine:shower', me); }
     // The letters are as keen as the player is.
     const reach = max(430, me.v * 0.62); if (me.dig <= 0 && !me.hop) L.near(me.y - 30, me.y + reach, (e) => { if (e.k !== 'nuc') return; const dx = me.x - e.x, [a, b] = L.span(me.x, e.y), far = 1 - max(0, e.y - me.y) / reach; e.x = clamp(e.x + clamp(dx, -900 * dt, 900 * dt) * (0.35 + 0.65 * far), a + 24, b - 24); if (abs(dx) < 90 && abs(e.y - me.y) < 34) e.y = me.y; });
     for (const r of race.racers) { if (r.kind === 'net' || r.fin !== null) continue; this.boards(r); const s = this.riders.get(r); if (s?.air) this.fly(r, s); }
     if (me.mega > 0 && z?.n === HALL && me.y < z.y1 - 500) me.mega = max(me.mega, 0.9); // a giant for as long as there is something to knock over
-    for (const q of this.toys) { q.t += dt; if (q.leak) { const f = min(1, q.t * 1.6) * (1 - exp(-5 * dt)); q.x += (me.x + sin(q.t * 5.2) * 300 - q.x) * f; q.y += (me.y + 190 - Math.cos(q.t * 4.1) * 420 - q.y) * f; q.z = 60; q.rot += 11 * dt; continue; } q.vz -= 620 * dt; q.z += q.vz * dt; if (q.z < 0) { q.z = 0; q.vz *= -0.5; } q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.turn * dt; const [a, b] = [at(L.lo, q.y) + q.r, at(L.hi, q.y) - q.r]; if ((q.x < a && q.vx < 0) || (q.x > b && q.vx > 0)) q.vx *= -0.8; }
+    for (const q of this.toys) { q.t += dt; if (q.leak) { const f = min(1, 0.3 + q.t * 3) * (1 - exp(-10 * dt)); q.x += (me.x + sin(q.t * 5) * 285 - q.x) * f; q.y += (me.y + 40 + Math.cos(q.t * 5) * 440 - q.y) * f; q.z = 60; q.rot += 11 * dt; continue; } q.vz -= 620 * dt; q.z += q.vz * dt; if (q.z < 0) { q.z = 0; q.vz *= -0.5; } q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.turn * dt; const [a, b] = [at(L.lo, q.y) + q.r, at(L.hi, q.y) - q.r]; if ((q.x < a && q.vx < 0) || (q.x > b && q.vx > 0)) q.vx *= -0.8; }
     if (this.toys.length) this.toys = this.toys.filter((q) => q.t < (q.leak ? 2.6 : 1.5));
   }
 

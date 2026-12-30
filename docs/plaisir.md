@@ -60,6 +60,11 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le visage du ciel** : un seul personnage, toujours visible, dont l'humeur annonce ce qui vient. À la fin, on découvre que c'était l'Ovule (la lune du niveau 5).
 - **L'élan partagé** : après les pièges et la solitude, tout le monde se range derrière le joueur, la foule prend une forme (un cœur, puis une flèche dont il est la pointe) et ouvre ensemble ce que personne n'ouvrait seul (niveau 12).
 - **Un seul doigt, deux effets contraires** : appuyer pour piquer, lâcher pour monter. Compris en une seconde, jamais fini d'apprendre, et la distance affichée en grand donne envie de recommencer (vol plané du niveau 12).
+- **La foule qui fond** : partir au milieu d'une marée de silhouettes, la voir s'éclaircir sans un mot, et n'être plus qu'une poignée à la fin. On sent que l'on a survécu à quelque chose (niveau 1). Quelques dessins de trente nageurs chacun suffisent, posés sur les côtés.
+- **L'hésitation devant le vide** : tout le monde s'arrête au bord, la musique s'étouffe, on voit d'un coup tout ce que l'on va descendre et l'arrivée minuscule tout en bas. Une seconde, pas plus, puis on lâche tout (toboggan du niveau 1).
+- **Le panneau qu'il ne faut pas écouter** : « Ne pas pousser ! » sous le nez de quelqu'un perché sur le meilleur chemin. Le raccourci est visible dès la première course, l'envie de désobéir fait le reste, et la bêtise est punie par un gag, jamais par le chrono.
+- **Le jury absurde** : trois notes sur dix juste après un gros moment. Elles récompensent ce que le chrono ne voit pas (cerceaux, pirouettes) et donnent une raison de recommencer sans jamais gronder : l'une des trois met toujours dix.
+- **Le chapelet sur une note qui monte** : des objets pris à la suite jouent chacun la note d'après. On veut entendre la fin de la gamme, et un trou s'entend tout de suite.
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
