@@ -17,7 +17,7 @@ export const SKILLS: Skill[] = [
 
 export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
   const level = trackOf(trip), rng = mulberry(trip.world.seed + salt), me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {}), count: Record<string, number> = {}, marks: number[] = [];
-  const race = new Race({ level, racers: [...bots, me], emit: (e) => { if (e.r === me || !e.r) count[e.k] = (count[e.k] ?? 0) + 1; if (e.r === me && STRONG.includes(e.k)) marks.push(race.t); } });
+  const when: Record<string, number> = {}; const race: Race = new Race({ level, racers: [...bots, me], emit: (e) => { if (e.r === me && e.k.startsWith('mine:')) when[e.k] ??= race.t; if (e.r === me || !e.r) count[e.k] = (count[e.k] ?? 0) + 1; if (e.r === me && STRONG.includes(e.k)) marks.push(race.t); } });
   let next = -1, think = 0, goal = 0.5, danger = false, still = 0, eye = 0, top = 0, sum = 0, n = 0, wave = 0, off = 0, aimed = 0.5, swaps = 0, rank = 0, rest = 0, met = -1, tap = 0, noticed = 0, sure = true, step = -1, slip = 0; const late: [number, number][] = [], dt = 1 / 50;
   while (race.t < 330 && me.fin === null && !race.lost) {
     const inp: Input = { dx: 0, strokes: [], moves: [], still: 0 };
@@ -79,7 +79,7 @@ export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
     if (race.racers.filter((r) => r.fin !== null).length >= PODIUM && me.fin === null) break;
   }
   const place = me.fin !== null ? race.racers.filter((r) => r.fin !== null && r.fin <= me.fin!).length : 99; let lull = 0; marks.sort((a, b) => a - b); for (let i = 1; i < marks.length; i++) lull = Math.max(lull, marks[i] - marks[i - 1]);
-  return { place, lost: race.lost?.why ?? '', best: race.best, time: race.t, siege: me.dig > 0 ? race.t - me.docked : 0, came: race.racers.filter((r) => r !== me && r.dig > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, slips: count.bosslose ?? 0, combos: count.bosswin ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, coins: race.stunts?.coins ?? 0, count, swaps, lull, marks: marks.length };
+  return { place, lost: race.lost?.why ?? '', best: race.best, time: race.t, siege: me.dig > 0 ? race.t - me.docked : 0, came: race.racers.filter((r) => r !== me && r.dig > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, slips: count.bosslose ?? 0, combos: count.bosswin ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, coins: race.stunts?.coins ?? 0, count, swaps, lull, marks: marks.length, when, flown: race.flown };
 }
 const STRONG = ['nuc', 'sequence', 'gene', 'ring', 'strike', 'perfect', 'transe', 'pipe', 'railend', 'rail', 'burst', 'bumper', 'surf', 'shieldgot', 'hit', 'relaunch', 'knock', 'whirl', 'near', 'bounce', 'baby'];
 

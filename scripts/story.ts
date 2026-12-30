@@ -65,6 +65,8 @@ if (what === 'play' || what === 'all') {
     console.log(`\n${name(i)}`); for (const sk of CAST) {
       const l = rows.filter((r) => r.i === i && r.who === sk.name), avg = (f: (r: Row) => number) => l.reduce((a, r) => a + f(r), 0) / Math.max(1, l.length), c = (k: string) => avg((r) => r.count[k] ?? 0).toFixed(1), gone = l.filter((r) => r.siege);
       console.log(`   ${sk.name.padEnd(10)} podium ${(avg((r) => +(r.place <= PODIUM)) * 100).toFixed(0).padStart(3)} %, premier ${(avg((r) => +(r.place === 1)) * 100).toFixed(0).padStart(3)} %, durée ${avg((r) => r.time).toFixed(0)} s, Ovule ${(gone.reduce((a, r) => a + r.siege, 0) / Math.max(1, gone.length)).toFixed(0)} s (arrivée ${avg((r) => r.came).toFixed(1)}e, enchaînements ${avg((r) => r.combos).toFixed(1)}, ratés ${avg((r) => r.slips).toFixed(1)}), perdu ${(avg((r) => +!!r.lost) * 100).toFixed(0)} %, vitesse ${avg((r) => r.avg).toFixed(0)}, chocs ${avg((r) => r.hits).toFixed(1)}, piquets passés ${c('slipped')}, bosses ${c('bump')}, géant ${c('sequence')}, passages ${c('burst')}, dépassements ${avg((r) => r.swaps).toFixed(0)}`);
+      // A level that ends in the air: how long each part takes.
+      const up = l.filter((r) => r.when['mine:off']), mean = (f: (r: Row) => number) => (up.reduce((a, r) => a + f(r), 0) / Math.max(1, up.length)).toFixed(1); if (up.length) console.log(`              course ${mean((r) => r.when['mine:dash'])} s, sprint ${mean((r) => r.when['mine:off'] - r.when['mine:dash'])} s, vol ${mean((r) => r.time - r.when['mine:off'])} s, ${mean((r) => r.flown)} m, pointe ${mean((r) => r.top / 4)} km/h`);
     }
   }
 }

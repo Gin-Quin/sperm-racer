@@ -159,6 +159,8 @@ export class Race {
   act: Act | null = null;
   /** Paths of the forks explored so far, as bits (`Level.way`): the ones the player knew, and the ones just found. */
   ways = 0;
+  /** A level that ends in the air: metres flown by the player, metres short of the podium, and its best flight so far. */
+  flown = 0; short = 0; farthest = 0;
   /** The race is lost for good, for everybody (only an act decides that): since when, and why. */
   lost: { t: number; why: string } | null = null;
   /** Picket lines: the last one that saw the player coming, and how many were dodged. */

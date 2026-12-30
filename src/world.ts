@@ -64,8 +64,15 @@ const SHAFT_LOOKS = [
   L(0, '#ffa884', '#ff9870', '#ffbf9f', '#ffd9b4', '#6a3fb8', '#54309a', '#20123f', '#fff06a', '#2f3fd8', '#c2ceff', '#ffe3d0'), L(0, '#ffe58c', '#ffda66', '#fff0b8', '#fffbe6', '#ff8f45', '#ec7626', '#20123f', '#4fc3ff', '#c8285a', '#ffc4d4', '#fff6d0'),
   L(0, '#fffae0', '#fff3c0', '#ffffff', '#ffffff', '#ffd45c', '#f7bf38', '#20123f', '#4fc3ff', '#c8285a', '#ffc4d4', '#ffffff'),
 ];
+/** The night garden of level 12, in six shades: blue night, green eyes, honey, open air, storm, dawn. */
+export const GARDEN = 19;
+const GARDEN_LOOKS = [
+  L(1, '#1c1c5a', '#151548', '#2a2b78', '#40429c', '#3cc8b4', '#28a392', '#090926', '#ffe45c', '#ff7a2f', '#ffdcc0', '#a8e8ff'), L(1, '#0e443c', '#0a362f', '#16594d', '#247a68', '#cbe96c', '#9fc63f', '#04201b', '#ffe45c', '#ff7a2f', '#ffdcc0', '#c8f5e0'),
+  L(0, '#ffdf9e', '#ffd17f', '#ffecc4', '#ffc264', '#7442c4', '#5a2f9e', '#20123f', '#2aa6e0', '#d8401f', '#ffd0b8', '#fff6dc'), L(0, '#c3f0f2', '#a9e4ea', '#dcfaf6', '#92d8e2', '#5c58dc', '#4541b8', '#20123f', '#ffc93c', '#e8561f', '#ffd6bc', '#ffffff'),
+  L(1, '#261440', '#1c0e31', '#3c2160', '#573284', '#7292ff', '#5270e0', '#0b0518', '#ffe45c', '#ff6a2a', '#ffdcc0', '#b8c8ff'), L(0, '#fff4e4', '#ffead0', '#ffffff', '#fffaf0', '#ffd08a', '#f5b45e', '#20123f', '#4fc3ff', '#d8401f', '#ffd0b8', '#ffffff'),
+];
 /** The two sets of colours of any scenery. */
-export const looksAt = (scenery: number): Look[] => (scenery === NODE ? NODE_LOOKS : scenery === SHAFT ? SHAFT_LOOKS : LOOKS[scenery]);
+export const looksAt = (scenery: number): Look[] => (scenery === NODE ? NODE_LOOKS : scenery === SHAFT ? SHAFT_LOOKS : scenery === GARDEN ? GARDEN_LOOKS : LOOKS[scenery]);
 /** Places drawn at random. The ones after them belong to the circuits. */
 export const THEMES = 12;
 /** Tune played in each theme: five recorded worlds for all places, then one per circuit (`SCENES` in audio.ts). */

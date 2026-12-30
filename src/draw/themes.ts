@@ -364,4 +364,22 @@ export const SCENERY: Scenery[] = [
       (p) => { p.blob(0, 6, 17, 19, { f: '#a8e6a1', lw: 2.6 }); p.line([[-9, 4], [-4, 1], [1, 4]], 2.6); p.line([[3, 4], [8, 1], [12, 4]], 2.6); p.blob(0, 14, 4, 4, { f: '#9c2a48', lw: 2 }); p.limb([[17, 10], [24, -4], [6, -13], [-12, -10]], 6, '#a8e6a1', 2.2); },
     ],
   },
+  { // 19 — the night garden, level 12 of the story: giant flowers, and those who wait for somebody
+    wave: (q) => 7 + 9 * Math.abs(Math.sin(q / 46)) + 5 * Math.sin(q / 130),
+    deco: [
+      (p, a, d) => { p.line([[0, 96], [-8, 40], [2, 4]], 11, a); p.shape([[-8, 60], [-52, 46], [-62, 18], [-26, 30]], flat(d)); for (let i = 0; i < 7; i++) { const q = (i / 7) * Math.PI * 2; p.blob(Math.cos(q) * 32, -24 + Math.sin(q) * 32, 27, 19, { ...flat(a), rot: q }); } p.blob(0, -24, 21, 21, flat(d)); },
+      (p, a, d) => { p.line([[8, 96], [0, 20], [-4, -30]], 9, a); p.shape([[-4, -88], [30, -56], [28, -14], [0, 4], [-32, -14], [-34, -54]], flat(a)); p.shape([[-2, -70], [14, -46], [8, -12], [-14, -14], [-18, -44]], flat(d)); },
+      (p, a, d) => { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) p.shape([[s * 3, 70 - i * 32], [s * (50 - i * 7), 40 - i * 34], [s * (58 - i * 8), 24 - i * 33], [s * 6, 52 - i * 31]], flat(i % 2 ? d : a)); p.line([[0, 90], [2, 0], [-2, -92]], 7, a); },
+      (p, a, d) => { for (const [x, y, r] of [[-34, 26, 30], [30, 34, 24], [4, -30, 36]]) { for (let i = 0; i < 5; i++) { const q = (i / 5) * 6.283 + r; p.blob(x + Math.cos(q) * r * 0.55, y + Math.sin(q) * r * 0.55, r * 0.5, r * 0.42, { ...flat(a), rot: q }); } p.blob(x, y, r * 0.32, r * 0.32, flat(d)); } },
+    ],
+    litter: [
+      (p, a, d) => { p.shape([[0, 16], [-13, 0], [-6, -14], [8, -13], [13, 2]], flat(a)); p.line([[0, 13], [1, -8]], 2.6, d); },
+      (p, a, d) => { for (const s of [-1, 1]) { p.dot(s * 11, s * 5, 5, d); p.blob(s * 11, s * 5, 11, 11, { ...flat(a), a: 0.4 }); } },
+    ],
+    locals: [
+      (p) => { for (const s of [-1, 1]) p.shape([[s * 4, -10], [s * 5, -36], [s * 13, -37], [s * 14, -9]], { f: '#e9e2ff', lw: 2.6 }); p.blob(0, 6, 18, 20, { f: '#e9e2ff', lw: 2.6 }); p.line([[-11, -1], [-5, 0]], 2.6); p.line([[4, 0], [10, -1]], 2.6); p.line([[-5, 9], [0, 7], [5, 9]], 2.4); p.limb([[16, 12], [25, 8], [27, -2]], 6, '#e9e2ff', 2.2); p.blob(28, -7, 9, 9, { f: '#ffe45c', lw: 2.4 }); p.line([[28, -12], [28, -7], [32, -6]], 2); }, // the rabbit somebody was meant to meet, and a watch
+      (p) => { p.blob(0, 4, 17, 25, { f: '#7fd06a', lw: 2.6 }); for (const s of [-1, 1]) p.limb([[s * 15, 8], [s * 27, 4], [s * 28, -10]], 9, '#7fd06a', 2.4); for (const [x, y] of [[-10, -12], [9, -14], [-11, 17], [11, 18], [0, -19]]) p.line([[x - 3, y - 3], [x + 3, y + 3]], 2); eyesOn(p, 0, -3, 6.5, 4.6); smile(p, 0, 8, 6); p.blob(0, -25, 7, 5, { f: '#ffb52e', lw: 2 }); }, // free hugs, no takers
+      (p) => { p.blob(-4, 8, 17, 18, { f: '#8fd6ff', lw: 2.6 }); eyesOn(p, -3, 2, 6, 4.2); p.blob(-3, 13, 3.4, 4, { f: '#2c1763', lw: 1.6 }); p.line([[19, 30], [20, -4]], 3); for (const [i, on] of [1, 1, 0, 1, 0, 1].entries()) if (on) { const q = (i / 6) * 6.283; p.blob(20 + Math.cos(q) * 9, -10 + Math.sin(q) * 9, 6, 4, { f: '#fff', lw: 1.8, rot: q }); } p.blob(20, -10, 5, 5, { f: '#ffc93c', lw: 1.8 }); p.blob(6, 32, 6, 3.6, { f: '#fff', lw: 1.6 }); }, // a little, a lot, madly…
+    ],
+  },
 ];

@@ -36,5 +36,6 @@ export const LESSONS = {
   against: { n: ['Le contre-courant', 'The counter-current'], d: ['Il te freine de moitié. L’autre moitié de la piste est libre.', 'It nearly halves your speed. The other half of the track is free.'] },
   timer: { n: ['Le chronométreur', 'The timekeeper'], d: ['Passe devant lui à plus de 140 km/h : il s’emballe et te relance.', 'Go past it above 140 km/h: it gets excited and gives you a boost.'] },
   crew: { n: ['Les videurs', 'The doormen'], d: ['La vitesse leur fait peur : plus tu fonces, plus ils s’écartent. Ralentis, et ils te serrent.', 'Speed scares them: the harder you charge, the wider they part. Slow down, and they close in.'] },
+  arrows: { n: ['Les flèches roses', 'The pink arrows'], d: ['Suis-les. Plus tu restes dans leur élan, plus elles t’emportent.', 'Follow them. The longer you stay with them, the more they sweep you away.'] },
 } satisfies Record<string, { n: Bi; d: Bi }>;
 export type Lesson = keyof typeof LESSONS;
