@@ -41,7 +41,11 @@ export interface Zone {
   lanes: Lane[]; look?: Look;
 }
 /** One lane of a tube. `v` below zero: straight at you. `ramps`: share of the giants, whose springy backs you can take off from. */
-export interface Lane { xs: Float32Array; v: number; gap: number; seed: number; ramps: number }
+export interface Lane { xs: Float32Array; v: number; /** 0: nobody at all. */ gap: number; seed: number; ramps: number; /** Everybody turns round every so many seconds. */ flip?: number }
+/** How far the travellers of a lane have come at time t, whether they go their usual way (1) or back (-1), and how far they are in their U-turn, from 0 to 1. */
+export function laneRun(q: Lane, t: number): [number, number, number] {
+  if (!q.flip) return [q.v * t, 1, 1]; const d = wrap(t, q.flip * 2), back = d >= q.flip, k = Math.min(1, (d % q.flip) / 0.32); return [q.v * (back ? 2 * q.flip - d : d), back ? -1 : 1, k * k * (3 - 2 * k)];
+}
 export const FOLK = ['chubby', 'lacto', 'mucus', 'giant', 'conga', 'pill'] as const;
 /** Half width and half length of each traveller. */
 export const SIZE: Record<(typeof FOLK)[number], [number, number]> = { chubby: [27, 42], lacto: [27, 48], mucus: [30, 56], giant: [33, 88], conga: [33, 96], pill: [31, 62] };
@@ -99,11 +103,12 @@ export class Level {
   /** Every traveller between two heights, at a given time. */
   traffic(y0: number, y1: number, t: number, f: (c: Folk) => void) {
     for (const z of this.by.tube ?? []) if (z.y1 > y0 && z.y0 < y1) z.lanes.forEach((q, j) => {
-      const len = z.y1 - z.y0, n = Math.max(1, Math.floor(len / q.gap)), gap = len / n, s = q.v * t, a = Math.max(0, y0 - z.y0), b = Math.min(len, y1 - z.y0);
+      if (!q.gap) return; const [s, way, turn] = laneRun(q, t), v = q.v * way, turned = q.flip ? (1 - turn) * Math.PI : 0;
+      const len = z.y1 - z.y0, n = Math.max(1, Math.floor(len / q.gap)), gap = len / n, a = Math.max(0, y0 - z.y0), b = Math.min(len, y1 - z.y0);
       for (let i = Math.floor((a - s) / gap) - 1; i <= Math.ceil((b - s) / gap); i++) {
         const k = ((i % n) + n) % n, o = i * gap + s + (n2(k, q.seed) - 0.5) * gap * 0.3, p = ((o % len) + len) % len; if (p < a || p > b) continue;
         const u = n2(k, q.seed + 7), kind = q.v > 700 ? 'pill' : u < q.ramps ? 'giant' : u < q.ramps + (1 - q.ramps) * 0.42 ? 'chubby' : u < q.ramps + (1 - q.ramps) * 0.68 ? 'lacto' : u < q.ramps + (1 - q.ramps) * 0.88 ? 'mucus' : 'conga', [w, l] = SIZE[kind];
-        f({ id: z.id * 1e5 + j * 1e3 + k, k: kind, x: at(q.xs, p), y: z.y0 + p, w, l, v: q.v, a: Math.atan(slope(q.xs, p)) + (q.v < 0 ? Math.PI : 0), on: Math.min(1, p / 200, (len - p) / 200), round: false });
+        f({ id: z.id * 1e5 + j * 1e3 + k, k: kind, x: at(q.xs, p), y: z.y0 + p, w, l, v, a: Math.atan(slope(q.xs, p)) + (v < 0 ? Math.PI : 0) + turned, on: Math.min(1, p / 200, (len - p) / 200), round: false });
       }
     });
     for (const z of this.by.gland ?? []) if (z.y1 > y0 && z.y0 < y1) for (let i = 0; i < z.n; i++) {
