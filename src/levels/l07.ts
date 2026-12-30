@@ -26,31 +26,33 @@ export const speedOn = (chain: number) => ROUND + 45 * min(6, chain);
 
 // ------------------------------------------------------------------ the satellite
 /** Its three arms, and how fast they turn, in radians per second: clockwise, so the left side throws people forward. */
-export const ARMS: { a: number; len: number }[] = [{ a: 0, len: 590 }, { a: PI / 2 + 0.12, len: 430 }, { a: -PI / 2 - 0.12, len: 430 }], SWING = 1.5;
+export const ARMS: { a: number; len: number }[] = [{ a: 0, len: 590 }, { a: PI / 2 + 0.12, len: 430 }, { a: -PI / 2 - 0.12, len: 430 }], SWING = 1.9;
 export const armAt = (t: number, i: number) => 2.2 - SWING * t + ARMS[i].a;
 /** How far it throws, and how close to the right moment a flick has to be, in radians. */
 const THROW = 3300, HANDY = 0.32;
 /** Somebody hanging on to an arm. */
-export interface Hang { arm: number; rho: number; phi: number; t: number; near: boolean; plan?: { err: number; no: boolean } }
+export interface Hang { arm: number; rho: number; phi: number; t: number; plan?: { err: number; no: boolean } }
 
 /** A ball on the move. */
-export interface Ball { x: number; y: number; vx: number; vy: number; r: number; k: number; t: number; by: Racer | null; roll: number }
+export interface Ball { x: number; y: number; vx: number; vy: number; r: number; k: number; t: number; by: Racer | null; roll: number; /** Sent by a giant: everything it touches goes flying. */ hot: boolean }
 /** How much the pack changes from one race to the next. */
-const FORM = 0.4;
+const FORM = 0.45;
+/** How much rivals at the Egg keep to the player's own progress. */
+const PULL = 17, LEAD = 0.003; // tight: with 0.01 more lead, nobody but an expert gets on the podium
 const wrap = (a: number) => a - TURN * Math.floor((a + PI) / TURN);
 
 export class Orbit implements Act {
   readonly wells: Ent[] = []; readonly sat: Ent | null = null; readonly own: Zone[]; private here: Zone | null = null; /** Since when. */ since = 0;
   spins = new Map<Racer, Spin>(); hangs = new Map<Racer, Hang>(); balls: Ball[] = [];
   /** Perfect throws in a row. */ chain = 0; /** The last throw of the player: when, and how good. */ shot = { t: -9, q: 0 };
-  /** Balls sent rolling in one go, and when the last one was. */ pot = 0; private potT = -9;
-  private last = new Map<Racer, Ent>(); private thrown = new Set<Racer>(); private grip = new Map<Racer, number>(); private dark = false;
+  /** Balls sent rolling in one go, and when the last one was. */ pot = 0; potT = -9;
+  private last = new Map<Racer, Ent>(); private thrown = new Set<Racer>(); /** On their way to the next planet: a perfect throw cannot be spoilt in the air. */ private sure = new Map<Racer, Ent>(); private grip = new Map<Racer, number>(); private dark = false; private arm = new Map<Racer, number>();
   constructor(readonly race: Race) {
     const L = race.level; this.own = L.zones.filter((z) => z.k === 'own'); for (const e of L.ents) if (e.k === 'own') { if (e.a === WELL) this.wells.push(e); if (e.a === SAT) this.sat = e; } this.wells.sort((a, b) => a.y - b.y);
     const form = 1 + FORM * (Math.random() * 2 - 1); for (const r of race.racers) if (r.kind === 'bot') { r.ai.wrist *= form; r.ai.gap += (900 * (form - 1)) / FORM; } // some nights the whole pack has the wind behind it
   }
   zone(y: number) { for (const z of this.own) if (y >= z.y0 && y < z.y1) return z; return null; }
-  /** Pushed off, wherever that may be. */
+  /** Feet on the ground, and nobody holding it. */
   private free(r: Racer) { return r.fin === null && r.dig <= 0 && !r.hop && !r.pipe && !r.gun && r.kind !== 'net'; }
 
   step(dt: number) {
@@ -62,6 +64,9 @@ export class Orbit implements Act {
       if (n === HALL) this.grab(r);
     }
     if (this.chain && !this.spins.has(me) && !me.hop && t - this.shot.t > 1.6) this.chain = 0;
+    if (me.fin === null) for (const o of race.racers) if (o.kind === 'bot' && o.dig > 0 && o.fin === null) { // everybody goes round the same sun: whoever is ahead is held back, whoever is behind is pulled along
+      const was = this.arm.get(o) ?? o.dig, d = o.dig - was, top = Math.floor(was * 3 + 1) / 3 - 0.004; if (d > 0 && o.dig < top) o.dig = min(top, was + d * clamp(1 + PULL * (me.dig + LEAD - o.dig), 0.12, 2.8)); this.arm.set(o, o.dig);
+    }
     this.roll(dt); const d = race.duel, e = d.on && d.beat?.m === 'mash' && d.beat.n === ECLIPSE; if (e !== this.dark) { this.dark = e; race.ev(e ? 'mine:eclipse' : 'mine:dawn', me); }
   }
 
@@ -74,7 +79,7 @@ export class Orbit implements Act {
     inp.moves = []; inp.still = 0; inp.dx = 0; return false;
   }
   carry(r: Racer, dt: number): boolean {
-    const s = this.spins.get(r), h = this.hangs.get(r); if (!s && !h) return false; let x: number, y: number, th: number;
+    const s = this.spins.get(r), h = this.hangs.get(r); if (!s && !h) { const e = this.sure.get(r); if (e) { if (r.hop) r.tx = r.x; else { this.sure.delete(r); if (!e.dead && r.mega <= 0) this.catch(r, e, r.x - e.x, r.y - e.y); } } return false; } let x: number, y: number, th: number;
     if (s) {
       const w = this.turn(r, s); s.phi += w * dt; s.rho += (s.e.r - s.rho) * (1 - exp(-14 * dt)); th = s.dir > 0 ? s.phi : PI - s.phi; x = s.e.x + s.rho * cos(th); y = s.e.y + s.rho * sin(th); r.v = w * s.e.r;
       this.pose(r, x, y, s.dir > 0 ? -s.phi : s.phi); const end = TURN + w * SHARP; if (r === this.race.me ? s.phi >= end : s.phi >= (s.q > 1 && s.early && r.ai.skill > 0.8 ? 0 : TURN)) this.launch(r, s, r === this.race.me ? 0 : s.q);
@@ -97,7 +102,7 @@ export class Orbit implements Act {
   private launch(r: Racer, s: Spin, q: number) {
     const { race } = this, { me, level: L } = race; this.spins.delete(r); r.twirl = 0; if (r === me) { this.chain = q === 2 ? this.chain + 1 : q ? this.chain : 0; this.shot = { t: race.t, q }; }
     const c = r === me ? this.chain : 1, next = q === 2 ? this.wells.find((w) => !w.dead && w.y > s.e.y + s.e.r && w.y < s.e.y + 1750) : undefined, v = [980, 1080, 1230 + 60 * min(6, c)][q]; let y1 = r.y + [360, 560, 1000][q], x1 = NaN;
-    if (next) { y1 = max(r.y + 160, next.y - next.r * 0.72); x1 = next.x + (sign(r.x - next.x) || 1) * next.r * 0.62; }
+    if (next) { this.sure.set(r, next); y1 = max(r.y + 160, next.y - next.r * 0.72); x1 = next.x + (sign(r.x - next.x) || 1) * next.r * 0.62; }
     const T = (y1 - r.y) / v; r.hop = { y0: r.y, y1, h: [46, 74, min(130, 40 + (y1 - r.y) * 0.09)][q], v, vx: Number.isNaN(x1) ? 0 : (x1 - L.bend(y1) - (r.x - L.bend(r.y))) / T, k: 'fly' };
     r.boost = max(r.boost, [0.6, 0.9, 1.3][q]); race.gain(r, [0.05, 0.1, 0.18][q]); if (r === me && q === 2) race.freeze = max(race.freeze, 0.045); race.ev('mine:sling', r, q, String(c), s.e.x, s.e.y);
   }
@@ -107,22 +112,22 @@ export class Orbit implements Act {
     const e = this.sat; if (!e || this.thrown.has(r) || this.hangs.has(r) || !this.free(r)) return; const dx = r.x - e.x, dy = r.y - e.y, d = hypot(dx, dy); if (d > 612) return;
     if (d < e.r + 14) { r.x += (dx >= 0 ? 1 : -1) * (e.r + 14 - d); r.tx = r.x + (dx >= 0 ? 60 : -60); return; }
     const th = atan2(dy, dx), i = ARMS.findIndex((a, k) => { const q = wrap(th - armAt(this.race.t, k)); return d < a.len + 20 && abs(q) < 1.2 && abs(d * sin(q)) < 40; }); if (i < 0) return;
-    let phi = wrap(PI - th); const near = phi > -0.6 && phi < 1; if (!near && phi > 0) phi -= TURN; this.hangs.set(r, { arm: i, rho: d, phi, t: this.race.t, near }); this.drop(r); r.mega = 0; this.race.ev('mine:grab', r, i, '', r.x, r.y);
+    let phi = wrap(PI - th); if (phi >= 1) phi -= TURN; /* just past the top: once more round */ this.hangs.set(r, { arm: i, rho: d, phi, t: this.race.t }); this.drop(r); r.mega = 0; this.race.ev('mine:grab', r, i, '', r.x, r.y);
   }
   private hurl(r: Racer, h: Hang, q: number) {
-    const { race } = this, { level: L, me } = race, e = this.sat!; this.hangs.delete(r); this.thrown.add(r); r.twirl = 0; const y1 = e.y + THROW, c = L.cx(y1), w = L.hw(y1), v = q === 2 ? 2100 : 1700, side = r.x < c - 120 ? -0.5 : r.x > c + 120 ? 0.5 : 0, x1 = c + w * side + (q === 2 ? 0 : 50 * (r.bot ? sin(r.ai.wob) : 1.3));
-    r.hop = { y0: r.y, y1, h: q === 2 ? 270 : 210, v, vx: (x1 - L.bend(y1) - (r.x - L.bend(r.y))) / ((y1 - r.y) / v), k: 'fly' }; r.boost = max(r.boost, q === 2 ? 2 : 1.3); race.gain(r, q === 2 ? 0.4 : 0.22); if (r === me) { this.shot = { t: race.t, q }; race.freeze = 0.12; } race.ev('mine:hurl', r, q, '', r.x, r.y); void h;
+    const { race } = this, { level: L, me } = race, e = this.sat!; this.hangs.delete(r); this.thrown.add(r); r.twirl = 0; const y1 = e.y + THROW, c = L.cx(y1), w = L.hw(y1), v = (q === 2 ? 1950 : 1650) + 330 * min(2.4, race.t - h.t) /* the longer the ride, the harder the throw */, side = r.x < c - 120 ? -0.5 : r.x > c + 120 ? 0.5 : 0, x1 = c + w * side + (q === 2 ? 0 : 50 * (r.bot ? sin(r.ai.wob) : 1.3));
+    r.hop = { y0: r.y, y1, h: q === 2 ? 270 : 210, v, vx: (x1 - L.bend(y1) - (r.x - L.bend(r.y))) / ((y1 - r.y) / v), k: 'fly' }; r.boost = max(r.boost, q === 2 ? 2 : 1.3); race.gain(r, q === 2 ? 0.4 : 0.22); if (r === me) { this.shot = { t: race.t, q }; race.freeze = 0.12; } race.ev('mine:hurl', r, q, '', r.x, r.y);
   }
 
   // ---------------------------------------------------------------- the billiards
-  private send(e: Ent, vx: number, vy: number, by: Racer | null) {
-    const { race } = this; e.dead = true; this.balls.push({ x: e.x, y: e.y, vx, vy, r: e.r, k: e.b, t: 0, by, roll: 0 }); if (by !== race.me) return; this.pot = race.t - this.potT < 1.1 ? this.pot + 1 : 1; this.potT = race.t; race.ev('mine:pot', by, this.pot, '', e.x, e.y);
+  private send(e: Ent, vx: number, vy: number, by: Racer | null, hot = false) {
+    const { race } = this; e.dead = true; if (hot && by) { vx *= 1.25; vy = max(vy, by.v * (1.15 + 0.5 * (((e.id * 0.618) % 1)))); } this.balls.push({ x: e.x, y: e.y, vx, vy, r: e.r, k: e.b, t: 0, by, roll: 0, hot }); if (by !== race.me) return; this.pot = race.t - this.potT < 1.1 ? this.pot + 1 : 1; this.potT = race.t; race.ev('mine:pot', by, this.pot, '', e.x, e.y);
   }
   private roll(dt: number) {
     const { race } = this, L = race.level, l = this.balls; if (!l.length) return;
     for (const b of l) {
       b.t += dt; const k = exp(-0.55 * dt); b.vx *= k; b.vy *= k; b.x += b.vx * dt; b.y += b.vy * dt; b.roll += (b.vx / b.r) * dt; const lo = at(L.lo, b.y) + b.r, hi = at(L.hi, b.y) - b.r; if (b.x < lo) { b.x = lo; b.vx = abs(b.vx) * 0.85; } if (b.x > hi) { b.x = hi; b.vx = -abs(b.vx) * 0.85; }
-      L.near(b.y - 110, b.y + 110, (e) => { if (e.k !== 'own' || e.a !== BALL || e.dead) return; const dx = e.x - b.x, dy = e.y - b.y, d = hypot(dx, dy) || 1; if (d > e.r + b.r) return; const nx = dx / d, ny = dy / d, p = max(160, b.vx * nx + b.vy * ny); this.send(e, nx * p * 1.02, ny * p * 1.02, b.by); b.vx -= nx * p * 0.85; b.vy -= ny * p * 0.85; });
+      L.near(b.y - 110, b.y + 110, (e) => { if (e.k !== 'own' || e.a !== BALL || e.dead) return; const dx = e.x - b.x, dy = e.y - b.y, d = hypot(dx, dy) || 1; if (d > e.r + b.r) return; const nx = dx / d, ny = dy / d, p = max(160, b.vx * nx + b.vy * ny); this.send(e, nx * p * 1.02, ny * p * 1.02, b.by, b.hot); b.vx -= nx * p * 0.85; b.vy -= ny * p * 0.85; });
       for (const r of race.racers) if (r !== b.by && r !== race.me && this.free(r) && b.t > 0.05 && abs(r.y - b.y) < b.r + 12 && abs(r.x - b.x) < b.r + 12 && hypot(b.vx, b.vy) > r.v + 80) race.hit(r, b.x, 'ball');
     }
     this.balls = l.filter((b) => b.t < 3 && b.y > race.me.y - 900);
@@ -136,10 +141,10 @@ export class Orbit implements Act {
     const { race } = this, { me } = race, dx = r.x - e.x, dy = r.y - e.y, d = hypot(dx, dy), rad = r.st.radius;
     if (e.a === TAPE) { if (r === me && !e.tt && dy > -6 && dy < 80) { e.tt = race.t; race.gain(r, 0.03); r.boost = max(r.boost, 0.25); race.ev('mine:tape', r, 0, '', r.x, e.y); } return; }
     if (e.a === BALL) {
-      if (d > e.r + rad * (r.mega > 0 ? 2.1 : 0.9)) return; const big = r.mega > 0, p = max(500, r.v) * (big ? 1.5 : 1.12), nx = -dx / (d || 1); this.send(e, nx * p * 0.75, p * max(0.35, -dy / (d || 1)), r); if (big) { race.gain(r, 0.02); r.mega = max(r.mega, 0.5); } else r.v *= 0.93; return;
+      if (d > e.r + rad * (r.mega > 0 ? 2.1 : 0.9)) return; const big = r.mega > 0, p = max(500, r.v) * (big ? 1.5 : 1.12), nx = -dx / (d || 1); this.send(e, nx * p * 0.75, p * max(0.35, -dy / (d || 1)), r, big); if (big) { race.gain(r, 0.02); r.mega = max(r.mega, 0.5); } else r.v *= 0.93; return;
     }
     if (e.a !== WELL || !this.free(r) || r.strike || this.last.get(r) === e || race.t <= 0) return;
-    if (r.mega > 0) { if (d < e.r * 0.5 + rad * 2) { e.dead = true; race.gain(r, 0.08); r.boost = max(r.boost, 0.6); this.balls.push({ x: e.x, y: e.y, vx: -dx * 9, vy: r.v * 1.7, r: e.r * 0.5, k: -1 - e.b, t: 0, by: r, roll: 0 }); race.ev('mine:smash', r, e.b, '', e.x, e.y); } return; }
+    if (r.mega > 0) { if (d < e.r * 0.5 + rad * 2) { e.dead = true; race.gain(r, 0.08); r.boost = max(r.boost, 0.6); this.balls.push({ x: e.x, y: e.y, vx: -dx * 9, vy: r.v * 1.7, r: e.r * 0.5, k: -1 - e.b, t: 0, by: r, roll: 0, hot: true }); race.ev('mine:smash', r, e.b, '', e.x, e.y); } return; }
     if (r.brake > 0 || dy > e.r * 0.5) return; if (d < e.r + 8) return this.catch(r, e, dx, dy);
     if (r === me && dy < 0 && abs(dx) < e.r + 50) r.tx -= sign(dx) * 150 * dt * clamp(1.2 + dy / 170);
   }
@@ -176,7 +181,7 @@ function lay(t: Tale) {
   t.part(300, 2800, (g) => { for (let i = 0; i < 5; i++) { one(g, 'pillar', [-0.55, 0.4, 0, -0.62, 0.55, -0.1][i], 300 + i * 500, [46, 40, 52, 38, 48, 44][i]); if (i % 2) one(g, 'boulder', [0, -0.35, 0, 0.3, 0, 0.5][i], 420 + i * 500, 46); } letters(g, [0.72, 1300]); rings(g, [0.3, -0.45], 550, 1000); });
   t.curve(260, 64, 900, (g) => flow(g, 40)); t.part(210, 700, (g) => { one(g, 'rotor', 0, 350, 62, 0, 1.4); }); t.curve(-300, 64, 900, (g) => flow(g, 40));
   // Three ways: barrel to barrel, a string of small fast planets, or a pipe that sees nothing of all this.
-  t.cut(430, 1900, [
+  t.cut(430, 1500, [
     { k: 'guns', h: 168, f: (g, len) => { t.cannon(g, 0, 80, 1250, 100); t.hoop(g, 705, 0, 130); t.bulls(g, 1330, [0]); if (len > 2700) { t.cannon(g, 0, 1560, 1100, 100, 2); t.bulls(g, 2660, [0]); } } },
     { k: 'letters', h: 180, f: (g, len) => { for (let i = 0; 350 + i * 760 < len - 100; i++) well(g, i % 2 ? 0.2 : -0.2, 350 + i * 760, 84); letters(g, [-0.75, 1200]); } },
   ], -220);
@@ -203,8 +208,8 @@ function lay(t: Tale) {
   a = t.part(620, 6250, (g) => {
     mine(g, TAPE, 0, 700, 20); mine(g, TAPE, 0, 1150, 20); rings(g, [-0.55, 0.55], 1000, 0); mine(g, SAT, 0, 2500, 92); for (const u of [-0.62, 0.62]) g.band('flow', 3300, 5600, 90, () => u); t.hoop(g, 3500, -0.75, 250, 80); t.hoop(g, 4500, -0.62, 250, 80); t.bulls(g, 2500 + THROW, [-0.5, 0, 0.5], 92);
   }); t.own(HALL, a - 100, a + 2500 + THROW);
-  // The exam: seven planets in a row, and nothing else. Whoever finds the beat never touches the ground.
-  t.mood(0); t.part(330, 6700, (g) => { [[-0.35, 112], [0.35, 100], [-0.4, 92], [0.3, 120], [-0.2, 78], [0.4, 88], [0, 104]].forEach(([u, r], i) => well(g, u, 500 + i * 920, r)); rings(g, [0.1, -0.1], 960, 1840); });
+  // The exam: six planets in a row, and nothing else. Whoever finds the beat never touches the ground.
+  t.mood(0); t.part(330, 5780, (g) => { [[-0.35, 112], [0.35, 100], [-0.4, 92], [0.3, 120], [-0.2, 78], [0.1, 104]].forEach(([u, r], i) => well(g, u, 500 + i * 920, r)); rings(g, [0.1, -0.1], 960, 1840); });
   // Straight for the sun.
   { const l = { ...looksAt(4)[0], id: 's6.sun', bg: '#c2502c', bg2: '#a53d28', deco: '#dd7030', deco2: '#f7a040', soft: '#ffd9a0' }; t.zone('mood', t.y, t.y + 60, { look: l }); }
   t.curve(-280, 92, 1900, (g) => flow(g, 48)); t.done();
@@ -213,7 +218,7 @@ function lay(t: Tale) {
 const nap = (w = 1.35): Step => ({ m: 'mash', n: NAP, t: 2, w }), sun = (n = 1.15, w = 1.35): Step => ({ m: 'freeze', n, w }), eclipse: Step = { m: 'mash', n: ECLIPSE, t: 3.9, w: 1.5 };
 export const orbit: Chapter = {
   name: ['L’Orbite des Objets Perdus', 'The Lost Property Orbit'], line: ['Ce qui monte redescend ailleurs.', 'What goes up comes down elsewhere.'], news: ['whirl', 'rotor', 'cannon'],
-  theme: 4, len: 84700, diff: 0.33, egg: 'guard', shell: 1.7,
+  theme: 4, len: 83400, diff: 0.33, egg: 'guard', shell: 1.58,
   host: { n: ['Sa Majesté le Soleil', 'His Majesty the Sun'], say: [['Un, deux, trois…', 'One, two, three…'], ['J’ai vu bouger une queue !', 'I saw a tail move!'], ['C’est moi qui brille, ici.', 'I do the shining around here.'], ['Qui a éteint ?!', 'Who turned me off?!']] },
   how: ['Bouge tant qu’il compte. Plus un geste quand il regarde.', 'Move while it counts. Not a twitch when it looks.'],
   fight: { first: 1.7, gain: 0.6, layers: [
@@ -221,6 +226,6 @@ export const orbit: Chapter = {
     { calm: [1.5, 1.9], combos: [[nap(), 'goL', 'upR'], [['turn', 1.6], 'upL', 'goR', sun(1.2)], ['goR', 'goL', sun(0.9), 'up'], [sun(0.9), nap(), 'goL', 'up']] },
     { calm: [1.3, 1.7], pace: 0.92, combos: [[eclipse, sun(1), 'up'], ['goL', 'goR', 'goL', sun(1.1)], [['turn', 1.5], 'upR', nap(), sun(1)], [eclipse, 'goR', sun(1), 'upL']] },
   ], words: { turn: ['EN ORBITE !', 'INTO ORBIT!'], up: ['DÉCOLLE !', 'LIFT OFF!'], upL: ['DÉCOLLE !', 'LIFT OFF!'], upR: ['DÉCOLLE !', 'LIFT OFF!'] } },
-  foes: { n: 9, hard: 0.35, gap: [-900, 1500], wrist: [5.6, 11], tie: 1, pace: 0 },
+  foes: { n: 9, hard: 0.35, gap: [-1200, 1900], wrist: [10.4, 15.6], tie: 1, pace: 0 },
   poster: 'whirl', toys: WILD, lay, act: (race) => new Orbit(race), where: (l, k) => { const e = k === 'cannon' && l.ents.find((q) => q.k === 'cannon'); return e ? [e.x, e.y] : null; },
 };

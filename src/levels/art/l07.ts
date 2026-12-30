@@ -7,17 +7,17 @@ import { dial, lid, meter, pimples, shout, streak, strip, stripY, type Board } f
 import { eyesOn } from '../../draw/themes';
 import { highest, lowest, project, put, X, Y, type View } from '../../draw/things';
 import { tr } from '../../i18n';
-import { at, type Ent, type Level, type Zone } from '../../level';
+import { at, type Ent, type Level } from '../../level';
 import { standing, type Race } from '../../race';
 import { ARMS, armAt, BALL, ECLIPSE, FALL, FLOAT, HALL, NAP, SAT, TAPE, WELL, type Orbit } from '../l07';
 
 const GOLD = '#ffe45c', COPPER = '#e8894a', SHINE = '#ffd0a0', RUST = '#a94f2c', TEAL = '#7dffe0', { sin, cos, min, max, abs, PI } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (f: number) => { const q = clamp(f); return q * q * (3 - 2 * q); };
 const orbit = (race: Race) => race.act as Orbit;
 /** The last picture: where things are on the screen, for whoever only gets a board. */
-let last: View | null = null, owner: Race | null = null, taught = false, cam = 0, dawn = -9, dusk = -9, jolt = -9;
+let last: View | null = null, owner: Race | null = null, taught = false, dawn = -9, jolt = -9;
 /** Trail of the last throw, and pieces of tape. */
 let trail: P[] = [];
-const fresh = (race: Race) => { if (owner === race) return; owner = race; trail = []; dawn = dusk = jolt = -9; cam = 0; };
+const fresh = (race: Race) => { if (owner === race) return; owner = race; trail = []; dawn = jolt = -9; };
 
 // ------------------------------------------------------------------ lost things
 /** One lost thing, drawn as a planet some 50 units in radius. */
@@ -64,9 +64,8 @@ export function satellite(c: C2, v: View, x: number, y: number, turn: (i: number
 /** Yellow tape across the hall. It does what it can. */
 function tape(c: C2, v: View, L: Level, e: Ent, t: number) {
   const a = at(L.lo, e.y), b = at(L.hi, e.y), S = v.S, q = e.tt ? (t - e.tt) / 0.9 : -1; if (q > 1) return; const y = Y(v, e.y), w = b - a, half = (from: number, to: number) => { c.fillStyle = '#ffce3a'; c.strokeStyle = INK; c.lineWidth = 6 * S; c.beginPath(); c.rect(from * S, -26 * S, (to - from) * S, 52 * S); c.fill(); c.stroke(); c.fillStyle = INK; c.font = `800 ${34 * S}px ${BODY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const s = tr('ACCÈS INTERDIT', 'KEEP OUT'), n = Math.max(1, Math.round((to - from) / 420)); for (let i = 0; i < n; i++) c.fillText(s, (from + ((i + 0.5) * (to - from)) / n) * S, 2 * S); };
-  c.save(); if (q < 0) { c.translate(X(v, a), y); half(0, w); } else { c.globalAlpha = 1 - q * q; const m = clamp(race0(L).x - a, 60, w - 60); c.save(); c.translate(X(v, a), y); c.rotate(-0.2 - q * 1.3); half(0, m); c.restore(); c.translate(X(v, b), y); c.rotate(0.2 + q * 1.3); half(m - w, 0); } c.restore();
+  c.save(); if (q < 0) { c.translate(X(v, a), y); half(0, w); } else { c.globalAlpha = 1 - q * q; const m = clamp(owner!.me.x - a, 60, w - 60); c.save(); c.translate(X(v, a), y); c.rotate(-0.2 - q * 1.3); half(0, m); c.restore(); c.translate(X(v, b), y); c.rotate(0.2 + q * 1.3); half(m - w, 0); } c.restore();
 }
-const race0 = (_: Level) => owner!.me;
 
 // ------------------------------------------------------------------ on the floor
 function floor(c: C2, v: View, race: Race) {
@@ -76,7 +75,7 @@ function floor(c: C2, v: View, race: Race) {
     if (z.n === FALL || z.n === FLOAT) { // specks that drift about, then streaks that race past
       const fall = z.n === FALL, n = 26, H = 1500, sp = fall ? -900 : 26; c.strokeStyle = '#fff'; for (let i = 0; i < n; i++) { const k = (i * 0.618) % 1, y = z.y0 + ((((i * 397 + race.t * sp * (0.7 + k * 0.6)) % H) + H) % H) + Math.floor((v.camY - z.y0) / H) * H, len = fall ? 90 + 150 * k : 0; for (const q of [y - H, y, y + H]) { if (q < Math.max(a, z.y0) || q > Math.min(b, z.y1)) continue; const x = X(v, L.cx(q) + L.hw(q) * 0.94 * (k * 2 - 1)); c.globalAlpha = fall ? 0.2 + 0.25 * k : 0.55; c.lineWidth = (fall ? 5 : 7) * S; c.beginPath(); c.moveTo(x, Y(v, q)); c.lineTo(x, Y(v, q + len) + 0.1); c.stroke(); } }
     } else if (z.n === HALL && o.sat) { // the ground it sweeps, and which way
-      const e = o.sat, x = X(v, e.x), y = Y(v, e.y), R = 585 * S; c.globalAlpha = 0.16; c.fillStyle = '#ffce3a'; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.globalAlpha = 0.9; c.strokeStyle = '#ffce3a'; c.lineWidth = 12 * S; c.setLineDash([46 * S, 34 * S]); c.lineDashOffset = v.t * 1.5 * -585 * S; c.beginPath(); c.arc(x, y, R, 0, 7); c.stroke(); c.setLineDash([]);
+      const e = o.sat, x = X(v, e.x), y = Y(v, e.y), R = 585 * S; c.globalAlpha = 0.16; c.fillStyle = '#ffce3a'; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.globalAlpha = 0.9; c.strokeStyle = '#ffce3a'; c.lineWidth = 12 * S; c.setLineDash([46 * S, 34 * S]); c.lineDashOffset = v.t * 1.9 * -585 * S; c.beginPath(); c.arc(x, y, R, 0, 7); c.stroke(); c.setLineDash([]);
     }
   }
   c.restore();
@@ -112,7 +111,7 @@ function flare(c: C2, v: View, race: Race): boolean {
 // ------------------------------------------------------------------ the fight, on the screen
 /** One, two, three… and nobody knows what comes after three. */
 function move(b: Board, race: Race, d: Duel): boolean {
-  if (!d.on || !last) return false; const q = d.beat, me = race.me, { k, W, t } = b, [px, py] = project(last, ...(standing(race.level, { ...me, dig: 0.001, slip: 0 }).slice(0, 2) as P)), y = stripY(b) + 54 * k, napping = q?.m === 'mash' && q.n === NAP, dark = q?.m === 'mash' && q.n === ECLIPSE, counts = d.phase === 'warn' && (napping || q?.m === 'freeze');
+  if (!d.on || !last) return false; const q = d.beat, me = race.me, { k, W, t } = b, [px, py] = project(last, ...(standing(race.level, { ...me, dig: 0.001, slip: 0 }).slice(0, 2) as P)), y = b.H < W * 1.9 ? b.H * 0.665 : stripY(b) + 54 * k /* on a short phone, below everybody: the face has to be seen */, napping = q?.m === 'mash' && q.n === NAP, dark = q?.m === 'mash' && q.n === ECLIPSE, counts = d.phase === 'warn' && (napping || q?.m === 'freeze');
   if (!d.combo.some((s) => s.n === NAP || s.n === ECLIPSE || s.m === 'freeze')) return false;
   if (d.asks && q?.m === 'turn') lid(b, d, px, py); else if (d.asks && q?.m === 'mash') meter(b, d.count / q.n, px, py, dark ? tr('Personne ne voit !', 'Nobody can see!') : tr('Vite !', 'Quick!'), dark ? '#7a5cff' : '#8ee06a'); else if (q?.m === 'charge') { const full = me.brake >= q.n; meter(b, me.brake / (q.n * 2), px, py, full ? tr('Lâche !', 'Let go!') : tr('Recule…', 'Pull back…'), full ? '#8ee06a' : '#ffb03c', 0.5); } else dial(b, race, px, py);
   pimples(b, d); const big = (s: string, f: string, z: number) => b.text(s, W / 2, y, (z + sin(t * 22) * 1.6) * k, { f, w: W - 36 * k });
@@ -137,11 +136,12 @@ export const art: Art = {
   over(c, v, race) {
     const o = orbit(race); for (const b of o.balls) put(c, v, b.x, b.y, b.k < 0 ? (b.r / 50) * (1 + min(0.5, b.t)) : b.r / 34, b.k < 0 ? b.t * 9 : b.roll, () => { if (b.k < 0) lostThing(c, -1 - b.k, v.boil); else ball(c, b.k, v.boil); });
   },
+  hud(b, race) { const o = orbit(race), q = race.t - o.potT; if (o.pot < 3 || q > 1.1 || race.me.dig > 0) return; b.c.globalAlpha = min(1, (1.1 - q) * 4); b.text(tr(`CARAMBOLAGE ×${o.pot}`, `PILE-UP ×${o.pot}`), b.W / 2, b.H * 0.235, (26 + min(14, o.pot * 0.6) + 40 * max(0, 0.12 - q)) * b.k, { f: o.pot > 19 ? '#ff9ad0' : GOLD, w: b.W - 40 * b.k }); b.c.globalAlpha = 1; },
   camera(race, q, dt) {
-    const o = orbit(race), me = race.me, k = (s: number) => 1 - Math.exp(-s * dt), wide = (400 / 1210); fresh(race); if (me.dig > 0) { cam = 0; return false; }
+    const o = orbit(race), me = race.me, k = (s: number) => 1 - Math.exp(-s * dt), wide = 400 / 1210; fresh(race); if (me.dig > 0) return false;
     const z = o.zone(me.y), e = o.sat, s = o.spins.get(me);
     if (z?.n === HALL && e) { // far enough to see the whole thing, and to feel very small
-      cam = 1; const held = o.hangs.has(me), past = me.y > e.y + 700, tz = past ? 0.46 : wide, near = clamp((me.y - (e.y - 1500)) / 1300); q.z += (tz - q.z) * k(past ? 1.6 : 2.6); q.low += ((held ? 0.56 : 0.66 - 0.06 * near) - q.low) * k(3);
+      const held = o.hangs.has(me), past = me.y > e.y + 700, tz = past ? 0.46 : wide, near = clamp((me.y - (e.y - 1500)) / 1300); q.z += (tz - q.z) * k(past ? 1.6 : 2.6); q.low += ((held ? 0.56 : 0.66 - 0.06 * near) - q.low) * k(3);
       const ty = held ? e.y + 40 : me.y + 40; q.y += (ty - q.y) * k(held ? 4 : 9); q.x += (race.level.cx(me.y) + (past ? (me.x - race.level.cx(me.y)) * 0.7 : 0) - q.x) * k(4); return true;
     }
     if (s) { q.y += (s.e.y + 90 - q.y) * k(7); q.x += (s.e.x * 0.6 + race.level.cx(s.e.y) * 0.4 - q.x) * k(5); q.z += (0.66 - q.z) * k(1.5); q.low += (0.52 - q.low) * k(3); return true; }
@@ -162,12 +162,11 @@ export const art: Art = {
       case 'mine:tape': f.snap(); f.whoosh(); stage.shake = 8; stage.burst(e.x, e.y, 14, ['#ffce3a', INK], 380, 7, 3); return true;
       case 'mine:grab': if (me) { f.load(); f.thud(); jolt = now; stage.shake = 14; stage.pop(tr('Accroche-toi !', 'Hold on!'), '#fff', true); } return true;
       case 'mine:hurl': if (me) { trail = []; jolt = now; f.shoot(); f.burst(); if ((e.a ?? 0) > 1) f.perfect(); stage.shake = 26; stage.flashIt('#fff', 0.7); stage.burst(e.x, e.y, 46, [COPPER, GOLD, '#fff'], 760, 10, 1); stage.pop((e.a ?? 0) > 1 ? tr('CATAPULTÉ !!', 'CATAPULTED!!') : tr('LANCÉ !', 'THROWN!'), GOLD, true); } return true;
-      case 'mine:pot': { const n = e.a ?? 1; f.bumper(true); stage.burst(e.x, e.y, 5, ['#fff', GOLD], 260, 5, 1); if (n === 4 || n === 8 || n === 12 || n === 16) { stage.shake = 8 + n; stage.pop(tr(`CARAMBOLAGE ×${n} !`, `PILE-UP ×${n}!`), GOLD, true); } return true; }
+      case 'mine:pot': { const n = e.a ?? 1; f.bumper(true); stage.burst(e.x, e.y, 5, ['#fff', GOLD], 260, 5, 1); stage.shake = max(stage.shake, min(16, 4 + n * 0.6)); if (n % 5 === 0) f.strike(min(5, n / 5)); return true; }
       case 'mine:smash': if (me) { f.strike(4); stage.shake = 20; stage.burst(e.x, e.y, 26, [GOLD, '#fff', TEAL], 560, 8, 1); stage.pop(tr('ADIEU, PLANÈTE !', 'SO LONG, PLANET!'), GOLD, true); } return true;
-      case 'mine:eclipse': dusk = now; f.whoosh(); f.flip(); return true;
+      case 'mine:eclipse': f.whoosh(); f.flip(); return true;
       case 'mine:dawn': dawn = now; f.flip(); stage.flashIt('#ffe9a0', 0.45); return true;
     }
     return e.k.startsWith('mine:');
   },
 };
-export const zoneOf = (race: Race): Zone | null => orbit(race).zone(race.me.y); void dusk;
