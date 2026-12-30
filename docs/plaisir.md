@@ -54,6 +54,10 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le vide après la foule** : dépasser enfin celle que tout le monde attend, et n'avoir plus personne devant. Une ligne droite vide n'est grisante que si l'on vient d'être serré (niveau 8).
 - **Le décor en musique** : tous les obstacles bougent sur le même temps, et chaque passage réussi joue la note suivante. Huit notes font une gamme et une récompense ; un choc la recommence. Le joueur finit par écouter la piste (niveau 6 : les tiroirs).
 - **Le gag qui revient à la fin** : une chose sans importance donnée au départ, rappelée deux ou trois fois en route, trouve son sens au tout dernier instant (niveau 6 : le ticket n° 4 812, enfin appelé quand l'Ovule cède).
+- **Le lieu qui respire** : le même endroit est tantôt un lac immense, tantôt un réseau de chenaux, et ce qui était un mur devient la voie la plus rapide. On voit toujours à l'avance ce qui va changer (la vase se devine sous l'eau avant de sortir), et le changement a lieu sous les yeux du joueur, jamais dans son dos (marées du niveau 5).
+- **Tout le peloton dans la même galère** : un événement ramasse tout le monde d'un coup, premiers et derniers, et remet la course à zéro dans la joie. Bien se placer donne de l'avance, rater ne fait que boire la tasse (grande vague du niveau 5).
+- **Récompenser le bon côté du danger** : un sillage visible montre où passer, juste derrière ce qui bouge. Le joueur cesse de fuir le danger et se met à le chercher, en série (« DERRIÈRE ! ×3 », niveau 5).
+- **Le visage du ciel** : un seul personnage, toujours visible, dont l'humeur annonce ce qui vient. À la fin, on découvre que c'était l'Ovule (la lune du niveau 5).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
