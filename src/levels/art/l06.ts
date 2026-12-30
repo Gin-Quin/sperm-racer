@@ -68,12 +68,12 @@ function bubble(c: C2, v: View, x: number, y: number, s: string, a: number) { pu
 /** A drawer, from the bank to its front: a steel tray, somebody asleep in it, and a label. Everything is drawn as if it came from the left. */
 function drawer(c: C2, v: View, race: Race, e: Ent, t: number) {
   const B = bank(race), o = B.out(e, t), P = turnOf(e), left = e.b < 0, home = left ? e.lo : e.hi, f = B.front(e, t), r = e.r, id = e.id % LABELS.length, col = left ? LEFT : RIGHT;
-  const soon = P && o <= 0 ? clamp(1 - ((((e.ph % 1) - t / P) % 1) + 1) % 1 * P / 0.3, 0, 1) : 0, jig = soon ? Math.sin(v.t * 70) * 3 : 0, w = Math.abs(f - home) + 20;
+  const soon = P && o <= 0 ? clamp(1 - ((((e.ph % 1) - t / P) % 1) + 1) % 1 * P / 0.3, 0, 1) : 0, jig = soon ? Math.sin(v.t * 70) * 3 : 0, deep = e.hi - e.lo < 260 ? 0 : 60, w = Math.abs(f - home) + 2; /* how far it goes on inside the bank */
   put(c, v, f + jig, e.y, 1, 0, () => {
     c.save(); if (!left) c.scale(-1, 1);
     if (o > 0) {
-      c.fillStyle = INK; c.beginPath(); c.roundRect(-w - 40, -r - 5, w + 40, 2 * r + 10, 8); c.fill(); c.fillStyle = STEEL; c.fillRect(-w - 40, -r, w + 38, 2 * r); c.fillStyle = '#35528f'; c.fillRect(-w - 40, -r + 13, w + 24, 2 * r - 26); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-w - 40, -r + 3, w + 24, 5);
-      const k = (2 * r - 34) / 116, n = P ? Math.min(3, Math.floor((w - 34) / (128 * k))) : 0;
+      c.fillStyle = INK; c.beginPath(); c.roundRect(-w - deep, -r - 5, w + deep, 2 * r + 10, 8); c.fill(); c.fillStyle = STEEL; c.fillRect(-w - deep, -r, w + deep - 2, 2 * r); c.fillStyle = '#35528f'; c.fillRect(-w - deep, -r + 13, w + deep - 16, 2 * r - 26); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-w - deep, -r + 3, w + deep - 16, 5);
+      const k = (2 * r - 34) / 116, n = P ? Math.min(3, Math.floor((w - 16) / (128 * k))) : 0;
       for (let i = 0; i < n; i++) { c.save(); c.translate(-26 - (i + 0.5) * 128 * k, 0); c.scale(left ? k : -k, k); frozen(c, (e.id * 3 + i * 2) % STYLES, i); c.restore(); }
       if (!P) { c.save(); c.translate(-w * 0.5, 0); c.scale(left ? 1 : -1, 1); sprite(c, 'l06bed', 90, 90, 0, (p) => { p.shape([[-32, 22], [-34, -8], [-10, -20], [22, -16], [34, 10], [20, 26]], { f: '#fff', lw: 3 }); p.blob(-6, -4, 15, 10, { f: '#d5e8fb', s: false }); p.blob(20, 18, 11, 11, { f: '#ffe45c', lw: 3 }); p.line([[20, 18], [20, 11]], 2.6); p.line([[20, 18], [25, 20]], 2.6); }); c.restore(); }
       c.globalAlpha = 0.5; c.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const q = (v.t * 0.55 + i * 0.27 + id * 0.1) % 1; c.globalAlpha = 0.42 * (1 - q); c.beginPath(); c.arc(-24 - ((i * 61 + id * 23) % Math.max(30, w - 40)), r - 4 + q * 34, 8 + q * 13, 0, 7); c.fill(); } c.globalAlpha = 1; // cold air pours out
@@ -92,11 +92,23 @@ function windows(c: C2, v: View, race: Race, t: number) {
     if (quiet) for (let j = 0; j < 2; j++) { const q = (t * 0.6 + j * 0.5 + i * 0.3) % 1; put(c, v, x - s * (34 + q * 26), y + 40 + q * 60, 0.8 + q * 0.5, 0.1, () => { c.globalAlpha = 1 - q; c.font = `34px ${DISPLAY}`; c.textAlign = 'center'; c.lineWidth = 7; c.lineJoin = 'round'; c.strokeStyle = INK; c.strokeText('z', 0, 0); c.fillStyle = '#cfe4ff'; c.fillText('z', 0, 0); }); }
   }
 }
+/** The great filing cabinet: steel between its paths, and a label at the mouth of each, so that one can find one's way next time. */
+const files = new WeakMap<Race, { y0: number; y1: number; walls: ReturnType<typeof holes>; tags: [number, number][] }[]>(), holes = (race: Race) => race.level.holes.filter((h) => !h.islet && !h.seal && h.y1 - h.y0 < 1700 && Math.abs(h.hi[4] - h.lo[4]) < 60);
+function cabinet(c: C2, v: View, race: Race) {
+  const L = race.level, S = v.S; let l = files.get(race); if (!l) { l = []; for (const h of holes(race)) { const q = l.find((z) => z.y0 === h.y0); if (q) q.walls.push(h); else l.push({ y0: h.y0, y1: h.y1, walls: [h], tags: [] }); } for (const q of l) { const y = q.y0 + 150, xs = [at(L.lo, y), ...q.walls.map((h) => (at(h.lo, 150) + at(h.hi, 150)) / 2).sort((a, b) => a - b), at(L.hi, y)]; for (let i = 0; i + 1 < xs.length; i++) q.tags.push([(xs[i] + xs[i + 1]) / 2, y]); } files.set(race, l); }
+  l.forEach((q, row) => { if (q.y1 < lowest(v) - 40 || q.y0 > highest(v) + 40) return;
+    c.save(); c.lineCap = 'round'; for (const [w, col] of [[30, INK], [21, STEEL], [5, '#ffffff']] as const) { c.strokeStyle = col; c.lineWidth = w * S; c.beginPath(); for (const h of q.walls) { const a = Math.max(h.y0 + 40, lowest(v) - 40), b = Math.min(h.y1 - 40, highest(v) + 40); for (let y = a, i = 0; a < b; y += 60, i++) { const z = Math.min(y, b), x = X(v, (at(h.lo, z - h.y0) + at(h.hi, z - h.y0)) / 2 - (w === 5 ? 5 : 0)); if (i) c.lineTo(x, Y(v, z)); else c.moveTo(x, Y(v, z)); if (z >= b) break; } } c.stroke(); } c.restore();
+    q.tags.forEach(([x, y], i) => { const d = Math.hypot(x - race.me.x, y - race.me.y); put(c, v, x, y, 1, 0, () => { c.globalAlpha = d < 150 ? 0.25 : 1; const n = 1970 + row * 5 + i; sprite(c, `l06year${n}`, 116, 54, 0, (p, z) => { p.poly([[-46, -19], [46, -20], [45, 18], [-45, 19]], { f: PAPER, lw: 3.4 }); p.line([[-38, 11], [38, 11]], 2.4, '#ff8a3c'); z.fillStyle = INK; z.font = `26px ${DISPLAY}`; z.textAlign = 'center'; z.textBaseline = 'middle'; z.fillText(String(n), 0, -3); }, 1.2); c.globalAlpha = 1; }); });
+  });
+}
 /** The board: whose turn it is. Hung right across, high above. */
-function board(c: C2, v: View, race: Race, y: number, s = 1) {
-  const L = race.level, near = Math.abs(y - race.me.y - 60), a = near < 170 && race.me.dig <= 0 ? 0.3 : 1; if (y < lowest(v) - 90 || y > highest(v) + 90) return; const n = bank(race).served(), mine = n >= NUMBER;
-  put(c, v, L.cx(y), y, s, 0, () => { c.globalAlpha = a; sprite(c, 'l06board', 290, 126, 0, (p) => { for (const x of [-80, 80]) p.line([[x, -58], [x, -34]], 6); p.poly([[-132, -40], [132, -42], [134, 50], [-133, 48]], { f: '#2b2350', lw: 5 }); p.poly([[-120, -5], [120, -6], [121, 40], [-120, 39]], { f: '#0d0a26', lw: 3 }); });
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff6e6'; c.font = `800 20px ${BODY}`; c.fillText(tr('ON SERT LE', 'NOW SERVING'), 0, -22); c.fillStyle = mine ? (Math.sin(v.t * 18) > 0 ? '#9dff6e' : '#fff') : '#ffb52e'; c.font = `44px ${DISPLAY}`; c.fillText(digits(n), 0, 18); c.globalAlpha = 1; });
+function board(c: C2, v: View, race: Race, y: number) {
+  const L = race.level, near = Math.abs(y - race.me.y - 60), a = near < 170 && race.me.dig <= 0 ? 0.3 : 1; if (y < lowest(v) - 90 || y > highest(v) + 90) return;
+  put(c, v, L.cx(y), y, 1, 0, () => { c.globalAlpha = a; panel(c, v, race); c.globalAlpha = 1; });
+}
+function panel(c: C2, v: View, race: Race) {
+  const n = bank(race).served(), mine = n >= NUMBER; sprite(c, 'l06board', 290, 126, 0, (p) => { for (const x of [-80, 80]) p.line([[x, -58], [x, -34]], 6); p.poly([[-132, -40], [132, -42], [134, 50], [-133, 48]], { f: '#2b2350', lw: 5 }); p.poly([[-120, -5], [120, -6], [121, 40], [-120, 39]], { f: '#0d0a26', lw: 3 }); });
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff6e6'; c.font = `800 20px ${BODY}`; c.fillText(tr('ON SERT LE', 'NOW SERVING'), 0, -22); c.fillStyle = mine ? (Math.sin(v.t * 18) > 0 ? '#9dff6e' : '#fff') : '#ffb52e'; c.font = `44px ${DISPLAY}`; c.fillText(digits(n), 0, 18);
 }
 const boards = new WeakMap<Race, number[]>();
 const places = (race: Race) => { let l = boards.get(race); if (!l) { const B = bank(race), tk = race.level.ents.find((e) => e.k === 'own' && e.a === TICKET)!; l = [tk.y + 640, ...B.zones.filter((z) => z.n === RUN).slice(1).map((z) => z.y0 - 40), B.zones.find((z) => z.n === THAW)!.y0 + 1500]; boards.set(race, l); } return l; };
@@ -162,12 +174,17 @@ function outfit(c: C2, v: View, race: Race, t: number) {
     sprite(c, 'l06stars', 360, 170, v.boil, (p) => { for (const s of [-1, 1]) { p.star(s * 78, 0, 82, { f: '#ff8a1c', lw: 7, in: 0.6 }); p.star(s * 78, 0, 56, { f: '#4a1a6b', lw: 0, s: false, in: 0.6 }); p.line([[s * 78 - 22, -10], [s * 78 - 4, -24]], 7, '#fff'); } p.line([[-16, -6], [16, -6]], 9); });
   });
 }
-/** Drawers slam across the cave, on one side or the other. Once the clerk has thawed, it is a platform boot. */
+/** Once the clerk has thawed, it dances. In platform boots. */
+function stomp(c: C2, v: View, race: Race) {
+  const D = race.duel, L = race.level, live = D.move === 'goL' || D.move === 'goR', back = !live && (D.was === 'goL' || D.was === 'goR') && D.since < 0.3; if (!live && !back) return; const s = (live ? D.move : D.was) === 'goL' ? 1 : -1, up = live && D.phase === 'warn' ? smooth(D.t / 0.25) : 1, hit = !live ? 1 - D.since / 0.3 : D.phase === 'warn' ? 0 : clamp(1 - (D.len - D.t) / 0.16, 0, 1);
+  put(c, v, L.cx(L.len) + s * (175 + 160 * (1 - up)), L.len - 40 + 190 * (1 - hit) + Math.sin(v.t * 30) * (hit ? 0 : 5), 1.7, s * 0.06, () => sprite(c, 'l06boot', 190, 210, v.boil, (p) => { p.shape([[-34, -92], [30, -92], [36, -20], [70, 6], [74, 36], [-44, 38], [-38, -20]], { f: '#ff4fb4', dots: '#d92f92', dr: 2.4, lw: 6 }); p.poly([[-44, 36], [74, 34], [78, 76], [-48, 78]], { f: '#ffe45c', lw: 6 }); p.line([[-44, 56], [76, 54]], 6, '#ff8a1c'); p.star(4, -44, 24, { f: '#ffe45c', lw: 4 }); }));
+}
+/** Drawers slam across the cave, on one side or the other. */
 function slam(c: C2, v: View, race: Race): boolean {
   const D = race.duel, L = race.level, live = D.move === 'goL' || D.move === 'goR', back = !live && (D.was === 'goL' || D.was === 'goR') && D.since < 0.3; if (!live && !back) return true; const s = (live ? D.move : D.was) === 'goL' ? 1 : -1, cx = L.cx(L.len), S = v.S, up = live && D.phase === 'warn' ? smooth(D.t / 0.25) : 1, hit = !live ? 1 - D.since / 0.3 : D.phase === 'warn' ? 0 : clamp(1 - (D.len - D.t) / 0.16, 0, 1);
   if (live) { const x0 = X(v, cx + s * 26), x1 = s > 0 ? v.W + 20 : -20, y0 = Y(v, L.len + 40); c.save(); c.globalAlpha = (0.2 + 0.14 * Math.sin(v.t * 26)) * up; c.fillStyle = '#ff2f55'; c.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), v.H - y0); c.globalAlpha = 0.55 * up; c.strokeStyle = '#ff2f55'; c.lineWidth = 8 * S; c.setLineDash([26 * S, 20 * S]); c.lineDashOffset = v.t * 90 * S; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, v.H); c.stroke(); c.restore(); }
-  const wall = v.W / S / 2, out = wall - 40 * up - (wall - 66) * hit;
-  if (bank(race).disco) { put(c, v, cx + s * 165, L.len - 20 + 330 * (1 - hit) + Math.sin(v.t * 30) * (hit ? 0 : 5), 1.7, s * 0.06, () => sprite(c, 'l06boot', 190, 210, v.boil, (p) => { p.shape([[-34, -92], [30, -92], [36, -20], [70, 6], [74, 36], [-44, 38], [-38, -20]], { f: '#ff4fb4', dots: '#d92f92', dr: 2.4, lw: 6 }); p.poly([[-44, 36], [74, 34], [78, 76], [-48, 78]], { f: '#ffe45c', lw: 6 }); p.line([[-44, 56], [76, 54]], 6, '#ff8a1c'); p.star(4, -44, 24, { f: '#ffe45c', lw: 4 }); })); return true; }
+  const wall = v.W / S / 2, out = wall - 90 * up - (wall - 66) * hit;
+  if (bank(race).disco) return true; // that one comes down in front of everything else: see `stomp`
   put(c, v, cx + s * out, L.len - 74, 1, 0, () => { if (s < 0) c.scale(-1, 1); const w = wall, r = 118; c.fillStyle = INK; c.fillRect(0, -r - 6, w, 2 * r + 12); c.fillStyle = STEEL; c.fillRect(0, -r, w, 2 * r); c.fillStyle = '#35528f'; c.fillRect(0, -r + 18, w, 2 * r - 36); for (const i of [0, 1]) { c.save(); c.translate(96 + i * 150, 0); c.scale(s < 0 ? -1.4 : 1.4, 1.4); frozen(c, i * 3 + 1, v.boil); c.restore(); } sprite(c, 'l06big', 130, 300, v.boil, (p) => { p.shape([[-12, -54], [-44, -40], [-44, 40], [-12, 54]], { lw: 16 }); p.shape([[-12, -54], [-44, -40], [-44, 40], [-12, 54]], { s: '#fff6e6', lw: 7 }); p.poly([[-18, -132], [18, -132], [18, 132], [-18, 132]], { f: '#ff5f8a', lw: 7 }); p.line([[-6, -112], [-6, 80]], 6, '#ffc4d8'); }); }); return true;
 }
 
@@ -193,19 +210,19 @@ export const art: Art = {
   },
   thing(c, v, b: Look, race, e, t) { if (e.a === DRAWER) drawer(c, v, race, e, t); else if (e.a === TICKET) tickets(c, v, race, e, t); else if (e.a === TUBE) { const q = bank(race).tubes.get(e.id); if (q) pipe(c, v, b, q, false); } },
   under(c, v, race, t) {
-    const B = bank(race); if (!B?.zones) return; windows(c, v, race, t); B.tubes.forEach((q) => { if (q.y0 < highest(v) + 80 && q.y1 > lowest(v) - 80) pipe(c, v, race.level.world.look, q, false); });
+    const B = bank(race); if (!B?.zones) return; windows(c, v, race, t); cabinet(c, v, race); B.tubes.forEach((q) => { if (q.y0 < highest(v) + 80 && q.y1 > lowest(v) - 80) pipe(c, v, race.level.world.look, q, false); });
     for (const o of B.oldies) dancer(c, v, o.x, o.y, o.z, o.id % STYLES, t, 1.08);
     if (B.snow) snow(c, v, race, B.snow.y, t, false); B.balls.forEach((_, r) => snowball(c, v, r.x, r.y, t, true));
     outfit(c, v, race, t);
-    if (B.disco) { const L = race.level; for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, x = L.cx(L.len) + s * (150 + ((i * 47) % 90)), y = lowest(v) + 60 + (i >> 1) * 70 - 200 * (1 - smooth((t - B.disco - i * 0.12) / 0.5)); dancer(c, v, x, y, 26 * Math.abs(Math.sin(t * 7.4 + i)), i % STYLES, t, 1.15); } }
+    if (B.disco) { const L = race.level; stomp(c, v, race); for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, x = L.cx(L.len) + s * ((i > 1 ? 0.68 : 0.8) * v.W / v.S / 2 - (i > 1 ? 0 : 30)), y = lowest(v) + (i > 1 ? 290 : 160) - 200 * (1 - smooth((t - B.disco - i * 0.12) / 0.5)); dancer(c, v, x, y, 26 * Math.abs(Math.sin(t * 7.4 + i)), i % STYLES, t, 1.15); } }
   },
   over(c, v, race, t) {
     const B = bank(race), me = race.me, L = race.level; if (!B?.zones) return; const k = v.W / 400;
     B.tubes.forEach((q) => { if (q.y0 < highest(v) + 80 && q.y1 > lowest(v) - 80) pipe(c, v, L.world.look, q, true); }); B.balls.forEach((_, r) => snowball(c, v, r.x, r.y, t, false)); if (B.snow) snow(c, v, race, B.snow.y, t, true);
-    for (const y of places(race)) board(c, v, race, y); if (me.dig > 0) board(c, v, race, L.len + EGG_OUT + (B.disco ? 292 : 236), 1.05);
+    for (const y of places(race)) board(c, v, race, y); if (me.dig > 0) { const a = 0.62; c.save(); c.translate(88 * k, v.H - 74 * k); c.scale(k * a, k * a); panel(c, v, race); c.restore(); }
     // Whoever is closest has something to say
     let best = null as null | (typeof B.oldies)[number]; for (const o of B.oldies) if (o.y > me.y + 60 && o.y < me.y + 620 && t - o.born > 0.5 && (!best || o.y < best.y) && o.id % 3 === 0) best = o; if (best && !v.hush) bubble(c, v, clamp(best.x, v.camX - v.W / v.S / 2 + 120, v.camX + v.W / v.S / 2 - 120), best.y + 84, bi(SAYS[(best.id >> 1) % SAYS.length]), smooth((t - best.born - 0.5) * 5));
-    const party = B.thaw && !B.snow ? smooth((t - B.thaw) / 0.7) : B.snow && !B.disco ? 1 - smooth((t - B.snow.t) / 0.6) : B.disco ? smooth((t - B.disco) / 0.7) : 0; if (party > 0.01) ball(c, v, party, B.disco ? v.W - 62 * k : v.W / 2, (B.disco ? 175 : 150) * k * party - 90 * k * (1 - party), 0.72 * k);
+    const party = B.thaw && !B.snow && me.y < L.len - 9000 ? smooth((t - B.thaw) / 0.7) : B.snow && !B.disco ? 1 - smooth((t - B.snow.t) / 0.6) : B.disco ? smooth((t - B.disco) / 0.7) : 0; if (party > 0.01) ball(c, v, party, B.disco ? v.W - 62 * k : v.W / 2, (B.disco ? 175 : 150) * k * party - 90 * k * (1 - party), 0.72 * k);
   },
   camera(race, q, dt) { // with that much snow behind, one wants to see it coming
     const B = bank(race), me = race.me, w = B?.snow; if (!w || w.gone || me.dig > 0) return false; const L = race.level, e = (r: number) => 1 - Math.exp(-r * dt), a = L.cx(me.y + 160), h = L.hw(me.y + 160), half = 200 / q.z, free = Math.max(0, h + 30 - half);

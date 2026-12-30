@@ -23,6 +23,8 @@ const REACH = 480, BALL = 1.25, ROLLING = 640;
 /** The number of the player, and the one being served when it all begins. */
 export const NUMBER = 4812, SERVED = 37;
 
+/** How much rivals wait for the player at the Egg, how much they catch up, and the seconds an average player needs there. */
+const WAIT = 4, PULL = 8, PACE = 36;
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v), soft = (f: number) => { const q = clamp(f, 0, 1); return q * q * (3 - 2 * q); };
 /** Seconds for a whole turn of a drawer. */
 export const turnOf = (e: Ent) => Math.floor(e.ph) / 10;
@@ -49,6 +51,8 @@ function act(race: Race): Bank {
     tubes.set(e.id, { id: 900 + e.id, k: 'pipe', y0: e.y, y1: e.y + e.b, r: 46, xs, got: 0 });
   }
   if (race.duel.plan) race.duel.plan.words = COLD;
+  // Some days the whole pack is in great shape, some days it has slept badly.
+  const day = 0.66 + 0.8 * Math.random(); for (const r of race.racers) if (r.bot) { r.ai.wrist *= day; r.ai.gap += (day - 1.06) * 900; } const arm = new Map(race.racers.map((r) => [r, [r.ai.wrist, r.ai.skill]]));
   const at = (n: number, y: number) => zones.find((z) => z.n === n && y >= z.y0 && y < z.y1) ?? null;
   const free = (r: Racer) => !r.hop && !r.pipe && r.dig <= 0 && r.fin === null && r.kind !== 'net';
 
@@ -79,7 +83,7 @@ function act(race: Race): Bank {
   /** The noise has woken them up. Each of them jumps out of its drawer as the player comes near, and runs. */
   const wake = (dt: number) => {
     const t = race.t, z = zones.find((q) => q.n === THAW); if (!z) return;
-    if (!A.thaw) { if (me.y > z.y0 && free(me)) { A.thaw = t; race.freeze = 0.45; race.ev('mine:thaw', me); } return; }
+    if (!A.thaw) { if (me.y > z.y0 && me.y < z.y1 + 8000 && free(me)) { A.thaw = t; race.freeze = 0.45; race.ev('mine:thaw', me); } return; }
     L.near(me.y - 100, me.y + 1050, (e) => { if (e.k === 'own' && e.a === DRAWER && !turnOf(e) && !jumped.has(e.id) && e.y < z.y1) { jumped.add(e.id); const s = Math.sign(e.b), x = front(e, t); A.oldies.push({ id: e.id, x, y: e.y, z: 0, v: 420 + ((e.id * 37) % 5) * 38, u: s * (0.08 + ((e.id * 53) % 7) * 0.09), side: s, born: t, five: -9, from: x }); } });
     for (const o of A.oldies) {
       const q = clamp((t - o.born) / 0.55, 0, 1); o.y += o.v * (0.4 + 0.6 * q) * dt; const to = L.cx(o.y) + (o.u + 0.2 * Math.sin(t * 2.1 + o.id)) * L.hw(o.y); o.x = q < 1 ? o.from + (to - o.from) * q : to; o.z = 150 * q * (1 - q);
@@ -120,10 +124,15 @@ function act(race: Race): Bank {
       const want = grip * (on ? 0.5 : at(ICE, me.y) || at(CHUTE, me.y) ? 0.68 : 1); me.st.handling += (want - me.st.handling) * (1 - Math.exp(-7 * dt));
       if (!hushed && at(HUSH, me.y)) { hushed = true; race.ev('mine:hush', me); }
       if (race.t > 0) { wake(dt); collapse(dt); }
+      // At a counter, one queues: nobody gets far ahead of the player, nobody stays far behind, and the slower the player, the slower the queue.
+      if (race.woke !== null && me.fin === null) {
+        const late = race.t - me.docked, flow = me.dig > 0 && late > 6 ? clamp(0.4 + (0.6 * me.dig * PACE) / late, 0.74, 1.2) : 0.95;
+        for (const r of race.racers) if (r.kind === 'bot') { const q = me.dig - r.dig, [w, k] = arm.get(r)!; r.ai.wrist = w * clamp(1 + (q < 0 ? WAIT : PULL * clamp(flow - 0.6, 0, 1)) * q, 0.2, 2) * flow; if (r.dig > 0) r.ai.skill = clamp(k + 2 * q + 1.6 * (flow - 1), -0.7, 1.2); }
+      }
       const d = race.duel; if (!A.disco && d.on && d.heat === 2 && d.phase === 'calm') { A.disco = race.t; d.plan!.words = DISCO; race.ev('mine:disco', me); }
     },
     carry: (r, dt) => roll(r, dt),
-    ground(r) { let k = at(CHUTE, r.y) ? 1.16 : at(HUSH, r.y) ? 1.1 : at(ICE, r.y) ? 1.05 : 1; L.near(r.y - 330, r.y + 330, (e) => { if (e.k === 'own' && e.a === SLICK && over(e, r)) k = 1.36; }); return k; },
+    ground(r) { let k = at(CHUTE, r.y) ? 1.16 : at(HUSH, r.y) ? 1.1 : at(ICE, r.y) ? 1.05 : 1; L.near(r.y - 330, r.y + 330, (e) => { if (e.k === 'own' && e.a === SLICK && over(e, r)) k = 1.36; }); return r.kind === 'bot' ? k * clamp(1.2 - (r.y - me.y) / 3500, 0.68, 1) : k; }, // whoever is far ahead stops to read the labels
     touch(r, e, dt) {
       if (e.a === DRAWER) meet(r, e, dt);
       else if (e.a === TICKET) { if (r === me && !A.ticket && r.y > e.y) { A.ticket = true; race.gain(me, 0.1); me.boost = Math.max(me.boost, 0.9); race.ev('mine:ticket', me, NUMBER, '', e.x, e.y); } }
@@ -211,17 +220,17 @@ const COLD: Fight['words'] = { mash: ['IL REGÈLE ! FRÉTILLE !', 'FREEZING OVER
 const DISCO: Fight['words'] = { mash: ['DANSE !!!', 'DANCE!!!'], beat: ['EN RYTHME !', 'FEEL THE BEAT!'], freeze: ['STATUE !', 'STRIKE A POSE!'], goL: ['PAS À GAUCHE !', 'STEP LEFT!'], goR: ['PAS À DROITE !', 'STEP RIGHT!'], up: ['DOIGT EN L’AIR !', 'POINT UP!'], upL: ['HAUT, À GAUCHE !', 'UP, TO THE LEFT!'], upR: ['HAUT, À DROITE !', 'UP, TO THE RIGHT!'], charge: ['Recule… moonwalk !', 'Back up… moonwalk!'] };
 const fight: Fight = {
   first: 1.8, gain: 0.9, words: COLD, layers: [
-    { calm: [1.9, 2.4], combos: [['goL', 'up', 'goR'], [['beat', 3], 'upL', 'upR'], ['goR', 'goL', 'charge']] },
-    { calm: [1.6, 2.1], pace: 0.95, combos: [[['mash', 7], 'blow', 'up'], ['goL', 'goR', ['turn', 1.3], 'up'], ['blow', 'upR', 'upL', 'charge']] },
-    { calm: [1.3, 1.7], pace: 0.9, combos: [['goL', 'goR', 'goL', 'up'], [['beat', 4], 'freeze', 'upR'], ['goR', 'upL', 'freeze', ['mash', 7]], ['upL', 'upR', 'goL', 'charge']] },
+    { calm: [2.2, 2.8], combos: [['goL', 'up', 'goR'], [['beat', 3], 'upL', 'upR'], ['goR', 'goL', 'charge']] },
+    { calm: [1.9, 2.5], pace: 0.95, combos: [[['mash', 7], 'blow', 'up'], ['goL', 'goR', ['turn', 1.3], 'up'], ['blow', 'upR', 'upL', 'charge']] },
+    { calm: [1.6, 2.1], pace: 0.9, combos: [['goL', 'goR', 'goL', 'up'], [['beat', 4], 'freeze', 'upR'], ['goR', 'upL', 'freeze', ['mash', 7]], ['upL', 'upR', 'goL', 'charge']] },
   ],
 };
 
 export const glacier: Chapter = {
   name: ['Le Glacier à Tiroirs', 'The Sliding Glacier'], line: ['Prière de fermer la porte.', 'Kindly shut the door.'], news: ['gate', 'boulder', 'sealed'],
-  theme: 5, len: 74600, diff: 0.26, egg: 'jar', shell: 1.75, fight,
+  theme: 5, len: 74600, diff: 0.26, egg: 'jar', shell: 2.1, fight,
   host: { n: ['L’Ovule du guichet', 'The Counter Egg'], say: [['Vous avez pris un numéro ?', 'Did you take a number?'], ['Fermez, il y a un courant d’air !', 'Shut that, there is a draught!'], ['Il manque un formulaire.', 'There is a form missing.'], ['Atch… non, rien.', 'Ach… no, false alarm.']] },
   how: ['Brise la glace avant qu’elle ne regèle.', 'Break the ice before it freezes over.'],
-  foes: { n: 9, hard: 0.45, gap: [-1500, 900], wrist: [4, 8], tie: 1, pace: 0.04 },
+  foes: { n: 9, hard: 0.6, gap: [-1300, 1500], wrist: [8, 13], tie: 1, pace: 0.08 },
   poster: 'gate', toys: [], lay, act,
 };
