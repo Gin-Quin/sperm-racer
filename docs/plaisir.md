@@ -49,6 +49,9 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **La fronde** : perdre une seconde à tourner pour repartir beaucoup plus vite. Le jeu lâche tout seul au bon endroit (personne n'est puni) ; qui lâche lui-même au millimètre s'envole jusqu'à la suivante, et la chaîne s'emballe. Facile à réussir, long à réussir parfaitement (planètes du niveau 7).
 - **Le même geste, en géant** : apprendre un petit geste, puis le retrouver à l'échelle d'une station spatiale, au moment le plus spectaculaire du niveau (le satellite du niveau 7 est une planète de plus, en cent fois plus gros).
 - **Donner la force juste avant les quilles** : les lettres du géant sont placées en ligne droite à la fin d'une chute, et la salle à tout renverser commence là où elles finissent (billard du niveau 7).
+- **Le frôlement compté** : passer à un cheveu de quelqu'un vaut ×1, puis ×2, puis ×3 tant que l'on ne touche personne et que l'on ne traîne pas. La foule n'est plus un mur à éviter, c'est elle que l'on cherche (niveau 8).
+- **La foule pour plancher** : ce qui bouchait le passage devient ce qui porte. On rebondit de dos en dos, de plus en plus vite, et rater ne coûte que de la hauteur (niveau 8).
+- **Le vide après la foule** : dépasser enfin celle que tout le monde attend, et n'avoir plus personne devant. Une ligne droite vide n'est grisante que si l'on vient d'être serré (niveau 8).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

@@ -1,6 +1,6 @@
 // The tubes: carpets of lashes that carry everybody along, those who live there, the big sleeper they walk around, the squeezing muscles and the timekeeper.
 // Warm colours go your way, cold ones come at you: that is all anybody needs to read at full speed.
-import { at, barrier, SIZE, type Ent, type Folk, type Zone } from '../level';
+import { at, barrier, laneRun, SIZE, type Ent, type Folk, type Zone } from '../level';
 import type { Race } from '../race';
 import { LIMIT } from '../stunts';
 import type { Look } from '../world';
@@ -17,8 +17,8 @@ const arrow = (c: C2) => { c.beginPath(); c.moveTo(0, -20); c.quadraticCurveTo(1
 // ------------------------------------------------------------------ floors
 /** Lanes of lashes, beating in waves towards wherever the lane goes. */
 export function tube(c: C2, v: View, race: Race, z: Zone, b: Look, t: number) {
-  const L = race.level, a = Math.max(z.y0, lowest(v) - 60), e = Math.min(z.y1, highest(v) + 60), S = v.S, K = z.lanes.length, col = CARPET(b), ways = z.lanes.map((q) => (q.v > 0 ? 0 : 1)); if (e <= a) return;
-  const across = (y: number, u: number) => { const lo = at(L.lo, y); return X(v, lo + (at(L.hi, y) - lo) * u); }, border = (k: number) => (k <= 0 ? 0 : k >= K ? 1 : 0.05 + (0.9 * k) / K);
+  const L = race.level, a = Math.max(z.y0, lowest(v) - 60), e = Math.min(z.y1, highest(v) + 60), S = v.S, K = z.lanes.length, col = CARPET(b), vs = z.lanes.map((q) => q.v * laneRun(q, t)[1]), ways = vs.map((q) => (q > 0 ? 0 : 1)); if (e <= a) return;
+  const across = (y: number, u: number) => { const lo = at(L.lo, y); return X(v, lo + (at(L.hi, y) - lo) * u); }, border = (k: number) => (k <= 0 ? 0 : k >= K ? 1 : z.n ? k / K : 0.05 + (0.9 * k) / K); // `n`: walls stand between the lanes
   const stroke = (u: number, w: number, s: string, alpha: number, dash: number[], wave = 0) => { const n = dash[0] + dash[1]; c.globalAlpha = alpha; c.strokeStyle = s; c.lineWidth = w * S; c.setLineDash(dash.map((q) => q * S)); c.lineDashOffset = mod(a, n) * S; c.beginPath(); for (let y = a; ; y += 40) { const q = Math.min(y, e), x = across(q, u) + Math.sin(q / 47 + u * 20) * wave * S; if (y === a) c.moveTo(x, Y(v, q)); else c.lineTo(x, Y(v, q)); if (q >= e) break; } c.stroke(); };
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
   for (let k = 0; k < K; ) { // neighbours that go the same way share one carpet
@@ -31,7 +31,7 @@ export function tube(c: C2, v: View, race: Race, z: Zone, b: Look, t: number) {
   // A thread between two lanes of the same way. Between two ways, a plump seam with holes to slip through.
   for (let k = 1; k < K; k++) if (ways[k] === ways[k - 1]) stroke(border(k), 4, col[ways[k]][2], 0.55, [5, 27], 3); else { stroke(border(k), 18, INK, 1, [58, 72], 4); stroke(border(k), 10, '#ffe45c', 1, [58, 72], 4); }
   c.setLineDash([]);
-  for (let k = 0; k < K; k++) { const s = z.lanes[k].v, run = mod(s * 0.5 * t, 420); for (let y = Math.floor((a - run) / 420) * 420 + run + 130 * (k % 2); y < e; y += 420) { const i = y - z.y0; if (i < 60 || y > z.y1 - 60) continue; put(c, v, at(z.lanes[k].xs, i), y, s > 700 ? 1.6 : 1.3, s > 0 ? 0 : Math.PI, () => { c.globalAlpha = s > 700 ? 0.9 : 0.6; c.fillStyle = s > 700 ? '#ffe45c' : col[ways[k]][2]; arrow(c); }); } }
+  for (let k = 0; k < K; k++) { const s = vs[k], run = mod(s * 0.5 * t, 420); for (let y = Math.floor((a - run) / 420) * 420 + run + 130 * (k % 2); y < e; y += 420) { const i = y - z.y0; if (i < 60 || y > z.y1 - 60) continue; put(c, v, at(z.lanes[k].xs, i), y, s > 700 ? 1.6 : 1.3, s > 0 ? 0 : Math.PI, () => { c.globalAlpha = s > 700 ? 0.9 : 0.6; c.fillStyle = s > 700 ? '#ffe45c' : col[ways[k]][2]; arrow(c); }); } }
   // A fringe at each end, combed by the flow
   for (const y of [z.y0 + 14, z.y1 - 14]) { if (y < a - 60 || y > e + 60) continue; const n = K * 3; for (let i = 0; i < n; i++) { const x0 = across(y, i / n), x1 = across(y, (i + 1) / n), w = (x1 - x0) / 2, up = (ways[Math.floor(i / 3)] ? 1 : -1) * (46 + 7 * Math.sin(t * 4 + i)) * S; c.globalAlpha = 1; c.fillStyle = i % 2 ? '#ffc4da' : '#ff9ec4'; c.strokeStyle = INK; c.lineWidth = 3.4 * S; c.beginPath(); c.moveTo(x0, Y(v, y)); c.bezierCurveTo(x0 + w * 0.2, Y(v, y) + up * 1.3, x1 - w * 0.2, Y(v, y) + up * 1.3, x1, Y(v, y)); c.quadraticCurveTo(x0 + w, Y(v, y) - up * 0.25, x0, Y(v, y)); c.fill(); c.stroke(); } }
   c.restore();
@@ -90,7 +90,8 @@ export function folk(c: C2, v: View, race: Race, t: number) {
     }); c.restore();
   });
 }
-function someone(c: C2, q: Folk, boil: number) {
+/** Anybody from around here, seen from above, heading up. Only the kind, the number and the way they go matter. */
+export function someone(c: C2, q: Pick<Folk, 'k' | 'id' | 'v' | 'round'>, boil: number) {
   const [w, l] = SIZE[q.k], lost = q.v < 0 && !q.round, n = q.id % 4, col = (lost ? COLD : WARM)[n];
   sprite(c, `folk${q.k}${lost ? 'b' : 'a'}${q.k === 'chubby' ? n : ''}`, w * 2 + 44, l * 2 + 44, boil + q.id, (p) => {
     /** The right way up on the screen, whichever way they go. Those who turned back look rather sorry about it. */
