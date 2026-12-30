@@ -8,8 +8,10 @@ const G = 42, WING = 0.0082, AIR = 0.00045, DRAG = 9.5, SLEEK = 2;
 export const TEMPO = 1.2;
 /** Steepest dive and steepest climb. */
 const DOWN = -1.12, UP = 0.92;
+/** The air gets too thin to climb any further up there: whatever speed is left goes into distance, and the arrows stay within reach. */
+const ROOF = 265;
 /** Wings get tired: the air takes a little more with every second spent up there. That is what ends a flight, sooner or later. */
-const tired = (g: Glide) => min(3, 1 + (max(0, g.t - g.wind) / 6.5) ** 1.7);
+const tired = (g: Glide) => min(5, 1 + (max(0, g.t - g.wind) / 7.2) ** 1.7);
 
 // ------------------------------------------------------------------ what floats up there
 /** One pink arrow. `line`: the ribbon it belongs to. */
@@ -44,7 +46,7 @@ export function makeSky(): Sky {
 export function reach(s: Sky, x: number) {
   while (s.upto < x + 900) {
     const n = Math.round((s.upto - 1600) / 420), y = s.upto, far = 1 + n * 0.05; switch (n % 4) {
-      case 0: ribbon(s, [y + 40, 190], [y + 175, 58], [y + 300, 150]); break;
+      case 0: ribbon(s, [y + 5, 112], [y + 65, 52], [y + 115, 78]); ribbon(s, [y + 230, 120], [y + 300, 50], [y + 365, 84]); break;
       case 1: puff(s, 'cloud', y + 70, 56, 30); puff(s, 'warm', y + 250, 190, 26 / far); break;
       case 2: ribbon(s, [y + 60, 170], [y + 170, 80], [y + 270, 100]); puff(s, 'doubt', y + 190, 100, WALL); break;
       default: puff(s, 'cloud', y + 60, 60, 26); puff(s, 'loop', y + 250, 82, 32);
@@ -76,11 +78,11 @@ export function fly(g: Glide, sky: Sky, dt: number, tell?: Tell) {
   if (!g.free) { g.a -= (G * c * dt) / g.s; g.s -= (G * up + AIR * 0.5 * g.s * g.s) * dt; if (g.s * sin(g.a) < 16) { g.free = true; tell?.('free', 0, g.x, g.h); } }
   else if (g.dive) { g.a += (DOWN - g.a) * (1 - exp(-4.2 * dt)); g.s -= (G * up + tired(g) * (SLEEK + AIR * g.s * g.s)) * dt; }
   else { const turn = (WING * g.s * g.s - G * c) / g.s; g.a = min(max(UP, g.a), g.a + clamp(turn, -1.7, 2.1) * dt); g.s -= (G * up + tired(g) * (DRAG + AIR * g.s * g.s)) * dt; }
-  if (g.free) g.a = clamp(g.a, DOWN, UP); g.s = max(g.free ? 34 : 24, g.s); if (g.flap > 0) { g.flap -= dt; g.h += 7 * dt; }
+  if (g.free) g.a = clamp(g.a, DOWN, UP * max(-0.1, min(1, (ROOF - g.h) / 90))); g.s = max(g.free ? 34 : 24, g.s); if (g.flap > 0) { g.flap -= dt; g.h += 7 * dt; }
   g.x += g.s * cos(g.a) * dt; g.h += g.s * sin(g.a) * dt; g.top = max(g.top, g.h); g.peak = max(g.peak, g.s);
   if (g.free) {
     const { darts } = sky; while (g.past < darts.length && darts[g.past].x < g.x - 40) g.past++;
-    for (let i = g.past; i < darts.length && darts[i].x < g.x + 40; i++) { const d = darts[i]; if (g.got.has(d.id)) continue; const off = d.h - g.h; if (hypot(d.x - g.x, off) > 22) { if (abs(off) < 46 && d.x > g.x) g.h += off * 1.1 * dt * (g.dive === d.a < 0 ? 1 : 0.3); continue; } g.h += off * 0.12; g.got.add(d.id); g.run = g.t - g.last < 1.6 ? g.run + 1 : 1; g.most = max(g.most, g.run); g.last = g.t; g.s += (3.2 + 0.4 * min(20, g.run)) / (0.55 + g.s / 170) / tired(g) ** 0.7; g.a += (clamp(d.a, DOWN, UP) - g.a) * 0.16; tell?.('dart', g.run, d.x, d.h); }
+    for (let i = g.past; i < darts.length && darts[i].x < g.x + 40; i++) { const d = darts[i]; if (g.got.has(d.id)) continue; const off = d.h - g.h; if (hypot(d.x - g.x, off) > 22) { if (abs(off) < 40 && d.x > g.x) g.h += off * 1.1 * dt * (g.dive === d.a < 0 ? 1 : 0.3); continue; } g.h += off * 0.12; g.got.add(d.id); g.run = g.t - g.last < 1.6 ? g.run + 1 : 1; g.most = max(g.most, g.run); g.last = g.t; g.s += (3.2 + 0.4 * min(20, g.run)) / (0.55 + g.s / 170) / tired(g) ** 1.25; g.a += (clamp(d.a, DOWN, UP) - g.a) * 0.16; tell?.('dart', g.run, d.x, d.h); }
     for (const p of sky.puffs) {
       if (p.x < g.x - 160 || p.x > g.x + 160) continue; const dx = abs(g.x - p.x);
       if (p.k === 'warm') { if (dx < p.w && g.h < p.h && !g.dive) { g.h += (62 / tired(g)) * dt * clamp((p.h - g.h) / 40); g.s += max(0, 66 - g.s) * 1.6 * dt; if (!g.hit.has(p.id)) { g.hit.add(p.id); tell?.('warm', 0, g.x, g.h); } } continue; }

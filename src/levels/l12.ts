@@ -5,14 +5,14 @@
 // Then the sprint, the ramp, and the long glide of `l12-sky.ts`. Nobody waits at the end: the furthest one wins. The pictures are in `art/l12*.ts`.
 import type { Act } from '../acts';
 import type { G } from '../generate';
-import { bandX, DS, type Ent, type Level } from '../level';
+import { DS, type Ent, type Level } from '../level';
 import type { Race, Racer } from '../race';
 import { mulberry } from '../../shared/rng';
 import { GARDEN, looksAt, type Look } from '../world';
 import { cross, door, hedge, mine, needle, one, picket, row, shut, weave, type Chapter, type Tale } from './kit';
 import { fly, makeSky, METRE, pilot, takeOff, through, type Glide, type Sky, type Tell } from './l12-sky';
 
-const { min, max, abs, sin, cos, exp, floor, sign, PI } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
+const { min, max, abs, sin, cos, exp, floor, PI } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
 
 // ------------------------------------------------------------------ what lies on the track
 /** One line of pink arrows, `xs` every `DS` units. `twin`: the line it goes with, if any: only one of the two can be yours. */
@@ -78,7 +78,7 @@ function act(race: Race): Finale {
   const inSwarm = (r: Racer) => r.y > love.swarm[0] && r.y < love.swarm[1];
   /** The line underfoot: one's own first. */
   const under = (r: Racer, h: Heart): Trail | null => { let top: Trail | null = null, far = 1e9; for (const t of love.near.get(floor(r.y / 1000)) ?? []) { if (r.y < t.y0 || r.y > t.y1) continue; const d = abs(r.x - trailX(t, r.y)) + (green(h, t) ? 200 : 0); if (d < far && d % 200 < t.r && d - (green(h, t) ? 200 : 0) < t.r) { far = d; top = t; } } return top; };
-  const skill = (r: Racer) => clamp((r.ai.wrist - 7.4) / 4, 0.05, 1);
+  const skill = (r: Racer) => clamp((r.ai.wrist - 7.7) / 5, 0.05, 1);
   const launch = (r: Racer) => {
     const n = max(1, RAMP - a.flights.size), g = takeOff(r.v, n, r === me ? 0.5 : skill(r), r.ai.wob % 7); a.flights.set(r, g);
     r.brake = r.dash = r.twirl = r.stun = r.inv = r.spin = r.boost = r.whirl = 0; r.strike = null; r.drive = 1; r.z = 200; race.ev('mine:off', r, n); if (r === me) { fresh = false; last = -9; }
@@ -95,7 +95,7 @@ function act(race: Race): Finale {
     step(dt) {
       const on = me.y > from && me.fin === null && race.t > 0; if (on && !a.brawl) { a.brawl = true; race.ev('mine:dash', me); } if (!on) a.brawl = false;
       if (on && !a.flights.has(me)) { const now = 1 / max(me.beat, race.t - me.lastStroke); a.rate += (now - a.rate) * (1 - exp(-dt / 0.35)); a.dash = clamp((me.y - from) / DASH); race.peak = max(race.peak, a.rate); }
-      if (inSwarm(me)) { const h = of(me); a.mass = min(1, a.mass + dt * (h.on ? 0.2 : 0.06)); }
+      if (inSwarm(me)) { const h = of(me); a.mass = min(1, a.mass + dt * (h.on ? 0.155 : 0.05)); }
     },
     control(r, dt, inp) {
       const g = a.flights.get(r), h = of(r); if (g) {
@@ -224,7 +224,7 @@ function lay(t: Tale) {
   t.part(400, 4300, (g) => { T(g, 0, 700, (q) => 0.3 * q); round(g, 0.3, 880, 1); const l = T(g, 890, 2500, (q) => 0.62 - 0.72 * q); wall(t, g, 1900, [l], [-1], 90); round(g, 0.05, 2690, -1); const m = T(g, 2700, 4300, (q) => -0.26 + 0.3 * q); wall(t, g, 3650, [m], [1], 90); });
 
   // ============================================ IV. For once, everybody together.
-  shade(t, 3); t.tune(2); { const y = t.y; t.part(620, 6900, (g) => { T(g, 0, 6900, (q) => 0.62 * sin(q * PI * 4) * (1 - q ** 3), 74); wall(t, g, 6100, [0], [-1, 1], 130, true); }); love.swarm = [y + 400, t.y]; }
+  shade(t, 3); t.tune(2); { const y = t.y; t.part(620, 9300, (g) => { T(g, 0, 9300, (q) => 0.62 * sin(q * PI * 5) * (1 - q ** 3), 74); wall(t, g, 8500, [0], [-1, 1], 130, true); }); love.swarm = [y + 400, t.y]; }
 
   // ============================================ V. The maze. Whoever has been here before knows better than the arrows.
   shade(t, 4);
@@ -251,14 +251,13 @@ function lay(t: Tale) {
   t.curve(-420, 105, 1700, (g) => { const l = T(g, 0, 1700, weave(-0.3, 2)); thorns(t, g, l, [600, 70], [1100, -70]); });
 
   // ============================================ VII. Nothing left to be afraid of.
-  shade(t, 5); if (typeof process !== 'undefined' && process.env.L12) console.log('sprint possible dès', t.y, 'longueur idéale', t.y + DASH + 700); t.part(200, t.end - 780 - t.y, () => {}); t.done();
+  shade(t, 5); t.part(200, t.end - 780 - t.y, () => {}); t.done();
   for (const q of love.trails) for (let i = floor(q.y0 / 1000); i <= floor(q.y1 / 1000); i++) { const l = love.near.get(i); if (l) l.push(q); else love.near.set(i, [q]); }
 }
 
 export const arrows: Chapter = {
   name: ['Les Flèches de l’amour', 'The Arrows of Love'], line: ['Suis ton cœur, mais regarde où tu vas.', 'Follow your heart, but watch where you are going.'], news: ['arrows'],
-  theme: 9, dress: GARDEN, tune: 5, len: 123400, diff: 0.95, egg: 'plain', shell: 1, bare: true, how: ['Fais-toi confiance, et lâche prise à temps.', 'Trust yourself, and let go in time.'],
-  foes: { n: 9, hard: 0.95, gap: [-600, 900], wrist: [7.8, 10.6], tie: 0, pace: 0.16 },
+  theme: 9, dress: GARDEN, tune: 5, len: 125800, diff: 0.95, egg: 'plain', shell: 1, bare: true, how: ['Fais-toi confiance, et lâche prise à temps.', 'Trust yourself, and let go in time.'],
+  foes: { n: 9, hard: 0.95, gap: [-600, 900], wrist: [7.8, 10.2], tie: 0, pace: 0.16 },
   poster: 'arrows', toys: [], lay, act, where: (l, k) => { const q = k === 'arrows' && loveOf(l).trails[2]; return q ? [trailX(q, q.y0 + 1050), q.y0 + 1050] : null; },
 };
-void bandX; void sign;
