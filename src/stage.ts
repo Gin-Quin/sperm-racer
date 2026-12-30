@@ -331,7 +331,7 @@ export class Stage {
     this.bubbles = this.bubbles.filter((b) => b.t < 2.4);
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     if (this.flash > 0) { c.globalAlpha = this.flash; c.fillStyle = this.flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    if (this.mode === 'race') { this.thumbTrail(); this.hud(r, boil); this.cover(r, boil); }
+    if (this.mode === 'race') { if (!r.lost) this.thumbTrail(); this.hud(r, boil); this.cover(r, boil); }
   }
 
   private particles(v: View, dt: number) {
@@ -547,7 +547,7 @@ export class Stage {
   }
 
   /** A ghost thumb showing the gesture to copy. */
-  private ghost(g: Guide, x: number, y: number, k: number) {
+  ghost(g: Guide, x: number, y: number, k: number) {
     const at = (t: number): [number, number, number] => {
       switch (g) {
         case 'wiggle': return [Math.sin(t * 8) * 62, Math.sin(t * 16) * 5, 1];
