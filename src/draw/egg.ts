@@ -23,7 +23,7 @@ const LOOK: Record<Exclude<EggKind, 'plain'>, { skin: [string, string, string][]
 /** From half asleep to beside itself. */
 const SKIN: [string, string, string][] = [['#ffe08a', '#ffc04a', '#fff3c4'], ['#ffc877', '#ff9f4a', '#ffe9b8'], ['#ff9d78', '#ff7058', '#ffd3b8']], GOLD: [string, string, string][] = [['#ffd23e', '#f0a020', '#fff4b0'], ['#ffc02e', '#ea8a12', '#ffeb9a'], ['#ff9b35', '#e8601c', '#ffdd9a']];
 
-type Face = 'asleep' | 'cross' | 'furious' | 'panic' | 'in' | 'blow' | 'love' | 'count' | 'stare' | 'laugh';
+export type Face = 'glad' | 'asleep' | 'cross' | 'furious' | 'panic' | 'in' | 'blow' | 'love' | 'count' | 'stare' | 'laugh';
 /** The Egg minds the player first, then whoever is ahead. */
 function faceOf(race: Race): { f: Face; heat: number } {
   const me = race.me, best = Math.max(0, ...race.racers.map((r) => r.dig)), heat = race.woke === null ? 0 : layerOf(me.dig > 0 ? me.dig : best);
@@ -44,10 +44,10 @@ export function inYolk(L: Level, r: Racer, t: number): [number, number, number] 
 
 export function egg(c: C2, v: View, race: Race) {
   const L = race.level, y = Y(v, L.len); if (y < -60 || y > v.H + 1400 * v.S) return;
-  const S = v.S, ex = X(v, L.cx(L.len)), ey = y - EGG_OUT * S, me = race.me, { f, heat } = faceOf(race), air = race.air, kind = L.world.egg, own = kind === 'plain' ? null : LOOK[kind], d = race.duel, col = (own ? own.skin : L.world.gold ? GOLD : SKIN)[heat], digging = me.dig > 0 && me.fin === null;
+  const S = v.S, ex = X(v, L.cx(L.len)), ey = y - EGG_OUT * S, me = race.me, art = artOf(race), { f: g, heat } = faceOf(race), f = art?.mood?.(g, race) ?? g, air = race.air, kind = L.world.egg, own = kind === 'plain' ? null : LOOK[kind], d = race.duel, col = (art?.skin ? art.skin : own ? own.skin : L.world.gold ? GOLD : SKIN)[heat], digging = me.dig > 0 && me.fin === null;
   const jolt = digging ? Math.min(3, me.rate * 0.28) * Math.sin(v.t * 61) : 0, puff = air > 0 ? air * 0.055 : air * 0.03 + (d.on && (d.move === 'pop' || d.move === 'beat') ? 0.035 : 0), beat = 1 + Math.sin(v.t * (2.2 + heat * 2.4)) * 0.01 + puff;
   if (race.woke !== null) rays(c, v, ex, ey, race, heat);
-  c.save(); c.translate(ex + jolt * S, ey); c.scale(beat, beat);
+  const pose = art?.pose?.(race); c.save(); c.translate(ex + jolt * S, ey); c.scale(beat, beat); if (pose) { c.translate(pose.x * S, (YOLK * (1 - pose.sy) - pose.y) * S); c.scale(pose.sx, pose.sy); }
 
   if (own) dress(new Pen(c, 21, v.boil), kind, S, v.t, race);
   // Fluffy cells all around. They pop where somebody goes through.
@@ -67,7 +67,7 @@ export function egg(c: C2, v: View, race: Race) {
   if (kind === 'spots') marks(p, S * 2.5, v.t, d.on && d.move === 'pop' && d.phase === 'warn' ? 1.5 : 1); cap(c, S, race); const coy = d.on && !!artOf(race)?.coy?.(race); if (d.on && !coy) weak(c, S, race, v.t);
   face(p, S * 2.5, YOLK * 0.36 * S, f, race, v.t);
   if (L.world.gold && own) p.poly(([[-62, -8], [-72, -78], [-34, -40], [0, -92], [34, -40], [72, -78], [62, -8]] as P[]).map(([x, y]): P => [x * S * 1.5, y * S * 1.5 + YOLK * 0.02 * S]), { f: '#ffd23e', lw: 6 * S });
-  c.restore(); if (d.on && !coy && !artOf(race)?.glove?.(c, v, race)) glove(c, v, race); if (d.asks && d.move === 'freeze') gaze(c, v, ex, ey + YOLK * 0.36 * S, d.t);
+  art?.wear?.(c, S, race, v); c.restore(); if (d.on && !coy && !art?.glove?.(c, v, race)) glove(c, v, race); if (d.asks && d.move === 'freeze' && !art?.meek) gaze(c, v, ex, ey + YOLK * 0.36 * S, d.t);
   if (f === 'asleep') for (let i = 0; i < 3; i++) { const q = (v.t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - q; c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 6 * S; c.lineJoin = 'round'; c.font = `${(40 + i * 14) * S}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const zx = ex + (120 + q * 90 + Math.sin(q * 8) * 14) * S, zy = ey + (40 - q * 170) * S; c.strokeText('z', zx, zy); c.fillText('z', zx, zy); c.globalAlpha = 1; }
   if (air < 0) gale(c, v, ex, ey + YOLK * 0.36 * S + 80 * S, -air); else if (race.woke !== null) mutter(c, v, race, f, ex, ey);
 }

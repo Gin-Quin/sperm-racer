@@ -60,6 +60,8 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le visage du ciel** : un seul personnage, toujours visible, dont l'humeur annonce ce qui vient. À la fin, on découvre que c'était l'Ovule (la lune du niveau 5).
 - **L'élan partagé** : après les pièges et la solitude, tout le monde se range derrière le joueur, la foule prend une forme (un cœur, puis une flèche dont il est la pointe) et ouvre ensemble ce que personne n'ouvrait seul (niveau 12).
 - **Un seul doigt, deux effets contraires** : appuyer pour piquer, lâcher pour monter. Compris en une seconde, jamais fini d'apprendre, et la distance affichée en grand donne envie de recommencer (vol plané du niveau 12).
+- **La hauteur pour score** : chaque rebond réussi envoie plus haut que le précédent, la caméra recule, l'ombre rapetisse, la note monte. Le joueur voit et entend où il en est sans lire un chiffre, et rater ne fait que ramener au rez-de-chaussée (nappe du niveau 3).
+- **Le rendez-vous** : au grand moment, tout le peloton est réuni. Les rivaux en avance attendent sur place, les retardataires se pressent, et tout le monde fait la même chose en même temps, trois fois, de plus en plus fort, avant de partir ensemble (flan géant du niveau 3).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

@@ -119,7 +119,7 @@ export class Rush implements Act {
   constructor(readonly race: Race) {
     const L = race.level, by = new Map<number, Ent[]>(); this.own = L.zones.filter((z) => z.k === 'own'); this.horns = L.ents.filter((e) => e.k === 'own' && e.a === TRUMPET && e.b < 99).sort((a, b) => a.y - b.y);
     // Some days everybody is in more of a hurry than others.
-    const day = 2 * n2(L.world.seed, 808) - 1; this.crush = 0.92 + 1.2 * day; for (const r of race.racers) if (r.bot) r.ai.wrist *= 1 + 0.4 * day;
+    const day = 2 * n2(L.world.seed, 808) - 1; this.crush = 0.95 + 0.7 * day; for (const r of race.racers) if (r.bot) r.ai.wrist *= 1 + 0.25 * day;
     for (const e of L.ents) if (e.k === 'own' && (e.a === BACK || e.a === QUEEN)) by.set(e.y, [...(by.get(e.y) ?? []), e]); this.rows = [...by].map(([y, l]) => ({ y, l })).sort((a, b) => a.y - b.y);
   }
   zone(y: number, n?: number) { for (const z of this.own) if (y >= z.y0 && y < z.y1 && (!n || z.n === n)) return z; return null; }

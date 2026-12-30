@@ -6,6 +6,7 @@ import type { Ev, Race, Racer } from '../race';
 import type { Stage } from '../stage';
 import type { Bi } from '../i18n';
 import type { Look } from '../world';
+import type { Face } from './egg';
 import type { C2 } from './ink';
 import type { Board } from './siege';
 import type { View } from './things';
@@ -30,6 +31,10 @@ export interface Art {
   /** On top of the usual display. */ hud?(b: Board, race: Race, stage: Stage): void;
   /** Draws one move of the Egg's combos its own way, on the screen. Return true to leave out the usual words. */ move?(b: Board, race: Race, d: Duel): boolean;
   /** Something else than a boxing glove for `goL` and `goR`. Called with every picture of the fight; return true to put the glove away. */ glove?(c: C2, v: View, race: Race): boolean;
+  /** How the Egg holds itself, in units and shares of its size: up in the air (`y`), squashed (`sy`)… Nothing: it stays put. */ pose?(race: Race): { x: number; y: number; sx: number; sy: number } | null;
+  /** What this Egg wears, over its face: drawn around its centre, `S` pixels for each unit. */ wear?(c: C2, S: number, race: Race, v: View): void;
+  /** Its face, given the one it would pull by itself. */ mood?(f: Face, race: Race): Face; /** Its colours, layer after layer: plain, dots, shine. */ skin?: [string, string, string][];
+  /** On `freeze`, its stare is a friendly one: no beams. */ meek?: boolean;
   /** Over everything, once the race is over: `age` seconds after the player's finish (`won`), or after everybody lost (`lost`). */
   cover?(b: Board, race: Race, age: number, how: 'won' | 'lost', stage: Stage): void;
   /** How many seconds that lasts before the result comes up (3.2 and 5 by default). */ won?: number; lost?: number;
