@@ -1,4 +1,4 @@
-// The story: thirteen levels in a fixed order. Finishing one opens the next (`ui/story.ts`).
+// The story: twelve levels in a fixed order, and a bonus race after them. Finishing one opens the next (`ui/story.ts`).
 // Each level lives in its own file, in `levels/`. This one turns them into worlds and rivals for the race.
 import { mulberry, shuffle } from '../shared/rng';
 import { levelOfPack, rivalLevel, strength } from '../shared/beast';
@@ -15,6 +15,8 @@ export { STORY } from './levels';
 export { LESSONS, type Lesson } from './levels/lessons';
 export type { Chapter, Foes } from './levels/kit';
 
+/** The last level of the story: the ending film comes after it. */
+export const FINALE = STORY.findLastIndex((c) => !c.bonus);
 /** Whether there is a track, independently of the player's progress. */
 export const playable = (i: number) => !!STORY[i] && !STORY[i].locked;
 

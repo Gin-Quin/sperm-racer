@@ -1,4 +1,4 @@
-// Pictures, sounds and words of the last level: the doormen, the dash towards the light, then what comes after (`l13-flight.ts` and `l13-meadow.ts`).
+// Pictures, sounds and words of the bonus race: the doormen, the dash towards the light, then what comes after (`bonus-flight.ts` and `bonus-meadow.ts`).
 import { n2 } from '../../../shared/rng';
 import * as audio from '../../audio';
 import type { Art } from '../../draw/acts';
@@ -9,9 +9,9 @@ import type { Ent } from '../../level';
 import type { Race, Racer } from '../../race';
 import type { Stage } from '../../stage';
 import type { Look } from '../../world';
-import { barred, BOSS, bossOf, type Finale } from '../l13';
-import { flight, flightSound, launchSound, lines, prepare } from './l13-flight';
-import { landing, landingSound, SHOW } from './l13-meadow';
+import { barred, BOSS, bossOf, type Finale } from '../bonus';
+import { flight, flightSound, launchSound, lines, prepare } from './bonus-flight';
+import { landing, landingSound, SHOW } from './bonus-meadow';
 
 const { min, max, abs, sin, cos, PI, floor } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
 const of = (r: Race) => r.act as Finale, away = (r: Race) => r.me.fin !== null || !!of(r)?.flights.has(r.me), dashing = (r: Race) => !!of(r)?.brawl && !away(r);
@@ -47,10 +47,10 @@ function crew(c: C2, v: View, b: Look, race: Race, e: Ent, t: number) {
     // A velvet rope, as thick as it is final.
     const n = max(1, Math.round(w / 74)), sag = (u: number) => sin(((u * n) % 1) * PI) * 9; if (w > 24) { const pts: P[] = []; for (let i = 0; i <= n * 6; i++) { const u = i / (n * 6); pts.push([X(v, p + u * w), y + (sag(u) - 4) * S]); }
       c.lineCap = c.lineJoin = 'round'; for (const [lw, col] of [[17, INK], [11, b.danger], [3, b.danger2]] as const) { c.strokeStyle = col; c.lineWidth = lw * S; c.beginPath(); pts.forEach(([px, py], i) => (i ? c.lineTo(px, py - (lw === 3 ? 2.4 * S : 0)) : c.moveTo(px, py - (lw === 3 ? 2.4 * S : 0)))); c.stroke(); } }
-    for (let i = left ? 1 : 0; i <= n - (right ? 1 : 0); i++) { const x = p + (i / n) * w; put(c, v, x, e.y, 1, 0, () => sprite(c, 'l13post', 40, 60, 0, (g) => { g.blob(0, 18, 13, 6, { f: '#f0ae2c', lw: 2.8 }); g.poly([[-4, -10], [4, -10], [4, 18], [-4, 18]], { f: '#ffcf4a', lw: 2.6 }); g.blob(0, -14, 8, 8, { f: '#ffe88a', lw: 2.8 }); })); }
+    for (let i = left ? 1 : 0; i <= n - (right ? 1 : 0); i++) { const x = p + (i / n) * w; put(c, v, x, e.y, 1, 0, () => sprite(c, 'bonuspost', 40, 60, 0, (g) => { g.blob(0, 18, 13, 6, { f: '#f0ae2c', lw: 2.8 }); g.poly([[-4, -10], [4, -10], [4, 18], [-4, 18]], { f: '#ffcf4a', lw: 2.6 }); g.blob(0, -14, 8, 8, { f: '#ffe88a', lw: 2.8 }); })); }
     const man = (x: number, side: number, id: number, s = 1) => {
-      put(c, v, x + shy, e.y - 4 + (mood === 2 ? abs(sin(v.t * 17 + id)) * 9 : sin(v.t * 2.4 + id) * 1.5), s * 1.04, side * (0.05 + fear * 0.34) + (gone ? sin(v.t * 13 + id) * 0.2 * near : 0), () => sprite(c, `l13guard${id % 4}.${mood}`, 104, 116, v.boil + id, (g) => guard(g, SKIN[id % 4], mood)));
-      if (mood === 2) put(c, v, x + side * -10 * fear, e.y + 44 + fear * 26 + abs(sin(v.t * 9 + id)) * 12, s, sin(v.t * 8 + id) * 0.6, () => sprite(c, 'l13glasses', 60, 30, 0, glasses));
+      put(c, v, x + shy, e.y - 4 + (mood === 2 ? abs(sin(v.t * 17 + id)) * 9 : sin(v.t * 2.4 + id) * 1.5), s * 1.04, side * (0.05 + fear * 0.34) + (gone ? sin(v.t * 13 + id) * 0.2 * near : 0), () => sprite(c, `bonusguard${id % 4}.${mood}`, 104, 116, v.boil + id, (g) => guard(g, SKIN[id % 4], mood)));
+      if (mood === 2) put(c, v, x + side * -10 * fear, e.y + 44 + fear * 26 + abs(sin(v.t * 9 + id)) * 12, s, sin(v.t * 8 + id) * 0.6, () => sprite(c, 'bonusglasses', 60, 30, 0, glasses));
     };
     if (one) man((p + q) / 2, sin(e.id) > 0 ? 1 : -1, e.id, clamp(w / 56, 0.7, 1)); else { if (left) man(p + 26, 1, e.id + 1); if (right) man(q - 26, -1, e.id + 2); }
     if (!v.hush && ahead > 90 && ahead < 620 && (e.id * 7) % 5 < 2 && w > 60 && spans[0][0] === p0) speak(c, v, clamp((p + q) / 2, v.camX - v.W / S / 2 + 90, v.camX + v.W / S / 2 - 90), e.y + 84, bi((mood ? MEEK : RUDE)[e.id % 4]), clamp((620 - ahead) / 90));
@@ -59,8 +59,8 @@ function crew(c: C2, v: View, b: Look, race: Race, e: Ent, t: number) {
 /** Three metres of neck, and no nerves at all. He breathes in as far as he can, then he runs. */
 function boss(c: C2, v: View, race: Race, e: Ent, near: number) {
   const w = bossOf(e, of(race).nerve) / e.r, run = w <= 0 && near > 0, left = race.me.x > e.x ? -1 : 1, mood = w < 0.12 ? 2 : w < 0.6 ? 1 : 0;
-  put(c, v, e.x + (run ? left * -(e.hi - e.lo) * 0.44 : 0), e.y + (run ? 30 + abs(sin(v.t * 15)) * 26 : 0), 1, run ? left * -0.5 : sin(v.t * 30) * 0.03 * (1 - w), () => { c.scale(run ? 1.9 : max(1, (2 * w * e.r + 24) / 68), (run ? 0.55 : 1 + (1 - w) * 0.22) * 4); c.translate(0, -6); sprite(c, `l13boss${mood}`, 104, 116, v.boil, (g) => { g.lk = 0.6; guard(g, '#ffb3c8', mood); }, 2.6); });
-  if (mood === 2) put(c, v, e.x + sin(v.t * 7) * 14, e.y + 190, 3.6, sin(v.t * 6) * 0.5, () => sprite(c, 'l13glasses', 60, 30, 0, glasses));
+  put(c, v, e.x + (run ? left * -(e.hi - e.lo) * 0.44 : 0), e.y + (run ? 30 + abs(sin(v.t * 15)) * 26 : 0), 1, run ? left * -0.5 : sin(v.t * 30) * 0.03 * (1 - w), () => { c.scale(run ? 1.9 : max(1, (2 * w * e.r + 24) / 68), (run ? 0.55 : 1 + (1 - w) * 0.22) * 4); c.translate(0, -6); sprite(c, `bonusboss${mood}`, 104, 116, v.boil, (g) => { g.lk = 0.6; guard(g, '#ffb3c8', mood); }, 2.6); });
+  if (mood === 2) put(c, v, e.x + sin(v.t * 7) * 14, e.y + 190, 3.6, sin(v.t * 6) * 0.5, () => sprite(c, 'bonusglasses', 60, 30, 0, glasses));
   const d = e.y - race.me.y; if (!v.hush && d > 200 && d < 900) speak(c, v, e.x, e.y + 230, mood ? tr('Je… je rentre le ventre !', 'I’m… I’m breathing in!') : tr('Personne. Ne. Passe.', 'Nobody. Gets. Past.'), clamp((900 - d) / 120) * 1.25);
 }
 

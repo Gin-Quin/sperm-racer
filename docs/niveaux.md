@@ -55,7 +55,7 @@ fight: { first: 1.6, layers: [
 
 - **Chaque Ovule a son caractère et ses enchaînements**, jamais ceux d'un autre niveau. `words` change ce qu'il crie, `Art.move` dessine un coup à ta façon. `shell` règle ses points de vie.
 - La première couche présente les coups, la deuxième les enchaîne, la troisième accélère et surprend. Environ la moitié des dégâts vient des enchaînements réussis.
-- Durée visée pour le joueur « moyen » : niveau 1 : 12 à 15 s, 2 : 18 s, 3 : 20 à 22 s, 4 : 28 s, 5 : 30 s, 6 : 35 s, 7 : 40 s, 8 : 42 s, 9 : 48 s, 10 : 50 s, 11 : capote 35 s puis Ovule 45 s, 12 : 50 s, 13 : pas d'Ovule.
+- Durée visée pour le joueur « moyen » : niveau 1 : 12 à 15 s, 2 : 18 s, 3 : 20 à 22 s, 4 : 28 s, 5 : 30 s, 6 : 35 s, 7 : 40 s, 8 : 42 s, 9 : 48 s, 10 : 50 s, 11 : capote 35 s puis Ovule 45 s, 12 et course bonus : pas d'Ovule.
 - Longueur des enchaînements : 1 ou 2 coups aux niveaux 1 et 2, 2 ou 3 aux niveaux 3 à 5, 3 ou 4 aux niveaux 6 à 8, 4 à 6 ensuite.
 
 ## Les nouveautés expliquées : `news`

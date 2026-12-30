@@ -28,6 +28,7 @@ interface Save {
 }
 const KEY = 'sperm-racer-1';
 /** Levels of the story, the last one included. */
+/** Twelve levels and the bonus race. */
 export const LEVELS = 13;
 const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 export const newSeed = () => Math.floor(Math.random() * 1e9);

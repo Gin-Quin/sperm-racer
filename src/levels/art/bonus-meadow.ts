@@ -1,4 +1,4 @@
-// Level 13, the last picture: a splat, and a tiny puddle in the green zone. What comes next is up to `ending` in `ui/ending.ts`, which the owner is writing.
+// The bonus race, the last picture: a splat, and a tiny puddle in the green zone. What comes next is up to `ending` in `ui/ending.ts`, which the owner is writing.
 // Sizes are in units of the final picture (400 across the screen). Whatever is close to the puddle has its own scale, so that ink stays ink at any distance.
 import { n2 } from '../../../shared/rng';
 import * as audio from '../../audio';
@@ -7,7 +7,7 @@ import { Pen, type C2, type P } from '../../draw/ink';
 import { drawSwimmer } from '../../draw/swimmer';
 import { ordinal, tr } from '../../i18n';
 import type { Race, Racer } from '../../race';
-import { bell, clamp, ease, GRASS, lerp, pad, span } from './l13-flight';
+import { bell, clamp, ease, GRASS, lerp, pad, span } from './bonus-flight';
 
 const { min, max, abs, sin, cos, exp, log, PI, floor } = Math;
 /** How long it lasts, in seconds, and how close it is: the scale that turns a puddle into something to look at. */

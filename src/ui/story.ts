@@ -1,4 +1,4 @@
-// The story: thirteen levels to leaf through with the thumb, one per page, and what each of them teaches before its first race.
+// The story: twelve levels and a bonus race to leaf through with the thumb, one per page, and what each of them teaches before its first race.
 // The race itself and its result are those of `solo.ts`.
 import * as audio from '../audio';
 import { close, keepAwake, nav, screen, show, stage, ui } from '../app';
@@ -22,6 +22,8 @@ import { mulberry } from '../../shared/rng';
 import { icon } from './icons';
 import { myGenes, mySkin, play, run } from './solo';
 
+/** « Niveau 4 », or « Course bonus ». */
+export const nameOf = (i: number) => (STORY[i].bonus ? tr('Course bonus', 'Bonus race') : tr(`Niveau ${i + 1}`, `Level ${i + 1}`));
 /** A finish in any place counts. Older saves can have gaps, so stop at the first unfinished level. */
 function lastOpen() {
   let i = 0;
@@ -68,7 +70,7 @@ function closeUp(w: number, hh: number, i: number, k: Lesson, zoom = 1) {
   }, true);
 }
 
-// ------------------------------------------------------------------ the thirteen levels
+// ------------------------------------------------------------------ the pages
 /** The page last looked at. At first, the newest open level. */
 let page = -1;
 const GRADES = [{ n: ['Facile', 'Easy'], f: '#3ed6b0' }, { n: ['Corsé', 'Spicy'], f: '#ffc93c' }, { n: ['Difficile', 'Hard'], f: '#ff7aa8' }, { n: ['Extrême', 'Extreme'], f: '#ff5d5d' }] as const;
@@ -97,7 +99,7 @@ export function chapters() {
     const status = c.locked ? tr('Bientôt', 'Coming soon') : tr('Verrouillé', 'Locked');
     const hint = c.locked ? tr('Niveau en préparation', 'Level in progress') : tr(`Termine le niveau ${i}`, `Finish level ${i}`);
     return h('div', { class: 'page', 'data-level': i + 1 }, h('button', { type: 'button', class: 'level' + (ok ? '' : ' shut'), 'aria-disabled': !ok && 'true', onclick: () => { if (dragged) return; if (i !== at) return turn(i); launch(); } },
-      h('span', { class: 'num' }, i + 1), slots[i], h('span', { class: 'grade', style: `background:${ok ? g.f : '#cfc6d8'}` }, ok && face(grade(i), 34), ok ? bi(g.n) : status),
+      h('span', { class: 'num' }, c.bonus ? '★' : i + 1), slots[i], h('span', { class: 'grade', style: `background:${ok ? g.f : '#cfc6d8'}` }, ok && face(grade(i), 34), ok ? bi(g.n) : status),
       h('b', { class: 'name' }, ok ? bi(c.name) : hint), ok && h('span', { class: 'line' }, bi(c.line)),
       ok && h('span', { class: 'bar', role: 'img', 'aria-label': tr(`${f.far} % parcourus`, `${f.far}% covered`) }, h('i', { style: `width:${f.far}%` }), h('em', null, `${f.far} %`)),
       ok && h('span', { class: 'done' }, stars(f.place ? Math.max(0, 4 - f.place) : 0), h('small', null, f.place ? `${ordinal(f.place)}, ${clock(f.time)}` : f.met ? tr('Pas encore fini', 'Not finished yet') : tr('Jamais couru', 'Never raced')), f.met && pathsOf(i)),
@@ -106,7 +108,7 @@ export function chapters() {
   const track = h('div', { class: 'track' }, pages), reel = h('div', { class: 'reel' }, track);
   const dots = STORY.map((_, i) => {
     const place = save.feats[i].place, state = i > last ? ' shut' : place > 0 && place <= 3 ? ' won' : '';
-    const label = i > last ? tr(`Niveau ${i + 1}, verrouillé`, `Level ${i + 1}, locked`) : tr(`Niveau ${i + 1}`, `Level ${i + 1}`);
+    const label = nameOf(i) + (i > last ? tr(', verrouillé', ', locked') : '');
     return h('button', { type: 'button', class: 'dot' + state, 'aria-label': label, onclick: () => turn(i) });
   });
   const prev = btn(icon('back', 24), () => turn(at - 1), 'round s', { 'aria-label': tr('Niveau précédent', 'Previous level') }), next = btn(icon('next', 24), () => turn(at + 1), 'round s', { 'aria-label': tr('Niveau suivant', 'Next level') });
@@ -148,7 +150,7 @@ function start(i: number) { const trip = storyTrip(i); save.feats[i].met = true;
 export function briefing(i: number) {
   if (!playable(i) || i > lastOpen()) return;
   const c = STORY[i], w = Math.min(132, ui.clientWidth * 0.32), hh = Math.min(132, Math.max(78, (ui.clientHeight - 410) / 3.3)); void keepAwake(false);
-  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, bi(c.name)), close(chapters)), h('p', { class: 'sm' }, h('span', { class: 'tag y' }, tr(`Niveau ${i + 1}`, `Level ${i + 1}`)), ' ', bi(c.line)),
+  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, bi(c.name)), close(chapters)), h('p', { class: 'sm' }, h('span', { class: 'tag y' }, nameOf(i)), ' ', bi(c.line)),
     h('div', { class: 'trips' }, c.news.map((k) => h('div', { class: 'trip', style: 'cursor:default', 'data-lesson': k }, h('div', { class: 'peek' }, closeUp(w, hh, i, k)), h('div', { class: 'grow' }, h('b', null, bi(LESSONS[k].n)), h('p', { style: 'font-size:15px' }, bi(LESSONS[k].d)))))),
     h('div', { class: 'row', style: 'text-align:left' }, c.bare ? h('b', { class: 'big' }, '?') : eggView(58, c.egg), h('p', { class: 'sm' }, h('b', null, c.bare ? tr('Pas d’Ovule en vue', 'No Egg in sight') : bi(hostOf({ egg: c.egg, story: c }).n)), h('br', null), howOf(makeStory(i, 1)))),
     h('div', { class: 'grow' }), btn(tr('En piste !', 'Let’s race!'), () => start(i), 'go')));
