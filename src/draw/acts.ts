@@ -23,6 +23,7 @@ export interface Art {
   /** Nobody should see this racer right now. */ hides?(r: Racer, race: Race): boolean;
   /** How big this racer is drawn, 1 as usual. */ size?(r: Racer, race: Race): number;
   /** The Egg keeps its next move to itself: neither its glove nor its weak spot shows. */ coy?(race: Race): boolean;
+  /** Another face for the Egg than the usual one (`f`: asleep, cross, furious, panic, in, blow, love, count, stare, laugh). */ face?(f: string, race: Race): string;
   /** Above everything in the race, below the display. */ over?(c: C2, v: View, race: Race, t: number): void;
   /** Takes the camera over: change `q`, and return true. */ camera?(race: Race, q: Cam, dt: number): boolean;
   // ---- on the screen (`b.k`: size of a unit when the screen is 400 wide)

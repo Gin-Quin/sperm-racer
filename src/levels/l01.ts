@@ -60,11 +60,11 @@ export class Pool implements Act {
     const z = me.dig > 0 ? null : this.zone(me.y); if (z !== this.here) { this.here = z; if (z) race.ev('mine:enter', me, z.n); }
     if (!this.wet && me.y > this.zoneOf(DECK).y0) { this.wet = true; race.ev('mine:shower', me); }
     // The letters are as keen as the player is.
-    if (me.dig <= 0 && !me.hop) L.near(me.y - 30, me.y + 430, (e) => { if (e.k !== 'nuc') return; const dx = me.x - e.x, [a, b] = L.span(me.x, e.y), far = 1 - max(0, e.y - me.y) / 430; e.x = clamp(e.x + clamp(dx, -620 * dt, 620 * dt) * (0.35 + 0.65 * far), a + 24, b - 24); if (abs(dx) < 90 && abs(e.y - me.y) < 34) e.y = me.y; });
+    const reach = max(430, me.v * 0.62); if (me.dig <= 0 && !me.hop) L.near(me.y - 30, me.y + reach, (e) => { if (e.k !== 'nuc') return; const dx = me.x - e.x, [a, b] = L.span(me.x, e.y), far = 1 - max(0, e.y - me.y) / reach; e.x = clamp(e.x + clamp(dx, -900 * dt, 900 * dt) * (0.35 + 0.65 * far), a + 24, b - 24); if (abs(dx) < 90 && abs(e.y - me.y) < 34) e.y = me.y; });
     for (const r of race.racers) { if (r.kind === 'net' || r.fin !== null) continue; this.boards(r); const s = this.riders.get(r); if (s?.air) this.fly(r, s); }
     if (me.mega > 0 && z?.n === HALL && me.y < z.y1 - 500) me.mega = max(me.mega, 0.9); // a giant for as long as there is something to knock over
-    for (const q of this.toys) { q.t += dt; q.vz -= 620 * dt; q.z += q.vz * dt; if (q.z < 0) { q.z = 0; q.vz *= -0.5; } q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.turn * dt; const [a, b] = [at(L.lo, q.y) + q.r, at(L.hi, q.y) - q.r]; if ((q.x < a && q.vx < 0) || (q.x > b && q.vx > 0)) q.vx *= -0.8; }
-    if (this.toys.length) this.toys = this.toys.filter((q) => q.t < (q.leak ? 3 : 1.5));
+    for (const q of this.toys) { q.t += dt; if (q.leak) { const f = min(1, q.t * 1.6) * (1 - exp(-5 * dt)); q.x += (me.x + sin(q.t * 5.2) * 300 - q.x) * f; q.y += (me.y + 190 - Math.cos(q.t * 4.1) * 420 - q.y) * f; q.z = 60; q.rot += 11 * dt; continue; } q.vz -= 620 * dt; q.z += q.vz * dt; if (q.z < 0) { q.z = 0; q.vz *= -0.5; } q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.turn * dt; const [a, b] = [at(L.lo, q.y) + q.r, at(L.hi, q.y) - q.r]; if ((q.x < a && q.vx < 0) || (q.x > b && q.vx > 0)) q.vx *= -0.8; }
+    if (this.toys.length) this.toys = this.toys.filter((q) => q.t < (q.leak ? 2.6 : 1.5));
   }
 
   // ---------------------------------------------------------------- the lifeguard and his boards
@@ -167,9 +167,9 @@ function lay(t: Tale) {
 
   // The biggest splash of the year, and the wave that comes with it.
   a = t.y; mood('deep', a - 40); t.part(610, 5200, (g) => {
-    for (const [u, k] of [[-0.6, DUCK], [0.6, BUOY], [-0.75, BALL], [0.75, FLAMINGO], [-0.55, CROC], [0.55, DUCK]] as const) float(g, k, u, 700 + abs(u) * 900, 44); letters(g, [0, 900], [-0.22, 1400], [0.22, 1900], [0, 2400]);
-    for (let i = 0; i < 6; i++) for (let k = 0; k <= i; k++) float(g, (i + k) % 5, (k - i / 2) * 0.27, 2850 + i * 190, 44); // a pyramid, for a giant in need of a pyramid
-    rings(g, [0, 0.12, 0], 4250, 400); mine(g, RULE, 1.14, 2100, 40, 2);
+    for (const [u, k] of [[-0.6, DUCK], [0.6, BUOY], [-0.75, BALL], [0.75, FLAMINGO], [-0.55, CROC], [0.55, DUCK]] as const) float(g, k, u, 700 + abs(u) * 900, 44); letters(g, [0, 1350], [-0.22, 1800], [0.22, 2250], [0, 2700]);
+    for (let i = 0; i < 6; i++) for (let k = 0; k <= i; k++) float(g, (i + k) % 5, (k - i / 2) * 0.27, 3130 + i * 190, 44); // a pyramid, for a giant in need of a pyramid
+    rings(g, [0, 0.12], 4500, 400); mine(g, RULE, 1.14, 2100, 40, 2);
   }); t.own(WAVE, a, a + 3000);
   // The big lane, straight for the trainee.
   mood('late'); t.curve(-240, 150, 1300, (g) => rings(g, [-0.3, -0.35, -0.2], 100, 420)); t.done();
@@ -178,7 +178,7 @@ function lay(t: Tale) {
 /** Tickles, and soap bubbles to burst. */
 export const bath: Chapter = {
   name: ['Le Petit Bain', 'The Paddling Pool'], line: ['On a pied partout.', 'You can touch the bottom everywhere.'], news: ['bank', 'ring', 'letters'],
-  theme: 0, len: 51200, diff: 0, egg: 'plain', shell: 0.62, calm: true,
+  theme: 0, len: 51200, diff: 0, egg: 'plain', shell: 0.68, calm: true,
   host: { n: ['L’Ovule Stagiaire', 'The Trainee Egg'], say: [['C’est mon premier jour !', 'It is my first day!'], ['Euh… un par un ?', 'Er… one at a time?'], ['Page 3 : « Rester calme. »', 'Page 3: “Keep calm.”'], ['J’ai pied, au moins ?', 'Can I touch the bottom?']] },
   how: ['Frétille ! C’est son premier jour, à lui aussi.', 'Wiggle! It is its first day too.'],
   fight: { first: 1.5, layers: [
@@ -186,6 +186,6 @@ export const bath: Chapter = {
     { calm: [1.4, 1.7], combos: [[['pop', 2]], ['goL', ['mash', 6]]] },
     { calm: [1.3, 1.6], combos: [['goR', ['pop', 2]], ['goL', ['mash', 7]]] },
   ], words: { mash: ['CHATOUILLE !', 'TICKLE!'], pop: ['ÉCLATE LES BULLES !', 'BURST THE BUBBLES!'] } },
-  foes: { n: 5, hard: 0, gap: [-1500, 60], wrist: [2.4, 5.2], tie: 1, pace: 0 },
+  foes: { n: 5, hard: 0, gap: [-1000, 350], wrist: [2.4, 5.2], tie: 1, pace: 0 },
   poster: 'ring', toys: [], signs: true, lay, act: (race) => new Pool(race),
 };

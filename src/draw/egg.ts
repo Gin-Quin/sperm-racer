@@ -44,7 +44,7 @@ export function inYolk(L: Level, r: Racer, t: number): [number, number, number] 
 
 export function egg(c: C2, v: View, race: Race) {
   const L = race.level, y = Y(v, L.len); if (y < -60 || y > v.H + 1400 * v.S) return;
-  const S = v.S, ex = X(v, L.cx(L.len)), ey = y - EGG_OUT * S, me = race.me, { f, heat } = faceOf(race), air = race.air, kind = L.world.egg, own = kind === 'plain' ? null : LOOK[kind], d = race.duel, col = (own ? own.skin : L.world.gold ? GOLD : SKIN)[heat], digging = me.dig > 0 && me.fin === null;
+  const S = v.S, ex = X(v, L.cx(L.len)), ey = y - EGG_OUT * S, me = race.me, { f: usual, heat } = faceOf(race), f = (artOf(race)?.face?.(usual, race) ?? usual) as Face, air = race.air, kind = L.world.egg, own = kind === 'plain' ? null : LOOK[kind], d = race.duel, col = (own ? own.skin : L.world.gold ? GOLD : SKIN)[heat], digging = me.dig > 0 && me.fin === null;
   const jolt = digging ? Math.min(3, me.rate * 0.28) * Math.sin(v.t * 61) : 0, puff = air > 0 ? air * 0.055 : air * 0.03 + (d.on && (d.move === 'pop' || d.move === 'beat') ? 0.035 : 0), beat = 1 + Math.sin(v.t * (2.2 + heat * 2.4)) * 0.01 + puff;
   if (race.woke !== null) rays(c, v, ex, ey, race, heat);
   c.save(); c.translate(ex + jolt * S, ey); c.scale(beat, beat);
