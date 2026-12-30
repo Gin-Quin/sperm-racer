@@ -166,7 +166,7 @@ export class Race {
   /** Picket lines: the last one that saw the player coming, and how many were dodged. */
   private seen: Ent | null = null; slipped = 0;
   private near = false; private shell: number; private gale = false; private swept = 0;
-  /** Seconds left of a very short stop, on big moments. */ freeze = 0; private grace = 0; private lastTouch = -9;
+  /** Seconds left of a very short stop, on big moments. */ freeze = 0; /** Seconds before rivals may shove the player again. */ grace = 0; private lastTouch = -9;
   private emit: (e: Ev) => void;
   private send: (e: GameEvent) => void;
 
