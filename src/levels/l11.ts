@@ -82,7 +82,7 @@ export const LIMIT = 39, TOUGH = 740, LAST = 0.04;
 /** A slip: energy it costs, in seconds. Rivals: share of the work they do over the whole time. What a good answer is worth, compared with an Egg. */
 const SLIP = 1.3, HELP = 0.17, WORTH = 0.95, BACK = 310;
 /** Whoever has been through the wall fears nothing any more: how often the blows of the rivals count double against the Egg. Some days the whole pack is on fire, some days it has slept badly. */
-const FORM = [0, 3.6];
+const FORM = [0.1, 3.8];
 const SPOTS = [-86, 86, -142, 142, -196, 196, -246, 246, -290, 290];
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
