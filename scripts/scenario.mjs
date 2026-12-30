@@ -5,10 +5,12 @@ const tap = (p, n, exact = false) => p.getByRole('button', { name: n, exact }).f
 const go = (p) => p.waitForFunction(() => G.stage.mode === 'race' && G.stage.race.t > 0.5, null, { timeout: 15000 }), feat = (p, i) => p.evaluate((i) => G.save.feats[i], i), level = (p) => p.evaluate(() => G.stage.race.level.world.story?.id);
 /** A real finger across the screen. */
 const swipe = async (p, dx, step = 16) => { const c = await p.context().newCDPSession(p), pt = (x) => [{ x, y: 300 }]; await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(195) }); for (let i = 1; i <= 8; i++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(195 + (dx * i) / 8) }); await p.waitForTimeout(step); } await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(700); };
-const story = async (name, save, fn, o) => { const p = await phone(b, { dpr: 1, ...o }); try { await boot(p, save, url); await fn(p); } catch (e) { ok(false, name + ': ' + e.message.split('\n')[0]); await p.screenshot({ path: `shots/fail-story-${name}.png` }).catch(() => 0); } ok(!p.errs.length, name + ': no page errors ' + [...new Set(p.errs)].slice(0, 3)); await p.context().close(); };
+/** Four phones at a time: more would starve each other. */
+let busy = 0; const wait = [], seat = () => busy < 4 ? (busy++, Promise.resolve()) : new Promise((r) => wait.push(r)), leave = () => { const r = wait.shift(); if (r) r(); else busy--; };
+const story = async (name, save, fn, o) => { await seat(); const p = await phone(b, { dpr: 1, ...o }); try { await boot(p, save, url); await fn(p); } catch (e) { ok(false, name + ': ' + e.message.split('\n')[0]); await p.screenshot({ path: `shots/fail-story-${name}.png` }).catch(() => 0); } ok(!p.errs.length, name + ': no page errors ' + [...new Set(p.errs)].slice(0, 3)); await p.context().close(); leave(); };
 await Promise.all([
   story('leaf', player(), async (p) => {
-    await tap(p, 'Scénario'); ok(await front(p, 1) && await p.locator('.level').count() === 13, 'thirteen levels, the first one in front'); await p.waitForTimeout(400);
+    await tap(p, 'Scénario'); ok(await front(p, 1) && await p.locator('.level').count() === 13, 'twelve levels and the bonus race, the first one in front'); await p.waitForTimeout(400);
     ok(await p.locator('.level:not(.shut)').count() === 1 && await p.locator('.shut .view').evaluateAll((views) => views.length === 12 && views.every((v) => v.textContent === '?')) && !await p.locator('.shut :is(canvas, .line, .bar, .done, .loot)').count(), 'only level 1 is revealed, with no spoilers on locked cards');
     await swipe(p, -170); ok(await front(p, 2), 'a drag turns one page'); await swipe(p, 170); ok(await front(p, 1), 'and back'); await swipe(p, -45, 4); ok(await front(p, 2), 'a short flick is enough'); await swipe(p, -30, 45); ok(await front(p, 2) && await lessons(p) === 0, 'a hesitation changes nothing'); await swipe(p, 60, 4); await swipe(p, 120); ok(await front(p, 1), 'the first page is the end of the row'); await tap(p, 'Niveau suivant'); ok(await front(p, 2), 'arrows too'); await p.locator('.dot').nth(10).click(); ok(await front(p, 11), 'a dot goes straight to level 11'); await p.waitForTimeout(700);
     ok(await p.locator('.page.front .level').isDisabled() && await p.getByRole('button', { name: 'En piste' }).isDisabled() && await p.getByRole('button', { name: 'Les nouveautés' }).isDisabled(), 'a locked card cannot start a race or show lessons');
@@ -27,7 +29,7 @@ await Promise.all([
     await tap(p, 'En piste'); await tap(p, 'En piste'); await go(p); await finish(p);
     await p.getByRole('button', { name: /Faire évoluer/ }).waitFor({ timeout: 40000 });
     ok(await p.evaluate(() => G.current().todo[0].cat === 'mouth'), 'the evolution matches the card');
-    await p.evaluate(() => G.chapters()); ok(await p.locator('[data-level="12"] .level').isEnabled(), 'finishing level 11 opens the last one');
+    await p.evaluate(() => G.chapters()); ok(await p.locator('[data-level="12"] .level').isEnabled(), 'finishing level 11 opens the last level');
   }),
   story('fourth', player(), async (p) => {
     await tap(p, 'Scénario'); await tap(p, 'En piste'); await tap(p, 'En piste'); await go(p);

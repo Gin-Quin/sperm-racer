@@ -13,13 +13,13 @@ import { Level } from '../level';
 import { makeRacer, Race } from '../race';
 import { afterRace, PODIUM, rewardOf, soloBots, tours, trackOf, trips, type Guest, type Trip } from '../solo';
 import { allCoins, current, levelOf, logged, maxed, meetEgg, mutationsDue, newSeed, persist, save } from '../store';
-import { STORY, storyBots } from '../story';
+import { FINALE, storyBots } from '../story';
 import { EGG_TXT, LATE, ruleOf, SHAPE_TXT, TWIST_TXT } from '../text';
 import { CIRCUITS, COINS, PLACES, TUNE_OF } from '../world';
 import { ending } from './ending';
 import { lazySwitch, moves } from './extras';
 import { syncShelf } from './share';
-import { chapters, storyBack } from './story';
+import { chapters, nameOf, storyBack } from './story';
 import { create, evolve, mutate } from './workshop';
 import { tutorial } from './tutorial';
 import { unpackGenome } from '../../shared/genes';
@@ -89,8 +89,8 @@ export function run(t: Trip, guests: Guest[] = []) {
   const race = new Race({ level: trackOf(t), racers, emit: stage.handle }), W = t.world; if (race.stunts) race.stunts.had = save.coins[W.circuit ?? -1] ?? 0;
   if (W.story) { race.ways = save.feats[W.story.id].ways ?? 0; race.farthest = save.feats[W.story.id].fly ?? 0; }
   let end = 0, late = 0; stage.begin(race); stage.podium = PODIUM; audio.play(W.story?.tune ?? TUNE_OF[W.theme]);
-  const intro = introOf(W.story ? tr(`Niveau ${W.story.id + 1}`, `Level ${W.story.id + 1}`) : W.gold ? tr('Ovule en or', 'Golden egg') : '', bi(W.name), ruleOf(W)); show(pauseUi(() => over(t, race, guests))); ui.append(intro);
-  const done = () => race.racers.filter((x) => x.fin !== null).length, art = artOf(race), last = W.story?.id === STORY.length - 1;
+  const intro = introOf(W.story ? nameOf(W.story.id) : W.gold ? tr('Ovule en or', 'Golden egg') : '', bi(W.name), ruleOf(W)); show(pauseUi(() => over(t, race, guests))); ui.append(intro);
+  const done = () => race.racers.filter((x) => x.fin !== null).length, art = artOf(race), last = W.story?.id === FINALE;
   const leave = () => { stage.onTick = null; if (last && me.fin !== null) ending(() => over(t, race, guests)); else over(t, race, guests); };
   stage.onTick = (_, dt) => {
     if (intro.isConnected && race.t > -0.25) intro.remove();
@@ -116,7 +116,7 @@ function over(t: Trip, race: Race, guests: Guest[]) {
   persist(); audio.play(-1); backdropRace(t);
   const third = race.racers.filter((r) => r.fin !== null).sort((x, y) => x.fin! - y.fin!)[PODIUM - 1], gap = me.fin !== null && third ? me.fin - third.fin! : 0, next = () => play(guests, !tale);
   const wig = race.peak.toFixed(1), stats = [flown > 0 && tr(`Un vol de ${flown} m${soar ? '' : `, record : ${past} m`}`, `A flight of ${flown} m${soar ? '' : `, best: ${past} m`}`), me.fin !== null && tr(`${clock(me.fin)}, pointe à ${top} km/h${fell.speed ? ', son record' : ''}`, `${clock(me.fin)}, top speed ${top} km/h${fell.speed ? ', its best ever' : ''}`), race.peak > 0 && !tale?.bare && tr(`Face à l’Ovule : jusqu’à ${wig.replace('.', ',')} frétillements par seconde${fell.rate ? ', son record' : ''}`, `Against the Egg: up to ${wig} wiggles per second${fell.rate ? ', its best ever' : ''}`), [me.letters > 0 && tr(`${me.letters} lettre${me.letters > 1 ? 's' : ''}`, `${me.letters} letter${me.letters > 1 ? 's' : ''}`), me.babies > 0 && tr(`${me.babies} petit${me.babies > 1 ? 's' : ''} à bon port`, `${me.babies} little one${me.babies > 1 ? 's' : ''} brought home`), race.best > 1 && tr(`${race.best} ricochets d’affilée`, `${race.best} ricochets in a row`)].filter(Boolean).join(', ')].filter(Boolean) as string[];
-  const grief = artOf(race)?.grief, card = h('div', { class: 'paper mid center' }, tale && h('span', { class: 'tag' }, tr(`Niveau ${tale.id + 1} : ${feat!.far} %`, `Level ${tale.id + 1}: ${feat!.far}%`), feat!.far > was && was > 0 && tr(', record', ', new best')), race.lost ? h('h2', null, bi(grief?.n ?? ['Perdu…', 'Lost…'])) : h('div', { class: 'big pop' }, ordinal(me.rank)), h('h3', null, race.lost ? bi(pick(Math.random, grief?.d ?? LATE)) : won ? (me.rank === 1 ? tr('Personne devant. Que des regrets derrière.', 'Nobody ahead. Only regrets behind.') : tr('Sur le podium. L’évolution hausse un sourcil.', 'On the podium. Evolution raises an eyebrow.')) : bi(pick(Math.random, LATE))),
+  const grief = artOf(race)?.grief, card = h('div', { class: 'paper mid center' }, tale && h('span', { class: 'tag' }, tr(`${nameOf(tale.id)} : ${feat!.far} %`, `${nameOf(tale.id)}: ${feat!.far}%`), feat!.far > was && was > 0 && tr(', record', ', new best')), race.lost ? h('h2', null, bi(grief?.n ?? ['Perdu…', 'Lost…'])) : h('div', { class: 'big pop' }, ordinal(me.rank)), h('h3', null, race.lost ? bi(pick(Math.random, grief?.d ?? LATE)) : won ? (me.rank === 1 ? tr('Personne devant. Que des regrets derrière.', 'Nobody ahead. Only regrets behind.') : tr('Sur le podium. L’évolution hausse un sourcil.', 'On the podium. Evolution raises an eyebrow.')) : bi(pick(Math.random, LATE))),
     beastView(170, 138, () => b.pack, { pad: 4 }), stats.map((s, i) => h('p', { class: i ? 'sm' : '' }, s)), !won && race.short >= 1 && h('p', null, h('span', { class: 'tag' }, tr(`À ${Math.round(race.short)} m du podium`, `${Math.round(race.short)} m short of the podium`))), !won && !flown && gap > 0 && h('p', null, h('span', { class: 'tag' }, tr(`À ${gap.toFixed(1).replace('.', ',')} s du podium`, `${gap.toFixed(1)} s short of the podium`))),
     soar && past > 0 && h('span', { class: 'tag y' }, tr(`Record de vol battu de ${flown - past} m`, `Longest flight beaten by ${flown - past} m`)),
     record && !flown && best !== null && h('span', { class: 'tag y' }, tr(`Record battu de ${(best - me.fin!).toFixed(1).replace('.', ',')} s`, `Best time beaten by ${(best - me.fin!).toFixed(1)} s`)),

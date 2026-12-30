@@ -58,7 +58,7 @@ export class Stage {
   private hudHot: Record<string, number> = {}; private rel: Racer | null = null;
   topSpeed = 0; /** No letters on this track: nothing to collect, nothing to show. */ private lettered = true;
   /** When the alarm went off, and what the Egg was doing a moment ago. */
-  private warned = -9; private lungs = 0;
+  private warned = -9; /** When the word for the speed high was last shown: once in a while is enough. */ private high = -99; private lungs = 0;
   /** Moves answered since the page was opened: the ghost thumb stops showing what is known. */
   private known: Partial<Record<MoveKind, number>> = {};
   private letters = [0, 0, 0, 0]; private chain = 0; private path: [number, number][] = []; private streak = 0; private speedSeen = 0;
@@ -87,7 +87,7 @@ export class Stage {
   // ---------------------------------------------------------------- setup
   attract(race: Race) { this.begin(race); audio.egg(null); this.mode = 'attract'; race.t = 0; this.thumb.enabled = false; hold(false); }
   begin(race: Race) {
-    this.race = race; this.lettered = race.tuto || !race.level.world.story || race.level.ents.some((e) => e.k === 'nuc'); this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3, top: false }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
+    this.race = race; this.lettered = race.tuto || !race.level.world.story || race.level.ents.some((e) => e.k === 'nuc'); this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3, top: false }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.high = -99; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
     this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true); audio.egg(race.tuto || race.level.world.circuit !== undefined || race.level.world.story?.bare ? null : race.level.world.egg); // the tune of a circuit has its own ending
   }
   spectate(r: Racer | null) { this.rel = r; }
@@ -138,7 +138,7 @@ export class Stage {
       case 'slipped': if (!e.a) { f.near(); this.pop(tr('Passé !', 'Slipped through!'), '#8ee06a'); } break;
       case 'near': f.near(); this.burst(e.x, e.y, 3, ['#fff'], 200, 3); break;
       case 'perfect': f.perfect(); this.pop(tr('Esquive parfaite !', 'Perfect dodge!'), '#8ee06a', true); this.burst(e.x, e.y, 14, ['#8ee06a', '#fff'], 260, 5, 1); break;
-      case 'transe': if (me) { f.transe(); this.pop(tr('IVRESSE !', 'SPEED HIGH!'), '#ff7aa8', true); this.flashIt('#ffc93c', 0.35); } break;
+      case 'transe': if (me) { f.transe(); if (this.t - this.high > 25 && e.r!.dig <= 0) { this.high = this.t; this.pop(tr('IVRESSE !', 'SPEED HIGH!'), '#ff7aa8', true); } this.flashIt('#ffc93c', 0.35); } break;
       case 'cannon': f.ring(); this.pop(tr('Départ canon !', 'Rocket start!'), '#ffc93c', true); break;
       case 'relaunch': if (me) { f.relaunch(); this.shake = Math.max(this.shake, 3); this.burst(e.x, e.y - 30, 8, ['#ffe45c', '#ff8a3c', '#fff'], 260, 5); } break;
       case 'stretch': f.stretch(); this.pop(tr('Dernière ligne droite !', 'Final stretch!'), '#ffe45c', true); break;
@@ -331,7 +331,7 @@ export class Stage {
     this.bubbles = this.bubbles.filter((b) => b.t < 2.4);
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     if (this.flash > 0) { c.globalAlpha = this.flash; c.fillStyle = this.flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    if (this.mode === 'race') { this.thumbTrail(); this.hud(r, boil); this.cover(r, boil); }
+    if (this.mode === 'race') { if (!r.lost) this.thumbTrail(); this.hud(r, boil); this.cover(r, boil); }
   }
 
   private particles(v: View, dt: number) {
@@ -486,7 +486,7 @@ export class Stage {
 
   /** Pop-ups and the line of comment, over everything else. */
   private words(r: Race, k: number, top: number, siege: boolean) {
-    const c = this.c, W = this.W, H = this.H; let py = H * (siege ? (artOf(r)?.coy?.(r) ? 0.63 : 0.31) : r.tuto ? 0.43 : 0.3); const busy = this.t - this.warned < 2.4; for (const q of this.pops) { q.t += 1 / 60; const a = Math.min(1, (1.25 - q.t) * 3.4), s = (q.big ? 32 : 21) * k * (1 + Math.max(0, 0.14 - q.t) * 2.6); if (a > 0 && !busy) { c.globalAlpha = a; this.text(q.s, W / 2, py - q.t * 24, s, { f: q.c, w: W - 40 * k }); } py -= (q.big ? 52 : 40) * k; }
+    const c = this.c, W = this.W, H = this.H; let py = H * (siege ? (artOf(r)?.coy?.(r) ? 0.63 : (r.duel.on && r.duel.phase !== 'calm' ? 0.47 : 0.31)) : r.tuto ? 0.43 : 0.3); const busy = this.t - this.warned < 2.4 || !!this.banner; for (const q of this.pops) { q.t += 1 / 60; const a = Math.min(1, (1.25 - q.t) * 3.4), s = (q.big ? 32 : 21) * k * (1 + Math.max(0, 0.14 - q.t) * 2.6); if (a > 0 && !busy) { c.globalAlpha = a; this.text(q.s, W / 2, py - q.t * 24, s, { f: q.c, w: W - 40 * k }); } py -= (q.big ? 52 : 40) * k; }
     c.globalAlpha = 1; this.pops = this.pops.filter((q) => q.t < 1.25);
     if (this.toast.t > 0 && this.toast.s && !this.fork && (!busy || this.toast.top)) { c.globalAlpha = Math.min(1, this.toast.t * 2.4); c.font = `700 ${13.5 * k}px ${BODY}`; const w = Math.min(W - 24, c.measureText(this.toast.s).width + 26 * k), y = siege ? H - 34 * k : busy ? H * 0.27 + 92 * k : top + 124 * k; c.fillStyle = INK; c.beginPath(); c.roundRect(W / 2 - w / 2, y - 14 * k, w, 28 * k, 14 * k); c.fill(); this.text(this.toast.s, W / 2, y + 1, 13.5 * k, { font: BODY, lw: 0, f: '#ffe9d2', w: w - 20 * k }); c.globalAlpha = 1; }
   }
@@ -547,7 +547,7 @@ export class Stage {
   }
 
   /** A ghost thumb showing the gesture to copy. */
-  private ghost(g: Guide, x: number, y: number, k: number) {
+  ghost(g: Guide, x: number, y: number, k: number) {
     const at = (t: number): [number, number, number] => {
       switch (g) {
         case 'wiggle': return [Math.sin(t * 8) * 62, Math.sin(t * 16) * 5, 1];

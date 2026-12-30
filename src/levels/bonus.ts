@@ -1,5 +1,5 @@
-// 13. The Home Straight. A whole level spent going up towards the light, faster and faster, past doormen who only step aside for those who charge at them.
-// Nobody waits at the end: the track runs into the open air. Everybody takes off, flies, and lands in the grass of the opening film. The pictures are in `art/l13.ts`.
+// The bonus race, open once the last level is finished: The Home Straight. A whole level spent going up towards the light, faster and faster, past doormen who only step aside for those who charge at them.
+// Nobody waits at the end: the track runs into the open air. Everybody takes off, flies, and lands in the grass of the opening film. The pictures are in `art/bonus.ts`.
 import type { Act } from '../acts';
 import type { G } from '../generate';
 import type { Ent } from '../level';
@@ -181,7 +181,7 @@ function lay(t: Tale) {
 
 export const sprint: Chapter = {
   name: ['La Dernière Ligne Droite', 'The Home Straight'], line: ['« Droite », c’est vite dit.', '“Straight” is a strong word.'], news: ['crew'],
-  theme: 9, dress: SHAFT, len: 87400, diff: 0.9, egg: 'plain', shell: 1, bare: true, how: ['Fonce, et ne te retourne pas.', 'Charge, and do not look back.'],
+  theme: 9, dress: SHAFT, len: 87400, diff: 0.9, egg: 'plain', shell: 1, bare: true, bonus: true, how: ['Fonce, et ne te retourne pas.', 'Charge, and do not look back.'],
   foes: { n: 9, hard: 0.9, gap: [-600, 900], wrist: [8, 10.5], tie: 0, pace: 0.16 },
   poster: 'crew', toys: [], lay, act, where: (l, k) => { const e = k === 'crew' && l.ents.find((q) => q.k === 'own'); return e ? [e.x, e.y] : null; },
 };

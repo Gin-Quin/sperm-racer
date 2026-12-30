@@ -30,6 +30,7 @@ export interface Chapter {
   /** Where one of its own novelties can be seen on the track, for the pictures of the lessons and of the card. */ where?(l: Level, k: Lesson): [number, number] | null;
   /** Rules that only this level has (see `acts.ts`). Its pictures are in `art/`. */ act?(race: Race): Act;
   /** Nobody waits at the end: the finish is up to `act`. */ bare?: boolean;
+  /** Not a level of the story: a race on the house, open once the last level is finished. */ bonus?: boolean;
   /** Kept for later: no track, no Egg, no rivals. */ locked?: boolean;
 }
 export const SOFT = ['hoops', 'babies'], WILD = ['hoops', 'babies', 'bumps', 'suds', 'strand', 'drift'];

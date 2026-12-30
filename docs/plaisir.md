@@ -33,6 +33,9 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **La remontée** : dépasser beaucoup de monde en peu de temps, juste après un passage raté par le peloton.
 - **Le rythme** : des obstacles posés sur une cadence régulière, que le pouce finit par « danser » (Thumper, Geometry Dash).
 - **Voler** : quitter le sol, un court silence, puis un gros impact à la réception (Mario Kart 8, Trackmania).
+- **Les rivaux deviennent des alliés** : pendant un court moment, tout le monde pousse contre le même mur, puis la course reprend de plus belle. On se retourne vers ceux que l'on combattait, et la victoire est commune (la capote du niveau 11).
+- **Tendre puis lâcher** : reculer pour prendre son élan, sentir la résistance, lâcher au bon moment. Plus l'attente est tendue, plus la détente fait plaisir.
+- **Le silence avant et après** : couper la musique une seconde avant un combat, ou juste avant l'explosion, la rend deux fois plus forte.
 - **La foule** : on ne court pas seul ; les rivaux prennent les mêmes pièges, et on les voit se tromper.
 - **La dernière ligne droite** : la fin de la piste accélère toujours, l'arrivée face à l'Ovule doit être un choc.
 - **L'apprentissage** : une idée se rencontre seule et sans risque, puis deux fois de plus près, puis mêlée à ce que l'on connaît déjà, puis retournée.
@@ -41,9 +44,20 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le dernier moment** : un danger annoncé, qui choisit sa place puis ne la change plus. Plus on s'écarte tard, plus la récompense est grosse. Esquiver devient un pari, pas une corvée (niveau 9 : « À UN POIL ! »).
 - **La règle apprise, puis trahie** : le joueur découvre un refuge, s'en sert deux fois, s'y croit en sécurité ; à la fin, le refuge cède, et tout le monde crie. Une seule fois par niveau, jamais sans une autre issue (niveau 9 : le globule blanc ne passe pas par les petits trous, jusqu'au jour où il passe).
 - **Le monstre avant le monstre** : une ombre, un aileron, des passants qui fuient dans l'autre sens, un cœur qui bat. L'attente fait la moitié de la peur, et du rire.
-- **Faire peur** : foncer, et voir le décor s'écarter, affolé. La vitesse devient une clé : plus on ose, plus la porte s'ouvre (videurs du niveau 13).
-- **Le contraste des silences** : tout faire monter jusqu'à saturer, couper d'un coup le bruit et la lumière, puis laisser la musique s'ouvrir (décollage du niveau 13).
-- **Changer d'échelle** : découvrir, d'un seul recul continu, à quel point on est minuscule (fin du niveau 13).
+- **Faire peur** : foncer, et voir le décor s'écarter, affolé. La vitesse devient une clé : plus on ose, plus la porte s'ouvre (videurs de la course bonus).
+- **Le contraste des silences** : tout faire monter jusqu'à saturer, couper d'un coup le bruit et la lumière, puis laisser la musique s'ouvrir (décollage de la course bonus).
+- **La fronde** : perdre une seconde à tourner pour repartir beaucoup plus vite. Le jeu lâche tout seul au bon endroit (personne n'est puni) ; qui lâche lui-même au millimètre s'envole jusqu'à la suivante, et la chaîne s'emballe. Facile à réussir, long à réussir parfaitement (planètes du niveau 7).
+- **Le même geste, en géant** : apprendre un petit geste, puis le retrouver à l'échelle d'une station spatiale, au moment le plus spectaculaire du niveau (le satellite du niveau 7 est une planète de plus, en cent fois plus gros).
+- **Donner la force juste avant les quilles** : les lettres du géant sont placées en ligne droite à la fin d'une chute, et la salle à tout renverser commence là où elles finissent (billard du niveau 7).
+- **Le frôlement compté** : passer à un cheveu de quelqu'un vaut ×1, puis ×2, puis ×3 tant que l'on ne touche personne et que l'on ne traîne pas. La foule n'est plus un mur à éviter, c'est elle que l'on cherche (niveau 8).
+- **La foule pour plancher** : ce qui bouchait le passage devient ce qui porte. On rebondit de dos en dos, de plus en plus vite, et rater ne coûte que de la hauteur (niveau 8).
+- **Le vide après la foule** : dépasser enfin celle que tout le monde attend, et n'avoir plus personne devant. Une ligne droite vide n'est grisante que si l'on vient d'être serré (niveau 8).
+- **Le décor en musique** : tous les obstacles bougent sur le même temps, et chaque passage réussi joue la note suivante. Huit notes font une gamme et une récompense ; un choc la recommence. Le joueur finit par écouter la piste (niveau 6 : les tiroirs).
+- **Le gag qui revient à la fin** : une chose sans importance donnée au départ, rappelée deux ou trois fois en route, trouve son sens au tout dernier instant (niveau 6 : le ticket n° 4 812, enfin appelé quand l'Ovule cède).
+- **Le lieu qui respire** : le même endroit est tantôt un lac immense, tantôt un réseau de chenaux, et ce qui était un mur devient la voie la plus rapide. On voit toujours à l'avance ce qui va changer (la vase se devine sous l'eau avant de sortir), et le changement a lieu sous les yeux du joueur, jamais dans son dos (marées du niveau 5).
+- **Tout le peloton dans la même galère** : un événement ramasse tout le monde d'un coup, premiers et derniers, et remet la course à zéro dans la joie. Bien se placer donne de l'avance, rater ne fait que boire la tasse (grande vague du niveau 5).
+- **Récompenser le bon côté du danger** : un sillage visible montre où passer, juste derrière ce qui bouge. Le joueur cesse de fuir le danger et se met à le chercher, en série (« DERRIÈRE ! ×3 », niveau 5).
+- **Le visage du ciel** : un seul personnage, toujours visible, dont l'humeur annonce ce qui vient. À la fin, on découvre que c'était l'Ovule (la lune du niveau 5).
 - **L'élan partagé** : après les pièges et la solitude, tout le monde se range derrière le joueur, la foule prend une forme (un cœur, puis une flèche dont il est la pointe) et ouvre ensemble ce que personne n'ouvrait seul (niveau 12).
 - **Un seul doigt, deux effets contraires** : appuyer pour piquer, lâcher pour monter. Compris en une seconde, jamais fini d'apprendre, et la distance affichée en grand donne envie de recommencer (vol plané du niveau 12).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
@@ -77,8 +91,7 @@ Le jeu était trop facile. Taux de podium visés avec les joueurs simulés (`bun
 | 8 et 9 | 0 à 5 % | 20 à 30 % | 50 à 60 % | 90 % |
 | 10 | 0 % | 5 à 15 % | 30 à 40 % | 75 % |
 | 11 | 0 % | 0 % | 10 à 20 % | 40 à 50 % |
-| 12 | 0 % | 0 % | 5 à 12 % | 30 à 40 % |
-| 13 | 0 % | 0 % | 0 à 8 % | 20 à 30 % |
+| 12 et course bonus | 0 % | 0 % | 0 à 8 % | 20 à 30 % |
 
 Terminer un niveau, même dernier, ouvre le suivant : la difficulté porte sur le podium, jamais sur le droit d'avancer. La seule défaite définitive est celle de la capote.
 
