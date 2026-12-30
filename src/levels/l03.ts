@@ -170,7 +170,7 @@ const up = (t = 1.25): Step => ({ m: 'up', t, w: 0.55 }), dodge = (m: 'goL' | 'g
 
 export const snack: Chapter = {
   name: ['Le Goûter à Ressorts', 'The Bouncy Snack'], line: ['Même le flan rebondit.', 'Even the custard bounces.'], news: ['bubble', 'bumper', 'tramp'],
-  theme: 6, len: 67900, diff: 0, egg: 'plain', shell: 1.12, calm: true,
+  theme: 6, len: 67900, diff: 0, egg: 'plain', shell: 1.04, calm: true,
   host: { n: ['L’Ovule gourmand', 'The Greedy Egg'], say: [['J’ai encore faim !', 'Still hungry!'], ['Y’a du rab ?', 'Any seconds?'], ['Une toute petite part…', 'Just a tiny slice…'], ['C’est moi, la bosse, là ?', 'Is that bump me?'], ['Boing.', 'Boing.']] },
   how: ['Il saute : fais-le rebondir !', 'It jumps: bounce it back!'],
   fight: { first: 1.5, gain: 1, layers: [
