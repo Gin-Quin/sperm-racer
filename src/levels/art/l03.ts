@@ -72,7 +72,7 @@ function face(p: Pen, y: number, joy: boolean) {
   for (const s of [-1, 1]) p.blob(s * 32, y + 10, 7, 4.6, { f: '#ff9ab5', s: false, a: 0.8 });
 }
 function thing(c: C2, v: View, _b: unknown, race: Race, e: Ent, t: number) {
-  if (e.a === ALMOND) return; const me = race.me, q = e.tt ? t - e.tt : 9;
+  if (e.a === ALMOND || Math.abs(e.x - v.camX) > v.W / v.S / 2 + 130 || e.y < lowest(v) - 110 || e.y > highest(v) + 110) return; const me = race.me, q = e.tt ? t - e.tt : 9;
   if (e.a === 1) {
     const x = treatX(e, t), w = jelly(q) * 0.3, idle = Math.sin(t * 4 + e.id) * 0.025, A = snack(race), aim = me.dig <= 0 && me.hop && Math.abs(me.hop.y1 - e.y) < 3 && !!A.zone(e.y, CLOTH);
     put(c, v, x, e.y, e.r / 62, Math.sin(t * 2.3 + e.id) * 0.05, () => { c.fillStyle = 'rgba(32,18,63,.22)'; c.beginPath(); c.ellipse(6, 14, 76, 72, 0, 0, 7); c.fill(); if (aim) { const z = 1.2 + 0.06 * Math.sin(v.t * 13); c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 0, 74 * z, 71 * z, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = GOLD; c.beginPath(); c.ellipse(0, 0, 66 * z, 63 * z, 0, 0, 7); c.fill(); } c.scale(1 + w + idle, 1 - w - idle); sprite(c, `l03t${e.b}${q < 0.9 ? 'j' : ''}`, 170, 170, v.boil + e.id, (p) => TREATS[e.b](p, q < 0.9)); if (A.lift === e.y && (A.floors.get(me) ?? 0) >= FINE - 1 && e.y >= me.y) { const z = 1 + 0.14 * Math.sin(v.t * 15); c.rotate(v.t * 1.5); c.scale(z, z); sprite(c, 'l03star', 90, 90, v.boil, (p) => p.star(0, 0, 34, { f: '#fff', lw: 6, in: 0.5 })); } });
@@ -93,8 +93,8 @@ function straw(c: C2, v: View, race: Race, z: Zone) {
   for (const s of [-1, 1]) { const B = s < 0 ? L.lo : L.hi, edge = (o: number, rev = false) => { const n = Math.ceil((y1 - y0) / 60); for (let i = 0; i <= n; i++) { const y = y0 + ((y1 - y0) * (rev ? n - i : i)) / n; c.lineTo(X(v, at(B, y) + s * o), Y(v, y)); } };
     c.beginPath(); edge(-3); edge(wide, true); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.save(); c.clip(); c.fillStyle = '#ff86b8'; c.beginPath(); for (let y = Math.floor(y0 / 150) * 150 - 150; y < y1; y += 150) { const x = at(B, Math.max(z.y0, y)), a = s * 90; c.moveTo(X(v, x - a), Y(v, y)); c.lineTo(X(v, x + a), Y(v, y + 90)); c.lineTo(X(v, x + a), Y(v, y + 165)); c.lineTo(X(v, x - a), Y(v, y + 75)); c.closePath(); } c.fill(); c.restore();
     c.strokeStyle = INK; c.lineWidth = 7 * S; c.beginPath(); edge(-3); c.stroke(); c.beginPath(); edge(wide); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 8 * S; c.beginPath(); edge(wide * 0.62); c.stroke(); }
-  // Where it all comes out
-  if (z.y1 < y1 + 1) { const y = z.y1, x0 = at(L.lo, y) - wide - 8, x1 = at(L.hi, y) + wide + 8; new Pen(c, 5, v.boil).poly([[X(v, x0), Y(v, y + 26)], [X(v, x1), Y(v, y + 26)], [X(v, x1), Y(v, y - 22)], [X(v, x0), Y(v, y - 22)]], { f: '#ff86b8', lw: 7 * S }); path(c, v, L, y - 26, y + 30, -4); c.fillStyle = '#ffe25e'; c.fill(); }
+  // Both ends of it
+  for (const y of [z.y0, z.y1]) { if (y < y0 - 1 || y > y1 + 1) continue; const x0 = at(L.lo, y) - wide - 8, x1 = at(L.hi, y) + wide + 8; new Pen(c, 5, v.boil).poly([[X(v, x0), Y(v, y + 26)], [X(v, x1), Y(v, y + 26)], [X(v, x1), Y(v, y - 22)], [X(v, x0), Y(v, y - 22)]], { f: '#ff86b8', lw: 7 * S }); path(c, v, L, y - 26, y + 30, -4); c.fillStyle = '#ffe25e'; c.fill(); }
   c.restore();
 }
 
@@ -115,7 +115,7 @@ function cake(c: C2, v: View, race: Race, z: Zone, t: number) {
 // ------------------------------------------------------------------ THE flan
 function flan(c: C2, v: View, race: Race, t: number) {
   const A = snack(race), z = A.flan, S = v.S, y = z.y0 + 625, x = race.level.cx(y); if (y + 800 < lowest(v) || y - 800 > highest(v)) return;
-  let w = 0.03 * Math.sin(t * 2.6); for (const f of A.flops) w += jelly(t - f.t, 1.5) * 0.07 * f.big; const lean = Math.sin(t * 1.9) * 34, p = new Pen(c, 11, v.boil, INK, 1.2), at_ = (o: number, up: number, k: number, f: () => void) => { c.save(); c.translate(X(v, x + lean * o), Y(v, y + up)); c.scale((1 + w * (0.5 + k)) * S, (1 - w * (0.5 + k)) * S); f(); c.restore(); }, flute = (r: number, d: number): P[] => Array.from({ length: 44 }, (_, i) => { const a = (i / 44) * Math.PI * 2, q = r + (i % 2 ? d : -d); return [Math.cos(a) * q, Math.sin(a) * q * 0.98]; });
+  let w = 0.03 * Math.sin(t * 2.6); for (const f of A.flops) w += jelly(t - f.t, 1.5) * 0.056 * f.big; const lean = Math.sin(t * 1.9) * 34, p = new Pen(c, 11, v.boil, INK, 1.2), at_ = (o: number, up: number, k: number, f: () => void) => { c.save(); c.translate(X(v, x + lean * o), Y(v, y + up)); c.scale((1 + w * (0.5 + k)) * S, (1 - w * (0.5 + k)) * S); f(); c.restore(); }, flute = (r: number, d: number): P[] => Array.from({ length: 44 }, (_, i) => { const a = (i / 44) * Math.PI * 2, q = r + (i % 2 ? d : -d); return [Math.cos(a) * q, Math.sin(a) * q * 0.98]; });
   at_(0, -16, 0.1, () => p.blob(0, 0, 648, 632, { f: '#fff', lw: 9, n: 26, w: 0.008 })); at_(0, -14, 0.1, () => p.blob(0, 0, 612, 596, { f: '#b96a22', s: false, n: 18, w: 0.03 }));
   at_(0.1, 0, 0.2, () => p.shape(flute(566, 17), { f: '#f2b950', lw: 9 })); at_(0.45, 34, 0.55, () => p.shape(flute(528, 14), { f: CUSTARD, s: false })); at_(0.8, 66, 0.85, () => p.shape(flute(492, 11), { f: '#ffe9a9', lw: 7 }));
   at_(1, 86, 1, () => {
@@ -231,11 +231,11 @@ const flop = (n: number) => { const s = audio.studio(); if (!s) return; s.tone(1
 const whee = (len: number, top: number) => { const s = audio.studio(); if (s) { s.tone(260, len, { type: 'sine', to: top, g: 0.16 }); s.tone(390, len, { type: 'triangle', to: top * 1.5, g: 0.07 }); } };
 
 export const art: Art = {
-  floor, thing, under, camera, pose, wear, glove, move, meek: true,
+  floor, thing, under, camera, pose, wear, glove, move, meek: true, won: 4.2,
   // Nobody is cross at a birthday tea. A new flavour for each layer: vanilla, strawberry, pistachio
   mood: (g, race) => (g === 'cross' && race.me.fin === null || g === 'furious' ? (race.duel.move === 'goL' || race.duel.move === 'goR' ? 'in' : 'glad') : g === 'stare' ? 'laugh' : g === 'panic' && race.duel.result !== 'won' ? 'glad' : g),
   skin: [['#ffe39a', '#ffc95c', '#fff6d2'], ['#ffc2da', '#ff9cc2', '#ffe9f3'], ['#cdeea0', '#a8d870', '#f0ffd8']],
-  size: (r, race) => (r.mega > 0 && race.me === r ? 1.25 : 1) * (r.hop && r.dig <= 0 ? 1 + r.z / (r === race.me ? 950 : 1500) : 1),
+  size: (r, race) => (r.mega > 0 && race.me === r ? 1.25 : 1) * (r.hop && r.dig <= 0 ? 1 + r.z / (r === race.me ? (r.hop.k === 'fly' ? 1500 : 950) : 1500) : 1),
   // Up there, nothing but the view
   quiet: (race) => { const A = snack(race); return A.deck.has(race.me) || (A.flown > 0 && race.t - A.flown < 2.4 && !!race.me.hop); },
   hud(b, race) { souvenir(b, race); },

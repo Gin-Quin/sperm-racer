@@ -54,6 +54,8 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le vide après la foule** : dépasser enfin celle que tout le monde attend, et n'avoir plus personne devant. Une ligne droite vide n'est grisante que si l'on vient d'être serré (niveau 8).
 - **Le décor en musique** : tous les obstacles bougent sur le même temps, et chaque passage réussi joue la note suivante. Huit notes font une gamme et une récompense ; un choc la recommence. Le joueur finit par écouter la piste (niveau 6 : les tiroirs).
 - **Le gag qui revient à la fin** : une chose sans importance donnée au départ, rappelée deux ou trois fois en route, trouve son sens au tout dernier instant (niveau 6 : le ticket n° 4 812, enfin appelé quand l'Ovule cède).
+- **La hauteur pour score** : chaque rebond réussi envoie plus haut que le précédent, la caméra recule, l'ombre rapetisse, la note monte. Le joueur voit et entend où il en est sans lire un chiffre, et rater ne fait que ramener au rez-de-chaussée (nappe du niveau 3).
+- **Le rendez-vous** : au grand moment, tout le peloton est réuni. Les rivaux en avance attendent sur place, les retardataires se pressent, et tout le monde fait la même chose en même temps, trois fois, de plus en plus fort, avant de partir ensemble (flan géant du niveau 3).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

@@ -1,7 +1,6 @@
 // 3. The Bouncy Snack. A birthday tea for somebody who is due in nine months: everything on the table bounces, and every good bounce sends you higher than the last one.
 import type { Act } from '../acts';
 import type { Step } from '../boss';
-import type { G } from '../generate';
 import { at, DS, type Ent, type Zone } from '../level';
 import type { Race, Racer } from '../race';
 import { SOFT, letters, mine, one, rings, row, weave, type Chapter, type Tale } from './kit';
@@ -49,8 +48,8 @@ function lay(t: Tale) {
   { const f = t.l.forks[0], y0 = Math.ceil((f.y + 720) / DS) * DS, y1 = Math.floor((f.end - 720) / DS) * DS, xs = new Float32Array((y1 - y0) / DS + 1); for (let i = 0; i < xs.length; i++) xs[i] = t.bend(y0 + i * DS); t.own(LOFT, y0, y1, { lanes: [{ xs, v: 0, gap: 0, seed: 0, ramps: 0 }] });
     for (let i = 0; 260 + i * 150 < y1 - y0; i++) { const y = y0 + 260 + i * 150; t.l.add('own', t.bend(y) + 44 * Math.sin(i * 0.75), y, 20, ALMOND, DECK + 20, 0, 0, 0); } }
 
-  // Four letters in a row, and right behind them a room full of things to walk through.
-  let a = t.y; t.part(300, 1000, (g) => letters(g, [0, 250], [0, 400], [0, 550], [0, 700])); t.part(500, 4300, (g) => { for (let i = 0; i < 15; i++) for (const u of i % 2 ? [-0.82, -0.42, 0, 0.42, 0.82] : [-0.62, -0.2, 0.2, 0.62]) mine(g, PUFF, u + 0.05 * Math.sin(i * 2.3), 160 + i * 272, 44, (i * 3 + Math.round((u + 1) * 7)) % 4); }); t.own(BUFFET, a, t.y);
+  // More letters in a row than it takes, and right behind them a room full of things to walk through.
+  let a = t.y; t.part(190, 1150, (g) => letters(g, [0, 200], [0, 350], [0, 500], [0, 650], [0, 800], [0, 950])); t.part(500, 4300, (g) => { for (let i = 0; i < 15; i++) for (const u of i % 2 ? [-0.82, -0.42, 0, 0.42, 0.82] : [-0.62, -0.2, 0.2, 0.62]) mine(g, PUFF, u + 0.05 * Math.sin(i * 2.3), 160 + i * 272, 44, (i * 3 + Math.round((u + 1) * 7)) % 4); }); t.own(BUFFET, a, t.y);
 
   // All the way down the whipped cream.
   a = t.y; t.curve(480, 300, 2100, (g) => { g.band('flow', 40, 2100, 130, weave(0.25, 0.6)); rings(g, [0.2, 0.3], 600, 640); }); t.curve(-560, 300, 2300, (g) => { g.band('flow', 0, 2250, 130, weave(-0.25, 0.6)); rings(g, [-0.25, -0.2, 0.1], 500, 600); }); t.own(CREAM, a, t.y);
