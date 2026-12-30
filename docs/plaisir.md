@@ -46,6 +46,9 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le monstre avant le monstre** : une ombre, un aileron, des passants qui fuient dans l'autre sens, un cœur qui bat. L'attente fait la moitié de la peur, et du rire.
 - **Faire peur** : foncer, et voir le décor s'écarter, affolé. La vitesse devient une clé : plus on ose, plus la porte s'ouvre (videurs de la course bonus).
 - **Le contraste des silences** : tout faire monter jusqu'à saturer, couper d'un coup le bruit et la lumière, puis laisser la musique s'ouvrir (décollage de la course bonus).
+- **La fronde** : perdre une seconde à tourner pour repartir beaucoup plus vite. Le jeu lâche tout seul au bon endroit (personne n'est puni) ; qui lâche lui-même au millimètre s'envole jusqu'à la suivante, et la chaîne s'emballe. Facile à réussir, long à réussir parfaitement (planètes du niveau 7).
+- **Le même geste, en géant** : apprendre un petit geste, puis le retrouver à l'échelle d'une station spatiale, au moment le plus spectaculaire du niveau (le satellite du niveau 7 est une planète de plus, en cent fois plus gros).
+- **Donner la force juste avant les quilles** : les lettres du géant sont placées en ligne droite à la fin d'une chute, et la salle à tout renverser commence là où elles finissent (billard du niveau 7).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
