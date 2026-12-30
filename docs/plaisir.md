@@ -46,6 +46,8 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le monstre avant le monstre** : une ombre, un aileron, des passants qui fuient dans l'autre sens, un cœur qui bat. L'attente fait la moitié de la peur, et du rire.
 - **Faire peur** : foncer, et voir le décor s'écarter, affolé. La vitesse devient une clé : plus on ose, plus la porte s'ouvre (videurs de la course bonus).
 - **Le contraste des silences** : tout faire monter jusqu'à saturer, couper d'un coup le bruit et la lumière, puis laisser la musique s'ouvrir (décollage de la course bonus).
+- **Le décor en musique** : tous les obstacles bougent sur le même temps, et chaque passage réussi joue la note suivante. Huit notes font une gamme et une récompense ; un choc la recommence. Le joueur finit par écouter la piste (niveau 6 : les tiroirs).
+- **Le gag qui revient à la fin** : une chose sans importance donnée au départ, rappelée deux ou trois fois en route, trouve son sens au tout dernier instant (niveau 6 : le ticket n° 4 812, enfin appelé quand l'Ovule cède).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

@@ -117,7 +117,7 @@ function act(race: Race): Bank {
 
   const A: Bank = {
     zones, at, out, front, series: 0, thaw: 0, oldies: [], fives: 0, snow: null, balls, tubes, ticket: false, disco: 0,
-    served: () => (A.disco ? NUMBER : me.dig > 0 ? NUMBER - 1 : A.thaw ? Math.min(NUMBER - 1, SERVED + 2 + Math.floor((race.t - A.thaw) * 260)) : SERVED + Math.floor(Math.max(0, me.y) / 21000)),
+    served: () => (A.disco ? NUMBER : me.dig > 0 ? NUMBER - 1 : A.thaw ? Math.min(NUMBER - 1, SERVED + 2 + Math.floor((race.t - A.thaw) * 1500)) : SERVED + Math.floor(Math.max(0, me.y) / 21000)),
     step(dt) {
       // Slippery ground: the thumb is obeyed a little later.
       let on = false; L.near(me.y - 330, me.y + 330, (e) => { if (e.k === 'own' && e.a === SLICK && over(e, me)) on = true; }); if (on && !slick && free(me)) race.ev('mine:slick', me); slick = on ? 1 : 0;
@@ -206,7 +206,7 @@ function lay(t: Tale) {
   // Quiet, please. (They are asleep.)
   mood(QUIET); y = t.y; t.part(215, 2700, (g) => { for (let i = 0; i < 3; i++) one(g, 'ring', 0, 500 + i * 700, 44); }); t.own(HUSH, y + 250, t.y);
   // Too much noise.
-  y = t.y; t.part(400, 4000, (g) => { for (let i = 0; i < 22; i++) drawer(g, i % 2 ? 1 : -1, 260 + i * 160, 0.13 + (i % 3) * 0.025, 0, 0, 58); letters(g, [-0.35, 1500], [0.35, 2300], [0, 3100]); }); t.own(THAW, y + 120, t.y);
+  mood(PARTY, t.y + 110); y = t.y; t.part(400, 4000, (g) => { for (let i = 0; i < 22; i++) drawer(g, i % 2 ? 1 : -1, 260 + i * 160, 0.13 + (i % 3) * 0.025, 0, 0, 58); letters(g, [-0.35, 1500], [0.35, 2300], [0, 3100]); }); t.own(THAW, y + 120, t.y);
   // And the whole glacier comes down.
   y = t.y; mood(MORNING); t.curve(480, 270, 2100, (g) => { g.band('flow', 300, 2050, 110, weave(0.25, 1)); });
   t.part(320, 2300, (g) => { for (let i = 0; i < 5; i++) drawer(g, i % 2 ? 1 : -1, 300 + i * 420, 0.44, 0); }); t.curve(-560, 210, 2300, (g) => { g.band('flow', 0, 2280, 90, weave(0.3, 1)); }); t.bare(700, 220);
