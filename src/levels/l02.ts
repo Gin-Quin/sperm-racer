@@ -73,7 +73,9 @@ export class Garden implements Act {
     const near = me.dig <= 0 && me.y > this.bean.y0 - 2600 && me.y < this.bean.y1 - 1500; let i = 0;
     for (const r of race.racers) if (r.bot) { if (!this.gaps.has(r)) this.gaps.set(r, r.ai.gap); const g = this.gaps.get(r)!; r.ai.gap = near ? [330, -150, 620, 180, -420][i % 5] : g; i++; }
     // The magic bean lasts as long as the field does.
-    if (this.magic > 0 && me.dig <= 0 && me.y < this.feast.y1) me.mega = max(me.mega, 1.1);
+    if (this.magic > 0 && me.dig <= 0 && me.y < this.feast.y1) me.mega = max(me.mega, 1.5);
+    // A giant does not have to aim: whatever stands near its feet is soup.
+    if (this.magic > 0 && me.mega > 0 && !me.hop && me.y < this.feast.y1 + 300) race.level.near(me.y - 40, me.y + 230, (e) => { if (e.k !== 'pillar' || e.dead || abs(e.x - me.x) > e.r + 82 || e.y - me.y > e.r + 24) return; e.dead = true; race.gain(me, 0.015); race.ev('pop', me, e.r, 'pillar', e.x, e.y); });
     if (this.stems.length) this.stems = this.stems.filter((s) => (s.r ? !!s.r.hop : t - s.t < 5 && s.y > me.y - 1200));
     for (const s of this.stems) if (s.r) { s.x = s.r.x; s.y = s.r.y; s.z = s.r.z; if (!s.r.hop || s.y >= s.y1 - 24) { s.t = t; s.r = null; } }
   }
@@ -113,7 +115,7 @@ export class Garden implements Act {
 // ------------------------------------------------------------------ the track
 /** Three lights: a morning in the garden, the bottom of a furrow, and the golden hour in the pumpkin field. */
 const light = (k: string, o: Partial<Look>): Look => ({ ...looksAt(10)[0], ...o, id: 'l02.' + k });
-const DAY = light('day', { bg: '#e4f7c4', bg2: '#d8f0ae', deco: '#bfe193', deco2: '#ffe7a0', wall: '#c98a55', wall2: '#b2743f' }), SOIL = light('soil', { bg: '#f3d9a4', bg2: '#ebcc8e', deco: '#dfba78', deco2: '#cbdc8c', wall: '#7cc653', wall2: '#64ad3e' }), GOLD = light('gold', { bg: '#ffeab5', bg2: '#ffdf9a', deco: '#f5c987', deco2: '#d3e08e', wall: '#d98549', wall2: '#c26f35' });
+const DAY = light('day', { bg: '#e4f7c4', bg2: '#d8f0ae', deco: '#bfe193', deco2: '#ffe7a0', wall: '#c98a55', wall2: '#b2743f', accent: '#ffef6e' }), SOIL = light('soil', { bg: '#f3d9a4', bg2: '#ebcc8e', deco: '#dfba78', deco2: '#cbdc8c', wall: '#7cc653', wall2: '#64ad3e', accent: '#ffef6e' }), GOLD = light('gold', { bg: '#ffeab5', bg2: '#ffdf9a', deco: '#f5c987', deco2: '#d3e08e', wall: '#d98549', wall2: '#c26f35', accent: '#ffef6e' });
 
 function lay(t: Tale) {
   Object.assign(t.w.look, DAY); const lit = (l: Look, y = t.y) => t.zone('mood', y, y + 60, { look: l });
@@ -126,7 +128,7 @@ function lay(t: Tale) {
 
   // The gate, and a stork who is lost. The biggest watering can in the world has just been knocked over: go with the flow.
   t.part(250, 700, (g) => { sign(g, S_NAME, 0, 430); mine(g, STORK, 0.7, 640, 50, 0); });
-  t.part(250, 2900, (g) => { mine(g, CAN, -0.74, 120, 90, 0); flow(g, 118, 0, 1, 60); rings(g, [0, 0], 700, 800); letters(g, [0, 2350]); squash(g, 500, 330, 7); });
+  t.part(250, 2900, (g) => { mine(g, CAN, -0.6, 120, 90, 0); flow(g, 118, 0, 1, 60); rings(g, [0, 0], 700, 800); letters(g, [0, 2350]); squash(g, 500, 330, 7); });
   t.curve(280, 250, 1900, (g) => { flow(g, 104, 0.3, 1, 0); squash(g, 200, 380, 5); mine(g, CLOG, 0.75, 1600, 40, 0); });
   // Everybody knows where little ones come from: one goes past a cabbage, and there it is. The string holds them together.
   t.part(330, 2900, (g) => { kids(g, 0, 260, 3); mine(g, CABBAGE, -0.45, 850, 46); mine(g, CABBAGE, 0.1, 1220, 46); mine(g, CABBAGE, 0.55, 1590, 46); mine(g, CABBAGE, 0.1, 1960, 46); mine(g, CABBAGE, -0.4, 2330, 46); letters(g, [0.1, 2650]); });
@@ -134,7 +136,7 @@ function lay(t: Tale) {
   { const y0 = t.y; t.part(280, 5000, (g) => { mine(g, SEED, 0, 320, 44, 520); seeds(g, 1350, [-0.25, 0.2, -0.3, 0.3]); letters(g, [0, 4560]); }); t.own(BED, y0, t.y); }
   // The string: almost straight at first. Then a furrow, narrow and dead fast.
   t.part(240, 1700, (g) => { string(g, 0.12, 0.5); });
-  lit(SOIL, t.y + 200); t.grow(92); t.curve(230, 92, 900, (g) => flow(g, 60, 0, 1, 0, g.room)); t.curve(-420, 92, 1100, (g) => flow(g, 60, 0, 1, 0, g.room)); t.curve(380, 92, 1100, (g) => flow(g, 60, 0, 1, 0, g.room)); t.curve(-220, 92, 900, (g) => flow(g, 60, 0, 1, 0, g.room));
+  lit(SOIL, t.y + 200); t.grow(92); t.curve(230, 92, 900, (g) => flow(g, 60, 0, 1, 0, g.room)); t.curve(-420, 92, 1100, (g) => flow(g, 60, 0, 1, -310, g.room)); t.curve(380, 92, 1100, (g) => flow(g, 60, 0, 1, -310, g.room)); t.curve(-220, 92, 900, (g) => flow(g, 60, 0, 1, -310, g.room));
   lit(DAY);
   // Three ways, and a sign in front of each: the water, the string, the cabbages. Then seeds, or a letter.
   t.web(430, [
@@ -144,7 +146,7 @@ function lay(t: Tale) {
   // The big patch. The fourth letter, and pumpkins to try it on. And over there, that leaf is shaking.
   t.part(500, 3400, (g) => { letters(g, [0, 160]); mine(g, BURROW, -0.86, 1050, 60); pumpkins(g, 620, 6, 430, 42); kids(g, -0.2, 3050, 3); mine(g, CLOG, 0.85, 3000, 40, 1); });
   // DO NOT WATER. Which is precisely where the water goes.
-  t.part(245, 2300, (g) => { flow(g, 92, 0, 1, 80, 2300); sign(g, S_BEAN, -0.78, 900); sign(g, S_BEAN, 0.78, 1500); rings(g, [0], 1300, 0); });
+  t.part(245, 2300, (g) => { flow(g, 92, 0, 1, 80, 2300); sign(g, S_BEAN, -0.58, 900); sign(g, S_BEAN, 0.58, 1500); rings(g, [0], 1300, 0); });
   // The bean.
   t.grow(128); { const y0 = t.y; t.part(128, RIDE_LEN, (g) => {
     g.band('rail', SPIRAL - 60, CREST + 60, 24, weave(0.5, 1.75)); rings(g, [0], 420, 0); kids(g, -0.4, TOP + 120, 3, 0.4); rings(g, [0, 0], DROP + 200, 700); rings(g, [0, 0, 0], LOOP + 350, 700); flow(g, 60, 0.35, 1.5, HELIX, SKI + 300); rings(g, [0], SKI + 380, 0);
@@ -152,9 +154,9 @@ function lay(t: Tale) {
   // Off the end of it, high above the garden. Something golden hangs in the air, and it cannot be missed.
   { const y0 = t.y; t.grow(560); t.go(max(200, y0 + FLIGHT - t.y)); t.own(SKY, y0, t.y); lit(GOLD, y0 + 500); }
   // What was tiny from up there comes up to one's ankles now.
-  { const y0 = t.y; t.part(600, 4700, (g) => { pumpkins(g, 260, 11, 320, 52, [[-0.8, -0.4, 0, 0.4, 0.8], [-0.6, -0.2, 0.2, 0.6]]); one(g, 'pillar', 0, 4150, 190); mine(g, CAN, 0.86, 1500, 90, 1); }); t.own(FEAST, y0, t.y - 100); }
-  // The last ditch runs straight to the Egg.
-  t.curve(260, 150, 1700, (g) => { flow(g, 92, 0, 1, 0, g.room); mine(g, CLOG, -0.9, 900, 40, 0); }); t.done();
+  { const y0 = t.y; t.part(600, 4100, (g) => { pumpkins(g, 240, 15, 270, 50, [[-0.8, -0.4, 0, 0.4, 0.8], [-0.6, -0.2, 0.2, 0.6]]); });
+  // The pride of the show stands right in the neck. Then the last ditch runs straight to the Egg.
+  t.curve(260, 150, 1700, (g) => { one(g, 'pillar', 0, -560, 180); t.own(FEAST, y0, g.y - 400); flow(g, 92, 0, 1, 0, g.room); mine(g, CLOG, -0.9, 900, 40, 0); }); } t.done();
 }
 
 const pull: Step = { m: 'charge', n: ROOT, t: 3.2, w: 0.8 };

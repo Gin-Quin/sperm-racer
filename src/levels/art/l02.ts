@@ -11,19 +11,19 @@ import { drawSwimmer } from '../../draw/swimmer';
 import { eyesOn } from '../../draw/themes';
 import { highest, lowest, put, thing, X, Y, type View } from '../../draw/things';
 import { ordinal, tr } from '../../i18n';
-import { at, bandX, type Band, type Ent } from '../../level';
+import { bandX, type Band, type Ent } from '../../level';
 import { BROOD, standing, type Race, type Racer } from '../../race';
 import type { Stage } from '../../stage';
 import { BEAN, BED, BURROW, CABBAGE, CAN, CLOG, CREST, DROP, FEAST, FLIGHT, GOLDEN, HELIX, KNOTS, LOOP, PEAK, RIDE_LEN, RS, S_BEAN, S_KIDS, S_NAME, S_SEEDS, S_STRING, S_WATER, SEED, SIGN, SPIRAL, SQUASH, STORK, TIP, TOP, type Garden, type Knot, type V3 } from '../l02';
 
-const { sin, cos, min, max, abs, PI, floor, hypot, sign } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (f: number) => { const q = clamp(f); return q * q * (3 - 2 * q); }, frac = (v: number) => v - floor(v);
+const { sin, cos, min, max, abs, PI, floor, hypot } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (f: number) => { const q = clamp(f); return q * q * (3 - 2 * q); }, frac = (v: number) => v - floor(v);
 const LEAF = '#7ccf4c', LEAF2 = '#5cae34', DARK = '#3f8a2c', STRING = '#ffe9b8', WATER = '#6fd0ff', WATER2 = '#3fa9f0', WOOD = '#e0a763', WOOD2 = '#b97a3c', PUMP = '#ff9a2e', PUMP2 = '#ee7a14', PINK = '#ff9ec4';
 const plot = (race: Race) => race.act as Garden;
 
 /** What only the pictures remember. */
-let owner: Race | null = null, last: View | null = null, hint = 0, tooted = false, mark = 0, landed = -9, freed = -9, cheer = -9;
+let owner: Race | null = null, last: View | null = null, hint = 0, tooted = false, mark = 0, landed = -9;
 const splats: { x: number; y: number; t: number; r: number; k: number }[] = [];
-const fresh = (race: Race) => { if (owner === race) return; owner = race; hint = 0; tooted = false; mark = 0; landed = freed = cheer = -9; splats.length = 0; };
+const fresh = (race: Race) => { if (owner === race) return; owner = race; hint = 0; tooted = false; mark = 0; landed = -9; splats.length = 0; };
 
 // ------------------------------------------------------------------ sprites
 const flat = (f: string) => ({ f, s: false as const });
@@ -31,7 +31,7 @@ const smile = (p: Pen, x: number, y: number, w: number, lw = 3) => p.line([[x - 
 const leaf = (p: Pen, x: number, y: number, l: number, w: number, a: number, f = LEAF, lw = 3) => { const ca = cos(a), sa = sin(a), q = (u: number, v: number): P => [x + u * ca - v * sa, y + u * sa + v * ca]; p.shape([q(0, 0), q(l * 0.3, -w), q(l * 0.75, -w * 0.7), q(l, 0), q(l * 0.75, w * 0.7), q(l * 0.3, w)], { f, lw }); p.line([q(l * 0.08, 0), q(l * 0.85, 0)], lw * 0.6, DARK); };
 const flower = (p: Pen, x: number, y: number, r: number, f: string, lw = 3) => { for (let i = 0; i < 6; i++) { const a = i * 1.0472; p.blob(x + cos(a) * r * 0.62, y + sin(a) * r * 0.62, r * 0.42, r * 0.36, { f, lw, n: 7 }); } p.blob(x, y, r * 0.36, r * 0.36, { f: '#ffce3a', lw }); };
 const TINT = [PINK, '#ffd24a', '#b79bff', '#8fd8ff', '#fff'];
-const pumpkin = (c: C2, k: number, boil: number, hi = 1) => sprite(c, 'l02pump' + (k % 3), 130, 130, boil, (p) => {
+const pumpkin = (c: C2, k: number, boil: number, hi = 1) => sprite(c, (hi > 1 ? 'l02pumpbig' : 'l02pump') + (k % 3), 130, 130, boil, (p) => {
   p.blob(0, 4, 50, 45, { f: PUMP2, lw: 4.6, n: 12 }); for (const [x, w] of [[-26, 21], [26, 21], [0, 24]]) p.blob(x, 4, w, 42, { f: PUMP, lw: 3.4, n: 10 }); p.blob(-10, -16, 5, 11, flat('#ffc777')); p.limb([[0, -36], [3, -48], [12, -54]], 8, DARK, 2.4); leaf(p, 4, -42, 26, 9, 0.35, LEAF, 2.6);
   if (k % 3 === 0) { for (const s of [-1, 1]) p.line([[s * 14 - 7, 0], [s * 14, 4], [s * 14 + 7, 0]], 3.2); p.line([[-5, 17], [0, 19], [5, 17]], 2.8); } else if (k % 3 === 1) { eyesOn(p, 0, 2, 12, 6.5); smile(p, 0, 15, 8); }
 }, hi);
@@ -97,7 +97,7 @@ function item(c: C2, v: View, race: Race, e: Ent, t: number) {
     put(c, v, e.x + 34, e.y + 34 + near * 16, 0.86, 0.5 + sin(v.t * 24) * (0.02 + near * 0.05), () => { c.globalAlpha = 1; rhubarb(c, v.boil); }); return;
   }
   if (e.a === SIGN) { board(c, v, e, t); return; }
-  if (e.a === SQUASH) { const f = t <= 0 ? 0.2 : ease((420 - dy) / 620), z = 0.35 + 1.05 * f + max(0, sin(f * PI)) * 0.12 * sin(v.t * 26); put(c, v, e.x + (e.x > race.level.cx(e.y) ? 26 : -26), e.y, z * (1 + 0.16 * (e.b % 3)), 0.1 * sin(v.t * 2 + e.id), () => pumpkin(c, e.b, bo)); return; }
+  if (e.a === SQUASH) { const f = t <= 0 ? 0.2 : ease((420 - dy) / 620), z = 0.4 + 0.95 * f + max(0, sin(f * PI)) * 0.12 * sin(v.t * 26); put(c, v, e.x + (e.x > race.level.cx(e.y) ? -4 : 4), e.y, z * (1 + 0.16 * (e.b % 3)), 0.1 * sin(v.t * 2 + e.id), () => pumpkin(c, e.b, bo)); return; }
   if (e.a === CLOG) { put(c, v, e.x, e.y, 1.25, e.b ? 0.5 : -0.3, () => clogs(c, 0)); return; }
   if (e.a === CAN) { put(c, v, e.x, e.y, 1.35, e.b ? 0.1 : -0.42 + sin(v.t * 2) * 0.02, () => { c.scale(e.x > race.level.cx(e.y) ? 1 : -1, 1); can(c, v.boil); }); return; }
   if (e.a === STORK) { const hop = abs(sin(v.t * 5)) * 7; put(c, v, e.x, e.y + 60 + hop, 1, sin(v.t * 3) * 0.05, () => stork(c, 0, v.boil)); if (dy > -200) says(c, v, e.x - 40, e.y + 220 + hop, tr('C’est ici, le 12 ?', 'Is this number 12?'), 1.05); }
@@ -107,7 +107,7 @@ function item(c: C2, v: View, race: Race, e: Ent, t: number) {
 function water(c: C2, v: View, race: Race) {
   const y0 = lowest(v) - 60, y1 = highest(v) + 60; for (const b of race.level.bands) {
     if (b.k !== 'flow' || b.y1 < y0 || b.y0 > y1) continue; const a = max(y0, b.y0 - 40), z = min(y1, b.y1 + 50), st = 46, wob = (y: number, s: number) => sin(y / 57 + s * 2 + v.t * 3) * 7 + sin(y / 23 + s) * 4, r = (y: number) => (b.r + 13) * Math.sqrt(clamp(min((y - b.y0 + 50) / 110, (b.y1 + 60 - y) / 130)));
-    c.beginPath(); for (let y = a; y < z + st; y += st) c.lineTo(X(v, bandX(b, clamp(y, b.y0, b.y1)) - r(y) - wob(y, 1)), Y(v, y)); for (let y = a + Math.ceil((z - a) / st) * st; y > a - st; y -= st) c.lineTo(X(v, bandX(b, clamp(y, b.y0, b.y1)) + r(y) + wob(y, -1)), Y(v, y)); c.closePath(); c.globalAlpha = 0.62; c.fillStyle = WATER; c.fill(); c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 5 * v.S; c.stroke();
+    c.beginPath(); for (let y = a; y < z + st; y += st) c.lineTo(X(v, bandX(b, clamp(y, b.y0, b.y1)) - r(y) - wob(y, 1)), Y(v, y)); for (let y = a + Math.ceil((z - a) / st) * st; y > a - st; y -= st) c.lineTo(X(v, bandX(b, clamp(y, b.y0, b.y1)) + r(y) + wob(y, -1)), Y(v, y)); c.closePath(); c.globalAlpha = 0.85; c.fillStyle = '#4fbfff'; c.fill(); c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 5 * v.S; c.stroke();
     c.lineWidth = 4 * v.S; c.lineCap = 'round'; c.globalAlpha = 0.75; for (let i = floor(a / 90); i < z / 90; i++) { const y = i * 90 + ((v.t * 330) % 90); if (y < b.y0 + 20 || y > b.y1 - 60) continue; const x = X(v, bandX(b, y) + (n2(i - floor((v.t * 330) / 90), 7) - 0.5) * b.r * 1.5); c.beginPath(); c.moveTo(x, Y(v, y)); c.lineTo(x, Y(v, y + 34)); c.stroke(); } c.globalAlpha = 1;
   }
 }
@@ -184,7 +184,7 @@ const falling = (s: number) => s > TIP + 120 && s < RIDE_LEN;
 const norm = (q: V3) => { const l = hypot(q[0], q[1], q[2]) || 1; q[0] /= l; q[1] /= l; q[2] /= l; };
 /** Puts the camera behind the player: `s` along the stalk, `off` to the side. Nothing here remembers anything: same place, same picture. */
 function look(s: number, off: number, W: number, H: number) {
-  const back = 310, high = 250; along(s - back, A); along(s + 270, B); along(s, M); const side = off * 0.4; for (let i = 0; i < 3; i++) { eye.p[i] = A.p[i] + (A.u[i] * 0.6 + M.u[i] * 0.4) * high + A.r[i] * side; eye.f[i] = B.p[i] + B.u[i] * 34 + B.r[i] * side - eye.p[i]; } if (eye.p[2] < 90) eye.p[2] = 90;
+  along(s - 310, A); along(s + 270, B); along(s, M); const side = off * 0.4, up = s < CREST + 300 ? clamp(M.th / 0.68) : 0, high = 250 + 120 * up, aim = 34 - 150 * up; /* going up, one looks down */ for (let i = 0; i < 3; i++) { eye.p[i] = A.p[i] + (A.u[i] * 0.6 + M.u[i] * 0.4) * high + A.r[i] * side; eye.f[i] = B.p[i] + B.u[i] * aim + B.r[i] * side - eye.p[i]; } if (eye.p[2] < 90) eye.p[2] = 90;
   norm(eye.f); const f = eye.f, w0 = A.u[0] + M.u[0], w1 = A.u[1] + M.u[1], w2 = A.u[2] + M.u[2]; eye.r[0] = f[1] * w2 - f[2] * w1; eye.r[1] = f[2] * w0 - f[0] * w2; eye.r[2] = f[0] * w1 - f[1] * w0; norm(eye.r); const r = eye.r; eye.u[0] = r[1] * f[2] - r[2] * f[1]; eye.u[1] = r[2] * f[0] - r[0] * f[2]; eye.u[2] = r[0] * f[1] - r[1] * f[0]; eye.F = W * 0.82; eye.cx = W / 2; eye.cy = H * 0.5; eye.W = W; eye.H = H;
 }
 function shoot(x: number, y: number, z: number): boolean { const { p, f, r, u } = eye, a = x - p[0], b = y - p[1], d = z - p[2], w = a * f[0] + b * f[1] + d * f[2]; if (w < 26) return false; pz = eye.F / w; px = eye.cx + (a * r[0] + b * r[1] + d * r[2]) * pz; py = eye.cy - (a * u[0] + b * u[1] + d * u[2]) * pz; return true; }
@@ -252,24 +252,25 @@ const TRUNK = (() => { const k = KNOTS[floor(SPIRAL / RS)], r = (3600 * cos(0.68
 interface Job { z: number; k: number; i: number }
 const jobs: Job[] = Array.from({ length: SEGS + SLICES + PROPS.length + 64 }, () => ({ z: -1, k: 0, i: 0 })); let used = 0; const things: Ent[] = [], crew: Racer[] = [];
 const job = (z: number, k: number, i: number) => { if (used < jobs.length) { const j = jobs[used++]; j.z = z; j.k = k; j.i = i; } };
-const corner = new Float64Array(8);
+/** Ink never gets thinner than a hair, nor thicker than a finger. */
+const line = (w: number, top: number) => clamp(w, 1.1, (top * eye.W) / 390), corner = new Float64Array(8);
 function segment(c: C2, i: number, race: Race, v: View, s0: number) {
   const a = KNOTS[i * SEG], b = KNOTS[min(KNOTS.length - 1, (i + 1) * SEG)], q = corner; let w = 0;
   for (let n = 0; n < 4; n++) { const k = n < 2 ? a : b, o = n === 0 || n === 3 ? -HALF : HALF; if (!shoot(k.p[0] + k.r[0] * o, k.p[1] + k.r[1] * o, k.p[2] + k.r[2] * o)) return; q[n * 2] = px; q[n * 2 + 1] = py; w += pz / 4; }
   if (max(q[0], q[2], q[4], q[6]) < -30 || min(q[0], q[2], q[4], q[6]) > eye.W + 30 || max(q[1], q[3], q[5], q[7]) < -30 || min(q[1], q[3], q[5], q[7]) > eye.H + 30) return;
   const top = (eye.p[0] - a.p[0]) * a.u[0] + (eye.p[1] - a.p[1]) * a.u[1] + (eye.p[2] - a.p[2]) * a.u[2] > 0;
   // A leaf on either side, now and then, that flaps as one goes by.
-  if (i % 5 === 1 && w > 0.06) { const side = i % 2 ? 1 : -1, lift = 26 * sin(v.t * 3 + i), e = (o: number, d: number, up: number) => shoot(a.p[0] + a.r[0] * side * o + a.t[0] * d + a.u[0] * up, a.p[1] + a.r[1] * side * o + a.t[1] * d + a.u[1] * up, a.p[2] + a.r[2] * side * o + a.t[2] * d + a.u[2] * up); c.beginPath(); let ok = true; for (const [o, d, up] of BLADE) { if (!e(HALF + o, d, (o / 170) * lift)) { ok = false; break; } c.lineTo(px, py); } if (ok) { c.closePath(); c.fillStyle = top ? LEAF : LEAF2; c.fill(); c.strokeStyle = INK; c.lineWidth = max(1, 5 * w); c.lineJoin = 'round'; c.stroke(); } }
+  if (i % 5 === 1 && w > 0.06) { const side = i % 2 ? 1 : -1, lift = 26 * sin(v.t * 3 + i), e = (o: number, d: number, up: number) => shoot(a.p[0] + a.r[0] * side * o + a.t[0] * d + a.u[0] * up, a.p[1] + a.r[1] * side * o + a.t[1] * d + a.u[1] * up, a.p[2] + a.r[2] * side * o + a.t[2] * d + a.u[2] * up); c.beginPath(); let ok = true; for (const [o, d, up] of BLADE) { if (!e(HALF + o, d, (o / 170) * lift)) { ok = false; break; } c.lineTo(px, py); } if (ok) { c.closePath(); c.fillStyle = top ? LEAF : LEAF2; c.fill(); c.strokeStyle = INK; c.lineWidth = line(5 * w, 5); c.lineJoin = 'round'; c.stroke(); } }
   c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.lineTo(q[6], q[7]); c.closePath(); c.fillStyle = top ? (i % 4 < 2 ? '#a5df6c' : '#98d65f') : i % 4 < 2 ? '#5fa63c' : '#569c35'; c.fill(); c.strokeStyle = c.fillStyle; c.lineWidth = 1.4; c.stroke();
   const m = (f: number, g: number) => q[g] + (q[g + 2] - q[g]) * f, n = (f: number, g: number) => q[6 + g] + (q[4 + g] - q[6 + g]) * f; // across the near edge, across the far edge
   const strip = (f0: number, f1: number, col: string) => { c.fillStyle = col; c.beginPath(); c.moveTo(m(f0, 0), m(f0, 1)); c.lineTo(m(f1, 0), m(f1, 1)); c.lineTo(n(f1, 0), n(f1, 1)); c.lineTo(n(f0, 0), n(f0, 1)); c.closePath(); c.fill(); };
   if (top) { strip(0.44, 0.56, '#8bcb55'); strip(0.03, 0.1, '#cdf29c'); } else strip(0.4, 0.6, '#7cc653');
-  c.strokeStyle = INK; c.lineWidth = max(1.2, 8 * w); c.lineCap = 'round'; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[6], q[7]); c.moveTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.stroke();
+  c.strokeStyle = INK; c.lineWidth = line(8 * w, 6.5); c.lineCap = 'round'; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[6], q[7]); c.moveTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.stroke();
   if (!top || w < 0.16) return; const s = i * SEG * RS, y0 = race.level.len && plot(race).bean.y0 + s;
   for (const b2 of race.level.bandsNear(y0 + 30)) { const cx = race.level.cx(y0);
     if (b2.k === 'rail') { const riding = race.me.rail === b2, near = s < s0 + 620; if (!near) { c.strokeStyle = STRING; c.lineWidth = max(1, 6 * w); c.beginPath(); for (let e = 0; e <= 1; e++) { const y = y0 + e * 60; if (spot3(s + e * 60, bandX(b2, clamp(y, b2.y0, b2.y1)) - cx, 5)) c.lineTo(px, py); } c.stroke(); continue; }
-      for (const g of [-1, 1]) for (const [lw, col] of [[14, INK], [8, riding && s < s0 ? '#fff39a' : g > 0 ? '#3f9a34' : '#57b840']] as const) { c.strokeStyle = col; c.lineWidth = max(1, lw * w); c.beginPath(); for (let e = 0; e <= 3; e++) { const y = y0 + e * 20; if (spot3(s + e * 20, bandX(b2, clamp(y, b2.y0, b2.y1)) - cx + g * sin(y / 34) * 12, 7)) c.lineTo(px, py); } c.stroke(); } if (i % 3 === 0 && spot3(s + 30, bandX(b2, clamp(y0 + 30, b2.y0, b2.y1)) - cx + 16, 8)) { c.save(); c.translate(px, py); c.scale(pz * 0.7, pz * 0.7); sprite(c, 'l02bud' + (i % 3 ? 0 : (i / 3) % 3), 70, 70, v.boil, (p) => flower(p, 14, 0, 22, TINT[(i / 3) % 3], 3)); c.restore(); } }
-    else if (b2.k === 'flow') { const e = frac(v.t * 5) * 60; for (const g of [-1, 1]) { const y = clamp(y0 + e, b2.y0, b2.y1), o = bandX(b2, y) - cx + g * 30; c.strokeStyle = WATER2; c.lineWidth = max(1, 11 * w); c.beginPath(); let ok = 0; for (const [dx, dy] of CHEV) if (spot3(s + e + dy, o + dx, 5)) { c.lineTo(px, py); ok++; } if (ok === 3) c.stroke(); } } }
+      for (const g of [-1, 1]) for (const [lw, col] of [[14, INK], [8, riding && s < s0 ? '#fff39a' : g > 0 ? '#3f9a34' : '#57b840']] as const) { c.strokeStyle = col; c.lineWidth = line(lw * w, lw * 1.25); c.beginPath(); for (let e = 0; e <= 3; e++) { const y = y0 + e * 20; if (spot3(s + e * 20, bandX(b2, clamp(y, b2.y0, b2.y1)) - cx + g * sin(y / 34) * 12, 7)) c.lineTo(px, py); } c.stroke(); } if (i % 3 === 0 && spot3(s + 30, bandX(b2, clamp(y0 + 30, b2.y0, b2.y1)) - cx + 16, 8)) { c.save(); c.translate(px, py); c.scale(pz * 0.7, pz * 0.7); sprite(c, 'l02bud' + (i % 3 ? 0 : (i / 3) % 3), 70, 70, v.boil, (p) => flower(p, 14, 0, 22, TINT[(i / 3) % 3], 3)); c.restore(); } }
+    else if (b2.k === 'flow') { const e = frac(v.t * 5) * 60; for (const g of [-1, 1]) { const y = clamp(y0 + e, b2.y0, b2.y1), o = bandX(b2, y) - cx + g * 30; c.strokeStyle = WATER2; c.lineWidth = line(9 * w, 9); c.beginPath(); let ok = 0; for (const [dx, dy] of CHEV) if (spot3(s + e + dy, o + dx, 5)) { c.lineTo(px, py); ok++; } if (ok === 3) c.stroke(); } } }
 }
 const BLADE = [[-6, -34, 0], [70, -20, 0], [170, 60, 0], [84, 66, 0], [-6, 30, 0]] as const, CHEV = [[-22, -14], [0, 14], [22, -14]] as const;
 function slice(c: C2, i: number) {
@@ -288,7 +289,7 @@ function bean(c: C2, v: View, race: Race, t: number): boolean {
   c.fillStyle = '#8fdcff'; c.fillRect(0, 0, v.W, v.H); below(c, -0.42, '#a5e4ff'); below(c, -0.2, '#c0edff'); below(c, -0.07, '#dcf6ff'); for (const h of HILLS) prop(c, h, 0, v.t, roll); ground(c); prop(c, EGG3, v.boil, v.t, roll);
   used = 0; things.length = crew.length = 0; for (let i = 0; i < SEGS; i++) { const k = KNOTS[i * SEG + 1]; job(far(k.p[0], k.p[1], k.p[2]), 0, i); } for (let i = 0; i < SLICES; i++) job(far(TRUNK.x, TRUNK.y, (i + 0.5) * SLICE), 1, i); PROPS.forEach((q, i) => job(far(q.x, q.y, q.z), 2, i));
   L.near(me.y - 250, me.y + 2300, (e) => { if ((e.k !== 'ring' && e.k !== 'baby') || e.y > g.bean.y1) return; along(e.y - g.bean.y0, T); things.push(e); job(far(T.p[0], T.p[1], T.p[2]) - 55, 3, things.length - 1); });
-  for (const r of race.racers) if (r !== me && r.dig <= 0 && r.y > me.y - 240 && r.y < me.y + 4200) { along(r.y - g.bean.y0, T); crew.push(r); job(far(T.p[0], T.p[1], T.p[2]) - 60, 4, crew.length - 1); }
+  for (const r of race.racers) if (r !== me && r.dig <= 0 && r.y > me.y - 130 && r.y < me.y + 4200) { along(r.y - g.bean.y0, T); crew.push(r); job(far(T.p[0], T.p[1], T.p[2]) - 60, 4, crew.length - 1); }
   for (let i = used; i < jobs.length; i++) jobs[i].z = -1; jobs.sort((a, b) => b.z - a.z);
   for (const j of jobs) {
     if (j.z < 0) break; if (j.k === 0) segment(c, j.i, race, v, s); else if (j.k === 1) slice(c, j.i); else if (j.k === 2) prop(c, PROPS[j.i], v.boil + j.i, v.t, roll);
@@ -327,14 +328,16 @@ function gardener(c: C2, v: View, race: Race) {
   const tilt = (won ? 0.2 : 0) + sin(v.t * (2 + heat)) * 0.025 + (me.stun > 0 ? sin(v.t * 26) * 0.05 : 0); put(c, v, x, y + 590 + (won ? 60 : 0) + abs(sin(v.t * (won ? 6 : 2.2))) * (won ? 26 : 5), 1.7, tilt, () => { c.save(); c.translate(64, -86); c.rotate(sin(v.t * 3) * 0.1); sprite(c, 'l02grow' + min(3, heat), 150, 190, v.boil, (p) => { p.limb([[0, 84], [-5, 40], [2, heat ? -8 : 22]], 9, LEAF2, 3.4); leaf(p, -2, 46, 42, 13, -0.4); if (heat) leaf(p, -2, 30, 42, 13, PI + 0.4); if (!heat) leaf(p, 2, 24, 36, 12, -1.9); else if (heat === 1) { p.shape([[-17, -4], [-13, -32], [2, -46], [17, -32], [20, -4], [2, 6]], { f: PINK, lw: 3.8 }); p.line([[2, 2], [2, -28]], 2.6, '#e0709c'); } else { flower(p, 2, -26, heat > 2 ? 58 : 46, heat > 2 ? '#ffd24a' : PINK, 4); eyesOn(p, 2, -29, 7, 4.6); smile(p, 2, -20, 6, 2.6); } }, 1.5); c.restore(); sprite(c, 'l02hat', 420, 220, v.boil, (p) => hat(p, 0, 14, 1), 1.6); });
   // Beaten, it blossoms from top to toe.
   if (won) { const age = race.t - me.fin!; for (let i = 0; i < 17; i++) { const a = -1.36 + (i / 16) * 2.72, k = clamp((age - i * 0.05) * 4) * (1 + 0.1 * sin(v.t * 6 + i)); if (k > 0) put(c, v, x + sin(a) * 402, y + 440 - cos(a) * 402, 0.85 * k, v.t * 0.5 + i, () => sprite(c, 'l02wreath' + (i % 5), 110, 110, 0, (p) => flower(p, 0, 0, 46, TINT[i % 5], 4))); } }
-  // Somebody has found the right address at last.
-  if (won) { const f = ease((race.t - me.fin! - 0.5) / 1.3), sx = x - 480 + 300 * f, sy = y - 250 + 210 * f + abs(sin(v.t * 4)) * 14; put(c, v, sx, sy, 1.25, sin(v.t * 5) * 0.06, () => { c.scale(-1, 1); stork(c, 2, v.boil); }); if (f > 0.9) says(c, v, sx + 60, sy + 190, tr('Le 12 ! Enfin !', 'Number 12! At last!'), 1.35); }
+}
+/** Somebody has found the right address at last. */
+function delivered(c: C2, v: View, race: Race) {
+  { const x = race.level.cx(race.level.len), y = race.level.len, f = ease((race.t - race.me.fin! - 0.35) / 1.1), sx = x - 480 + 330 * f, sy = y - 330 + 60 * f + abs(sin(v.t * 4)) * 14; put(c, v, sx, sy, 1.25, sin(v.t * 5) * 0.06, () => { c.scale(-1, 1); stork(c, 2, v.boil); }); if (f > 0.8) says(c, v, sx + 200, sy + 130, tr('Le 12 ! Enfin !', 'Number 12! At last!'), 1.35); }
 }
 /** Its glove is a watering can: whoever stands under it gets soaked. */
 function shower(c: C2, v: View, race: Race): boolean {
   const d = race.duel, live = d.move === 'goL' || d.move === 'goR', back = !live && (d.was === 'goL' || d.was === 'goR') && d.since < 0.3; if (!live && !back) return true; const s = (live ? d.move : d.was) === 'goL' ? 1 : -1, L = race.level, cx = L.cx(L.len), S = v.S, on = !live ? 1 - d.since / 0.3 : d.phase === 'warn' ? 0 : 1, up = live && d.phase === 'warn' ? ease(d.t / 0.25) : live ? 1 : on, x0 = X(v, cx - s * 20), x1 = s > 0 ? v.W + 20 : -20, y0 = Y(v, L.len + 70);
   c.save(); c.globalAlpha = (on ? 0.5 : 0.26 + 0.12 * sin(v.t * 24)) * up; c.fillStyle = WATER2; c.beginPath(); c.moveTo(x1, y0); c.lineTo(x0, y0); for (let i = 0; i <= 12; i++) c.lineTo(x0 + s * sin(i * 1.3 + v.t * 9) * 9 * S, y0 + ((v.H - y0) * i) / 12); c.lineTo(x1, v.H + 10); c.closePath(); c.fill(); c.globalAlpha = up; c.strokeStyle = '#fff'; c.lineWidth = 6 * S; c.setLineDash([22 * S, 18 * S]); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, v.H); c.stroke(); c.setLineDash([]);
-  c.lineCap = 'round'; const w = abs(x1 - x0); for (let i = 0; i < 22; i++) { const q = frac(v.t * (on ? 2.6 : 0.9) + i * 0.381), x = min(x0, x1) + ((i * 0.618) % 1) * w; if (!on && i % 3) continue; c.globalAlpha = (on ? 0.95 : 0.6) * up; c.strokeStyle = i % 2 ? '#fff' : '#d8f4ff'; c.lineWidth = (on ? 7 : 5) * S; const y = y0 + q * (v.H - y0); c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + (on ? 54 : 16) * S); c.stroke(); } c.restore();
+  c.lineCap = 'round'; const w = abs(x1 - x0); for (let i = 0; i < 22; i++) { const q = frac(v.t * (on ? 2.6 : 0.9) * (0.85 + 0.3 * n2(i, 9)) + n2(i, 7)), x = min(x0, x1) + ((i + n2(i, 8)) / 22) * w; if (!on && i % 3) continue; c.globalAlpha = (on ? 0.95 : 0.6) * up; c.strokeStyle = i % 2 ? '#fff' : '#d8f4ff'; c.lineWidth = (on ? 7 : 5) * S; const y = y0 + q * (v.H - y0); c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + (on ? 54 : 16) * S); c.stroke(); } c.restore();
   put(c, v, cx + s * (250 - 40 * on), L.len + 150 + 90 * (1 - up) - 20 * on, 1.35, s * (-0.12 - 0.42 * on) + sin(v.t * (on ? 26 : 5)) * 0.03, () => { c.scale(s, 1); can(c, v.boil); }); return true;
 }
 /** Buds instead of pimples: a tap, and they bloom. */
@@ -367,14 +370,14 @@ export const art: Art = {
   under(c, v, race, t) { if (view3) return; pumpkins(c, v, race, t); stems(c, v, race); gardener(c, v, race); sprout(c, v, race); golden(c, v, race); tunnel(c, v, race); },
   hides(r, race) { return (view3 && r !== race.me) || plot(race).digs.has(r); },
   over(c, v, race) {
-    const g = plot(race), y = race.me.y, a = g.bean.y0, z = g.bean.y1 + 640; if (race.me.dig > 0) return; if (y > a - 300 && y < a + 460) curtain(c, v, y < a ? (y - a + 300) / 300 : 1 - (y - a) / 460, false); else if (y > z - 260 && y < z + 420) curtain(c, v, y < z ? (y - z + 260) / 260 : 1 - (y - z) / 420, true);
+    const g = plot(race), y = race.me.y, a = g.bean.y0, z = g.bean.y1 + 640; if (race.me.fin !== null) delivered(c, v, race); if (race.me.dig > 0) return; if (y > a - 300 && y < a + 460) curtain(c, v, y < a ? (y - a + 300) / 300 : 1 - (y - a) / 460, false); else if (y > z - 260 && y < z + 420) curtain(c, v, y < z ? (y - z + 260) / 260 : 1 - (y - z) / 420, true);
   },
   camera(race, q) {
     if (!scene3(race) || !last) return false; const g = plot(race), m = race.me, { W, H } = last, off = m.x - race.level.cx(m.y); look(m.y - g.bean.y0, off, W, H); spot3(m.y - g.bean.y0, off, 16); q.z = clamp((pz * 400) / W, 0.55, 1.25); const S = (W / 400) * q.z; q.x = m.x - (px - W / 2) / S; q.y = m.y; q.low = clamp(py / H, 0.3, 0.85); return true;
   },
   glove: shower, quiet: (race) => race.me.dig <= 0 && scene3(race),
   hud(b, race) {
-    if (race.me.dig > 0) { buds(b, race.duel); return; } if (!scene3(race)) return; const g = plot(race), { k, W, top } = b, s = race.me.y - g.bean.y0; along(s, T); const h = max(0, Math.round(T.p[2] / 14)); b.text(ordinal(race.me.rank), 16 * k, top + 26 * k, 44 * k, { a: 'left', f: '#ffe45c' });
+    if (race.me.fin !== null) return; if (race.me.dig > 0) { buds(b, race.duel); return; } if (!scene3(race)) return; const g = plot(race), { k, W, top } = b, s = race.me.y - g.bean.y0; along(s, T); const h = max(0, Math.round(T.p[2] / 14)); b.text(ordinal(race.me.rank), 16 * k, top + 26 * k, 44 * k, { a: 'left', f: '#ffe45c' });
     b.text(String(h), W / 2, top + 72 * k, (40 + 16 * (T.p[2] / PEAK)) * k, { f: falling(s) ? '#ff9ad0' : '#fff' }); b.text(tr('carottes de haut', 'carrots high'), W / 2, top + 106 * k, 15 * k, { font: BODY });
   },
   event(e, stage) {
@@ -394,8 +397,9 @@ export const art: Art = {
       case 'pop': if (e.s !== 'pillar') return false; { const big = (e.a ?? 0) > 120; g.soup = t - g.soupT < 1.6 ? g.soup + 1 : 1; g.soupT = t; splats.push({ x: e.x, y: e.y, t, r: e.a ?? 46, k: e.x % 6 }); if (splats.length > 40) splats.shift(); if (e.r !== me) return true; snd.splat(g.soup); stage.shake = max(stage.shake, big ? 30 : 7 + min(8, g.soup)); stage.burst(e.x, e.y, big ? 90 : 13, [PUMP, '#ffce3a', PUMP2, '#fff0c0'], big ? 900 : 420, big ? 15 : 9, 3); if (big) { f.crash(); f.burst(); stage.flashIt('#ffb04a', 0.6); stage.pop(tr('SOUPE POUR TOUS !', 'SOUP FOR ALL!'), '#ffce3a', true); } else if (g.soup > 2 && g.soup % 3 === 0) stage.pop(tr(`SOUPE ×${g.soup} !`, `SOUP ×${g.soup}!`), '#ffb04a', g.soup > 5); return true; }
       case 'railend': f.perfect(); stage.burst(e.x, e.y, 20, TINT, 360, 6, 3); stage.pop(tr('TOUTE LA FICELLE !', 'THE WHOLE STRING!'), '#ffe9b8', true); return true;
       case 'stretch': return true;
+      case 'transe': return scene3(race);
       case 'bosswarn': if (e.r === me && (e.s === 'goL' || e.s === 'goR')) { f.splash(); return false; } return false;
-      case 'bosswin': if (e.r === me && e.s === 'charge') { freed = t; snd.rumble(); f.thud(); stage.burst(e.x, e.y + 40, 40, ['#a8683a', '#c98a55', LEAF], 620, 10, 3); stage.pop(tr('DÉRACINÉ !', 'UPROOTED!'), '#b8f07a', true); f.bosswin(); stage.shake = 24; return true; } return false;
+      case 'bosswin': if (e.r === me && e.s === 'charge') { snd.rumble(); f.thud(); stage.burst(e.x, e.y + 40, 40, ['#a8683a', '#c98a55', LEAF], 620, 10, 3); stage.pop(tr('DÉRACINÉ !', 'UPROOTED!'), '#b8f07a', true); f.bosswin(); stage.shake = 24; return true; } return false;
       case 'finish': if (e.r === me) { snd.whee(10); snd.clack(); } return false;
     }
     return e.k.startsWith('mine:');
@@ -406,8 +410,7 @@ export const art: Art = {
     if (s < 0 || s > RIDE_LEN) return; if (mark < 0) mark = 0;
     if (s < CREST && floor(s / 58) !== floor(mark / 58)) snd.click(s / CREST);
     if (crossed(s, TOP + 200)) { snd.bird(); snd.clack(); } if (crossed(s, TOP + 230)) stage.pop(tr('Toujours pas le 12 ?', 'Still not number 12?'), '#fff');
-    if (crossed(s, TIP + 160)) { audio.fx.whoosh(); audio.fx.leap(); snd.whee(10); stage.shake = 16; cheer = race.t; stage.pop(tr('YOUPIIIII !', 'WHEEEEEE!'), '#ff9ad0', true); } if (crossed(s, DROP + 700)) audio.fx.whoosh();
+    if (crossed(s, TIP + 160)) { audio.fx.whoosh(); audio.fx.leap(); snd.whee(10); stage.shake = 16; stage.pop(tr('YOUPIIIII !', 'WHEEEEEE!'), '#ff9ad0', true); } if (crossed(s, DROP + 700)) audio.fx.whoosh();
     if (crossed(s, LOOP + 120)) { audio.fx.surf(); snd.whee(8); stage.shake = 12; stage.pop(tr('LA TÊTE EN BAS !', 'UPSIDE DOWN!'), '#ffe45c', true); } if (crossed(s, HELIX + 100)) { audio.fx.whoosh(); snd.whee(6); } mark = max(mark, s);
   },
 };
-void freed; void cheer; void sign; void at;
