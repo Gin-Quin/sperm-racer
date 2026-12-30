@@ -200,7 +200,7 @@ export const art: Art = {
     // The dome sits right under the words, whatever the height of the screen; the camera only follows part of the stretch.
     const want = a.wall + DOME - (m.H * low - (Math.max(m.H * 0.232, 12 + 178 * w) + 160 * w)) / S, fast = a.scene === 'shock'; q.x += (a.mid - q.x) * k(5); q.z += (z - q.z) * k(4); q.low += (low - q.low) * k(4); q.y += (want + b.o * (fast ? 0.42 : 0.3) - q.y) * k(fast ? 6 : 7); return true;
   },
-  quiet: (race) => !!act(race)?.brawl,
+  quiet: (race) => !!act(race)?.brawl || !!race.lost,
   hud(b, race, stage) {
     const a = act(race); if (!a) return; const m = memo(race), age = race.t - a.since; if (m.bang === -2) m.bang = b.t; if (m.bang >= 0) boom(b, b.t - m.bang);
     if (a.scene === 'hush') alarm(b, age - 1.35, false, tr('LA CAPOTE', 'THE CONDOM'), tr('Personne n’est jamais ressorti d’ici.', 'Nobody has ever made it out of here.'));
