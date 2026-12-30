@@ -70,6 +70,9 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 - Cinq Ovules (`EGGS` dans `src/world.ts`, `Duel` dans `src/boss.ts`) : `plain` (frétiller à fond), `spots` (taper ses boutons), `urchin` (pouce vers le bas quand il se hérisse), `jar` (dessiner des ronds pour dévisser le couvercle), `guard` (ne plus bouger quand il regarde). Chaque attaque s'annonce avant de frapper. La réussir perce la coquille, la rater coûte un peu d'avance, jamais la course. Les deux premières courses gardent l'Ovule simple. En ligne, tous les téléphones ont le même Ovule, et chacun dirige son propre combat.
 - Le scénario compte douze niveaux, puis une course bonus, qu'on feuillette du pouce, un par page. Seul le premier est ouvert au départ.
   - Finir un niveau, quelle que soit la place, révèle le suivant. Les niveaux verrouillés affichent un « ? ». La course bonus n'a pas d'Ovule (`bare`) : un sprint, un envol, puis l'herbe de la prairie (`src/levels/bonus.ts` et `src/levels/art/bonus*.ts`). Un niveau peut encore être réservé avec `locked`.
+  - Chaque niveau est unique : sa propre règle (`Act`), ses images (`Art`), son Ovule et ses enchaînements de coups (`fight`). On perd seulement au niveau 11, contre la capote, si le temps s'écoule (`race.lost`).
+  - Le niveau 12, « Les Flèches de l'amour », n'a pas d'Ovule : après le sprint vient un vol plané au pouce (`src/levels/l12-sky.ts`). Le plus long vol est gardé dans `save.feats[11].fly` et remplace le temps sur la fiche. Après la flaque, le jeu appelle `ending()` (`src/ui/ending.ts`), vide pour l'instant : le film de fin se branche là.
+  - Une piste peut se diviser en petits chemins (`cut`, `web`). À partir du niveau 4, leurs panneaux affichent « ? » jusqu'à ce qu'on les ait explorés ; la fiche compte les chemins découverts (`save.feats[i].ways`).
   - Les anciens résultats sont conservés. Si un niveau a été sauté, il faut le terminer pour retrouver la suite.
   - Les niveaux ouverts proposent chacun une catégorie d'évolution différente. Le dernier niveau ouvert a la priorité sur les morceaux de base qui manquent à la créature.
   - Le piquet de grève (`picket`, dessiné dans `src/draw/picket.ts`) est une chaîne d'oursins sans aucun trou, à partir du niveau 4 : il faut esquiver (marche arrière) au moment de passer, sinon l'élan s'envole. Le coup de boule ne passe pas et les ricochets s'arrêtent devant ; un géant ou un bouclier passent. Personne n'est jamais arrêté. Un pouce fantôme montre le geste jusqu'à la première esquive réussie de la course. En poser un demande une ligne droite dégagée et 1400 unités avant le suivant (`pnpm story plan` le vérifie).
@@ -144,7 +147,7 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 Dessins, après `pnpm exec vite --port 5199` :
 
 - `/play.html?seed=3&theme=5&twist=night&shape=open` : une piste au choix (`&at=70000` pour partir près de l'Ovule, `&gold=1` pour l'Ovule en or, `&egg=jar` pour choisir l'Ovule, `&lazy=1` pour le pouce tranquille)
-- `/play.html?story=0` à `10` : un niveau du scénario
+- `/play.html?story=0` à `11` : un niveau du scénario ; `12` : la course bonus
 - `/play.html?circuit=0` à `4` : un circuit. Dans la console, `G.at(20000, 2)` y avance un robot de 2 secondes à partir de la hauteur 20000, puis fige l'image
 - `/zoo.html` : des créatures au hasard (`?form=sperm&genes=0121------` pour leurs spermatozoïdes, avec ces mutations)
 - `pnpm test:forms` : chaque morceau sur la créature et sur le spermatozoïde, puis l'interrupteur sur chaque écran
