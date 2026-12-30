@@ -57,7 +57,7 @@ export function reach(s: Sky, x: number) {
 
 // ------------------------------------------------------------------ one flight
 /** Somebody in the air. `s`: speed, `a`: slope. `free`: past the first rise, from where the thumb counts. `v0`: how fast it left. `run`: arrows in a row, `last`: when the last one was. `ring`: the loop under way, from 0 to 1. */
-export interface Glide { t: number; x: number; h: number; s: number; a: number; free: boolean; dive: boolean; s0: number; run: number; last: number; most: number; got: Set<number>; hit: Set<number>; ring: { p: Puff; u: number; s: number } | null; down: boolean; top: number; low: number; peak: number; flap: number; seed: number; /** Arrows left behind for good. */ past: number; /** Seconds before the wings begin to tire. */ wind: number;
+export interface Glide { t: number; x: number; h: number; s: number; a: number; free: boolean; dive: boolean; s0: number; run: number; last: number; most: number; got: Set<number>; hit: Set<number>; ring: { p: Puff; u: number; s: number } | null; down: boolean; top: number; low: number; peak: number; flap: number; seed: number; /** Arrows left behind for good. */ past: number; /** Seconds before the wings begin to tire. */ wind: number; /** Has already bounced on the grass. */ soft: boolean; /** No dive before that: time to get one's breath back. */ rest: number;
   /** Rivals and synthetic players: how good they are, from 0 to 1, and what they have made up their mind to do. */ q: number; think: number; plan: number; back: Glide | null }
 /** Speed at the edge below which the take-off is worth nothing, and how much more is needed to do well. */
 const EDGE = 900, MORE = 1100;
@@ -65,8 +65,8 @@ const EDGE = 900, MORE = 1100;
 export const lift = (v: number, n: number) => { const p = 1 - exp(-max(0, v - EDGE) / MORE); return 98 + 48 * p + 1.8 * n; };
 /** Seconds before the wings begin to tire: what a good take-off is really worth. */
 const breath = (v: number, n: number) => 0.6 + 5 * (1 - exp(-max(0, v - EDGE) / MORE)) + 0.3 * n;
-export const takeOff = (v: number, n: number, q = 0.5, seed = 0): Glide => ({ t: 0, x: 0, h: 0, s: lift(v, n), a: 1.3, free: false, dive: false, s0: lift(v, n), run: 0, last: -9, most: 0, got: new Set(), hit: new Set(), ring: null, down: false, top: 0, low: 0, peak: 0, flap: 0, seed, past: 0, wind: breath(v, n), q, think: 0, plan: 0, back: null });
-export type Tell = (k: 'dart' | 'cloud' | 'warm' | 'burst' | 'bonk' | 'ring' | 'ringed' | 'skim' | 'free' | 'splash', a: number, x: number, h: number) => void;
+export const takeOff = (v: number, n: number, q = 0.5, seed = 0): Glide => ({ t: 0, x: 0, h: 0, s: lift(v, n), a: 1.3, free: false, dive: false, s0: lift(v, n), run: 0, last: -9, most: 0, got: new Set(), hit: new Set(), ring: null, down: false, top: 0, low: 0, peak: 0, flap: 0, seed, past: 0, wind: breath(v, n), soft: false, rest: 0, q, think: 0, plan: 0, back: null });
+export type Tell = (k: 'dart' | 'cloud' | 'warm' | 'burst' | 'bonk' | 'ring' | 'ringed' | 'skim' | 'free' | 'soft' | 'splash', a: number, x: number, h: number) => void;
 /** One step. Everything a flight does is in here, whoever flies. */
 export function fly(g: Glide, sky: Sky, dt: number, tell?: Tell) {
   if (g.down) return; dt *= TEMPO; g.t += dt; reach(sky, g.x);
@@ -74,11 +74,11 @@ export function fly(g: Glide, sky: Sky, dt: number, tell?: Tell) {
     const { p } = g.ring; g.ring.u += dt * max(80, g.ring.s) / (2 * PI * p.w); const u = min(1, g.ring.u), f = -PI / 2 + u * 2 * PI; g.x = p.x + cos(f) * p.w; g.h = p.h + sin(f) * p.w; g.a = u >= 1 ? 0.12 : f + PI / 2; g.top = max(g.top, g.h);
     if (u >= 1) { g.s = g.ring.s + 24 / tired(g); g.ring = null; tell?.('ringed', 0, g.x, g.h); } return;
   }
-  const c = cos(g.a), up = sin(g.a), x0 = g.x, h0 = g.h;
+  if (g.t < g.rest) g.dive = false; const c = cos(g.a), up = sin(g.a), x0 = g.x, h0 = g.h;
   if (!g.free) { g.a -= (G * c * dt) / g.s; g.s -= (G * up + AIR * 0.5 * g.s * g.s) * dt; if (g.s * sin(g.a) < 16) { g.free = true; tell?.('free', 0, g.x, g.h); } }
   else if (g.dive) { g.a += (DOWN - g.a) * (1 - exp(-4.2 * dt)); g.s -= (G * up + tired(g) * (SLEEK + AIR * g.s * g.s)) * dt; }
   else { const turn = (WING * g.s * g.s - G * c) / g.s; g.a = min(max(UP, g.a), g.a + clamp(turn, -1.7, 2.1) * dt); g.s -= (G * up + tired(g) * (DRAG + AIR * g.s * g.s)) * dt; }
-  if (g.free) g.a = clamp(g.a, DOWN, UP * max(-0.1, min(1, (ROOF - g.h) / 90))); g.s = max(g.free ? 34 : 24, g.s); if (g.flap > 0) { g.flap -= dt; g.h += 7 * dt; }
+  if (g.free) g.a = clamp(g.a, DOWN, UP * max(-0.1, min(1, (ROOF - g.h) / 90))); g.s = max(g.free ? 34 : 24, g.s); if (g.flap > 0) { g.flap -= dt; g.h += (7 / tired(g)) * dt; }
   g.x += g.s * cos(g.a) * dt; g.h += g.s * sin(g.a) * dt; g.top = max(g.top, g.h); g.peak = max(g.peak, g.s);
   if (g.free) {
     const { darts } = sky; while (g.past < darts.length && darts[g.past].x < g.x - 40) g.past++;
@@ -94,6 +94,8 @@ export function fly(g: Glide, sky: Sky, dt: number, tell?: Tell) {
     // Skimming the grass, wings flat: the bravest place of all.
     if (g.h < 15 && g.a > -0.35 && g.s > 48) { g.s += 16 * exp(-g.low * 1.6) * dt; g.low += dt; tell?.('skim', g.low, g.x, g.h); }
   }
+  // The first fall is forgiven, early on: the grass is soft, and everybody has to learn.
+  if (g.h <= 0 && g.t > 0.5 && g.t < 11 && !g.soft) { g.soft = true; g.rest = g.t + 1.3; g.h = 1; g.a = 0.78; g.s = max(96, g.s * 0.8); g.dive = false; tell?.('soft', 0, g.x, 0); return; }
   if (g.h <= 0 && g.t > 0.5) { g.h = 0; g.down = true; tell?.('splash', 0, g.x, 0); }
 }
 

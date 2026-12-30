@@ -71,7 +71,7 @@ export interface Finale extends Act {
 export const board = new WeakMap<Race, { r: Racer; d: number }[]>();
 
 function act(race: Race): Finale {
-  const L = race.level, me = race.me, love = loveOf(L), from = L.len - DASH, sky = makeSky(), rng = mulberry(race.level.seed + 5); let beat = 0, eye = 0, sure = true, fresh = false, last = -9;
+  const L = race.level, me = race.me, love = loveOf(L), from = L.len - DASH, sky = makeSky(), rng = mulberry(race.level.seed + 5); let beat = 0, eye = 0, sure = true, fresh = false, eased = false, last = -9;
   const of = (r: Racer) => { let h = a.hearts.get(r); if (!h) a.hearts.set(r, (h = heart())); return h; };
   /** What the thumb is worth during the dash. It never stops growing. */
   const gallop = (rate: number) => 0.5 + 0.15 * max(0, rate) ** 0.8;
@@ -100,7 +100,7 @@ function act(race: Race): Finale {
     control(r, dt, inp) {
       const g = a.flights.get(r), h = of(r); if (g) {
         if (inp.strokes.length) { last = race.t; g.flap = 0.25; r.lastStroke = race.t; } if (!inp.held || g.t - a.ready > 1.1) fresh = true;
-        if (g.free && !a.ready) a.ready = g.t; g.dive = g.free && fresh && !!inp.held && race.t - last > 0.28; r.drive = 0.6; return true;
+        if (g.free && !a.ready) a.ready = g.t; if (g.soft && !eased) { eased = true; fresh = false; a.ready = g.t; } g.dive = g.free && fresh && !!inp.held && race.t - last > 0.28; r.drive = 0.6; return true;
       }
       if (h.spin) { if (inp.moves.length || (inp.auto && inp.tap)) h.spin.leave = true; r.drive = 1; if (inp.strokes.length) r.lastStroke = race.t; return true; }
       if (a.brawl) { inp.moves = []; inp.still = 0; inp.dx = 0; } return false;
@@ -258,6 +258,6 @@ function lay(t: Tale) {
 export const arrows: Chapter = {
   name: ['Les Flèches de l’amour', 'The Arrows of Love'], line: ['Suis ton cœur, mais regarde où tu vas.', 'Follow your heart, but watch where you are going.'], news: ['arrows'],
   theme: 9, dress: GARDEN, tune: 5, len: 125800, diff: 0.95, egg: 'plain', shell: 1, bare: true, how: ['Fais-toi confiance, et lâche prise à temps.', 'Trust yourself, and let go in time.'],
-  foes: { n: 9, hard: 0.95, gap: [-600, 900], wrist: [7.8, 10.2], tie: 0, pace: 0.16 },
+  foes: { n: 9, hard: 0.95, gap: [-600, 900], wrist: [7.8, 10], tie: 0, pace: 0.16 },
   poster: 'arrows', toys: [], lay, act, where: (l, k) => { const q = k === 'arrows' && loveOf(l).trails[2]; return q ? [trailX(q, q.y0 + 1050), q.y0 + 1050] : null; },
 };

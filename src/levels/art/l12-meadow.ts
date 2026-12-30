@@ -36,7 +36,7 @@ export function landing(b: Board, race: Race, age: number) {
   // Lighter and darker greens.
   for (let i = 0; i < 64; i++) { const r = exp(lerp(log(0.09), log(240), i / 64)), s = r * Z; if (s < 14 || s > 1500) continue; const a = i * 2.39996, X = ax + cos(a) * s, Y = ay + sin(a) * s * 0.62, q = s * 0.21; c.globalAlpha = 0.5 * clamp((s - 14) / 50) * clamp((1500 - s) / 500); c.fillStyle = i % 2 ? '#6dbf6c' : '#9ade8e'; c.beginPath(); c.ellipse(X, Y, q * 1.6, q * 0.6, 0, 0, 7); c.fill(); } c.globalAlpha = 1;
   // ---- around the puddle, from the back to the front: the same grass as seen from up there, only much closer
-  const grow = (i: number, x: number, y: number, size: number) => stand(x, y, size, () => { c.rotate(sin(t * 1.2 + i * 1.7) * 0.04); if (i % 6 === 1) bloom(c, i); else tuft(c, i); });
+  const grow = (i: number, x: number, y: number, size: number) => stand(x, y, size, () => { c.rotate(sin(t * 1.2 + i * 1.7) * 0.04); if (n2(i, 58) < 0.17) bloom(c, i); else tuft(c, i); });
   for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) { const n = j * 7 + i, d = 1.32 - j * 0.16; grow(n, (i - 3) * 0.27 + (n2(n, 53) - 0.5) * 0.2, -d + (n2(n, 54) - 0.5) * 0.07, 0.24 + j * 0.035 + n2(n, 55) * 0.1); }
   // The others come down one after the other, on the side where they landed: further on to the right, shorter to the left.
   { all(race).forEach(({ r, d }, i) => { const s = age - 0.7 - i * 0.42; if (s < 0) return; const x = (d > race.flown ? 1 : -1) * (0.27 + 0.075 * i), y = (i % 2 ? 0.17 : -0.15) - 0.02 * i; stand(x, y, 0.15, () => puddle(c, r, s, t + i, boil, false)); }); stand(0, 0, 0.27, () => puddle(c, me, age, t, boil, true)); }

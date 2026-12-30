@@ -44,6 +44,8 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Faire peur** : foncer, et voir le décor s'écarter, affolé. La vitesse devient une clé : plus on ose, plus la porte s'ouvre (videurs du niveau 13).
 - **Le contraste des silences** : tout faire monter jusqu'à saturer, couper d'un coup le bruit et la lumière, puis laisser la musique s'ouvrir (décollage du niveau 13).
 - **Changer d'échelle** : découvrir, d'un seul recul continu, à quel point on est minuscule (fin du niveau 13).
+- **L'élan partagé** : après les pièges et la solitude, tout le monde se range derrière le joueur, la foule prend une forme (un cœur, puis une flèche dont il est la pointe) et ouvre ensemble ce que personne n'ouvrait seul (niveau 12).
+- **Un seul doigt, deux effets contraires** : appuyer pour piquer, lâcher pour monter. Compris en une seconde, jamais fini d'apprendre, et la distance affichée en grand donne envie de recommencer (vol plané du niveau 12).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
