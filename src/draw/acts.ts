@@ -20,6 +20,7 @@ export interface Art {
   scene?(c: C2, v: View, race: Race, t: number): boolean;
   /** Flat on the floor, below everything that stands on the track. */ floor?(c: C2, v: View, race: Race, t: number): void;
   /** A thing of the level (`k: 'own'`). */ thing?(c: C2, v: View, b: Look, race: Race, e: Ent, t: number): void;
+  /** Draws one of the usual things its own way (never a picket line). Return true when it did. */ dress?(c: C2, v: View, b: Look, race: Race, e: Ent, t: number): boolean;
   /** Just below the racers, above the banks. */ under?(c: C2, v: View, race: Race, t: number): void;
   /** Nobody should see this racer right now. */ hides?(r: Racer, race: Race): boolean;
   /** How big this racer is drawn, 1 as usual. */ size?(r: Racer, race: Race): number;

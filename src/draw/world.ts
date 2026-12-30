@@ -219,7 +219,7 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   if (!L.world.story?.bare) egg(c, v, race);
   for (const q of bands) if (q.k === 'rail') rail(c, v, b, q, me.rail === q, me.y);
   if (S) for (const e of vis) if (e.k === 'bull') show.stunt(c, v, b, race, e, t);
-  for (const e of vis) if (!LATER.has(e.k) && !(S && e.k !== 'bull' && show.stunt(c, v, b, race, e, t))) thing(c, v, b, race, e, t);
+  for (const e of vis) if (!LATER.has(e.k) && !(S && e.k !== 'bull' && show.stunt(c, v, b, race, e, t)) && !art?.dress?.(c, v, b, race, e, t)) thing(c, v, b, race, e, t);
   if (art?.thing) for (const e of vis) if (e.k === 'own') art.thing(c, v, b, race, e, t);
   if (S) { tubes.folk(c, v, race, t); show.bars(c, v, race, b, t); }
   for (const e of vis) if (e.k === 'picket') picket(c, v, b, e, t);
