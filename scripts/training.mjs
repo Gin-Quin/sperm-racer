@@ -1,5 +1,5 @@
-// The menu, the trail of each creature and the three kinds of training: node scripts/training.mjs [baseUrl] [menu,trail,speed,record,stats,life,rest,eggs,small,new]
-import { boot, launch, phone, player, robot, zoo } from './lib.mjs';
+// The menu, the trail of each creature and the three kinds of training: node scripts/training.mjs [baseUrl] [menu,trail,speed,record,stats,life,rest,eggs,rematches,small,new]
+import { boot, enter, finishedLevels, launch, phone, player, robot, zoo } from './lib.mjs';
 const url = process.argv[2] ?? 'http://localhost:8787/', only = process.argv[3]?.split(','), b = await launch(), all = []; let bad = 0;
 const ok = (v, s) => { console.log((v ? 'ok   ' : 'FAIL ') + s); if (!v) bad++; };
 const calm = () => zoo().map((x) => ({ ...x, todo: [], genes: '11213141--' }));
@@ -54,12 +54,60 @@ story('rest', { beasts: calm(), cur: 'cccccccccc' }, async (p, tap, snap) => {
   const spin = await p.evaluate(async () => { const r = G.stage.race, m = r.me, th = G.stage.thumb, read = th.read.bind(th); let want = true; th.read = (dt) => ({ ...read(dt), still: want ? 1 : 0 }); const until = async (f) => { const a = performance.now(); while (!f() && performance.now() - a < 4000) await new Promise(requestAnimationFrame); return r.t; }; await until(() => m.brake > 0.3); const free = r.doMove(m, 'dash'); m.dash = 0; want = false; const off = await until(() => m.brake === 0); want = true; const on = await until(() => m.brake > 0); want = false; await until(() => m.brake === 0); th.read = read; return { gap: on - off, free }; });
   ok(spin.gap > 0.95 && spin.gap < 1.12, 'one second between two reverses: ' + spin.gap.toFixed(2)); ok(spin.free, 'a dash right after a reverse is allowed'); await snap('rest1');
 });
-story('eggs', { beasts: calm(), cur: 'bbbbbbbbbb', laps: [71, null, null, null, null] }, async (p, tap, snap) => {
-  ok(await p.evaluate(() => Object.keys(G.save.eggs).sort().join() === 'jar,plain'), 'an older save: the plain Egg, and that of the circuit it finished'); await tap('Entraînement'); ok(await p.locator('.foeline.off').count() === 3, 'three still to meet'); await p.locator('.foeline.off').first().click(); ok(await p.evaluate(() => G.stage.mode === 'attract'), 'locked ones do not start');
-  await tap('L’Ovule'); await p.waitForTimeout(1500); await snap('egg1'); await robot(p); await p.waitForFunction(() => G.stage.race.me.dig > 0.2, null, { timeout: 40000 }); await snap('egg2'); await p.waitForFunction(() => G.stage.race.me.fin !== null, null, { timeout: 90000 }); await p.getByRole('button', { name: 'Recommencer' }).waitFor({ timeout: 9000 }); await p.waitForTimeout(500); await snap('egg3');
+story('eggs', { beasts: calm().map((x) => ({ ...x, life: { wiggles: 0, km: 0, rate: 0, butts: 0, chain: 0, eggs: [1, 0, 0, 0, 0] } })), cur: 'bbbbbbbbbb', eggs: { plain: 0, guard: 0 }, laps: [71, null, null, null, null] }, async (p, tap, snap) => {
+  ok(await p.evaluate(() => Object.keys(G.save.eggs).sort().join() === 'jar,plain'), 'an older save keeps wins and drops mere encounters'); await tap('Entraînement'); ok(await p.locator('.free-eggs .off').count() === 3, 'three classic Eggs still to beat'); await p.locator('.foeline.off').first().click(); ok(await p.evaluate(() => G.stage.mode === 'attract'), 'locked ones do not start');
+  await p.locator('.free-eggs .foeline').first().click(); await p.waitForTimeout(1500); await snap('egg1'); await robot(p); await p.waitForFunction(() => G.stage.race.me.dig > 0.2, null, { timeout: 40000 }); await snap('egg2'); await p.waitForFunction(() => G.stage.race.me.fin !== null, null, { timeout: 90000 }); await p.getByRole('button', { name: 'Recommencer' }).waitFor({ timeout: 9000 }); await p.waitForTimeout(500); await snap('egg3');
   const s = await p.evaluate(() => ({ t: G.save.eggs.plain, runs: G.save.runs, todo: G.current().todo.length })); ok(s.t > 5 && s.runs === 6 && !s.todo, 'timed, nothing won ' + JSON.stringify(s)); await p.evaluate(() => window.robot?.stop());
   await tap('Recommencer'); await tap('Pause'); await tap('Arrêter le combat'); await p.locator('.foeline').first().waitFor(); ok(await p.evaluate(() => G.stage.mode === 'attract' && !G.stage.paused), 'stopping goes back to the list'); await tap('Rejouer le tutoriel'); await tap('Passer'); await p.locator('.foeline').first().waitFor(); ok(true, 'tutorial, then back to the list');
 });
+story('rematches', { beasts: calm(), feats: [...finishedLevels(4), { met: true, place: 0, far: 99, time: 0 }] }, async (p, tap, snap) => {
+  await tap('Entraînement');
+  const list = p.locator('.story-eggs .foeline');
+  ok(await list.count() === 12 && await p.locator('.story-eggs .off').count() === 8, 'only completed chapters unlocked, no bonus');
+  await list.nth(4).click();
+  ok(await p.evaluate(() => { G.fight(4); return G.stage.mode === 'attract'; }), 'an encounter does not unlock a rematch');
+  await p.evaluate(() => {
+    G.run(G.trip({ story: 4 }));
+    const s = G.stage, r = s.race, m = r.me; s.paused = true;
+    r.t = 110; r.started = true; m.y = r.level.len - 1; m.x = m.tx = r.level.cx(m.y); m.v = 900;
+    r.racers.filter((x) => x !== m).slice(0, 4).forEach((x, i) => { x.fin = 100 + i; x.dig = 1; });
+    r.step(0.02, { dx: 0, still: 0, moves: [], strokes: [] });
+    if (!r.duel.on) throw Error('did not reach the Egg');
+    m.dig = 0.9999; r.step(0.02, { dx: 0, still: 0, moves: [], strokes: [{ amp: 60, dt: 0.15 }] });
+    s.onTick(r, 5);
+  });
+  await p.reload(); await enter(p); await tap('Entraînement');
+  ok(await p.evaluate(() => G.save.feats[4].place === 5 && G.save.eggs.plain === undefined) && await p.locator('.story-eggs .off').count() === 7, 'a fifth-place finish unlocks just its story Egg after reload');
+  await p.evaluate((feats) => { G.save.feats.splice(0, 12, ...feats); G.training(); }, finishedLevels(12).map((f) => ({ ...f, place: 5 })));
+  await list.first().scrollIntoViewIfNeeded(); await snap('training-story');
+  const before = await p.evaluate(() => JSON.stringify([G.save.eggs, G.save.runs, G.save.nuc, G.current().todo]));
+  for (let i = 0; i < 12; i++) {
+    await list.nth(i).click();
+    const result = await p.evaluate((i) => {
+      const s = G.stage, r = s.race, m = r.me, d = r.duel; s.paused = true;
+      if (!r.eggPractice || !d.on || r.level.world.story.id !== i || r.level.world.story.fight !== d.plan) return 'wrong duel';
+      for (let j = 0; j < 6000 && m.fin === null; j++) {
+        const inp = { dx: 0, still: 0, strokes: [], moves: [] }, move = d.move;
+        if (move === 'back' || move === 'charge' && (!d.asks || m.brake < d.beat.n * 1.2)) inp.still = 1;
+        if (move === 'goL' || move === 'goR') inp.dx = ((move === 'goL' ? -1 : 1) - d.side) * 95;
+        if (d.asks && move.startsWith('up')) { inp.moves = ['dash']; inp.aim = move === 'up' ? 0 : move === 'upL' ? -0.75 : 0.75; }
+        if (d.asks && move === 'turn') inp.turn = 0.3;
+        if (d.asks && (move === 'pop' || move === 'beat' && d.spots.some((q) => !q.hit && d.t >= q.at))) inp.pokes = [-1];
+        if (j % 6 === 0 && !['freeze', 'back', 'charge', 'turn', 'beat', 'pop'].includes(move)) inp.strokes.push({ amp: 60, dt: 0.12 });
+        r.step(0.02, inp);
+      }
+      if (!m.fin || r.racers.length !== 1 || r.flown || r.act?.flights?.size) return 'did not end at the Egg';
+      s.onTick(r, 3);
+      return G.save.feats[i].eggTime === m.fin - m.docked && G.save.feats[i].time === 45 ? 'ok' : 'record';
+    }, i);
+    ok(result === 'ok', `chapter ${i + 1} solo rematch and separate record (${result})`);
+    if (result !== 'ok') break;
+    await tap('Entraînement');
+  }
+  await p.reload(); await enter(p); await tap('Entraînement');
+  ok(await p.evaluate(() => G.save.feats.slice(0, 12).every((f) => f.eggTime > 0)), 'all twelve records survive a reload');
+  ok(before === await p.evaluate(() => JSON.stringify([G.save.eggs, G.save.runs, G.save.nuc, G.current().todo])), 'no race, rewards or classic records from story practice');
+}, { w: 360, h: 620 });
 story('small', { beasts: calm().map((x) => ({ ...x, todo: [{ cat: 'hat', stars: 2, seed: 5, first: true, gift: true, egg: false }] })) }, async (p, tap, snap) => { await snap('menu-small'); await p.evaluate(() => G.training()); await p.waitForTimeout(400); await snap('training-small'); const [a, z] = await p.evaluate(() => { G.home(); const s = document.querySelector('.screen'); return [s.scrollHeight, s.clientHeight]; }); ok(a <= z + 1, `the menu fits a small phone (${a} in ${z})`); }, { w: 360, h: 620 });
-story('new', { beasts: [], cur: '', runs: 0, eggs: undefined, tuto: false }, async (p, tap, snap) => { await tap('Éclosion'); await p.locator('.menu').waitFor(); ok(!await p.getByRole('button', { name: 'Créature suivante' }).count(), 'one creature: no arrows'); await tap('Entraînement'); await p.waitForTimeout(400); await snap('training-new'); ok(await p.locator('.foeline.off').count() === 5, 'no Egg met yet'); });
+story('new', { beasts: [], cur: '', runs: 0, eggs: undefined, tuto: false }, async (p, tap, snap) => { await tap('Éclosion'); await p.locator('.menu').waitFor(); ok(!await p.getByRole('button', { name: 'Créature suivante' }).count(), 'one creature: no arrows'); await tap('Entraînement'); await p.waitForTimeout(400); await snap('training-new'); ok(await p.locator('.foeline.off').count() === 17, 'no Egg beaten yet'); });
 await Promise.all(all); await b.close(); process.exit(bad ? 1 : 0);

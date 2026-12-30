@@ -85,8 +85,6 @@ function lay(t: Tale) {
 const FORM = 0.3;
 /** How much rivals at the Egg keep to the player's own progress. */
 const PULL = 4, DRAG = 0.6;
-/** What the reflection has to say for itself. */
-export const TAUNTS = 5;
 const sizeOf = (n: number) => (n === BIG ? 1.35 : n === SMALL ? 0.5 : 1);
 
 export class Fair implements Act {
@@ -97,7 +95,6 @@ export class Fair implements Act {
   readonly wall: Zone | null; readonly own: Zone[]; private here: Zone | null = null;
   /** Walls of mirrors whose way out moves, and when each of them did. */ rows: { y: number; l: Ent[]; to: number; t: number }[] = [];
   /** Skittles knocked down, by triangle. */ private down: number[] = []; private last = 9; private slips = 0; private split = false; private crest = false;
-  /** What it is saying, and since when. */ says = 0; said = -99;
   private key = -1; private wait = 0; private wrong = false;
   constructor(readonly race: Race) {
     const L = race.level; this.own = L.zones.filter((z) => z.k === 'own'); this.wall = L.zones.filter((z) => z.k === 'mirror')[1] ?? null; for (const r of race.racers) this.wide.set(r, r.st.radius);
@@ -116,7 +113,7 @@ export class Fair implements Act {
       if (!r.hop && r.dig <= 0) r.z = q && n === HILLS ? hill(q, r.y) : 0;
     }
     if (z?.n === HILLS) { const s = slope(z, me.y); if (s < -0.3 && !this.crest) { this.crest = true; race.ev('mine:down', me); } else if (s > 0) this.crest = false; }
-    this.glass(z); this.doors(t); this.rival(dt); this.heads();
+    if (!race.eggPractice) { this.glass(z); this.doors(t); this.rival(dt); } this.heads();
   }
 
   // ---------------------------------------------------------------- the reflection
@@ -134,7 +131,7 @@ export class Fair implements Act {
     Object.assign(r, { star: true, x, tx: x, px: x, y: me.y, v: Math.max(700, me.v * 1.15), rush: Math.max(1.6, me.rush), drive: 1, phase: me.phase, inv: 1.5, freeHits: 0, shield: false }); r.st.radius = this.wide.get(me) ?? r.st.radius; r.st.vmax = 405;
     Object.assign(r.ai, { kind: 1, gap: 300, tie: 1, base: 1.12, cap: 2.7, skill: 0.92, wrist: 6, nerve: 0.4, cd: 4 });
     race.racers.push(r); race.order.push(r); this.twin = r; this.since = race.t; this.from = [L.cx(me.y), me.y]; if (quiet) { r.y += 260; return; }
-    const y1 = r.y + 760, v = Math.max(950, me.v * 1.3), to = L.cx(y1) + (me.x - L.cx(me.y)) * 0.4; r.hop = { y0: r.y, y1, h: 125, v, vx: ((to - L.bend(y1)) - (x - L.bend(r.y))) / (760 / v), k: 'fly' }; me.boost = Math.max(me.boost, 0.6); race.freeze = 0.5; race.ev('mine:out', me, 0, r.name, L.cx(me.y), me.y); this.says = 0; this.said = race.t + 0.7;
+    const y1 = r.y + 760, v = Math.max(950, me.v * 1.3), to = L.cx(y1) + (me.x - L.cx(me.y)) * 0.4; r.hop = { y0: r.y, y1, h: 125, v, vx: ((to - L.bend(y1)) - (x - L.bend(r.y))) / (760 / v), k: 'fly' }; me.boost = Math.max(me.boost, 0.6); race.freeze = 0.5; race.ev('mine:out', me, 0, r.name, L.cx(me.y), me.y);
   }
   /** Never far ahead, never far behind, and it jumps over whatever it does not feel like going round. */
   private rival(dt: number) {
@@ -143,7 +140,6 @@ export class Fair implements Act {
     if (r.dig <= 0) {
       r.ai.gap = me.y > L.len - 7000 ? 520 : 130 + 330 * Math.sin(age * 0.42 + 1); if (r.hop || r.stun > 0) return;
       let jump = false; L.near(r.y + 20, r.y + 130, (e) => { if (e.k === 'pane' && !e.a && Math.abs(e.x - r.x) < e.r + 20) jump = true; }); if (jump) r.hop = { y0: r.y, y1: r.y + 260, h: 70, v: Math.max(760, r.v), vx: 0, k: 'fly' };
-      if (t - this.said > 8.5 && Math.abs(r.y - me.y - 180) < 330 && L.len - r.y > 1800) { this.says = (this.says + 1) % TAUNTS; this.said = t; }
       return;
     }
     // At the Egg it digs exactly as well as the player, a little better after each slip, a little worse after a clean run.
@@ -198,12 +194,12 @@ const sly = (m: 'goL' | 'goR' | 'upL' | 'upR', t = m === 'goL' || m === 'goR' ? 
 export const fair: Chapter = {
   name: ['La Foire aux Reflets', 'The Fair of Reflections'], line: ['Lequel de vous deux a payé ?', 'Which one of you two has paid?'], news: ['pane', 'juggle', 'double'],
   theme: 11, len: 90500, diff: 0.55, egg: 'jar', shell: 1.5,
-  host: { n: ['L’Ovule forain', 'The Showman Egg'], say: [['Qui a le ticket ?', 'Who has the ticket?'], ['On ne touche pas la vitre !', 'No fingers on the glass!'], ['Encore un tour ?', 'One more go?'], ['Je vois double…', 'I am seeing double…']] },
+  host: { n: ['L’Ovule forain', 'The Showman Egg'] },
   how: ['Dans son miroir, tout est à l’envers.', 'In its mirror, everything is the wrong way round.'],
   fight: { first: 1.6, gain: 0.4, layers: [
     { calm: [1.7, 2.2], combos: [['goL', 'upR', 'goR', sly('goR', 1.9)], ['upL', sly('upL', 2.6), ['beat', 3], 'charge'], ['goR', sly('goR'), 'goL', 'up']] },
-    { calm: [1.5, 1.9], combos: [[sly('goL'), sly('goR'), 'upL', sly('upL'), 'up'], [['turn', 1.4], sly('upR'), 'goL', sly('goL'), 'charge'], ['goR', 'goL', sly('goL'), ['mash', 8], sly('upR')], [sly('upL'), 'back', sly('goR'), 'upR']] },
-    { calm: [1.2, 1.6], pace: 0.86, combos: [[real('upL', 2.2), 'goR', real('upR'), 'goL', 'charge'], [real('upR'), sly('goL'), real('upL'), real('upR'), ['mash', 8], 'up'], ['goL', 'goR', real('upR'), sly('upR'), real('upL')], [['turn', 1.3], real('upR'), real('upL'), sly('goR'), 'charge']] },
+    { calm: [1.5, 1.9], combos: [[sly('goL'), sly('goR'), 'upL', sly('upL'), 'up'], [['turn', 1.4], sly('upR'), 'goL', sly('goL'), 'charge'], ['goR', 'goL', sly('goL'), ['beat', 3], sly('upR')], [sly('upL'), 'up', sly('goR'), 'upR']] },
+    { calm: [1.2, 1.6], pace: 0.86, combos: [[real('upL', 2.2), 'goR', real('upR'), 'goL', 'charge'], [real('upR'), sly('goL'), real('upL'), real('upR'), ['beat', 3], 'up'], ['goL', 'goR', real('upR'), sly('upR'), real('upL')], [['turn', 1.3], real('upR'), real('upL'), sly('goR'), 'charge']] },
   ], words: { turn: ['TOURNE, MANÈGE !', 'SPIN THE CAROUSEL!'], beat: ['EN MUSIQUE !', 'TO THE MUSIC!'], charge: ['Prends ton élan…', 'Wind up…'] } },
   foes: { n: 9, hard: 0.95, gap: [-400, 1700], wrist: [10.3, 15.3], tie: 1, pace: 0.15 },
   poster: 'pane', toys: ['hoops', 'babies', 'drift'], lay, act: (race) => new Fair(race),

@@ -2,7 +2,7 @@
 //   Envy: arrows that go by two. The pair next door always shines more; the ones you leave for them turn green, and so do you.
 //   Doubt: a wall right across the arrows. It only ever opens for those who do not hesitate.
 //   Craving: a flower that spins you round. The first turn is a gift. The second one costs. Tear yourself away.
-// Then the sprint, the ramp, and the long glide of `l12-sky.ts`. Nobody waits at the end: the furthest one wins. The pictures are in `art/l12*.ts`.
+// Then the sprint, the Egg at the ramp, and the long glide of `l12-sky.ts`. Nobody waits at the end: the furthest one wins. The pictures are in `art/l12*.ts`.
 import type { Act } from '../acts';
 import type { G } from '../generate';
 import { DS, type Ent, type Level } from '../level';
@@ -79,21 +79,23 @@ function act(race: Race): Finale {
   /** The line underfoot: one's own first. */
   const under = (r: Racer, h: Heart): Trail | null => { let top: Trail | null = null, far = 1e9; for (const t of love.near.get(floor(r.y / 1000)) ?? []) { if (r.y < t.y0 || r.y > t.y1) continue; const d = abs(r.x - trailX(t, r.y)) + (green(h, t) ? 200 : 0); if (d < far && d % 200 < t.r && d - (green(h, t) ? 200 : 0) < t.r) { far = d; top = t; } } return top; };
   const skill = (r: Racer) => clamp((r.ai.wrist - 7.7) / 5, 0.05, 1);
+  // Docking stops a racer. Keep its sprint speed, but award the best ramp to the first through the shell.
+  const approach = new Map<Racer, number>();
   const launch = (r: Racer) => {
-    const n = max(1, RAMP - a.flights.size), g = takeOff(r.v, n, r === me ? 0.5 : skill(r), r.ai.wob % 7); a.flights.set(r, g);
-    r.brake = r.dash = r.twirl = r.stun = r.inv = r.spin = r.boost = r.whirl = 0; r.strike = null; r.drive = 1; r.z = 200; race.ev('mine:off', r, n); if (r === me) { fresh = false; last = -9; }
+    const n = max(1, RAMP - a.flights.size), g = takeOff(approach.get(r)!, n, r === me ? 0.5 : skill(r), r.ai.wob % 7); a.flights.set(r, g);
+    r.open = r.trial = r.brake = r.dash = r.twirl = r.stun = r.inv = r.spin = r.boost = r.whirl = 0; r.strike = null; r.drive = 1; r.z = 200; race.ev('mine:off', r, n); if (r === me) { fresh = false; last = -9; }
   };
   /** The player is down: nobody is waited for any more. Whoever is still up there, or still running, lands where it was going to. */
   const settle = () => {
-    const all = race.racers.map((r) => { let g = a.flights.get(r), n = max(1, RAMP - a.flights.size); if (!g) { g = takeOff(1500, n, skill(r)); a.flights.set(r, g); } if (r !== me) through(g, sky, rng); return { r, d: g.x }; }).sort((p, q) => q.d - p.d); board.set(race, all);
-    const at = all.findIndex((q) => q.r === me); all.forEach((q, i) => { q.r.y = L.len + q.d * METRE; if (i < at) q.r.fin = race.t - 0.004 * (at - i); }); me.fin = race.t; me.z = 0; me.rank = at + 1;
+    const all = race.racers.map((r) => { let g = a.flights.get(r), n = max(1, RAMP - a.flights.size); if (!g) { g = takeOff(approach.get(r) ?? 1500, n, skill(r)); a.flights.set(r, g); } if (r !== me) through(g, sky, rng); return { r, d: g.x }; }).sort((p, q) => q.d - p.d); board.set(race, all);
+    const at = all.findIndex((q) => q.r === me); all.forEach((q, i) => { q.r.dig = 0; q.r.y = L.len + q.d * METRE; if (i < at) q.r.fin = race.t - 0.004 * (at - i); }); me.fin = race.t; me.z = 0; me.rank = at + 1;
     race.flown = all[at].d; race.short = at > 2 ? all[2].d - all[at].d : 0; race.freeze = 0.1; race.ev('finish', me);
   };
   const tell: Tell = (k, n, x, y) => race.ev('mine:sky', me, n, k, x, y);
   const a: Finale = {
     love, hearts: new Map(), mass: 0, rate: 0, dash: 0, from, edge: L.len, sky, flights: new Map(), ready: 0,
     step(dt) {
-      const on = me.y > from && me.fin === null && race.t > 0; if (on && !a.brawl) { a.brawl = true; race.ev('mine:dash', me); } if (!on) a.brawl = false;
+      const on = me.y > from && me.dig === 0 && me.fin === null && race.t > 0; if (on && !a.brawl) { a.brawl = true; race.ev('mine:dash', me); } if (!on) a.brawl = false;
       if (on && !a.flights.has(me)) { const now = 1 / max(me.beat, race.t - me.lastStroke); a.rate += (now - a.rate) * (1 - exp(-dt / 0.35)); a.dash = clamp((me.y - from) / DASH); race.peak = max(race.peak, a.rate); }
       if (inSwarm(me)) { const h = of(me); a.mass = min(1, a.mass + dt * (h.on ? 0.155 : 0.05)); }
     },
@@ -160,7 +162,16 @@ function act(race: Race): Finale {
         const w = e.k === 'own' && e.a === WALL && love.walls.get(e.id); if (!w) return; const open = [...w.gaps, ...(v > 330 ? w.doors.map((d) => [d.x - DOOR, d.x + DOOR] as [number, number]) : [])].sort((p, q) => p[0] - q[0]); let x = e.lo - 30; for (const [p, q] of open) { if (p > x) out.push([x, p]); x = max(x, q); } if (x < e.hi + 30) out.push([x, e.hi + 30]);
       }); return out;
     },
-    arrive(r) { if (!a.flights.has(r)) launch(r); return true; },
+    arrive(r) {
+      if (a.flights.has(r)) return true;
+      approach.set(r, r.v);
+      if (r === me) a.brawl = false;
+      return false;
+    },
+    afterEgg(r) {
+      if (r === me) a.brawl = true;
+      launch(r);
+    },
     waits: () => me.y > from,
     hand(inp, sk, dt, dice) {
       const h = of(me), g = a.flights.get(me); if (g) { g.q = clamp((sk.sprint - 4) / 5.2); pilot(g, sky, dt, dice); inp.held = g.dive; fresh = true; return true; }
@@ -257,7 +268,14 @@ function lay(t: Tale) {
 
 export const arrows: Chapter = {
   name: ['Les Flèches de l’amour', 'The Arrows of Love'], line: ['Suis ton cœur, mais regarde où tu vas.', 'Follow your heart, but watch where you are going.'], news: ['arrows'],
-  theme: 9, dress: GARDEN, tune: 5, len: 125800, diff: 0.95, egg: 'plain', shell: 1, bare: true, how: ['Fais-toi confiance, et lâche prise à temps.', 'Trust yourself, and let go in time.'],
+  theme: 9, dress: GARDEN, tune: 5, len: 125800, diff: 0.95, egg: 'plain', shell: 1.55,
+  host: { n: ['L’Ovule Cupidon', 'The Cupid Egg'] },
+  how: ['Perce son cœur pour t’envoler !', 'Break through its heart to take flight!'],
+  fight: { first: 2.4, gain: 0.44, layers: [
+    { calm: [1.7, 2.1], combos: [['goL', 'upR', 'goR', 'upL', ['mash', 8]], [['beat', 3], 'goL', ['turn', 1.4], 'up', 'charge']] },
+    { calm: [1.4, 1.8], pace: 0.94, combos: [[['turn', 1.5], 'goR', ['beat', 3], 'upL', 'charge'], [['mash', 9], 'goL', 'upR', 'goR', 'upL', 'up']] },
+    { calm: [1.1, 1.5], pace: 0.86, combos: [[['beat', 3], 'goR', ['turn', 1.4], 'upL', ['mash', 9], 'charge'], [['turn', 1.5], 'goL', ['mash', 8], ['beat', 3], 'upR', 'charge']] },
+  ], words: { beat: ['SUIS SON CŒUR !', 'FOLLOW ITS HEART!'], turn: ['TOURNE !', 'SPIN!'], charge: ['Tends l’arc…', 'Draw the bow…'] } },
   foes: { n: 9, hard: 0.95, gap: [-600, 900], wrist: [7.8, 10], tie: 0, pace: 0.16 },
   poster: 'arrows', toys: [], lay, act, where: (l, k) => { const q = k === 'arrows' && loveOf(l).trails[2]; return q ? [trailX(q, q.y0 + 1050), q.y0 + 1050] : null; },
 };

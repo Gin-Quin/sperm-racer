@@ -9,7 +9,7 @@ const show = (v) => (v === undefined ? '—' : v), measure = async (name, o, pre
 };
 const race = (o) => async (p) => { await p.evaluate((o) => { G.run(G.trip(o)); G.stage.race.t = -0.1; }, o); await robot(p); };
 // The five circuits, each where it has the most to draw.
-for (const [name, circuit, at] of [['cirque, trampolines', 0, 2200], ['cirque, numéro final', 0, 60500], ['migration, habitants', 1, 7200], ['migration, contresens', 1, 45600], ['Josiane, noir complet', 2, 24000], ['Josiane, son ventre', 2, 34000], ['boîte à rythme, dalles', 3, 20200], ['boîte à rythme, enceintes', 3, 44400], ['glaces, double', 4, 17500], ['glaces, tout ensemble', 4, 59000]])
+for (const [name, circuit, at] of [['flagelle, tremplins', 0, 2200], ['flagelle, finale', 0, 60500], ['migration, habitants', 1, 7200], ['migration, contresens', 1, 45600], ['Josiane, noir complet', 2, 24000], ['Josiane, son ventre', 2, 34000], ['hormones, dalles', 3, 20200], ['hormones, parois', 3, 44400], ['clonage, clone', 4, 17500], ['clonage, finale', 4, 59000]])
   await measure(name, {}, async (p) => { await race({ circuit })(p); await p.waitForFunction(() => G.stage.race.t > 0.1); await p.evaluate((y) => { const r = G.stage.race; r.racers.forEach((x, i) => { x.y = y - (x === r.me ? 0 : 60 + i * 40); x.x = x.tx = x.px = r.level.cx(x.y); }); G.stage.cam.y = y; }, at); }, 3000);
 // The story, each level at its busiest.
 for (const [n, name, y] of [[1, 'grand toboggan', 26000], [2, 'haricot géant', 40500], [3, 'nappe', 18000], [4, 'grande manif', 45500], [5, 'grande vague', 55000], [6, 'dégel', 56500], [7, 'satellite', 60000], [8, 'foule', 33000], [9, 'globule blanc', 40000], [10, 'miroirs', 40000], [11, 'fournaise', 50000], [12, 'grande nuée', 76500], [12, 'sprint', 113500]])

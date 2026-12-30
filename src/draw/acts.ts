@@ -37,7 +37,6 @@ export interface Art {
   /** How the Egg holds itself, in units and shares of its size: up in the air (`y`), squashed (`sy`)… Nothing: it stays put. */ pose?(race: Race): { x: number; y: number; sx: number; sy: number } | null;
   /** What this Egg wears, over its face: drawn around its centre, `S` pixels for each unit. */ wear?(c: C2, S: number, race: Race, v: View): void;
   /** Its face, given the one it would pull by itself. */ mood?(f: Face, race: Race): Face; /** Its colours, layer after layer: plain, dots, shine. */ skin?: [string, string, string][];
-  /** On `freeze`, its stare is a friendly one: no beams. */ meek?: boolean;
   /** Over everything, once the race is over: `age` seconds after the player's finish (`won`), or after everybody lost (`lost`). */
   cover?(b: Board, race: Race, age: number, how: 'won' | 'lost', stage: Stage): void;
   /** How many seconds that lasts before the result comes up (3.2 and 5 by default). */ won?: number; lost?: number;

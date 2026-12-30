@@ -215,21 +215,21 @@ function lay(t: Tale) {
 }
 
 // ------------------------------------------------------------------ the fight
-/** A frozen clerk. Its shell freezes over again, it sneezes, it slams its drawers. Then it thaws, and it turns out it had been in there since 1978. */
-const COLD: Fight['words'] = { mash: ['IL REGÈLE ! FRÉTILLE !', 'FREEZING OVER! WIGGLE!'], blow: ['ATCHOUM !', 'ACHOO!'], beat: ['TAMPONNE !', 'STAMP IT!'], turn: ['MONTE LE CHAUFFAGE !', 'TURN UP THE HEAT!'], charge: ['Recule et brise la glace…', 'Back up, break the ice…'], freeze: ['CONTRÔLE !', 'INSPECTION!'], goL: ['TIROIR ! À GAUCHE !', 'DRAWER! GO LEFT!'], goR: ['TIROIR ! À DROITE !', 'DRAWER! GO RIGHT!'] };
-const DISCO: Fight['words'] = { mash: ['DANSE !!!', 'DANCE!!!'], beat: ['EN RYTHME !', 'FEEL THE BEAT!'], freeze: ['STATUE !', 'STRIKE A POSE!'], goL: ['PAS À GAUCHE !', 'STEP LEFT!'], goR: ['PAS À DROITE !', 'STEP RIGHT!'], up: ['DOIGT EN L’AIR !', 'POINT UP!'], upL: ['HAUT, À GAUCHE !', 'UP, TO THE LEFT!'], upR: ['HAUT, À DROITE !', 'UP, TO THE RIGHT!'], charge: ['Recule… moonwalk !', 'Back up… moonwalk!'] };
+/** A frozen clerk. Its shell freezes over again, it slams its drawers. Then it thaws, and it turns out it had been in there since 1978. */
+const COLD: Fight['words'] = { mash: ['IL REGÈLE ! FRÉTILLE !', 'FREEZING OVER! WIGGLE!'], beat: ['TAMPONNE !', 'STAMP IT!'], goL: ['TIROIR ! À GAUCHE !', 'DRAWER! GO LEFT!'], goR: ['TIROIR ! À DROITE !', 'DRAWER! GO RIGHT!'] };
+const DISCO: Fight['words'] = { mash: ['DANSE !!!', 'DANCE!!!'], beat: ['EN RYTHME !', 'FEEL THE BEAT!'], goL: ['PAS À GAUCHE !', 'STEP LEFT!'], goR: ['PAS À DROITE !', 'STEP RIGHT!'], up: ['DOIGT EN L’AIR !', 'POINT UP!'], upL: ['HAUT, À GAUCHE !', 'UP, TO THE LEFT!'], upR: ['HAUT, À DROITE !', 'UP, TO THE RIGHT!'] };
 const fight: Fight = {
   first: 1.8, gain: 0.9, words: COLD, layers: [
-    { calm: [2.2, 2.8], combos: [['goL', 'up', 'goR'], [['beat', 3], 'upL', 'upR'], ['goR', 'goL', 'charge']] },
-    { calm: [1.9, 2.5], pace: 0.95, combos: [[['mash', 7], 'blow', 'up'], ['goL', 'goR', ['turn', 1.3], 'up'], ['blow', 'upR', 'upL', 'charge']] },
-    { calm: [1.6, 2.1], pace: 0.9, combos: [['goL', 'goR', 'goL', 'up'], [['beat', 4], 'freeze', 'upR'], ['goR', 'upL', 'freeze', ['mash', 7]], ['upL', 'upR', 'goL', 'charge']] },
+    { calm: [2.2, 2.8], combos: [['goL', 'up', 'goR'], [['beat', 3], 'upL', 'upR'], ['goR', 'goL', ['mash', 7]]] },
+    { calm: [1.9, 2.5], pace: 0.95, combos: [[['mash', 7], 'goL', 'up'], ['goL', 'goR', ['beat', 3], 'up'], ['upR', 'upL', ['mash', 8]]] },
+    { calm: [1.6, 2.1], pace: 0.9, combos: [['goL', 'goR', 'goL', 'up'], [['beat', 4], 'goL', 'upR'], ['goR', 'upL', 'upR', ['mash', 7]], ['upL', 'upR', 'goL', ['beat', 3]]] },
   ],
 };
 
 export const glacier: Chapter = {
   name: ['Le Glacier à Tiroirs', 'The Sliding Glacier'], line: ['Prière de fermer la porte.', 'Kindly shut the door.'], news: ['gate', 'boulder', 'sealed'],
   theme: 5, len: 74600, diff: 0.26, egg: 'jar', shell: 2.1, fight,
-  host: { n: ['L’Ovule du guichet', 'The Counter Egg'], say: [['Vous avez pris un numéro ?', 'Did you take a number?'], ['Fermez, il y a un courant d’air !', 'Shut that, there is a draught!'], ['Il manque un formulaire.', 'There is a form missing.'], ['Atch… non, rien.', 'Ach… no, false alarm.']] },
+  host: { n: ['L’Ovule du guichet', 'The Counter Egg'] },
   how: ['Brise la glace avant qu’elle ne regèle.', 'Break the ice before it freezes over.'],
   foes: { n: 9, hard: 0.6, gap: [-1300, 1500], wrist: [8, 13], tie: 1, pace: 0.08 },
   poster: 'gate', toys: [], lay, act,

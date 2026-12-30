@@ -2,7 +2,7 @@
 import { DS, type Ent, type Zone } from '../level';
 import { ease, G } from '../generate';
 import type { Act } from '../acts';
-import type { Duel, Step } from '../boss';
+import type { Duel } from '../boss';
 import type { Race, Racer } from '../race';
 import { WILD, hedge, kids, letters, mine, needle, one, picket, rings, row, weave, type Chapter, type Tale } from './kit';
 
@@ -12,17 +12,17 @@ export const SNORER = 1, CLOCK = 2, BUSH = 3, SIGN = 4;
 export const HUSH = 1, UP = 2, SECRET = 3, MARCH = 4, GLADE = 5;
 
 // ------------------------------------------------------------------ the Great March
-/** One rank of strikers from bank to bank, arm in arm around a paper banner. `u`: where the banner is, `at`: how far behind the tail of the march, `n`: number of its slogan, `last`: the one that ends it. The head of the march is one single banner, from bank to bank. */
-export interface Rank { u: number; at: number; w: [string, string]; n: number; last: boolean; head: boolean }
+/** One rank of strikers from bank to bank, arm in arm around a paper banner. `u`: where the banner is, `at`: how far behind the tail of the march, `n`: number of its group, `last`: the one that ends it. The head of the march is one single banner, from bank to bank. */
+export interface Rank { u: number; at: number; n: number; last: boolean; head: boolean }
 /** Half width of a banner, how far the march goes in all, and from how far off it sets out. */
 export const PAPER = 78, STROLL = 2000, SIGHT = 2400;
 export const RANKS: Rank[] = (() => {
   const out: Rank[] = []; let at = 0, n = 0;
-  const slogan = (words: [string, string][], us: number[], step: number, rest: number) => { words.forEach((w, i) => { out.push({ u: us[i], at, w, n, last: i === words.length - 1, head: false }); at += step; }); at += rest; n++; };
-  slogan([['MOINS', 'LESS'], ['DE', 'OF THE'], ['COURSE', 'RACING'], ['PLUS DE', 'MORE'], ['SIESTE !', 'NAPPING!']], [0, 0.22, 0.44, 0.22, 0], 390, 330);
-  slogan([['300', '300'], ['MILLIONS', 'MILLION'], ['DE CANDIDATS', 'APPLICANTS'], ['UN SEUL', 'ONE'], ['POSTE !', 'JOB!']], [-0.3, -0.52, -0.2, 0.12, 0.4], 350, 470);
-  slogan([['NON', 'NO'], ['NON', 'NO'], ['NON', 'NO'], ['NON', 'NO'], ['NON', 'NO'], ['ET NON !', 'AND NO!']], [0.24, 0.02, -0.2, -0.34, -0.3, -0.12], 205, 520);
-  out.push({ u: 0, at, w: ['TOUS ENSEMBLE, MAIS DEMAIN !', 'ALL TOGETHER, BUT TOMORROW!'], n, last: true, head: true }); return out;
+  const row = (us: number[], step: number, rest: number) => { us.forEach((u, i) => { out.push({ u, at, n, last: i === us.length - 1, head: false }); at += step; }); at += rest; n++; };
+  row([0, 0.22, 0.44, 0.22, 0], 390, 330);
+  row([-0.3, -0.52, -0.2, 0.12, 0.4], 350, 470);
+  row([0.24, 0.02, -0.2, -0.34, -0.3, -0.12], 205, 520);
+  out.push({ u: 0, at, n, last: true, head: true }); return out;
 })();
 const LONG = RANKS[RANKS.length - 1].at, TAIL = 420;
 /** What a player covers from the moment it sets out to the moment its head is torn, at the very edge of the clearing. The march keeps step with that: however fast one goes, each rank is met at the same place. */
@@ -186,21 +186,16 @@ export class Strike implements Act {
 // ------------------------------------------------------------------ the fight
 /** The small print: in the last layer, the last move of a combo stays an asterisk until it is asked for. */
 export const small = (d: Duel, i: number) => d.heat === 2 && d.combo.length > 2 && i === d.combo.length - 1;
-/** Pages of a contract to be signed: there is no hurry, for once. */
-const sign = (n: number): Step => ({ m: 'pop', n, t: 0.7 + n });
-/** A handshake, up and down. */
-const shake = (n: number): Step => ({ m: 'mash', n, t: 0.6 + n / 4.8 });
-
 export const woods: Chapter = {
   name: ['Le Sous-bois des Grincheux', 'Grumpy Undergrowth'], line: ['On regarde, on ne touche pas.', 'Look, but do not touch.'], news: ['fork', 'spike', 'picket'],
   theme: 2, len: 65000, diff: 0.1, egg: 'plain', shell: 1.8,
-  host: { n: ['L’Ovule délégué', 'The Shop Steward'], say: [['On n’entre pas !', 'Nobody gets in!'], ['Ma réponse est non.', 'The answer is no.'], ['C’est quoi, la question ?', 'What was the question?'], ['Je consulte la base.', 'I must ask the members.'], ['Pause syndicale !', 'Tea break!']] },
-  how: ['Il refuse, il signe, puis il change d’avis. Méfie-toi de l’astérisque.', 'It refuses, it signs, then it changes its mind. Beware of the asterisk.'],
+  host: { n: ['L’Ovule délégué', 'The Shop Steward'] },
+  how: ['Suis les indications pour esquiver et frapper.', 'Follow the prompts to dodge and strike.'],
   fight: { first: 1.7, layers: [
-    { calm: [1.8, 2.3], combos: [['goL', 'goR'], [['blow', 1.4], 'up'], ['goR', sign(2)]] },
-    { calm: [1.5, 2], combos: [[sign(3), shake(7)], ['freeze', 'upL'], ['goL', sign(2), 'upR']] },
-    { calm: [1.3, 1.7], combos: [['charge', shake(8), 'goR'], [sign(3), shake(8), 'back'], ['freeze', 'goL', 'upR']] },
-  ], words: { goL: ['REFUSÉ ! À GAUCHE !', 'DENIED! GO LEFT!'], goR: ['REFUSÉ ! À DROITE !', 'DENIED! GO RIGHT!'], blow: ['SLOGAN ! TIENS BON !', 'SLOGAN! HOLD ON!'], pop: ['SIGNE ICI !', 'SIGN HERE!'], mash: ['SERRE-LUI LA MAIN !', 'SHAKE ITS HAND!'], freeze: ['CHUT, IL RÉFLÉCHIT !', 'HUSH, IT IS THINKING!'], back: ['IL PIQUE UNE COLÈRE !', 'PRICKLY TEMPER!'], charge: ['Prends ton élan…', 'Wind up…'], up: ['ARGUMENT CHOC !', 'STRIKING ARGUMENT!'], upL: ['OBJECTION !', 'OBJECTION!'], upR: ['OBJECTION !', 'OBJECTION!'] } },
+    { calm: [1.8, 2.3], combos: [['goL', 'goR'], ['goR', 'up'], ['goL', 'up']] },
+    { calm: [1.5, 2], combos: [['goR', 'upL'], ['goL', 'upR'], ['charge', 'up']] },
+    { calm: [1.3, 1.7], combos: [['goR', 'goL', 'upR'], ['upL', 'goR', 'charge'], ['charge', 'up', 'goL']] },
+  ] },
   foes: { n: 8, hard: 0.95, gap: [200, 4400], wrist: [13, 17], tie: 1, pace: 0.02 },
   poster: 'picket', toys: WILD, lay, act: (race) => new Strike(race),
 };

@@ -62,14 +62,11 @@ const guard = (c: C2, mood: number, boil: number) => sprite(c, 'l01guard' + mood
   p.blob(0, 2, 31, 36, { f: '#fff3d6', lw: 4.6, w: 0.02, n: 14 }); p.shape([[-29, 10], [0, 17], [29, 10], [23, 33], [0, 40], [-23, 33]], { f: '#ffc93c', lw: 4 }); p.shape([[-30, -8], [-27, -32], [0, -43], [27, -32], [30, -8], [0, -17]], { f: '#ff9a3c', lw: 4.2 }); p.blob(0, -29, 9, 7, { f: '#fff', lw: 3 }); p.line([[-4, -29], [4, -29]], 2.6); p.line([[0, -33], [0, -25]], 2.6);
   if (mood) { for (const s of [-1, 1]) { p.blob(s * 11, -2, 9, 10, { f: '#fff', lw: 3 }); p.dot(s * 11, 0, 3); } p.blob(0, 18, 9, 9, { f: '#a8405a', lw: 3.4 }); } else { eyesOn(p, 0, -2, 10, 6); p.line([[-18, -13], [-4, -9]], 4); p.line([[18, -13], [4, -9]], 4); p.blob(3, 14, 8, 6, { f: '#c9cfe0', lw: 3.2 }); }
 }, 1.2);
-function bubble(c: C2, v: View, x: number, y: number, s: string, z = 1, f = '#fff6e6') {
-  put(c, v, x, y, z, 0, () => { c.font = `700 25px ${BODY}`; const w = c.measureText(s).width / 2 + 16; new Pen(c, 5, v.boil).shape([[-w, -22], [0, -26], [w, -22], [w, 15], [9, 19], [0, 36], [-8, 19], [-w, 15]], { f, lw: 4 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -3); });
-}
 /** A board with one or two lines on it. */
 function board(c: C2, key: string, big: string, small: string, f: string, boil: number, w = 240, h = 104) {
   sprite(c, `l01sign${key}${big}`, w + 30, h + 30, boil, (p, x) => { p.shape([[-w / 2, -h / 2], [0, -h / 2 - 5], [w / 2, -h / 2], [w / 2 + 4, 0], [w / 2, h / 2], [0, h / 2 + 5], [-w / 2, h / 2], [-w / 2 - 4, 0]], { f, lw: 5 }); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = INK; let z = 38; x.font = `${z}px ${DISPLAY}`; z = min(z, (z * (w - 26)) / x.measureText(big).width); x.font = `${z}px ${DISPLAY}`; x.fillText(big, 0, small ? -15 : 0); if (small) { let q = 25; x.font = `800 ${q}px ${BODY}`; q = min(q, (q * (w - 24)) / x.measureText(small).width); x.font = `800 ${q}px ${BODY}`; x.fillText(small, 0, 24); } }, 1.2);
 }
-const RULES = () => [[tr('INTERDIT DE COURIR', 'NO RUNNING'), tr('Nagez.', 'Swim.')], [tr('PROFONDEUR', 'DEPTH'), tr('Vous avez pied.', 'You can stand.')], [tr('DÉFENSE DE COULER', 'NO SINKING'), tr('C’est mal vu.', 'It is frowned upon.')]];
+const RULES = () => [tr('INTERDIT DE COURIR', 'NO RUNNING'), tr('PROFONDEUR', 'DEPTH'), tr('BAIGNADE', 'SWIMMING')];
 
 /** Buoys on a rope. Nobody waits for the lifeguard to untie it. */
 const buoys = (c: C2, w: number) => sprite(c, 'l01rope' + Math.round(w), w + 60, 60, 0, (p) => { p.line([[-w / 2, 0], [0, 3], [w / 2, 0]], 9); p.line([[-w / 2, 0], [0, 3], [w / 2, 0]], 4, '#fff6e6'); const n = Math.round(w / 62); for (let i = 0; i < n; i++) p.blob(-w / 2 + ((i + 0.5) * w) / n, 2, 22, 13, { f: i % 2 ? '#fff' : ORANGE, lw: 4 }); });
@@ -78,9 +75,9 @@ function rope(c: C2, v: View, race: Race, e: Ent) {
   for (const s of [-1, 1]) { c.save(); c.globalAlpha = 1 - q * q; c.translate(X(v, s < 0 ? a : b), Y(v, e.y + (race.t <= 0 ? 6 * sin(v.t * 5) : 0))); c.scale(v.S, v.S); c.rotate(s * ease(q * 1.3) * 1.35); c.translate(-s * w * 0.5, 0); buoys(c, w); c.restore(); }
 }
 function starter(c: C2, v: View, race: Race, e: Ent) {
-  const t = race.t; if (t > 2.4) return; if (t <= 0) { const x0 = v.camX - v.W / v.S * 0.32; put(c, v, x0, e.y - 80 + 4 * abs(sin(v.t * 6)), 1.35, sin(v.t * 6) * 0.05, () => guard(c, 0, v.boil)); bubble(c, v, x0 + 40, e.y + 42, tr('Un par un !', 'One at a time!'), 1.5); return; }
+  const t = race.t; if (t > 2.4) return; if (t <= 0) { const x0 = v.camX - v.W / v.S * 0.32; put(c, v, x0, e.y - 80 + 4 * abs(sin(v.t * 6)), 1.35, sin(v.t * 6) * 0.05, () => guard(c, 0, v.boil)); return; }
   // Swept away by three hundred million people.
-  const y = max(e.y - 80, 380 + t * 620) + 40, x = e.x - 300 * max(0, 1 - t * 2.5) + sin(t * 4) * 60 + t * t * 120; put(c, v, x, y, 1.35, t * 7, () => guard(c, 1, v.boil)); if (t < 1.5) bubble(c, v, x, y + 130, tr('UN PAR UUUUN !', 'ONE AT A TIIIME!'), 1.5, '#ffe45c');
+  const y = max(e.y - 80, 380 + t * 620) + 40, x = e.x - 300 * max(0, 1 - t * 2.5) + sin(t * 4) * 60 + t * t * 120; put(c, v, x, y, 1.35, t * 7, () => guard(c, 1, v.boil));
 }
 
 // ------------------------------------------------------------------ on the floor of the pool
@@ -108,7 +105,7 @@ function shower(c: C2, v: View, race: Race, y: number, inside: boolean) {
   // The curtain itself, in folds, and the rod it hangs from.
   const n = 13, x0 = X(v, race.level.cx(y)) - 640 * S, w = (1280 * S) / n, top = q - 165 * S; for (let i = 0; i < n; i++) { const s = i < n / 2 ? -1 : 1, x = x0 + i * w + s * part * W * 1.1, sway = sin(t * 3 + i) * 7 * S; if (x > W + w || x < -w * 1.5) continue; c.fillStyle = i % 2 ? '#ffffff' : PINK; c.strokeStyle = INK; c.lineWidth = 4 * S; c.beginPath(); c.moveTo(x, top); c.lineTo(x + w, top); c.lineTo(x + w + sway, q); c.quadraticCurveTo(x + w / 2 + sway, q + 24 * S, x + sway, q); c.closePath(); c.fill(); c.stroke(); }
   c.fillStyle = INK; c.fillRect(0, top - 17 * S, W, 22 * S); c.fillStyle = '#c9cfe0'; c.fillRect(0, top - 12 * S, W, 11 * S); c.restore();
-  if (!inside) put(c, v, race.level.cx(y), y + 330, 1.9, -0.03, () => board(c, 'shower', tr('DOUCHE', 'SHOWER'), tr('Obligatoire. Oui, même ici.', 'Mandatory. Yes, even here.'), GOLD, v.boil));
+  if (!inside) put(c, v, race.level.cx(y), y + 330, 1.9, -0.03, () => board(c, 'shower', tr('DOUCHE', 'SHOWER'), '', GOLD, v.boil));
 }
 
 // ------------------------------------------------------------------ the giant slide
@@ -167,12 +164,11 @@ function slide(c: C2, v: View, race: Race): boolean {
 function gates(c: C2, v: View, race: Race, o: Pool) {
   const f = o.fork, [h1, h2] = o.walls, L = race.level, y = f + 330, q = y - f, cx = o.chair.x, t = race.t, since = o.open ? t - o.staff : -1, sx = [(at(L.lo, y) + at(h1.lo, q)) / 2, (at(h1.hi, q) + at(h2.lo, q)) / 2, (at(h2.hi, q) + at(L.hi, y)) / 2];
   const V = race.me.x < cx ? -1 : 1, near = (i: number) => (i === 1 ? 1 : race.me.y > f - 900 && (i - 1) === V ? 1.08 : 1);
-  c.globalAlpha = clamp((f + 260 - race.me.y) / 220); if (c.globalAlpha > 0.02) for (const [i, big, small, col] of [[0, tr('VIRAGES', 'BENDS'), tr('et cerceaux', 'and hoops'), PINK], [2, tr('BOSSES', 'BUMPS'), tr('et hop, et hop', 'up, down, up'), ORANGE]] as const) put(c, v, v.camX + clamp(sx[i] + (i - 1) * 30 - v.camX, 160 - v.W / v.S / 2, v.W / v.S / 2 - 160), f + 150, 1.12 * near(i), (i - 1) * 0.04, () => board(c, 'gate', big, small, col, v.boil)); c.globalAlpha = 1;
+  c.globalAlpha = clamp((f + 260 - race.me.y) / 220); if (c.globalAlpha > 0.02) for (const [i, big, small, col] of [[0, tr('VIRAGES', 'BENDS'), tr('et cerceaux', 'and hoops'), PINK], [2, tr('BOSSES', 'BUMPS'), '', ORANGE]] as const) put(c, v, v.camX + clamp(sx[i] + (i - 1) * 30 - v.camX, 160 - v.W / v.S / 2, v.W / v.S / 2 - 160), f + 150, 1.12 * near(i), (i - 1) * 0.04, () => board(c, 'gate', big, small, col, v.boil)); c.globalAlpha = 1;
   if (since < 0) { // striped boards, a high chair, and somebody in charge
     put(c, v, cx, f - WEDGE / 2, 1, 0, () => sprite(c, 'l01boards', 2 * BOARD + 40, WEDGE + 40, v.boil, (p) => { const w = BOARD, h = WEDGE / 2, b = p.poly([[0, h], [w, -h], [-w, -h]], { f: GOLD, lw: 8 }); p.clip(b, () => { for (let i = -5; i < 9; i++) p.line([[-w, -h + i * 56], [w, -h + i * 56 + 110]], 17, INK); }); p.poly([[0, h], [w, -h], [-w, -h]], { lw: 8 }); }));
     const j = t - chairT < 0.6 ? sin((t - chairT) * 45) * 0.1 : 0; put(c, v, cx, f + 26, 1.3, j, () => { sprite(c, 'l01chair', 150, 130, v.boil, (p) => { p.limb([[-46, 52], [-30, 0], [-28, -44]], 9, '#fff', 3.6); p.limb([[46, 52], [30, 0], [28, -44]], 9, '#fff', 3.6); p.line([[-38, 26], [0, 28], [38, 26]], 8); p.poly([[-40, -6], [40, -6], [44, 12], [-44, 12]], { f: '#fff', lw: 5 }); }); c.translate(0, -40); guard(c, t - chairT < 0.7 ? 1 : 0, v.boil); });
-    put(c, v, cx, f - 40, 0.62, 0, () => board(c, 'staff', tr('PERSONNEL', 'STAFF ONLY'), tr('Ne pas pousser !', 'Do not push!'), '#fff', v.boil));
-    if (t - chairT < 1.3) bubble(c, v, cx, f + 200, tr('On ne pousse pas !', 'No pushing!'), 1.4);
+    put(c, v, cx, f - 40, 0.62, 0, () => board(c, 'staff', tr('PERSONNEL', 'STAFF ONLY'), '', '#fff', v.boil));
   } else if (since < 0.9) for (const s of [-1, 1]) put(c, v, cx + s * (60 + since * 700), f - 90 + since * 300, 1, s * since * 9, () => sprite(c, 'l01plank', 60, 260, v.boil, (p) => { p.poly([[-16, -110], [16, -110], [16, 110], [-16, 110]], { f: GOLD, lw: 6 }); for (const y2 of [-70, -10, 50]) p.line([[-14, y2 + 14], [14, y2 - 14]], 11); }));
 
 }
@@ -187,35 +183,21 @@ function neon(c: C2, v: View, race: Race, a: number, b: number, front: boolean) 
 // ------------------------------------------------------------------ the trainee
 /** Bathing cap, flower, armbands: the uniform. `f`: 0 on its head, more once it has flown away. */
 function uniform(c: C2, v: View, race: Race) {
-  const L = race.level, cy = L.len + EGG_OUT, x = L.cx(L.len), top = Y(v, L.len); if (top < -60 || top > v.H + 1400 * v.S) return; const d = race.duel, me = race.me, heat = d.on ? d.heat : 0, puff = d.on && d.move === 'pop' ? 0.035 : 0, beat = 1 + sin(v.t * (2.2 + heat * 2.4)) * 0.01 + puff, age = me.fin !== null ? race.t - me.fin : -1, fly = clamp((age - 0.55) / 0.9);
+  const L = race.level, cy = L.len + EGG_OUT, x = L.cx(L.len), top = Y(v, L.len); if (top < -60 || top > v.H + 1400 * v.S) return; const d = race.duel, me = race.me, heat = d.on ? d.heat : 0, beat = 1 + sin(v.t * (2.2 + heat * 2.4)) * 0.01, age = me.fin !== null ? race.t - me.fin : -1, fly = clamp((age - 0.55) / 0.9);
   const giggle = d.on && d.beat?.m === 'mash' && d.asks ? sin(v.t * 38) * 5 : 0; for (const s of [-1, 1]) put(c, v, x + s * 372 + giggle, cy - 30, beat, s * (0.12 + 0.05 * sin(v.t * 5)), () => sprite(c, 'l01arm', 170, 220, 0, (p) => { p.blob(0, 0, 66, 92, { f: '#ff9a3c', lw: 9, w: 0.015, n: 16 }); for (const y of [-38, 0, 38]) p.line([[-58, y], [0, y + 12], [58, y]], 6, '#ffd0a0'); p.blob(-24, -44, 10, 20, { f: '#fff', s: false, rot: 0.4 }); }, 0.8));
   if (age > 0.4) { // who was under there all along
     const up = ease((age - 0.6) / 0.35), wake = age > 1.7, hop = wake ? abs(sin(v.t * 9)) * 18 : 0; put(c, v, x, cy + 112 + hop, 1.9 * up, 0, () => sprite(c, 'l01pet' + (wake ? 1 : 0), 130, 130, v.boil, (p) => { p.blob(0, 14, 40, 29, { f: '#ffd23e', lw: 4.4, n: 14, w: 0.02 }); p.blob(0, -14, 24, 23, { f: '#ffd23e', lw: 4.4, w: 0.02 }); p.shape([[-12, -6], [0, -11], [12, -6], [8, 4], [0, 7], [-8, 4]], { f: '#ff9a3c', lw: 3.4 }); if (wake) eyesOn(p, 0, -19, 10, 5.4); else for (const s of [-1, 1]) p.line([[s * 10 - 6, -19], [s * 10, -15], [s * 10 + 6, -19]], 3.4); }, 1.6));
-    if (wake && age < 3.4) bubble(c, v, x + 175, cy + 150, tr('Coin ?', 'Quack?'), 1.8); if (wake) for (let i = 0; i < 5; i++) { const q = (v.t * 0.6 + i / 5) % 1; put(c, v, x + (i - 2) * 95 + sin(q * 7 + i) * 24, cy + 200 + q * 260, 1.5 - q * 0.5, sin(q * 6) * 0.3, () => { c.globalAlpha = 1 - q; sprite(c, 'l01love', 60, 60, 0, (p) => heartShape(p, 20, '#ff9ac4', 3.6)); }); } c.globalAlpha = 1;
+    if (wake) for (let i = 0; i < 5; i++) { const q = (v.t * 0.6 + i / 5) % 1; put(c, v, x + (i - 2) * 95 + sin(q * 7 + i) * 24, cy + 200 + q * 260, 1.5 - q * 0.5, sin(q * 6) * 0.3, () => { c.globalAlpha = 1 - q; sprite(c, 'l01love', 60, 60, 0, (p) => heartShape(p, 20, '#ff9ac4', 3.6)); }); } c.globalAlpha = 1;
   }
   if (fly < 1) put(c, v, x + fly * 330 + giggle, cy + 60 + fly * 640, beat * (1 - 0.35 * fly), fly * 3.2, () => sprite(c, 'l01cap', 820, 470, 0, (p) => {
     const pts: P[] = []; for (let i = 0; i <= 14; i++) { const a = PI + (i / 14) * PI; pts.push([cos(a) * 362, 60 + sin(a) * 300]); } pts.push([300, 92], [150, 62], [0, 52], [-150, 62], [-300, 92]); const b = p.shape(pts, { f: '#3fcfd6', lw: 11 }); p.clip(b, () => { for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) p.blob(-340 + i * 85 + (r % 2) * 42, -190 + r * 74, 17, 17, { f: '#fff', s: false }); p.line([[-345, 70], [-150, 36], [0, 26], [150, 36], [345, 70]], 16, '#2aa5b4'); });
     for (let i = 0; i < 6; i++) { const a = i * 1.047; p.blob(205 + cos(a) * 46, -110 + sin(a) * 46, 33, 33, { f: PINK, lw: 7 }); } p.blob(205, -110, 27, 27, { f: '#ffce3a', lw: 6 });
   }, 0.75));
   // Two feathers do the tickling.
-  if (d.on && d.beat?.m === 'mash' && d.move === 'mash') { const go = d.asks ? 1 : 0.35; for (const s of [-1, 1]) put(c, v, x + s * (235 + 26 * go * sin(v.t * 30 + s)), cy - 170 + 30 * go * cos(v.t * 26), 1.5, s * (-0.7 + 0.3 * go * sin(v.t * 28)), () => sprite(c, 'l01feather', 90, 190, 0, (p) => { p.shape([[0, 78], [-24, 30], [-26, -30], [0, -82], [26, -30], [24, 30]], { f: s > 0 ? '#8ee06a' : '#c9a4ff', lw: 5.4 }); p.line([[0, 88], [2, 10], [0, -66]], 4.4); for (const y of [-20, 10, 40]) { p.line([[0, y], [-17, y - 14]], 3); p.line([[0, y], [17, y - 14]], 3); } })); }
-}
-/** A foam noodle sweeps half of the pool. It would not hurt a fly; it is the thought that counts. */
-function noodle(c: C2, v: View, race: Race): boolean {
-  const d = race.duel, live = d.move === 'goL' || d.move === 'goR', back = !live && (d.was === 'goL' || d.was === 'goR') && d.since < 0.3; if (!live && !back) return true; const s = (live ? d.move : d.was) === 'goL' ? 1 : -1, L = race.level, cx = L.cx(L.len), S = v.S, warn = live && d.phase === 'warn', f = back ? 1 - d.since / 0.3 : warn ? 0 : 1 - clamp((d.len - d.t) / 0.15);
-  if (live) { const x0 = X(v, cx - s * 26), x1 = s > 0 ? v.W + 20 : -20, y0 = Y(v, L.len + 40); c.save(); c.globalAlpha = (0.2 + 0.12 * sin(v.t * 24)) * (warn ? 0.7 : 1); c.fillStyle = '#ff4f6d'; c.fillRect(min(x0, x1), y0, abs(x1 - x0), v.H - y0); c.globalAlpha = 0.6; c.strokeStyle = '#ff4f6d'; c.lineWidth = 8 * S; c.setLineDash([26 * S, 20 * S]); c.lineDashOffset = v.t * 90 * S; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, v.H); c.stroke(); c.restore(); }
-  // Held at the shoulder, it leans back, wobbles, then flops down over its half.
-  const up = live ? ease(d.t / 0.25 + (warn ? 0 : 1)) : 1, a = -0.25 + 0.14 * sin(v.t * 18) + 2.3 * f, n = 9, l: P[] = [], x0 = cx + s * 250, y0 = L.len + 90 + 40 * f; for (let i = 0; i <= n; i++) { const q = i / n, b = a + 0.5 * q * (1 - 2 * f) + 0.16 * q * sin(v.t * 16 - q * 4), r = 430 * q * up; l.push([X(v, x0 - s * r * sin(b) * (0.62 - 0.35 * f)), Y(v, y0 + r * cos(b))]); }
-  c.save(); c.lineCap = c.lineJoin = 'round'; for (const [w, col] of [[78, INK], [62, '#8ee06a'], [16, '#c9f5a8']] as const) { c.strokeStyle = col; c.lineWidth = w * S; c.beginPath(); l.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.stroke(); } c.restore(); return true;
-}
-/** Soap bubbles to burst, big ones, one after the other. */
-function soap(b: Board, d: Duel) {
-  if (!d.asks || !d.spots.length) return; const { c, k, t } = b, left = max(0, d.len - d.t), hurry = 1 - left / d.len;
-  d.spots.forEach((s, i) => { if (s.hit) return; const age = d.t - i * 0.07; if (age < 0) return; const z = k * min(1, age * 7) * (1.12 + 0.14 * hurry + sin(t * 6 + i) * 0.05); c.save(); c.translate(s.u * b.W, s.v * b.H + sin(t * 3 + i * 2) * 6 * k); c.save(); c.scale(z, z * (1 + 0.04 * sin(t * 9 + i))); sprite(c, 'l01soap', 130, 130, b.boil + i, (p) => { p.blob(0, 0, 54, 54, { f: 'rgba(200,240,255,.82)', lw: 5, w: 0.012, n: 16 }); c.lineCap = 'round'; p.line([[-38, 14], [-26, 34], [-6, 42]], 6, '#ff9ac4'); p.line([[38, -14], [30, -30], [12, -40]], 6, '#8ee06a'); p.blob(-19, -22, 10, 15, { f: '#fff', s: false, rot: 0.7 }); p.dot(-8, 4, 3.6); p.dot(12, 4, 3.6); p.line([[-4, 14], [2, 18], [8, 14]], 3.4); }); c.restore();
-    c.lineCap = 'round'; for (const [w, col] of [[11, INK], [6, hurry > 0.6 ? '#ff9a3c' : GOLD]] as const) { c.strokeStyle = col; c.lineWidth = w * k; c.beginPath(); c.arc(0, 0, 70 * k, -PI / 2, -PI / 2 + PI * 2 * (1 - hurry)); c.stroke(); } c.restore(); });
+  if (d.on && d.move === 'mash') { const go = d.asks ? 1 : 0.35; for (const s of [-1, 1]) put(c, v, x + s * (235 + 26 * go * sin(v.t * 30 + s)), cy - 170 + 30 * go * cos(v.t * 26), 1.5, s * (-0.7 + 0.3 * go * sin(v.t * 28)), () => sprite(c, 'l01feather', 90, 190, 0, (p) => { p.shape([[0, 78], [-24, 30], [-26, -30], [0, -82], [26, -30], [24, 30]], { f: s > 0 ? '#8ee06a' : '#c9a4ff', lw: 5.4 }); p.line([[0, 88], [2, 10], [0, -66]], 4.4); for (const y of [-20, 10, 40]) { p.line([[0, y], [-17, y - 14]], 3); p.line([[0, y], [17, y - 14]], 3); } })); }
 }
 function move(b: Board, race: Race, d: Duel): boolean {
-  if (!d.on || !last) return false; const [px, py] = project(last, ...(standing(race.level, { ...race.me, dig: 0.001, slip: 0 }).slice(0, 2) as P)); if (d.asks && d.beat?.m === 'mash') meter(b, d.count / d.beat.n, px, py, tr('Guili-guili !', 'Coochie-coo!'), '#ff9ac4'); else dial(b, race, px, py); soap(b, d); shout(b, d, race.me); strip(b, d); streak(b, d); return true;
+  if (!d.on || !last) return false; const [px, py] = project(last, ...(standing(race.level, { ...race.me, dig: 0.001, slip: 0 }).slice(0, 2) as P)); if (d.asks && d.beat?.m === 'mash') meter(b, d.count / d.beat.n, px, py, tr('Frétille !', 'Wiggle!'), '#ff9ac4'); else dial(b, race, px, py); shout(b, d, race.me); strip(b, d); streak(b, d); return true;
 }
 
 // ------------------------------------------------------------------ the jury, and a few sounds
@@ -234,11 +216,11 @@ function jury(b: Board, race: Race) {
 }
 
 export const art: Art = {
-  floor: floorOf, thing: thing as Art['thing'], scene: slide, move, glove: noodle,
+  floor: floorOf, thing: thing as Art['thing'], scene: slide, move,
   hides: (r, race) => { const o = pool(race); if (r === race.me || !o.aloft(race.me.y)) return false; return r.y > o.lip + 60 && (dropT < 0 || race.t - dropT < 0.8); }, // swallowed by the void
   under(c, v, race) {
-    const o = pool(race), S = v.S; if (!o.aloft(race.me.y)) { race.level.near(lowest(v) - 100, highest(v) + 100, (e) => { if (e.k !== 'own' || e.a !== RULE) return; const [big, small] = RULES()[e.b]; put(c, v, e.x, e.y, 1.05, sin(v.t * 2) * 0.03, () => { const p = new Pen(c, 5, v.boil); p.limb([[0, 40], [0, 100]], 9, '#fff', 3.6); board(c, 'rule' + e.b, big, small, '#fff', v.boil); }); }); uniform(c, v, race); }
-    const q = falls(o, race); if (q) { put(c, v, q[0], q[1], 1.35, q[2] * 6, () => guard(c, 1, v.boil)); if (q[2] < 2.4) bubble(c, v, q[0], q[1] + 130, tr('PAS POUSSEEEER !', 'NO PUSHIIIING!'), 1.6, GOLD); }
+    const o = pool(race), S = v.S; if (!o.aloft(race.me.y)) { race.level.near(lowest(v) - 100, highest(v) + 100, (e) => { if (e.k !== 'own' || e.a !== RULE) return; const big = RULES()[e.b]; put(c, v, e.x, e.y, 1.05, sin(v.t * 2) * 0.03, () => { const p = new Pen(c, 5, v.boil); p.limb([[0, 40], [0, 100]], 9, '#fff', 3.6); board(c, 'rule' + e.b, big, '', '#fff', v.boil); }); }); uniform(c, v, race); }
+    const q = falls(o, race); if (q) { put(c, v, q[0], q[1], 1.35, q[2] * 6, () => guard(c, 1, v.boil)); }
     // Rings of water where everybody fell in.
     const w = race.t - o.plouf; if (o.plouf > 0 && w < 1.6) { const [x, y] = [X(v, race.level.cx(o.land)), Y(v, o.land)]; c.save(); c.strokeStyle = '#fff'; for (let i = 0; i < 4; i++) { const f = clamp(w * 1.1 - i * 0.13); if (f <= 0 || f >= 1) continue; c.globalAlpha = 0.9 * (1 - f); c.lineWidth = (60 - 40 * f) * S; c.beginPath(); c.ellipse(x, y, 1500 * f * S, 1150 * f * S, 0, 0, 7); c.stroke(); } c.restore(); }
   },
@@ -264,9 +246,9 @@ export const art: Art = {
       case 'mine:go': f.splash(); f.whoosh(); stage.shake = 12; stage.burst(race.level.cx(330), 330, 26, [ORANGE, '#fff', WATER], 620, 9, 1); return true;
       case 'mine:shower': showerT = race.t; f.splash(); stage.flashIt('#ffffff', 0.9); stage.shake = 6; return true;
       case 'mine:chair': chairT = race.t; f.bump(); return true;
-      case 'mine:staff': whistle(1500, 2100, 0.3); f.crash(); stage.shake = 16; stage.flashIt('#fff', 0.4); stage.burst(e.x, e.y, 30, [GOLD, INK, '#fff'], 560, 9, 1); stage.pop(tr('OUPS !', 'OOPS!'), GOLD, true); return true;
-      case 'mine:edge': if (me) { audio.hush(true); stage.pop(tr('Euh…', 'Erm…'), '#fff'); f.gust(1); } return true;
-      case 'mine:drop': if (me) { dropT = race.t; audio.hush(false); f.leap(); whistle(1500, 260, 1.5); stage.shake = 14; stage.pop(tr('AAAAAAH !', 'AAAAAAH!'), GOLD, true); } return true;
+      case 'mine:staff': whistle(1500, 2100, 0.3); f.crash(); stage.shake = 16; stage.flashIt('#fff', 0.4); stage.burst(e.x, e.y, 30, [GOLD, INK, '#fff'], 560, 9, 1); return true;
+      case 'mine:edge': if (me) { audio.hush(true); f.gust(1); } return true;
+      case 'mine:drop': if (me) { dropT = race.t; audio.hush(false); f.leap(); whistle(1500, 260, 1.5); stage.shake = 14; } return true;
       case 'mine:hump': if (me) { f.boing(1 + (n % 4)); stage.burst(e.x, e.y, 6, ['#fff', WATER], 260, 6); } return true;
       case 'mine:side': if (me) { f.splash(); stage.shake = max(stage.shake, 5); stage.burst(e.x + n * 40, e.y, 9, ['#fff', WATER], 340, 7); } return true;
       case 'mine:hoop': chime(n); stage.burst(e.x, e.y, 6 + min(8, n), [GOLD, '#fff'], 300 + n * 12, 6, 1); if (n > 4 && n % 5 === 0) { f.perfect(); stage.shake = max(stage.shake, 7); stage.pop(`×${n} !`, n > 14 ? '#ff9ac4' : GOLD, n > 9); } return true;
@@ -274,10 +256,10 @@ export const art: Art = {
       case 'mine:jump': if (me) { f.leap(); stage.shake = 12; stage.flashIt('#fff', 0.55); whistle(400, 1700, 0.8); } return true;
       case 'mine:spin': f.spin(); return true;
       case 'mine:plop': if (abs(e.y - race.me.y) < 1200) f.splash(); stage.burst(e.x, e.y, 10, ['#fff', WATER], 380, 8); return true;
-      case 'mine:plouf': f.thud(); f.splash(); f.burst(); { const s = audio.studio(); if (s) { s.tone(120, 0.7, { to: 36, g: 0.6 }); s.noise(1.5, 2400, { to: 240, g: 0.5, q: 0.6, at: s.ac.currentTime + 0.04 }); } } stage.shake = 30; stage.flashIt('#ffffff', 1); stage.burst(e.x, e.y, 60, ['#fff', WATER, '#c9f5ff'], 900, 13, 0); stage.pop('PLOUF !!!', '#fff', true); setTimeout(() => { if (stage.race === race) (o.marks[0] > 9 ? f.sequence : f.perfect)(); }, 700); return true;
+      case 'mine:plouf': f.thud(); f.splash(); f.burst(); { const s = audio.studio(); if (s) { s.tone(120, 0.7, { to: 36, g: 0.6 }); s.noise(1.5, 2400, { to: 240, g: 0.5, q: 0.6, at: s.ac.currentTime + 0.04 }); } } stage.shake = 30; stage.flashIt('#ffffff', 1); stage.burst(e.x, e.y, 60, ['#fff', WATER, '#c9f5ff'], 900, 13, 0); setTimeout(() => { if (stage.race === race) (o.marks[0] > 9 ? f.sequence : f.perfect)(); }, 700); return true;
       case 'land': return me;
-      case 'mine:squeak': squeak(n); stage.shake = max(stage.shake, 2 + min(7, n * 0.4)); stage.burst(e.x, e.y, 5, ['#fff', PINK, GOLD], 280, 5, 1); if (n === 8 || n === 16 || n === 24) stage.pop(tr(`POUIC ×${n} !`, `SQUEAK ×${n}!`), GOLD, true); return true;
-      case 'mine:duck': { squeak(0, true); whistle(300, 1900, 2.4, 0.1); f.burst(); stage.shake = 18; stage.burst(e.x, e.y, 30, [GOLD, '#fff'], 620, 9, 1); stage.pop(tr('PFFFFFFUIT !', 'PFFFFFFTT!'), GOLD, true); return true; }
+      case 'mine:squeak': squeak(n); stage.shake = max(stage.shake, 2 + min(7, n * 0.4)); stage.burst(e.x, e.y, 5, ['#fff', PINK, GOLD], 280, 5, 1); return true;
+      case 'mine:duck': { squeak(0, true); whistle(300, 1900, 2.4, 0.1); f.burst(); stage.shake = 18; stage.burst(e.x, e.y, 30, [GOLD, '#fff'], 620, 9, 1); return true; }
     }
     return e.k.startsWith('mine:');
   },

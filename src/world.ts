@@ -29,7 +29,7 @@ export interface World {
   shape: Shape; twist: Twist; mix: Trap[]; letters: number; racers: number;
   /** Which of the hand-made circuits this is, if any. */ circuit?: number;
   /** A level of the story (see `levels/kit.ts`): draws its own track, always the same. */
-  story?: { id: number; line: Bi; lay(l: Level): void; shell: number; calm: boolean; fight?: Fight; how?: Bi; host?: { n: Bi; say: Bi[] }; act?(race: Race): Act; bare: boolean; tune?: number };
+  story?: { id: number; line: Bi; lay(l: Level): void; shell: number; calm: boolean; fight?: Fight; how?: Bi; host?: { n: Bi }; act?(race: Race): Act; bare: boolean; tune?: number };
 }
 
 const L = (dark: 0 | 1, ...c: string[]): Look => ({ id: '', dark: !!dark, bg: c[0], bg2: c[1], deco: c[2], deco2: c[3], wall: c[4], wall2: c[5], line: c[6], accent: c[7], danger: c[8], danger2: c[9], soft: c[10] });
@@ -48,11 +48,11 @@ export const LOOKS: Look[][] = [
   [L(0, '#dff5c0', '#c9ec9f', '#b5e085', '#ffe8a0', '#e0559a', '#be3a7e', '#20123f', '#ffcf3a', '#6a3fd8', '#d4c4ff', '#9fe0ff'), L(0, '#ffeef5', '#ffdcea', '#ffcadf', '#d6f5b0', '#4aa860', '#338548', '#20123f', '#ffb52e', '#d8344a', '#ffc4c4', '#c0e8ff')],
   [L(1, '#1f2a6b', '#18205a', '#2c3a88', '#4a58b0', '#ff5f5f', '#e03f48', '#0d1238', '#ffd93c', '#3fe0c0', '#ccfff2', '#ffb0dc'), L(0, '#fff2b0', '#ffe680', '#ffdb5c', '#ffc0d8', '#2f7fd0', '#1f62ae', '#20123f', '#ff6f91', '#7a2fd0', '#dcc4ff', '#ffd0b0')],
   // The five circuits. The second set is what they turn into along the way.
-  [L(0, '#fff0c4', '#ffdf98', '#ffcf7c', '#ffb0a0', '#e8403c', '#bd2836', '#20123f', '#ffc93c', '#3f58e0', '#c8d2ff', '#ffffff'), L(1, '#2c1b66', '#221453', '#3d2985', '#6a45b8', '#ff5a4a', '#cf3344', '#140a33', '#ffd84a', '#3fd8e8', '#d8fbff', '#ffd0e4')],
+  [L(0, '#9debf4', '#7edeea', '#79d8ec', '#c1f6fc', '#416cdb', '#2851af', '#1b1850', '#ffbf32', '#ef486f', '#ffd0e1', '#fff8d8'), L(1, '#163672', '#122e62', '#1d4686', '#285997', '#41cfda', '#21a5c5', '#0a153c', '#ffda45', '#ff6084', '#ffd9dd', '#a8fff6')],
   [L(1, '#3a1d5e', '#30174f', '#512b7c', '#7340a0', '#ff9486', '#e36d68', '#1a0a33', '#ffe45c', '#4fe0d0', '#d2fff8', '#ffc9dd'), L(0, '#ffe3d3', '#ffd0bd', '#ffbcaa', '#fff3cc', '#c2508f', '#9f3a75', '#2a0f33', '#ffc93c', '#2f5fd8', '#ccdaff', '#fff4ec')],
   [L(1, '#0a2347', '#071a38', '#10345f', '#1c4f80', '#4a3a92', '#352974', '#040d20', '#7dffd0', '#ff5f8a', '#ffd0dc', '#9fd8ff'), L(0, '#e4daff', '#d4c7fb', '#c6b6f6', '#f4eeff', '#7657cf', '#5f42b4', '#20123f', '#ffc93c', '#f03f7c', '#ffd0dc', '#8ff0d8')],
-  [L(1, '#1b1038', '#140b2c', '#2d1b5c', '#432a86', '#ff3d8f', '#cc2370', '#0a0520', '#3ff0ff', '#ffe14a', '#fff6c2', '#b99aff'), L(0, '#ffe14a', '#ffd21f', '#ffc400', '#fff3a6', '#2a1a6e', '#1d1152', '#1a0b3a', '#ff3d8f', '#12a7c9', '#c9f6ff', '#ffffff')],
-  [L(0, '#e4f3ff', '#cce5fb', '#b7d6f5', '#ffffff', '#8a6bdc', '#6b4dbe', '#20123f', '#ffd45c', '#ff4f86', '#ffd0dc', '#c4fff0'), L(1, '#2a1f63', '#211751', '#3a2c82', '#5a48b4', '#bfe6ff', '#93c4ee', '#120a35', '#ffd45c', '#ff6f9c', '#ffd8e4', '#d8c8ff')],
+  [L(1, '#1a1749', '#120f39', '#2b2667', '#423b8d', '#9373ff', '#7147d5', '#100833', '#4cffe2', '#ff5273', '#ffd2de', '#a8ddff'), L(1, '#54134e', '#420c42', '#691d62', '#8a3075', '#46dfc4', '#16b59e', '#200935', '#ffde69', '#ff5273', '#ffd2de', '#ffc7ef')],
+  [L(0, '#d6f9ed', '#b4eadd', '#a6e5db', '#f7fff0', '#287694', '#19547a', '#181a45', '#ffbf3e', '#e94072', '#ffcad6', '#cbacff'), L(1, '#34205a', '#291648', '#4b316e', '#69458e', '#56dfce', '#20adae', '#180c36', '#ffe363', '#ff6787', '#ffcedc', '#bcb1ff')],
 ];
 /** Josiane's lymph node only lends its scenery to level 9 of the story: no creature can live there, so it stays out of `LOOKS`. */
 export const NODE = 17;
@@ -104,7 +104,7 @@ export const PLACES: Bi[][] = [
   [['Le Centre Nerveux', 'The Nerve Centre'], ['La Migraine', 'The Migraine'], ['Le Cerveau', 'The Brain'], ['Le Court-circuit', 'The Short Circuit'], ['Le Standard', 'The Switchboard']],
   [['La Flore Intestinale', 'The Gut Flora'], ['Le Potager', 'The Vegetable Patch'], ['La Serre', 'The Greenhouse'], ['Le Jardin', 'The Garden'], ['Les Plates-bandes', 'The Flowerbeds']],
   [['La Fête Foraine', 'The Funfair'], ['La Kermesse', 'The Village Fair'], ['Le Manège', 'The Carousel'], ['Le Carnaval', 'The Carnival'], ['Le Grand Huit', 'The Roller Coaster']],
-  [['Le Cirque Volant', 'The Flying Circus']], [['La Grande Transhumance', 'The Great Migration']], [['Josiane a faim', 'Josiane Is Hungry']], [['La Boîte à Rythme', 'The Drum Machine']], [['Le Palais des Glaces', 'The Hall of Mirrors']],
+  [['Les Jeux olympiques du flagelle', 'The Flagellum Olympics']], [['La Grande Transhumance', 'The Great Migration']], [['Josiane a faim', 'Josiane Is Hungry']], [['La Montée des hormones', 'Hormone Surge']], [['Le Laboratoire de clonage', 'The Cloning Lab']],
 ];
 /** Endings that fit any place, whatever its gender or number. */
 export const ENDINGS: Bi[] = [
@@ -151,14 +151,15 @@ export function blankWorld(theme: number, len: number): World {
 
 // ------------------------------------------------------------------ circuits
 /** Five places laid out by hand, always the same: see `tracks.ts`. Each one brings something no other race has. */
-export interface Circuit { name: Bi; /** What awaits there, in one breath. */ line: Bi; /** What is new. */ news: Bi; egg: EggKind; diff: number; len: number; letters: number; /** How brave you have to be. */ stars: 1 | 2 | 3 }
+export interface Circuit { name: Bi; /** Circuits with their own colours on the cards and instruction-only commentary. */ motif?: 'stadium' | 'pulse' | 'lab'; /** What awaits there, in one breath. */ line: Bi; /** What is new. */ news: Bi; egg: EggKind; diff: number; len: number; letters: number; /** How brave you have to be. */ stars: 1 | 2 | 3 }
 export const CIRCUITS: Circuit[] = [
-  { name: PLACES[12][0], line: ['Le filet est au pressing.', 'The net is at the dry cleaner’s.'], news: ['Trampolines et canons', 'Trampolines and cannons'], egg: 'jar', diff: 0.2, len: 70500, letters: 8, stars: 1 },
+  { name: PLACES[12][0], motif: 'stadium', line: ['Vise les cibles à la réception.', 'Land on the targets.'], news: ['Tremplins et anneaux', 'Springboards and rings'], egg: 'jar', diff: 0.2, len: 70500, letters: 8, stars: 1 },
   { name: PLACES[13][0], line: ['Tout le monde voyage, personne ne regarde.', 'Everybody travels, nobody looks.'], news: ['Des habitants et une grosse dormeuse', 'Locals and one big sleeper'], egg: 'guard', diff: 0.35, len: 70500, letters: 8, stars: 1 },
   { name: PLACES[14][0], line: ['Et elle a senti quelque chose.', 'And she can smell something.'], news: ['Une bête te poursuit', 'Something is after you'], egg: 'urchin', diff: 0.45, len: 77000, letters: 8, stars: 2 },
-  { name: PLACES[15][0], line: ['Les murs dansent mieux que toi.', 'The walls dance better than you.'], news: ['Tout bouge en rythme', 'Everything moves to the beat'], egg: 'plain', diff: 0.55, len: 76000, letters: 8, stars: 2 },
-  { name: PLACES[16][0], line: ['Il y en a un de trop.', 'There is one of you too many.'], news: ['Ton double et l’image inversée', 'Your double and a flipped picture'], egg: 'spots', diff: 0.7, len: 66500, letters: 8, stars: 3 },
+  { name: PLACES[15][0], motif: 'pulse', line: ['Enchaîne les dalles allumées.', 'Follow the glowing tiles.'], news: ['Cellules en rythme', 'Pulsing cells'], egg: 'plain', diff: 0.55, len: 76000, letters: 8, stars: 2 },
+  { name: PLACES[16][0], motif: 'lab', line: ['Passe par les sas verts.', 'Swim through the green gates.'], news: ['Clone et image inversée', 'Clone and flipped view'], egg: 'spots', diff: 0.7, len: 66500, letters: 8, stars: 3 },
 ];
+export const motifOf = (w: World) => w.circuit === undefined ? undefined : CIRCUITS[w.circuit].motif;
 export const CIRCUIT_THEME = 12;
 /** Coins hidden in each circuit. They open its second habitat. */
 export const COINS = 3;

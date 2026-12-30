@@ -1,27 +1,25 @@
-// What level 5 draws, plays and says by itself (see `Art` in draw/acts.ts): a moon with a temper, sunken mudbanks, the wake of the germs, the great wave, and the face of the Egg.
+// What level 5 draws, plays and says by itself (see `Art` in draw/acts.ts): sunken mudbanks, the wake of the germs, the great wave, and the face of the Egg.
 import * as audio from '../../audio';
 import type { Art } from '../../draw/acts';
 import { DISPLAY, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
-import type { Board } from '../../draw/siege';
 import { heartShape, highest, lowest, put, X, Y, type View } from '../../draw/things';
 import { tr } from '../../i18n';
 import { at, bandX, entX, type Band, type Ent } from '../../level';
 import { EGG_OUT, type Race } from '../../race';
-import { BEAM, eggMood, MOODY, SLOPE, SNORE, type Basin, type Marsh, type Mood } from '../l05';
+import { BEAM, eggMood, SLOPE, type Basin, type Marsh, type Mood } from '../l05';
 
 const GOLD = '#ffe45c', FOAM = '#f2fdff', { sin, cos, min, max, abs, PI } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), mix = (a: number, b: number, f: number) => a + (b - a) * f, ease = (f: number) => { const q = clamp(f); return q * q * (3 - 2 * q); };
 const marsh = (race: Race) => race.act as Marsh;
-/** What has been said, and when: the moon comes to the middle of the screen for the big moments only. */
-let owner: Race | null = null, said = { t: -9, s: '', col: GOLD }, fickle = false, rumble = 0, mudT = -9, wide = 0;
-const fresh = (race: Race) => { if (owner === race) return; owner = race; said = { t: -9, s: '', col: GOLD }; fickle = false; mudT = -9; wide = rumble = 0; };
+let owner: Race | null = null, rumble = 0, mudT = -9, wide = 0;
+const fresh = (race: Race) => { if (owner === race) return; owner = race; mudT = -9; wide = rumble = 0; };
 
 // ------------------------------------------------------------------ the moon
-const SKIN: Record<Mood, [string, string, string]> = { grump: ['#b9c6f2', '#94a5e0', '#dfe6ff'], sleep: ['#dcdcf6', '#bdbce4', '#f6f5ff'], joy: ['#ffe773', '#ffcb45', '#fff8cf'], mad: ['#ff9272', '#ef6a50', '#ffd0bd'], sad: ['#a5dcf6', '#7cc0e6', '#ddf4ff'], oops: ['#fff0b4', '#f5d780', '#fffbe6'], love: ['#ffc6dc', '#ff9cc2', '#ffe9f2'] };
+const SKIN = ['#b9c6f2', '#94a5e0', '#dfe6ff'];
 /** Her features, in a circle of 100. */
 function features(p: Pen, m: Mood) {
   const brow = (s: number, a: P, b: P, w = 8) => p.line([[s * a[0], a[1]], [s * (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 3], [s * b[0], b[1]]], w), eye = (s: number, r: number, dx = 0, dy = 4, q = 8) => { p.blob(s * 32, -8, r, r * 1.12, { f: '#fff', lw: 4 }); p.dot(s * 32 + dx, -8 + dy, q); p.dot(s * 32 + dx - 3, -11 + dy, 2.6, '#fff'); }, cheek = (f: string) => { for (const s of [-1, 1]) p.blob(s * 58, 18, 13, 8, { f, s: false }); };
   switch (m) {
-    case 'grump': cheek('#8f9fdc'); for (const s of [-1, 1]) { eye(s, 18, -s * 5, 6); p.shape([[s * 10, -30], [s * 54, -30], [s * 54, -13], [s * 10, -9]], { f: SKIN.grump[0], lw: 4 }); brow(s, [10, -24], [52, -34], 9); } p.shape([[-22, 40], [0, 27], [22, 40], [12, 45], [0, 37], [-12, 45]], { f: '#5b4a9e', lw: 4 }); break;
+    case 'grump': cheek('#8f9fdc'); for (const s of [-1, 1]) { eye(s, 18, -s * 5, 6); p.shape([[s * 10, -30], [s * 54, -30], [s * 54, -13], [s * 10, -9]], { f: SKIN[0], lw: 4 }); brow(s, [10, -24], [52, -34], 9); } p.shape([[-22, 40], [0, 27], [22, 40], [12, 45], [0, 37], [-12, 45]], { f: '#5b4a9e', lw: 4 }); break;
     case 'sleep': cheek('#c9b8ec'); for (const s of [-1, 1]) p.line([[s * 48, -8], [s * 32, 3], [s * 15, -8]], 6); p.blob(4, 34, 11, 13, { f: '#7a5aa8', lw: 4 }); break;
     case 'joy': cheek('#ff9f7a'); for (const s of [-1, 1]) { p.line([[s * 50, -3], [s * 32, -24], [s * 14, -3]], 7); } p.shape([[-40, 14], [0, 20], [40, 14], [30, 48], [0, 60], [-30, 48]], { f: '#9c2a48', lw: 5 }); p.blob(0, 48, 17, 9, { f: '#ff7a94', s: false }); p.shape([[-33, 17], [0, 22], [33, 17], [29, 27], [0, 31], [-29, 27]], { f: '#fff', lw: 3 }); break;
     case 'mad': cheek('#ff5f45'); for (const s of [-1, 1]) { eye(s, 18, -s * 4, 4, 6); p.poly([[s * 6, -14], [s * 58, -44], [s * 56, -26], [s * 8, -4]], { f: INK, lw: 2 }); } p.shape([[-30, 30], [0, 24], [30, 30], [27, 50], [0, 54], [-27, 50]], { f: '#fff', lw: 5 }); for (const x of [-14, 0, 14]) p.line([[x, 27], [x, 52]], 3.4); p.line([[-28, 40], [28, 40]], 3.4); break;
@@ -30,35 +28,7 @@ function features(p: Pen, m: Mood) {
     case 'love': cheek('#ff7aa8'); for (const s of [-1, 1]) { p.c.save(); p.c.translate(s * 32, -8); heartShape(p, 20, '#ff4f6d', 4); p.c.restore(); } p.shape([[-28, 20], [0, 27], [28, 20], [18, 44], [0, 50], [-18, 44]], { f: '#c8325a', lw: 4.4 }); break;
   }
 }
-const disc = (p: Pen, m: Mood) => { const [a, b, d] = SKIN[m]; p.blob(0, 0, 100, 100, { f: a, dots: b, dr: 1.8, lw: 7, w: 0.008, n: 20 }); for (const [x, y, r] of [[-62, -46, 15], [54, -58, 11], [70, 34, 9], [-50, 60, 13], [6, -78, 8]] as const) { p.blob(x, y, r, r * 0.86, { f: b, lw: 3 }); } p.blob(-40, -70, 20, 8, { f: d, s: false, rot: -0.6 }); };
-/** The whole of her, 100 units in radius. From one mood to another she turns over like a coin. */
-function moon(c: C2, m: Mood, was: Mood, age: number, boil: number) {
-  const q = clamp(age / 0.32), one = q < 0.5 ? was : m; c.save(); c.scale(max(0.06, abs(cos(PI * q))), 1); sprite(c, 'l05moon' + one, 236, 236, boil, (p) => { disc(p, one); features(p, one); }, 1.5); c.restore();
-}
-/** What is left of her in the shade: `full` from 0 to 1. The face always shows. */
-function shade(c: C2, full: number) {
-  if (full > 0.97) return; const q = cos(PI * full), n = 24; c.save(); c.globalAlpha *= 0.42; c.fillStyle = '#1b1445'; c.beginPath(); for (let i = 0; i <= n; i++) { const a = -PI / 2 - (i / n) * PI; c.lineTo(cos(a) * 101, sin(a) * 101); } for (let i = 0; i <= n; i++) { const a = PI / 2 - (i / n) * PI; c.lineTo(cos(a) * 101 * q, sin(a) * 101); } c.fill(); c.restore();
-}
-const glow = (c: C2, m: Mood, R: number, a: number) => { c.save(); c.globalAlpha *= a; c.scale(R / 100, R / 100); sprite(c, 'l05glow' + m, 200, 200, 0, (_p, x) => { const g = x.createRadialGradient(0, 0, 20, 0, 0, 100); g.addColorStop(0, SKIN[m][2]); g.addColorStop(0.45, SKIN[m][0] + '88'); g.addColorStop(1, SKIN[m][0] + '00'); x.fillStyle = g; x.fillRect(-100, -100, 200, 200); }); c.restore(); };
-
-/** Where she hangs: under the letters, in the middle of the screen when she has something to say, and right ahead on the last straight. */
-function sky(b: Board, race: Race) {
-  fresh(race); const m = marsh(race), me = race.me, L = race.level, { c, k, W, H, t } = b; if (me.dig > 0 || race.woke !== null || race.t < -0.4) return;
-  if (L.forks.some((f) => me.y > f.y - 1300 && me.y < f.gate + 250)) return; const age = race.t - said.t, big = ease(age / 0.22) * ease((1.75 - age) / 0.3), near = ease((me.y - (L.len - 4300)) / 2600), gone = clamp((L.len - me.y - 520) / 420), riding = m.wave && !m.wave.broke; if (gone <= 0) return;
-  const beat = 1 + 0.05 * sin(t * (m.mood === 'joy' ? 9 : m.mood === 'mad' ? 15 : 2)) + 0.25 * max(0, 0.3 - (race.t - m.moodT)) / 0.3, x = mix(mix(W - 42 * k, W / 2, near), W / 2, big), y = mix(mix(b.top + 162 * k, b.top + 168 * k, near), max(H * (riding ? 0.225 : 0.27), b.top + (riding ? 172 : 158) * k), big), R = mix(mix(riding ? 32 : 27, 62, near), riding ? 50 : 66, big) * k * beat;
-  c.save(); c.globalAlpha = gone; c.translate(x, y); glow(c, m.mood, R * 2.1, 0.55 + 0.3 * big); c.rotate(m.mood === 'joy' ? sin(t * 7) * 0.13 : m.mood === 'mad' ? sin(t * 40) * 0.03 : sin(t * 1.2) * 0.06); c.scale(R / 100, R / 100); moon(c, m.mood, m.past, race.t - m.moodT, b.boil); shade(c, m.full); c.restore();
-  if (m.mood === 'sleep' && gone > 0.5) for (let i = 0; i < 3; i++) { const q = (t * 0.45 + i / 3) % 1; c.globalAlpha = (1 - q) * gone; b.text('z', x - R * (0.7 + q * 0.7), y - R * (0.5 + q * 0.9), (13 + i * 4) * k * (R / (27 * k)) ** 0.5, { f: '#fff' }); c.globalAlpha = 1; }
-  if (big > 0.02 && said.s) { c.globalAlpha = big; b.text(said.s, W / 2, y + R + 34 * k, (40 + 18 * max(0, 0.25 - age)) * k, { f: said.col, w: W - 34 * k }); c.globalAlpha = 1; }
-}
-const say = (race: Race, s: string, col = GOLD) => { said = { t: race.t, s, col }; };
-
 // ------------------------------------------------------------------ on the water
-/** Her reflection: huge, right at the bottom of the marsh, and never quite still. */
-function mirrored(c: C2, v: View, race: Race) {
-  const m = marsh(race), b = m.basin(race.me.y), a = b ? 0.09 + 0.2 * b.w : m.mood === 'joy' ? 0.24 : m.mood === 'sleep' ? 0.16 : 0.09; if (race.me.dig > 0) return; const R = v.W * 0.36, x = v.W / 2, y = v.H * 0.36;
-  c.save(); c.globalAlpha = a * 0.6; c.translate(x, y); glow(c, m.mood, R * 1.7, 1); c.globalAlpha = a; c.scale(R / 100, R / 100); for (let i = 0; i < 8; i++) { const y0 = -100 + i * 25; c.save(); c.beginPath(); c.rect(-130, y0, 260, 23); c.clip(); c.translate(sin(v.t * 2.1 + i * 1.1) * 5, 0); moon(c, m.mood, m.past, race.t - m.moodT, 0); c.restore(); } c.restore();
-}
-/** The mud under the water, before it comes up and after it has gone down. At high tide it is the fastest way there is. */
 function mud(c: C2, v: View, race: Race, b: Basin) {
   const S = v.S, up = 1 - b.w, high = b.w > 0.62, y0 = lowest(v) - 40, y1 = highest(v) + 40, k = race.level.world.look; if (b.w < 0.04) return;
   for (const q of b.banks) {
@@ -76,7 +46,7 @@ function wake(c: C2, v: View, e: Ent, t: number) {
   c.globalAlpha = f * (0.75 + 0.25 * sin(t * 12)); for (const [w, col] of [[12, INK], [6.4, GOLD]] as const) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(56, 9); c.lineTo(70, -8); c.lineTo(84, 9); c.stroke(); } c.restore();
 }
 function floor(c: C2, v: View, race: Race, t: number) {
-  fresh(race); const m = marsh(race), a = lowest(v) - 60, b = highest(v) + 60; mirrored(c, v, race);
+  fresh(race); const m = marsh(race), a = lowest(v) - 60, b = highest(v) + 60;
   if (m.ball && m.ball.y1 > a && m.ball.y0 < b) { // a dance floor: patches of colour that light up in step
     const z = m.ball, L = race.level, step = 330, on = Math.floor(t * 2 * 1.5 / PI * 2); for (let y = z.y0 + 200 + Math.ceil(max(0, a - z.y0 - 200) / step) * step; y < min(b, z.y1); y += step) for (const u of [-0.66, 0, 0.66]) { const i = Math.round((y - z.y0) / step) + Math.round(u * 2) + 9, hot = (i + on) % 3 === 0; put(c, v, L.cx(y) + u * L.hw(y), y, hot ? 1.12 : 1, 0, () => { c.globalAlpha = hot ? 0.55 : 0.16; sprite(c, 'l05spot' + (i % 4), 270, 190, 0, (p) => p.blob(0, 0, 122, 80, { f: ['#ff7ac8', '#5fd3f3', '#ffe45c', '#8ee06a'][i % 4], s: false, w: 0.01, n: 16 })); c.globalAlpha = 1; }); }
   }
@@ -117,9 +87,9 @@ function wave(c: C2, v: View, race: Race) {
 // ------------------------------------------------------------------ the Egg
 /** It was her all along. */
 function egg(c: C2, v: View, race: Race) {
-  const L = race.level, y = Y(v, L.len); if (y < -320 || y > v.H + 1400 * v.S) return; const m = marsh(race), me = race.me, d = race.duel, mood = race.woke === null ? 'sleep' : eggMood(race), S = v.S, jolt = me.dig > 0 && me.fin === null ? min(3, me.rate * 0.28) * sin(v.t * 61) : 0, age = race.t - m.moodT, puff = d.on && d.move === 'blow' ? d.wind * 0.05 : d.on && d.move === 'beat' && d.phase === 'act' ? 0.03 * abs(sin(v.t * 9)) : 0, z = 1 + 0.01 * sin(v.t * 3) + puff, was = race.woke === null ? 'sleep' : m.past, q = clamp(age / 0.32), one = q < 0.5 ? was : mood, short = v.H < v.W * 1.9, FACE = short ? 172 : 118, big = short ? 1.38 : 1.72; // on a short phone, the words come right above the eyes
-  c.save(); c.translate(X(v, L.cx(L.len)) + jolt * S, y - EGG_OUT * S); c.scale(S * z, S * z); sprite(c, 'l05egg' + one, 640, 640, v.boil, (p) => { const [a, b, h] = SKIN[one]; p.blob(0, 0, 292, 292, { f: a, dots: b, dr: 2.2, lw: 9, w: 0.006, n: 24 }); for (const [x, yy, r] of [[-196, -20, 34], [206, 20, 28], [-150, 190, 24], [160, 196, 30], [-70, -190, 40], [120, -170, 28]] as const) p.blob(x, yy, r, r * 0.86, { f: b, lw: 5 }); p.blob(-190, 120, 26, 12, { f: h, s: false, rot: 0.9 }); }, 0.75);
-  c.save(); c.translate(0, FACE); c.scale(big * max(0.05, abs(cos(PI * q))), big); sprite(c, 'l05face' + one, 180, 150, v.boil, (p) => features(p, one), 1.5); c.restore(); // the face turns over, the moon stays round
+  const L = race.level, y = Y(v, L.len); if (y < -320 || y > v.H + 1400 * v.S) return; const me = race.me, d = race.duel, mood = eggMood(race), S = v.S, jolt = me.dig > 0 && me.fin === null ? min(3, me.rate * 0.28) * sin(v.t * 61) : 0, puff = d.on && d.move === 'beat' && d.phase === 'act' ? 0.03 * abs(sin(v.t * 9)) : 0, z = 1 + 0.01 * sin(v.t * 3) + puff, short = v.H < v.W * 1.9, FACE = short ? 172 : 118, big = short ? 1.38 : 1.72; // on a short phone, the words come right above the eyes
+  c.save(); c.translate(X(v, L.cx(L.len)) + jolt * S, y - EGG_OUT * S); c.scale(S * z, S * z); sprite(c, 'l05egg', 640, 640, v.boil, (p) => { const [a, b, h] = SKIN; p.blob(0, 0, 292, 292, { f: a, dots: b, dr: 2.2, lw: 9, w: 0.006, n: 24 }); for (const [x, yy, r] of [[-196, -20, 34], [206, 20, 28], [-150, 190, 24], [160, 196, 30], [-70, -190, 40], [120, -170, 28]] as const) p.blob(x, yy, r, r * 0.86, { f: b, lw: 5 }); p.blob(-190, 120, 26, 12, { f: h, s: false, rot: 0.9 }); }, 0.75);
+  c.save(); c.translate(0, FACE); c.scale(big, big); sprite(c, 'l05face' + mood, 180, 150, v.boil, (p) => features(p, mood), 1.5); c.restore();
   if (me.dig > 0.67 && me.fin === null) { // she cracks up, in every sense
     const g = (me.dig - 0.667) * 3; c.strokeStyle = INK; c.lineWidth = 7; c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < 5; i++) { const a = -PI / 2 + (i - 2) * 0.5; let x = sin(me.turn) * 284, yy = cos(me.turn) * 284; c.moveTo(x, yy); for (let j = 0; j < 4; j++) { x += cos(a + sin(i * 7 + j * 3) * 0.6) * 62 * g; yy += sin(a + sin(i * 7 + j * 3) * 0.6) * 62 * g; c.lineTo(x, yy); } } c.stroke();
   }
@@ -138,7 +108,7 @@ function lash(c: C2, v: View, race: Race): boolean {
 /** Her tears fill the whole cave. */
 let level = 0;
 function flood(c: C2, v: View, race: Race) {
-  const d = race.duel, on = d.on && d.move === 'mash', to = on ? (d.phase === 'warn' ? 0.12 : 0.62) : 0; level += (to - level) * (on ? 0.05 : 0.07); if (level < 0.01) return; const y = v.H * (1 - level), S = v.S; c.save(); const edge = (o: number, a: number) => { c.beginPath(); for (let x = -20; x <= v.W + 20; x += 18) c.lineTo(x, y + (sin(x / (52 * S) + v.t * 4 + o) * a + o * 8) * S); }; edge(1, 13); c.lineTo(v.W + 20, v.H + 10); c.lineTo(-20, v.H + 10); c.closePath(); c.globalAlpha = 0.4; c.fillStyle = '#4ab4f0'; c.fill(); edge(0, 13); c.globalAlpha = 0.95; c.strokeStyle = FOAM; c.lineWidth = 9 * S; c.stroke();
+  const d = race.duel, on = d.on && d.move === 'mash', to = on ? (d.phase === 'warn' ? 0.12 : 0.44) : 0; level += (to - level) * (on ? 0.05 : 0.07); if (level < 0.01) return; const y = v.H * (1 - level), S = v.S; c.save(); const edge = (o: number, a: number) => { c.beginPath(); for (let x = -20; x <= v.W + 20; x += 18) c.lineTo(x, y + (sin(x / (52 * S) + v.t * 4 + o) * a + o * 8) * S); }; edge(1, 13); c.lineTo(v.W + 20, v.H + 10); c.lineTo(-20, v.H + 10); c.closePath(); c.globalAlpha = 0.4; c.fillStyle = '#4ab4f0'; c.fill(); edge(0, 13); c.globalAlpha = 0.95; c.strokeStyle = FOAM; c.lineWidth = 9 * S; c.stroke();
   for (let i = 0; i < 12; i++) { const q = (v.t * (0.4 + (i % 3) * 0.12) + i * 0.37) % 1; c.globalAlpha = 0.6 * (1 - q); c.strokeStyle = '#fff'; c.lineWidth = 3 * S; c.beginPath(); c.arc(((i * 0.618) % 1) * v.W, mix(v.H, y, q), (6 + (i % 4) * 4) * S, 0, 7); c.stroke(); } c.restore();
 }
 
@@ -151,7 +121,7 @@ export const art: Art = {
   hides: (r, race) => { const w = marsh(race).wave; return r !== race.me && !!w && !w.broke && marsh(race).rides.has(r) && r.y < w.y - 20; },
   over(c, v, race) { const m = marsh(race); for (const q of m.straws.values()) straw(c, v, q, true); if (race.me.dig > 0) flood(c, v, race); else level = 0; },
   hud(b, race) {
-    sky(b, race); const m = marsh(race), t = race.t; if (race.me.dig > 0) return; const q = t - m.bowlT; if (m.bowls > 2 && q < 1.2) { b.c.globalAlpha = min(1, (1.2 - q) * 4); b.text(`STRIKE ×${m.bowls}`, b.W / 2, b.H * 0.235, (28 + min(14, m.bowls * 0.7) + 40 * max(0, 0.12 - q)) * b.k, { f: m.bowls > 15 ? '#ff9ad0' : GOLD, w: b.W - 120 * b.k }); b.c.globalAlpha = 1; }
+    const m = marsh(race), t = race.t; if (race.me.dig > 0) return; const q = t - m.bowlT; if (m.bowls > 2 && q < 1.2) { b.c.globalAlpha = min(1, (1.2 - q) * 4); b.text(`STRIKE ×${m.bowls}`, b.W / 2, b.H * 0.235, (28 + min(14, m.bowls * 0.7) + 40 * max(0, 0.12 - q)) * b.k, { f: m.bowls > 15 ? '#ff9ad0' : GOLD, w: b.W - 120 * b.k }); b.c.globalAlpha = 1; }
   },
   camera(race, q, dt) {
     fresh(race); const m = marsh(race), w = m.wave, me = race.me, k = (s: number) => 1 - Math.exp(-s * dt); if (me.dig > 0) return false; if (!w || (w.broke && race.t - w.broke > 1.4)) { // wide enough to see every ditch, and how large a lake can be
@@ -163,21 +133,17 @@ export const art: Art = {
   event(e, stage) {
     const f = audio.fx, race = stage.race!, me = e.r === race.me; fresh(race);
     switch (e.k) {
-      case 'mine:mood': { const y = race.me.y, m = marsh(race); if (race.me.dig > 0 || race.woke !== null || race.t < 0.5) return true; const b = m.basin(y);
-        if (b?.z.n === SNORE) { say(race, tr('Chut… elle dort', 'Shh… asleep'), '#dcdcf6'); f.inhale(); } else if (b?.z.n === MOODY) { if (!fickle) { fickle = true; say(race, tr('ELLE CHANGE D’AVIS !', 'SHE CHANGED HER MIND!'), '#ff9272'); } f.flip(); } else if (e.s === 'mad' && m.surf && y < m.surf.y0) { say(race, tr('La mer se retire…', 'The sea goes out…'), '#ff9272'); f.inhale(); }
-        return true; }
-      case 'mine:turn': if (e.a) { say(race, tr('MARÉE HAUTE !', 'HIGH TIDE!')); f.surf(); f.laugh(); } else { say(race, tr('MARÉE BASSE !', 'LOW TIDE!'), '#b9c6f2'); f.growl(); f.goo(); } stage.shake = 12; return true;
-      case 'mine:ball': say(race, tr('PLEINE LUNE !', 'FULL MOON!')); f.stretch(); return true;
+      case 'mine:turn': if (e.a) { stage.pop(tr('MARÉE HAUTE !', 'HIGH TIDE!'), GOLD, true); f.surf(); f.laugh(); } else { stage.pop(tr('MARÉE BASSE !', 'LOW TIDE!'), '#b9c6f2', true); f.growl(); f.goo(); } stage.shake = 12; return true;
+      case 'mine:ball': stage.pop(tr('PLEINE LUNE !', 'FULL MOON!'), GOLD, true); f.stretch(); return true;
       case 'mine:shoal': if (race.t - mudT > 0.8) { mudT = race.t; f.whoosh(); } return true;
       case 'mine:over': f.perfect(); f.step(min(7, e.a ?? 1)); stage.burst(race.me.x, race.me.y, 16, [FOAM, GOLD], 380, 7, 0); stage.shake = max(stage.shake, 6); stage.pop((e.a ?? 1) > 1 ? tr(`PAR-DESSUS ! ×${e.a}`, `OVER IT! ×${e.a}`) : tr('PAR-DESSUS !', 'OVER IT!'), GOLD, true); return true;
       case 'mine:wake': { const n = e.a ?? 1; f.near(); f.step(min(7, n)); if (n > 2) f.perfect(); stage.burst(race.me.x, race.me.y, 9 + 3 * min(6, n), [FOAM, GOLD], 320, 6, 1); stage.pop(n > 1 ? tr(`DERRIÈRE ! ×${n}`, `BEHIND IT! ×${n}`) : tr('DERRIÈRE !', 'BEHIND IT!'), n > 3 ? '#ff9ad0' : GOLD, n > 1); return true; }
       case 'mine:bowl': { const n = e.a ?? 1; f.bumper(true); if (n % 4 === 0) f.strike(min(5, n / 4)); stage.shake = max(stage.shake, min(18, 6 + n * 0.6)); stage.burst(e.x, e.y, 8, ['#ff7a5c', '#fff', GOLD], 420, 7, 1); return true; }
       case 'mine:sip': return true;
-      case 'mine:swell': f.siren(); f.roar(); stage.shake = 16; say(race, tr('LA GRANDE VAGUE !!', 'THE GREAT WAVE!!')); return true;
+      case 'mine:swell': f.siren(); f.roar(); stage.shake = 16; stage.pop(tr('LA GRANDE VAGUE !!', 'THE GREAT WAVE!!'), GOLD, true); return true;
       case 'mine:lift': if (me) { f.surf(); f.leap(); stage.flashIt(FOAM, 0.5); stage.shake = 22; stage.burst(race.me.x, race.me.y, 34, [FOAM, '#8fe3ff', GOLD], 620, 9, 0); } return true;
-      case 'mine:trick': if (me) { const n = e.a ?? 1; f.spin(); f.step(min(7, n)); stage.burst(race.me.x, race.me.y, 12, [FOAM, GOLD], 420, 7, 1); stage.pop([tr('VRILLE !', 'SPIN!'), tr('LA CLASSE !', 'SO COOL!'), tr('ENCORE !', 'AGAIN!'), tr('LÉGENDAIRE !', 'LEGENDARY!')][min(3, n - 1)], n > 3 ? '#ff9ad0' : GOLD, true); } return true;
-      case 'mine:gulp': if (me) { f.splash(); f.goo(); stage.burst(race.me.x, race.me.y, 14, [FOAM, '#8fe3ff'], 380, 8, 0); stage.pop(tr('BLOUB !', 'BLUB!'), '#8fe3ff', true); } return true;
-      case 'mine:thrown': if (me) { stage.pop((e.a ?? 0) > 0.8 ? tr('AU SOMMET !!', 'TOP OF THE WAVE!!') : tr('PROJETÉ !', 'LAUNCHED!'), GOLD, true); } return true;
+      case 'mine:trick': if (me) { const n = e.a ?? 1; f.spin(); f.step(min(7, n)); stage.burst(race.me.x, race.me.y, 12, [FOAM, GOLD], 420, 7, 1); } return true;
+      case 'mine:gulp': if (me) { f.splash(); f.goo(); stage.burst(race.me.x, race.me.y, 14, [FOAM, '#8fe3ff'], 380, 8, 0); } return true;
       case 'mine:break': f.impact(); f.splash(); f.burst(); f.shoot(); stage.shake = 28; stage.flashIt('#fff', 0.7); stage.burst(race.me.x, race.me.y, 50, [FOAM, '#8fe3ff', GOLD], 820, 11, 0); return true;
       case 'mine:tears': f.splash(); f.surf(); stage.shake = 14; return true;
       case 'mine:dry': return true;

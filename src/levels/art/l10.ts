@@ -7,13 +7,12 @@ import { BODY, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
 import { dial, lid, meter, pimples, shout, sign, streak, stripY, type Board } from '../../draw/siege';
 import { eyesOn } from '../../draw/themes';
 import { highest, lowest, project, put, X, Y, type View } from '../../draw/things';
-import { bi, tr, type Bi } from '../../i18n';
+import { tr } from '../../i18n';
 import { at, type Ent, type Level, type Zone } from '../../level';
 import { standing, type Race } from '../../race';
 import { BIG, GLASS, HILLS, MAZE, REAL, slope, SLIDE, SLY, SMALL, special, type Fair } from '../l10';
 
 const MINT = '#7dffe0', PINK = '#ff5fae', GOLD = '#ffd45c', RED = '#e0305a';
-const SAYS: Bi[] = [['Le vrai, c’est moi !', 'I am the real one!'], ['Copieur !', 'Copycat!'], ['Après moi !', 'After me!'], ['T’es qui, toi ?', 'Who are you?'], ['J’ai le ticket !', 'I have the ticket!']];
 const fair = (race: Race) => race.act as Fair;
 /** The last picture: where things are on the screen, for whoever only gets a board. */
 let last: View | null = null;
@@ -123,7 +122,7 @@ function badges(b: Board, d: Duel) {
 }
 function move(b: Board, race: Race, d: Duel): boolean {
   if (!d.on || !last || !d.combo.some((q) => special(q))) return false; const me = race.me, m = d.move, [px, py] = project(last, ...(standing(race.level, { ...me, dig: 0.001, slip: 0 }).slice(0, 2) as P)), n = special(d.beat), q = d.beat;
-  if (d.asks && m === 'turn') lid(b, d, px, py); else if (d.asks && m === 'mash') meter(b, d.count / q!.n, px, py, tr('À fond !', 'Flat out!'), '#ff4fa0'); else if (m === 'charge') { const full = me.brake >= q!.n; meter(b, me.brake / (q!.n * 2), px, py, full ? tr('Lâche !', 'Let go!') : tr('Recule…', 'Pull back…'), full ? '#8ee06a' : '#ffb03c', 0.5); } else dial(b, race, px, py);
+  if (d.asks && m === 'turn') lid(b, d, px, py); else if (m === 'charge') { const full = me.brake >= q!.n; meter(b, me.brake / (q!.n * 2), px, py, full ? tr('Lâche !', 'Let go!') : tr('Recule…', 'Pull back…'), full ? '#8ee06a' : '#ffb03c', 0.5); } else dial(b, race, px, py);
   pimples(b, d); if (n === SLY && (d.phase === 'warn' || d.asks)) looking(b, d); else if (n === REAL) { if (d.phase === 'warn' || d.asks) b.text(tr('FRAPPE LE VRAI !', 'HIT THE REAL ONE!'), b.W / 2, squat(b) ? b.H * 0.63 : stripY(b) + 50 * b.k, (40 + Math.sin(b.t * 22) * 1.6) * b.k, { f: '#ffe45c', w: b.W - 36 * b.k }); } else shout(b, d, me);
   badges(b, d); streak(b, d); return true;
 }
@@ -137,28 +136,26 @@ export const art: Art = {
   over(c, v, race, t) {
     const f = fair(race), w = f.twin, dt = Math.max(0, Math.min(0.05, v.t - clock)); clock = v.t; for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; const a = Math.min(1, (0.9 - b.t) * 4); if (a <= 0) continue; c.globalAlpha = a; put(c, v, b.x, b.y + Math.sin(Math.min(1, b.t / 0.9) * Math.PI) * 90, 1 + Math.sin(Math.min(1, b.t / 0.9) * Math.PI) * 0.5, b.t * 11 + b.x, () => { if (b.k) sprite(c, 'l10shard' + (b.k % 3), 60, 60, 0, (p) => p.poly(([[[-18, -20], [16, -8], [-4, 22]], [[-22, -6], [10, -18], [18, 16]], [[-10, -24], [14, -2], [-2, 20], [-16, 6]]] as P[][])[b.k % 3], { f: '#d9f6ff', lw: 3 })); else skittle(c, 0, false); }); } c.globalAlpha = 1; bits = bits.filter((b) => b.t < 0.9);
     // The reflection has something to say.
-    const age = t - f.said; if (w && w.dig <= 0 && age > 0 && age < 1.7 && !v.hush) { const s = bi(SAYS[f.says]), z = Math.min(1, age * 8) * Math.max(1, v.fat); put(c, v, w.x, w.y + w.z * 0.62 + 92, z * 1.15, 0, () => { c.font = `800 19px ${BODY}`; const q = c.measureText(s).width / 2 + 13; new Pen(c, 5, v.boil).shape([[-q, -18], [0, -22], [q, -18], [q, 13], [9, 16], [0, 30], [-7, 16], [-q, 13]], { f: '#eafff8', lw: 3 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -2); }); }
-    // First through the shell, with the other one right behind: the news of the day.
-    const me = race.me, won = me.fin === null ? -1 : t - me.fin - 1; if (w && won > 0) { const y = standing(race.level, me)[1], z = Math.min(1, won * 5) * (1 + Math.max(0, 0.3 - won) * 0.8); put(c, v, race.level.cx(race.level.len), y - 190, z * 1.25, Math.sin(v.t * 3) * 0.03, () => { new Pen(c, 9, v.boil).poly([[-150, -46], [150, -46], [134, 0], [150, 46], [-150, 46], [-134, 0]], { f: MINT, lw: 6 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 22px ${BODY}`; c.fillText(tr('Félicitations :', 'Congratulations:'), 0, -17); c.font = `800 30px ${BODY}`; c.fillText(tr('des jumeaux !', 'it’s twins!'), 0, 16); }); }
+    const age = t - f.since - 0.7; if (w && w.dig <= 0 && age > 0 && age < 1.7 && !v.hush) { const s = tr('Copieur !', 'Copycat!'), z = Math.min(1, age * 8) * Math.max(1, v.fat); put(c, v, w.x, w.y + w.z * 0.62 + 92, z * 1.15, 0, () => { c.font = `800 19px ${BODY}`; const q = c.measureText(s).width / 2 + 13; new Pen(c, 5, v.boil).shape([[-q, -18], [0, -22], [q, -18], [q, 13], [9, 16], [0, 30], [-7, 16], [-q, 13]], { f: '#eafff8', lw: 3 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -2); }); }
     // A door that has just moved.
     for (const r of f.rows) if (r.t && t - r.t < 0.7) { const q = (t - r.t) / 0.7, e = r.l[r.to]; put(c, v, e.x, e.y + 30, 1 + q, 0, () => { c.globalAlpha = 1 - q; c.strokeStyle = MINT; c.lineWidth = 9; c.beginPath(); c.ellipse(0, 0, e.r * 0.8, 46, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }); }
   },
   event(e, stage) {
     const f = audio.fx, race = stage.race!, me = race.me;
     switch (e.k) {
-      case 'zone': if (e.s === 'mirror' && e.y > 20000) { f.twin(true); stage.pop(tr('Deux pour le prix d’un !', 'Two for the price of one!'), MINT, true); return true; } return false;
+      case 'zone': if (e.s === 'mirror' && e.y > 20000) { f.twin(true); return true; } return false;
       case 'mine:enter':
         if (e.a === BIG) { f.sequence(); stage.shake = 14; stage.flashIt(GOLD, 0.5); stage.pop(tr('ÉNORME !', 'HUGE!'), '#ffe45c', true); } else if (e.a === SMALL) { f.twin(false); stage.flashIt(MINT, 0.5); stage.pop(tr('minuscule', 'tiny'), MINT); }
-        else if (e.a === MAZE) { f.flip(); stage.pop(tr('LE PALAIS DES GLACES', 'THE HALL OF MIRRORS'), '#bfe4ff', true); } else if (e.a === SLIDE) { f.leap(); stage.shake = 10; stage.pop(tr('LE TOBOGGAN !', 'THE BIG SLIDE!'), '#ffe45c', true); } else if (e.a === HILLS) { for (let i = 0; i < 7; i++) window.setTimeout(() => f.tick(i / 7), i * 110); stage.pop(tr('LE GRAND HUIT !', 'THE ROLLER COASTER!'), '#ffe45c', true); } return true;
+        else if (e.a === MAZE) { f.flip(); } else if (e.a === SLIDE) { f.leap(); stage.shake = 10; } else if (e.a === HILLS) { for (let i = 0; i < 7; i++) window.setTimeout(() => f.tick(i / 7), i * 110); } return true;
       case 'mine:leave': if (e.a === SMALL || e.a === BIG) { f.flip(); stage.flashIt('#fff', 0.35); } return true;
-      case 'mine:down': f.leap(); stage.shake = 8; stage.pop(tr('WOUUUUH !', 'WHEEEEE!'), '#fff', true); return true;
+      case 'mine:down': f.leap(); stage.shake = 8; return true;
       case 'mine:pin': f.pop(); bits.push({ x: e.x, y: e.y, vx: (e.x - me.x) * 5 + (Math.random() - 0.5) * 260, vy: me.v + 260 + Math.random() * 240, t: 0, k: 0 }); return true;
       case 'mine:strike': f.strike(5); f.disco(); stage.shake = 20; stage.flashIt('#fff', 0.5); stage.burst(e.x, e.y + 90, 40, ['#ffe45c', '#ff4f6d', '#4aa8ff', '#fff'], 620, 9, 1); stage.pop('STRIKE !', '#ffe45c', true); return true;
-      case 'mine:smash': f.strike(3); stage.pop(tr('EN PLEIN DANS TA FACE !', 'RIGHT IN YOUR OWN FACE!'), '#ffe45c', true); return true;
-      case 'mine:knock': f.thud(); f.glass(); stage.shake = 8 + 4 * (e.a ?? 1); stage.burst(e.x, e.y, 10 + 5 * (e.a ?? 1), ['#d9f6ff', '#fff'], 330, 7, 3); stage.pop(tr('TOC !', 'KNOCK!'), '#fff', true); return true;
-      case 'mine:out': f.burst(); f.glass(); f.laugh(); stage.shake = 28; stage.flashIt('#fff', 0.95); stage.burst(e.x, e.y, 60, ['#d9f6ff', '#fff', MINT], 700, 10, 3); for (let i = 0; i < 26; i++) bits.push({ x: e.x + (Math.random() - 0.5) * 60, y: e.y - 340 + i * 26, vx: (Math.random() - 0.5) * 900, vy: me.v * 0.8 + (Math.random() - 0.4) * 500, t: 0, k: 1 + (i % 3) }); stage.pop(tr('TON REFLET S’ÉVADE !', 'YOUR REFLECTION IS OUT!'), MINT, true); return true;
+      case 'mine:smash': f.strike(3); return true;
+      case 'mine:knock': f.thud(); f.glass(); stage.shake = 8 + 4 * (e.a ?? 1); stage.burst(e.x, e.y, 10 + 5 * (e.a ?? 1), ['#d9f6ff', '#fff'], 330, 7, 3); return true;
+      case 'mine:out': f.burst(); f.glass(); f.laugh(); stage.shake = 28; stage.flashIt('#fff', 0.95); stage.burst(e.x, e.y, 60, ['#d9f6ff', '#fff', MINT], 700, 10, 3); for (let i = 0; i < 26; i++) bits.push({ x: e.x + (Math.random() - 0.5) * 60, y: e.y - 340 + i * 26, vx: (Math.random() - 0.5) * 900, vy: me.v * 0.8 + (Math.random() - 0.4) * 500, t: 0, k: 1 + (i % 3) }); return true;
       case 'mine:swap': f.flip(); stage.burst(e.x, e.y, 8, [MINT, '#fff'], 260, 6, 1); return true;
-      case 'mine:split': heads = { t: last?.t ?? 0, side: -1, was: -1, moved: -9, key: '' }; f.glass(); f.twin(true); stage.shake = 22; stage.pop(tr('ILS SONT DEUX !', 'THERE ARE TWO!'), '#ffe45c', true); return true;
+      case 'mine:split': heads = { t: last?.t ?? 0, side: -1, was: -1, moved: -9, key: '' }; f.glass(); f.twin(true); stage.shake = 22; return true;
     }
     return e.k.startsWith('mine:');
   },

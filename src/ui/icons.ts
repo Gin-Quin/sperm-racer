@@ -9,6 +9,22 @@ const kid = (p: Pen, x: number, y: number, r: number, f: string, s = 1) => { p.l
 const arrow = (p: Pen, a: P, b: P, s: number, lw = 4, f = INK) => { const t = Math.atan2(b[1] - a[1], b[0] - a[0]); p.line([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b], lw, f); for (const k of [-1, 1]) p.line([[b[0] - Math.cos(t + k * 0.75) * s, b[1] - Math.sin(t + k * 0.75) * s], b], lw, f); };
 
 const DRAW = {
+  stadium: (p) => {
+    for (const s of [-1, 1]) p.poly([[s * 17, -17], [s * 7, -17], [-s * 3, 0], [s * 6, 2]], { f: s < 0 ? SKY : '#408ae4', lw: LW });
+    p.blob(0, 5, 13, 13, { f: SUN, lw: LW }); p.blob(0, 5, 9.5, 9.5, { f: '#ffe987', s: '#d88a16', lw: 1.6 });
+    p.c.rotate(0.42); kid(p, 2, 1, 3.8, W);
+  },
+  pulse: (p) => {
+    p.blob(0, 0, 16, 16, { f: PINK, lw: LW, w: 0.1 }); p.blob(1, 1, 11, 10, { f: '#983885', s: false });
+    p.dot(-6, -10, 2, W); p.limb([[-18, 1], [-9, 1], [-5, -12], [1, 13], [7, -5], [10, 1], [18, 1]], 3, '#fcfaad', 2);
+  },
+  lab: (p) => {
+    for (const s of [-1, 1]) {
+      const x = s * 10;
+      p.shape([[x - 8, -14], [x - 8, 17], [x + 8, 17], [x + 8, -14]], { f: s < 0 ? '#99f7dd' : '#dcc6ff', lw: LW });
+      kid(p, x, -4, 4.3, W, s); p.limb([[x - 7, -14], [x + 7, -14]], 5, s < 0 ? TEAL : VIO, 2.4);
+    }
+  },
   friends: (p) => { kid(p, -10, -6, 7.5, SKY, -1); kid(p, 10, -6, 7.5, VIO); kid(p, 0, -1, 9, SUN); },
   story: (p) => { p.poly([[-17, -11], [-6, -15], [6, -11], [17, -15], [17, 12], [6, 16], [-6, 12], [-17, 16]], { f: '#fff3df', lw: LW }); p.line([[-6, -15], [-6, 12]], 1.8); p.line([[6, -11], [6, 16]], 1.8); p.c.setLineDash([4, 5]); p.line([[-12, 8], [-7, 0], [1, 4], [7, -3]], 2.6, RED); p.c.setLineDash([]); p.line([[8, -9], [13, -4]], 3, RED); p.line([[13, -9], [8, -4]], 3, RED); },
   train: (p) => { p.line([[-12, 0], [12, 0]], 6); for (const s of [-1, 1]) { p.blob(s * 10.5, 0, 4.2, 12, { f: PINK, lw: LW }); p.blob(s * 16, 0, 3.4, 7.5, { f: SUN, lw: LW }); } },

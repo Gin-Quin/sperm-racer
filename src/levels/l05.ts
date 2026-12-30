@@ -1,5 +1,5 @@
 // 5. The Moody Marsh. The moon hangs over it, and the water does as she pleases: she laughs, and mudbanks go under; she sulks, and a lake turns into a maze of ditches; she sleeps, and the whole marsh breathes along.
-// In the middle, the great wave of the full moon picks everybody up at once. At the end, whoever has been following the moon all this time finds out who she is.
+// In the middle, the full moon sends a new wave every two seconds. At the end, whoever has been following the moon all this time finds out who she is.
 import type { Act, Hand } from '../acts';
 import type { Step } from '../boss';
 import { ease as smooth, type G } from '../generate';
@@ -24,11 +24,13 @@ export const snore = (t: number) => smooth(clamp(0.5 + 0.95 * sin((t * PI * 2) /
 // ------------------------------------------------------------------ the great wave
 /** Its pace, how long its slope is, and half the width of the moonbeam that carries. */
 export const SWELL = 1480, SLOPE = 520, BEAM = 118;
+/** Seconds between crests and distance from the back of a wave to its pickup point. */
+const PERIOD = 2, LIFT = SLOPE * 0.62;
 /** Where the moonbeam falls, `d` units into the zone, as a share of the half width. */
 export const beamAt = (d: number) => 0.58 * clamp(d / 1800) * sin(d / 1230);
 export interface Wave { z: Zone; y: number; v: number; t: number; /** Since when the player has been riding it, and when it broke. */ up: number; broke: number }
 /** Somebody on the wave. `s`: from the foam (0) to the very front of the slope (1). */
-export interface Ride { s: number; t: number; trick: number; gulp: number; inside: number }
+export interface Ride { wave: Wave; s: number; t: number; trick: number; gulp: number; inside: number }
 
 /** A mudbank that comes and goes: its shape at low tide. */
 interface Bank { h: Hole; y1: number; lo: Float32Array; hi: Float32Array }
@@ -38,8 +40,8 @@ const FORM = 0.5, HELD = 11, PULL = 4.5;
 
 export class Marsh implements Act {
   readonly basins: Basin[]; readonly surf: Zone | null; readonly ball: Zone | null; readonly straws = new Map<Ent, Band>();
-  wave: Wave | null = null; rides = new Map<Racer, Ride>();
-  mood: Mood = 'grump'; /** The one before. */ past: Mood = 'grump'; moodT = -9; /** How full she is, from 0 to 1. */ full = 0.3;
+  private waves: Wave[] = []; private nextWave = 0; private warned = false;
+  /** The wave in the player’s view. */ wave: Wave | null = null; rides = new Map<Racer, Ride>();
   /** Germs brushed past in a row, right behind their tail, and when. Mudbanks swum over in a row. Dancers knocked over. */ wakes = 0; wakeT = -9; overs = 0; overT = -9; bowls = 0; bowlT = -9; tricks = 0;
   /** The player over a sunken mudbank: since where. */ private on: Bank | null = null; private from = 0;
   private passed = new Set<number>(); private dancers: Ent[] = []; private down = new Set<number>(); private arm = new Map<Racer, number>(); private wept = false; private open = false;
@@ -68,26 +70,18 @@ export class Marsh implements Act {
     const b = this.basin(y); if (!b || this.waterAt(b, t) < 0.62) return null; for (const q of b.banks) if (y > q.h.y0 + 30 && y < q.y1 - 30 && x > at(q.lo, y - q.h.y0) - slack && x < at(q.hi, y - q.h.y0) + slack) return q; return null;
   }
 
-  step(dt: number) {
+  step() {
     const { race } = this, { me, t } = race;
     for (const b of this.basins) {
       if (b.z.n === TIDE && b.at < 0 && me.y > b.z.y0 + b.z.r && me.y < b.z.y1 && t > 0) { b.at = t; race.ev('mine:turn', me, b.z.v); }
       if (me.y > b.z.y0 - 3500 && me.y < b.z.y1 + 3000) { b.w = this.waterAt(b, t); this.flood(b, b.w); }
     }
-    this.humour(dt); if (t <= 0) return; this.brush(); this.skim(); this.dance(); this.swell(dt);
+    if (t <= 0) return; this.brush(); this.skim(); this.dance(); this.swell();
     if (me.fin === null) for (const o of race.racers) if (o.kind === 'bot' && o.dig > 0 && o.fin === null) { // under the same moon: whoever is ahead is held back, whoever is behind is pulled along
       const was = this.arm.get(o) ?? o.dig, d = o.dig - was, top = Math.floor(was * 3 + 1) / 3 - 0.004; if (d > 0 && o.dig < top) o.dig = min(top, was + d * clamp(1 + (o.dig > me.dig ? HELD : PULL) * (me.dig - o.dig), 0.15, 2.4)); this.arm.set(o, o.dig);
     }
     const d = race.duel, weep = d.on && d.move === 'mash' && d.phase === 'act'; if (weep !== this.wept) { this.wept = weep; race.ev(weep ? 'mine:tears' : 'mine:dry', me); if (weep) for (const o of race.racers) if (o.bot && o.dig > 0 && o.fin === null) o.stun = max(o.stun, 0.5); }
   }
-  /** What she is up to. */
-  private humour(dt: number) {
-    const { race } = this, { me, t } = race; let m = this.mood; const w = this.wave, b = this.basin(me.y), z = b?.z;
-    if (me.dig > 0 || race.woke !== null) m = eggMood(race); else if (w && (!w.broke || t - w.broke < 1.5)) m = 'joy'; else if (z) m = z.n === SNORE ? 'sleep' : b!.w > 0.5 ? 'joy' : z.n === MOODY ? 'mad' : 'grump'; else if (this.ball && me.y > this.ball.y0 - 500 && me.y < this.ball.y1) m = 'joy'; else if (this.surf && me.y > this.surf.y0 - 1500 && me.y < this.surf.y0) m = 'mad'; else if (me.y > race.level.len - 5200) m = 'sleep';
-    if (m !== this.mood) { this.past = this.mood; this.mood = m; this.moodT = t; race.ev('mine:mood', me, 0, m); }
-    const to = z ? 0.12 + 0.88 * b!.w : m === 'joy' ? 1 : m === 'sleep' ? 0.9 : 0.3; this.full += (to - this.full) * (1 - exp(-3 * dt));
-  }
-
   // ---------------------------------------------------------------- pleasures
   /** Right behind the tail of a germ: its wake pulls. */
   private brush() {
@@ -110,16 +104,41 @@ export class Marsh implements Act {
   }
 
   // ---------------------------------------------------------------- the great wave
-  private swell(dt: number) {
-    const { race } = this, { me, t } = race, z = this.surf; if (!z) return; let w = this.wave;
-    if (!w) { if (me.dig > 0 || me.y < z.y0 || me.y > z.y0 + 3000) return; w = this.wave = { z, y: me.y - 1900, v: 2300, t, up: 0, broke: 0 }; race.ev('mine:swell', me); }
-    if (w.broke) return; w.v += ((w.up ? SWELL : max(SWELL + 500, me.v + 1150)) - w.v) * (1 - exp(-5 * dt)); w.y += w.v * dt;
-    for (const r of race.racers) if (!this.rides.has(r) && this.free(r) && r.y < z.y1 - 300 && r.y < w.y + SLOPE * 0.62) {
-      this.rides.set(r, { s: clamp((r.y - w.y) / SLOPE, 0.05, 0.6), t, trick: -9, gulp: t, inside: 0 }); r.brake = r.dash = r.stun = 0; r.strike = null; if (r === me) { w.up = t; race.freeze = 0.1; race.gain(r, 0.25); } race.ev('mine:lift', r);
+  private swell() {
+    const { race, surf: z } = this, { me, t } = race; if (!z) return;
+    const ready = (r: Racer) => r.y >= z.y0 && r.y < z.y1 - 300 && !this.rides.has(r) && this.free(r);
+    if (!this.nextWave) { if (!race.racers.some(ready)) return; this.nextWave = t; }
+    if (t >= this.nextWave) {
+      if (race.racers.some((r) => r.y < z.y1 && r.fin === null && !this.rides.has(r))) {
+        this.waves.push({ z, y: z.y0 - LIFT, v: SWELL, t: this.nextWave, up: 0, broke: 0 });
+      }
+      this.nextWave += PERIOD;
     }
-    if (w.y + SLOPE < z.y1) return; w.broke = t; // it breaks, and throws everybody as far as they had climbed
-    for (const [r, q] of this.rides) { if (r.fin !== null || r.dig > 0) continue; const L = race.level, y1 = r.y + 1250 + 1150 * q.s, v = 1750, c = L.cx(y1), h = L.hw(y1) - 60, x1 = clamp(r.x - L.bend(r.y) + L.bend(y1), c - h, c + h); r.z = 0; r.twirl = 0; r.hop = { y0: r.y, y1, h: 190 + 90 * q.s, v, vx: (x1 - L.bend(y1) - (r.x - L.bend(r.y))) / ((y1 - r.y) / v), k: 'fly' }; r.boost = max(r.boost, 1 + q.s); race.gain(r, 0.15 + 0.25 * q.s); race.ev('mine:thrown', r, q.s); }
-    this.rides.clear(); race.freeze = 0.08; race.ev('mine:break', me);
+    if (!this.wave && ready(me)) {
+      if (!this.warned) { race.ev('mine:swell', me); this.warned = true; }
+      this.wave = this.waves.find((w) => w.y <= me.y) ?? null;
+    }
+    for (const w of this.waves) {
+      const prev = w.y; w.y = z.y0 - LIFT + (t - w.t) * SWELL;
+      for (const r of race.racers) {
+        if (!ready(r) || r.y < prev || r.y > w.y + LIFT) continue;
+        this.rides.set(r, { wave: w, s: clamp((r.y - w.y) / SLOPE, 0.05, 0.6), t, trick: -9, gulp: t, inside: 0 });
+        r.brake = r.dash = r.stun = 0; r.strike = null;
+        if (r === me) { this.wave = w; w.up = t; race.freeze = 0.1; race.gain(r, 0.25); }
+        race.ev('mine:lift', r);
+      }
+      if (w.y + SLOPE >= z.y1) this.breakWave(w);
+    }
+    while (this.waves[0]?.broke) this.waves.shift();
+  }
+  private breakWave(w: Wave) {
+    const { race } = this; w.broke = race.t;
+    for (const [r, q] of this.rides) {
+      if (q.wave !== w) continue; this.rides.delete(r);
+      if (r.fin !== null || r.dig > 0) continue;
+      const L = race.level, y1 = r.y + 1250 + 1150 * q.s, v = 1750, c = L.cx(y1), h = L.hw(y1) - 60, x1 = clamp(r.x - L.bend(r.y) + L.bend(y1), c - h, c + h); r.z = 0; r.twirl = 0; r.hop = { y0: r.y, y1, h: 190 + 90 * q.s, v, vx: (x1 - L.bend(y1) - (r.x - L.bend(r.y))) / ((y1 - r.y) / v), k: 'fly' }; r.boost = max(r.boost, 1 + q.s); race.gain(r, 0.15 + 0.25 * q.s); race.ev('mine:thrown', r, q.s);
+    }
+    if (w.up) { race.freeze = 0.08; race.ev('mine:break', race.me); }
   }
   /** Where the moonbeam falls at this height. */
   beam(y: number) { const z = this.surf!, L = this.race.level; return L.cx(y) + L.hw(y) * beamAt(y - z.y0); }
@@ -128,7 +147,7 @@ export class Marsh implements Act {
     if (inp.moves.length) { if (this.race.t - q.trick > 0.75) { q.trick = this.race.t; q.s = min(1, q.s + 0.05); this.tricks++; r.twirl = 0.01; this.race.gain(r, 0.07); this.race.ev('mine:trick', r, this.tricks); } inp.moves = []; } return false;
   }
   carry(r: Racer, dt: number, k: number): boolean {
-    const q = this.rides.get(r), w = this.wave; if (!q || !w) return false; const { race } = this, L = race.level, { me, t } = race, mine = r === me, off = abs(r.x - this.beam(r.y));
+    const q = this.rides.get(r); if (!q) return false; const w = q.wave, { race } = this, L = race.level, { me, t } = race, mine = r === me, off = abs(r.x - this.beam(r.y));
     if (off < BEAM) { q.inside += dt; q.s = min(1, q.s + dt * (0.13 + 0.16 * min(1, r.drive))); if (mine) race.gain(r, 0.12 * dt); } else { q.inside = 0; q.s = max(0, q.s - dt * (0.12 + 0.24 * min(1, (off - BEAM) / 200))); }
     if (r.bot) q.s += (0.1 + 0.2 * r.ai.skill + 0.6 * ((r.ai.nerve * 7.3) % 1) + 0.12 * sin(r.ai.wob * 0.9 + r.ai.kind) - q.s) * (1 - exp(-1.2 * dt));
     if (mine && q.s < 0.03 && t - q.gulp > 1.6) { q.gulp = t; race.ev('mine:gulp', r); }
@@ -155,8 +174,8 @@ export class Marsh implements Act {
 export function eggMood(race: Race): Mood {
   const d = race.duel, me = race.me; if (race.woke === null) return 'sleep'; if (me.fin !== null) return me.rank === 1 ? 'love' : 'joy'; if (!d.on) return 'mad';
   if (d.result === 'lost' && d.since < 1.4) return 'joy'; if (d.result === 'won' && d.since < (d.move ? 0.3 : 0.9)) return 'oops';
-  switch (d.move) { case 'blow': return 'grump'; case 'beat': return 'joy'; case 'goL': case 'goR': return 'mad'; case 'mash': return 'sad'; case 'up': case 'upL': case 'upR': return 'oops'; }
-  return (['grump', 'joy', 'mad'] as const)[d.heat];
+  switch (d.move) { case 'beat': return 'joy'; case 'goL': case 'goR': return 'mad'; case 'mash': return 'sad'; }
+  return 'grump';
 }
 
 // ------------------------------------------------------------------ the track
@@ -216,17 +235,17 @@ function lay(t: Tale) {
   light(DAWN); t.curve(300, 90, 1500, (g) => flow(g, 48)); t.part(260, 1500, (g) => { flow(g, 70); rings(g, [0, 0], 400, 600); }); t.done();
 }
 
-const sigh = (n = 1.6): Step => ({ m: 'blow', n, w: 1.15 }), laugh = (n = 3): Step => ({ m: 'beat', n }), tears = (n = 15): Step => ({ m: 'mash', n, t: 3.6, w: 1.2 });
+const laugh = (n = 3): Step => ({ m: 'beat', n }), tears = (n = 15): Step => ({ m: 'mash', n, t: 3.6, w: 1.2 });
 export const marsh: Chapter = {
   name: ['Le Marais Mal Luné', 'The Moody Marsh'], line: ['Quelque chose a bougé.', 'Something moved.'], news: ['bact', 'shield', 'acid'],
   theme: 1, len: 84800, diff: 0.18, egg: 'plain', shell: 1.35,
-  host: { n: ['L’Ovule Lunatique', 'The Moonstruck Egg'], say: [['Je ne boude pas.', 'I am not sulking.'], ['Si. Je boude.', 'Yes. I am sulking.'], ['Vous me suiviez depuis le début ?', 'You followed me all this way?'], ['Tout va bien. TOUT VA BIEN !', 'I am fine. I AM FINE!']] },
-  how: ['Regarde sa tête : elle change d’humeur avant de frapper.', 'Watch the face: the mood changes before each move.'],
+  host: { n: ['L’Ovule Lunatique', 'The Moonstruck Egg'] },
+  how: ['Quand elle rit, tape chaque cercle dès qu’il devient vert.', 'When she laughs, tap each ring as it turns green.'],
   fight: { first: 1.7, gain: 0.62, layers: [
-    { calm: [1.7, 2.2], combos: [['goL', 'goR'], [laugh(), 'up'], [sigh(), 'up']] },
-    { calm: [1.5, 1.9], combos: [[laugh(), 'goL', 'upR'], [sigh(), laugh(2)], ['goR', 'goL', 'up'], [sigh(1.4), 'goR', 'upL']] },
-    { calm: [1.3, 1.7], pace: 0.93, combos: [[tears(), 'up'], ['goL', laugh(), 'goR'], [sigh(1.3), tears(12), 'upL'], ['goR', 'goL', 'upR'], [laugh(2), tears(12)]] },
-  ], words: { beat: ['RIS AVEC !', 'LAUGH ALONG!'], blow: ['GROS SOUPIR !', 'BIG SIGH!'], mash: ['NAGE !!', 'SWIM!!'], goL: ['VAGUE !', 'WAVE!'], goR: ['VAGUE !', 'WAVE!'] } },
+    { calm: [1.7, 2.2], combos: [['goL', 'goR'], [laugh(), 'goL'], ['goR', laugh(2)]] },
+    { calm: [1.5, 1.9], combos: [[tears(10), 'goR'], ['goL', laugh(), 'goR'], ['goR', 'goL', tears(10)]] },
+    { calm: [1.3, 1.7], pace: 0.93, combos: [[tears(), laugh(2)], ['goR', tears(12), 'goL'], [laugh(), 'goR', tears(12)], ['goL', 'goR', laugh()]] },
+  ], words: { mash: ['NAGE !!', 'SWIM!!'], goL: ['VAGUE !', 'WAVE!'], goR: ['VAGUE !', 'WAVE!'] } },
   foes: { n: 8, hard: 0.3, gap: [-1700, 1500], wrist: [8, 12.4], tie: 1, pace: 0 },
   poster: 'bact', toys: WILD, lay, act: (race) => new Marsh(race),
 };

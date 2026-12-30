@@ -14,16 +14,16 @@ import { ordinal, tr } from '../../i18n';
 import { bandX, type Band, type Ent } from '../../level';
 import { BROOD, standing, type Race, type Racer } from '../../race';
 import type { Stage } from '../../stage';
-import { BEAN, BED, BURROW, CABBAGE, CAN, CLOG, CREST, DROP, FEAST, FLIGHT, GOLDEN, HELIX, KNOTS, LOOP, PEAK, RIDE_LEN, ROOT, RS, S_BEAN, S_KIDS, S_NAME, S_SEEDS, S_STRING, S_WATER, SEED, SIGN, SPIRAL, SQUASH, STORK, TIP, TOP, type Garden, type Knot, type V3 } from '../l02';
+import { BEAN, BURROW, CABBAGE, CAN, CLOG, CREST, DROP, FEAST, FLIGHT, GOLDEN, HELIX, KNOTS, LOOP, PEAK, RIDE_LEN, RS, S_BEAN, S_KIDS, S_NAME, S_SEEDS, S_STRING, S_WATER, SEED, SIGN, SPIRAL, SQUASH, STORK, TIP, TOP, type Garden, type Knot, type V3 } from '../l02';
 
 const { sin, cos, min, max, abs, PI, floor, hypot } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (f: number) => { const q = clamp(f); return q * q * (3 - 2 * q); }, frac = (v: number) => v - floor(v);
 const LEAF = '#7ccf4c', LEAF2 = '#5cae34', DARK = '#3f8a2c', STRING = '#ffe9b8', WATER = '#6fd0ff', WATER2 = '#3fa9f0', WOOD = '#e0a763', WOOD2 = '#b97a3c', PUMP = '#ff9a2e', PUMP2 = '#ee7a14', PINK = '#ff9ec4';
 const plot = (race: Race) => race.act as Garden;
 
 /** What only the pictures remember. */
-let owner: Race | null = null, last: View | null = null, hint = 0, tooted = false, mark = 0, landed = -9;
+let owner: Race | null = null, last: View | null = null, tooted = false, mark = 0, landed = -9;
 const splats: { x: number; y: number; t: number; r: number; k: number }[] = [];
-const fresh = (race: Race) => { if (owner === race) return; owner = race; hint = 0; tooted = false; mark = 0; landed = -9; splats.length = 0; };
+const fresh = (race: Race) => { if (owner === race) return; owner = race; tooted = false; mark = 0; landed = -9; splats.length = 0; };
 
 // ------------------------------------------------------------------ sprites
 const flat = (f: string) => ({ f, s: false as const });
@@ -78,10 +78,6 @@ function board(c: C2, v: View, e: Ent, t: number) {
     if (e.b === S_BEAN && t > 0) { c.save(); c.translate(0, -96 + sin(v.t * 9) * 4); sprite(c, 'l02nope', 50, 50, v.boil, (p) => { p.shape([[0, -18], [12, 3], [0, 16], [-12, 3]], { f: WATER, lw: 3 }); p.line([[-17, 15], [17, -15]], 6, '#ff6f3c'); }); c.restore(); }
   });
 }
-/** Two or three words out of somebody's mouth. */
-function says(c: C2, v: View, x: number, y: number, s: string, z = 1) {
-  put(c, v, x, y, z, -0.03, () => { c.font = `800 22px ${BODY}`; const w = c.measureText(s).width / 2 + 15; new Pen(c, s.length, v.boil).shape([[-w, -20], [0, -24], [w, -20], [w, 13], [10, 17], [0, 32], [-8, 17], [-w, 13]], { f: '#fff', lw: 3.4 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -3); });
-}
 
 // ------------------------------------------------------------------ things on the ground
 function item(c: C2, v: View, race: Race, e: Ent, t: number) {
@@ -100,7 +96,7 @@ function item(c: C2, v: View, race: Race, e: Ent, t: number) {
   if (e.a === SQUASH) { const f = t <= 0 ? 0.2 : ease((420 - dy) / 620), z = 0.4 + 0.95 * f + max(0, sin(f * PI)) * 0.12 * sin(v.t * 26); put(c, v, e.x + (e.x > race.level.cx(e.y) ? -4 : 4), e.y, z * (1 + 0.16 * (e.b % 3)), 0.1 * sin(v.t * 2 + e.id), () => pumpkin(c, e.b, bo)); return; }
   if (e.a === CLOG) { put(c, v, e.x, e.y, 1.25, e.b ? 0.5 : -0.3, () => clogs(c, 0)); return; }
   if (e.a === CAN) { put(c, v, e.x, e.y, 1.35, e.b ? 0.1 : -0.42 + sin(v.t * 2) * 0.02, () => { c.scale(e.x > race.level.cx(e.y) ? 1 : -1, 1); can(c, v.boil); }); return; }
-  if (e.a === STORK) { const hop = abs(sin(v.t * 5)) * 7; put(c, v, e.x, e.y + 60 + hop, 1, sin(v.t * 3) * 0.05, () => stork(c, 0, v.boil)); if (dy > -200) says(c, v, e.x - 40, e.y + 220 + hop, tr('C’est ici, le 12 ?', 'Is this number 12?'), 1.05); }
+  if (e.a === STORK) { const hop = abs(sin(v.t * 5)) * 7; put(c, v, e.x, e.y + 60 + hop, 1, sin(v.t * 3) * 0.05, () => stork(c, 0, v.boil)); }
 }
 
 /** Water all over the grass, under the arrows of the current. */
@@ -140,14 +136,13 @@ const spots = Array.from({ length: BROOD + 1 }, () => [0, 0, 1] as [number, numb
 function train(c: C2, v: View, race: Race, path: readonly (readonly [number, number])[]): boolean {
   const m = race.me, g = plot(race), n = m.babies, S = v.S * v.fat; if (g.digs.has(m)) return true; let count = 0; const down = view3 ? falling(m.y - g.bean.y0) : !!m.hop || m.mega > 0;
   const x0 = X(v, m.x), y0 = Y(v, m.y + m.z * LIFT); spots[0][0] = x0; spots[0][1] = y0 + 20 * S;
-  if (m.dig > 0) { const [sx, sy] = standing(race.level, m), tug = race.duel.on && race.duel.move === 'charge', gap = tug ? 25 : 27; spots[0][0] = X(v, sx); spots[0][1] = Y(v, sy) + 24 * S; for (let i = 0; i < n; i++) { const q = spots[++count], lean = tug ? sin(v.t * 22 + i * 0.4) * 5 : sin(v.t * 3 + i * 0.7) * (10 + i * 3); q[0] = spots[0][0] + lean * S; q[1] = spots[0][1] + (30 + i * gap) * S; q[2] = 1; } }
+  if (m.dig > 0) { const [sx, sy] = standing(race.level, m); spots[0][0] = X(v, sx); spots[0][1] = Y(v, sy) + 24 * S; for (let i = 0; i < n; i++) { const q = spots[++count], lean = sin(v.t * 3 + i * 0.7) * (10 + i * 3); q[0] = spots[0][0] + lean * S; q[1] = spots[0][1] + (30 + i * 27) * S; q[2] = 1; } }
   else if (view3) { const s = m.y - g.bean.y0; let k = path.length - 1; for (let i = 0; i < n; i++) { const d = 44 + i * 29, y = m.y - 30 - d + 20; while (k > 0 && path[k][1] > y) k--; const off = path[k][0] - race.level.cx(path[k][1]) + sin(v.t * 13 - i * 1.1) * 6; if (!spot3(s - d, off, 16)) break; const q = spots[++count]; q[0] = px; q[1] = py; q[2] = clamp((pz * 400) / v.W / (v.S * 400 / v.W), 0.4, 2.4); } }
   else { let k = path.length - 1, gone = 0, want = 48; for (let i = 0; i < n; i++) { while (k > 0 && gone < want) { gone += hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]); k--; } if (gone < want && i) break; const q = spots[++count]; q[0] = X(v, path[k][0] + sin(v.t * 13 - i * 1.1) * 7); q[1] = Y(v, path[k][1] + 20); q[2] = 1; want += 31; } }
   // The string they all hold on to.
   c.save(); c.lineCap = c.lineJoin = 'round'; for (const [w, col] of [[7, INK], [3.4, STRING]] as const) { c.strokeStyle = col; c.lineWidth = w * v.S; c.beginPath(); c.moveTo(spots[0][0], spots[0][1]); for (let i = 1; i <= count; i++) c.lineTo(spots[i][0], spots[i][1] - 4 * S); c.stroke(); } c.restore();
   const full = n >= BROOD; for (let i = count; i > 0; i--) { const [x, y, q] = spots[i], z = S * 0.94 * q; if (y > v.H + 60) continue; c.save(); c.translate(x, y - (down ? abs(sin(v.t * 14 + i)) * 7 * S : 0)); c.scale(z, z); c.rotate(sin(v.t * 13 - i * 1.1 + 1) * 0.22); bub(c, i - 1, down || full && i === 1, floor(v.t * 7) + i); c.restore(); }
   if (full && count && m.dig <= 0) for (let i = 0; i < 3; i++) { const q = frac(v.t * 1.3 + i / 3), [x, y] = spots[1]; c.globalAlpha = 0.85 * (1 - q); c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 2.4 * S; c.beginPath(); c.arc(x + (18 + q * 34) * S, y - (14 - q * 26) * S, (6 + q * 13) * S, 0, 7); c.stroke(); c.fill(); c.globalAlpha = 1; }
-  if (down && count > 1) { const k = floor(v.t / 1.1), q = frac(v.t / 1.1), i = 1 + floor(n2(k, 5) * min(count, 5)), [x, y] = spots[i]; if (q < 0.7) { const z = S * min(1, q * 9), s = k % 2 ? 1 : -1; c.save(); c.translate(x + s * 74 * S, y - 20 * S - q * 24 * S); c.scale(z, z); c.rotate(s * 0.12); c.font = `22px ${DISPLAY}`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; const w = [tr('Youpi !', 'Whee!'), tr('Encore !', 'Again!'), tr('Ouiii !', 'Yesss!')][k % 3]; c.strokeText(w, 0, 0); c.fillStyle = [PINK, '#ffe45c', '#8fe3ff'][k % 3]; c.fillText(w, 0, 0); c.restore(); } }
   return true;
 }
 
@@ -324,31 +319,17 @@ function golden(c: C2, v: View, race: Race) {
 
 // ------------------------------------------------------------------ the gardener
 function gardener(c: C2, v: View, race: Race) {
-  const L = race.level, me = race.me; if (highest(v) < L.len - 80) return; const x = L.cx(L.len), y = L.len, d = race.duel, won = me.fin !== null, heat = race.woke === null ? 0 : won ? 3 : floor(min(2.99, max(0, me.dig) * 3)), pull = me.brake > 0 && d.on && d.move === 'charge' ? clamp(me.brake / 0.9) : 0, S = v.S;
+  const L = race.level, me = race.me; if (highest(v) < L.len - 80) return; const x = L.cx(L.len), y = L.len, won = me.fin !== null, heat = race.woke === null ? 0 : won ? 3 : floor(min(2.99, max(0, me.dig) * 3)), S = v.S;
   // Roots: it holds on with everything it has, and they give way one by one.
-  c.save(); c.lineCap = c.lineJoin = 'round'; for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, k = i >> 1, a = s * (0.5 + k * 0.27), grow = clamp((race.woke === null ? 0.25 : 0.5) + heat * 0.3 - k * 0.08), out = won ? 0.35 : 1, r0 = 372, r1 = r0 + 40 + 190 * grow * out, w = 27 - k * 3, j = sin(v.t * (pull ? 44 : 2.4) + i) * (pull ? 7 * pull : 4), P0 = (r: number, b: number): P => [X(v, x + sin(b) * r), Y(v, y + 440 - cos(b) * r)], p = P0(r0, a), q = P0((r0 + r1) / 2, a + s * 0.09 + j * 0.002), e = P0(r1, a - s * 0.03 + j * 0.003); for (const [lw, col] of [[w + 9, INK], [w, '#c98a55']] as const) { c.strokeStyle = col; c.lineWidth = lw * S * (1 - 0.12 * pull); c.beginPath(); c.moveTo(p[0], p[1]); c.quadraticCurveTo(q[0], q[1], e[0], e[1]); c.stroke(); c.lineWidth = lw * 0.55 * S; c.beginPath(); c.moveTo(q[0], q[1]); const f = P0((r0 + r1) / 2 + 60 * grow, a + s * 0.24); c.lineTo(f[0], f[1]); c.stroke(); } } c.restore();
+  c.save(); c.lineCap = c.lineJoin = 'round'; for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, k = i >> 1, a = s * (0.5 + k * 0.27), grow = clamp((race.woke === null ? 0.25 : 0.5) + heat * 0.3 - k * 0.08), out = won ? 0.35 : 1, r0 = 372, r1 = r0 + 40 + 190 * grow * out, w = 27 - k * 3, j = sin(v.t * 2.4 + i) * 4, P0 = (r: number, b: number): P => [X(v, x + sin(b) * r), Y(v, y + 440 - cos(b) * r)], p = P0(r0, a), q = P0((r0 + r1) / 2, a + s * 0.09 + j * 0.002), e = P0(r1, a - s * 0.03 + j * 0.003); for (const [lw, col] of [[w + 9, INK], [w, '#c98a55']] as const) { c.strokeStyle = col; c.lineWidth = lw * S; c.beginPath(); c.moveTo(p[0], p[1]); c.quadraticCurveTo(q[0], q[1], e[0], e[1]); c.stroke(); c.lineWidth = lw * 0.55 * S; c.beginPath(); c.moveTo(q[0], q[1]); const f = P0((r0 + r1) / 2 + 60 * grow, a + s * 0.24); c.lineTo(f[0], f[1]); c.stroke(); } } c.restore();
   // Its hat, and what grows on it: a shoot, a bud, a flower.
   const tilt = (won ? 0.2 : 0) + sin(v.t * (2 + heat)) * 0.025 + (me.stun > 0 ? sin(v.t * 26) * 0.05 : 0); put(c, v, x, y + 590 + (won ? 60 : 0) + abs(sin(v.t * (won ? 6 : 2.2))) * (won ? 26 : 5), 1.7, tilt, () => { c.save(); c.translate(64, -86); c.rotate(sin(v.t * 3) * 0.1); sprite(c, 'l02grow' + min(3, heat), 150, 190, v.boil, (p) => { p.limb([[0, 84], [-5, 40], [2, heat ? -8 : 22]], 9, LEAF2, 3.4); leaf(p, -2, 46, 42, 13, -0.4); if (heat) leaf(p, -2, 30, 42, 13, PI + 0.4); if (!heat) leaf(p, 2, 24, 36, 12, -1.9); else if (heat === 1) { p.shape([[-17, -4], [-13, -32], [2, -46], [17, -32], [20, -4], [2, 6]], { f: PINK, lw: 3.8 }); p.line([[2, 2], [2, -28]], 2.6, '#e0709c'); } else { flower(p, 2, -26, heat > 2 ? 58 : 46, heat > 2 ? '#ffd24a' : PINK, 4); eyesOn(p, 2, -29, 7, 4.6); smile(p, 2, -20, 6, 2.6); } }, 1.5); c.restore(); sprite(c, 'l02hat', 420, 220, v.boil, (p) => hat(p, 0, 14, 1), 1.6); });
   // Beaten, it blossoms from top to toe.
   if (won) { const age = race.t - me.fin!; for (let i = 0; i < 17; i++) { const a = -1.36 + (i / 16) * 2.72, k = clamp((age - i * 0.05) * 4) * (1 + 0.1 * sin(v.t * 6 + i)); if (k > 0) put(c, v, x + sin(a) * 402, y + 440 - cos(a) * 402, 0.85 * k, v.t * 0.5 + i, () => sprite(c, 'l02wreath' + (i % 5), 110, 110, 0, (p) => flower(p, 0, 0, 46, TINT[i % 5], 4))); } }
 }
-/** What it holds on with, in its last layer: a carrot as big as a boat, pulled by its leaves. Once let go, off it flies. */
-const carrot = (c: C2, glad: boolean, boil: number) => sprite(c, 'l02root' + (glad ? 1 : 0), 190, 460, boil, (p) => {
-  for (const [a, l] of [[1.2, 74], [1.95, 74], [1.57, 92]]) leaf(p, 0, 112, l, 19, a, LEAF, 4.4); p.shape([[-56, 84], [-46, 0], [-20, -130], [0, -212], [20, -130], [46, 0], [56, 84], [30, 118], [-30, 118]], { f: '#ff9a3c', lw: 6 }); for (const [x, y, w] of [[-34, -34, 24], [12, -84, 18], [-12, -140, 14], [20, 96, 22]]) p.line([[x, y], [x + w, y + 3]], 4, '#e0741c');
-  eyesOn(p, 0, 34, 17, 11); if (glad) p.blob(0, 66, 13, 12, { f: '#9c3a4a', lw: 4 }); else p.line([[-13, 68], [-5, 62], [4, 68], [13, 62]], 4);
-});
-function uproot(c: C2, v: View, race: Race) {
-  const d = race.duel, me = race.me, L = race.level; if (me.dig <= 0) return; const x0 = L.cx(L.len), y0 = L.len + 440;
-  if (d.on && d.move === 'charge' && me.fin === null) {
-    const [x, y] = standing(L, me), a = Math.atan2(x - x0, y0 - y), up = d.phase === 'warn' && me.brake <= 0 ? ease(d.t / 0.3) : 1, k = clamp(me.brake / ROOT), j = k * sin(v.t * 47) * 3.5, r = hypot(x - x0, y - y0) - 200 + 70 * (1 - up);
-    c.save(); c.beginPath(); c.arc(X(v, x0), Y(v, y0), (hypot(x - x0, y - y0) - me.slip * 85 + 14) * v.S, 0, 7); c.rect(v.W + 40, -40, -v.W - 80, v.H + 80); c.clip('evenodd'); // what is still in the ground does not show
-    put(c, v, x0 + sin(a) * r + j, y0 - cos(a) * r, 1, a, () => { c.scale(1 - 0.07 * k, 1 + 0.09 * k); carrot(c, false, v.boil); }); c.restore();
-  }
-  if (d.was === 'charge' && d.result === 'won' && d.since < 1.3 && !(d.on && d.move === 'charge')) { const q = d.since / 1.3, s = d.n % 2 ? 1 : -1; put(c, v, x0 + s * (60 + 430 * q), L.len - 90 + 900 * q - 1050 * q * q, 0.95 + 0.35 * sin(q * PI), s * q * 9, () => carrot(c, true, v.boil)); }
-}
 /** Somebody has found the right address at last. */
 function delivered(c: C2, v: View, race: Race) {
-  { const x = race.level.cx(race.level.len), y = race.level.len, f = ease((race.t - race.me.fin! - 0.35) / 1.1), sx = x - 480 + 330 * f, sy = y - 330 + 60 * f + abs(sin(v.t * 4)) * 14; put(c, v, sx, sy, 1.25, sin(v.t * 5) * 0.06, () => { c.scale(-1, 1); stork(c, 2, v.boil); }); if (f > 0.8) says(c, v, sx + 200, sy + 130, tr('Le 12 ! Enfin !', 'Number 12! At last!'), 1.35); }
+  { const x = race.level.cx(race.level.len), y = race.level.len, f = ease((race.t - race.me.fin! - 0.35) / 1.1), sx = x - 480 + 330 * f, sy = y - 330 + 60 * f + abs(sin(v.t * 4)) * 14; put(c, v, sx, sy, 1.25, sin(v.t * 5) * 0.06, () => { c.scale(-1, 1); stork(c, 2, v.boil); }); }
 }
 /** Its glove is a watering can: whoever stands under it gets soaked. */
 function shower(c: C2, v: View, race: Race): boolean {
@@ -384,7 +365,7 @@ export const art: Art = {
   scene: (c, v, race, t) => { fresh(race); last = v; return bean(c, v, race, t); },
   floor(c, v, race) { water(c, v, race); }, rail: vine, brood: train,
   thing(c, v, _b, race, e, t) { item(c, v, race, e, t); },
-  under(c, v, race, t) { if (view3) return; pumpkins(c, v, race, t); stems(c, v, race); gardener(c, v, race); uproot(c, v, race); sprout(c, v, race); golden(c, v, race); tunnel(c, v, race); },
+  under(c, v, race, t) { if (view3) return; pumpkins(c, v, race, t); stems(c, v, race); gardener(c, v, race); sprout(c, v, race); golden(c, v, race); tunnel(c, v, race); },
   hides(r, race) { return (view3 && r !== race.me) || plot(race).digs.has(r); },
   over(c, v, race) {
     const g = plot(race), y = race.me.y, a = g.bean.y0, z = g.bean.y1 + 640; if (race.me.fin !== null) delivered(c, v, race); if (race.me.dig > 0) return; if (y > a - 300 && y < a + 460) curtain(c, v, y < a ? (y - a + 300) / 300 : 1 - (y - a) / 460, false); else if (y > z - 260 && y < z + 420) curtain(c, v, y < z ? (y - z + 260) / 260 : 1 - (y - z) / 420, true);
@@ -399,24 +380,23 @@ export const art: Art = {
   },
   event(e, stage) {
     const race = stage.race!, me = race.me, f = audio.fx, t = race.t, g = plot(race); fresh(race);
-    const toot = () => { if (tooted) return false; tooted = true; snd.toot(); stage.shake = 8; stage.pop(tr('TCHOU-TCHOU !', 'CHOO-CHOO!'), PINK, true); return true; };
+    const toot = () => { if (tooted) return; tooted = true; snd.toot(); stage.shake = 8; };
     switch (e.k) {
       case 'mine:enter':
-        if (e.a === BEAN) { f.burst(); snd.whee(4); stage.shake = 26; stage.pop(tr('LE HARICOT GÉANT !', 'THE GIANT BEAN!'), '#b8f07a', true); } else if (e.a === BED) hint = 0; else if (e.a === FEAST) mark = 0; return true;
-      case 'mine:cabbage': { const n = e.a ?? 1; f.baby(min(10, n)); f.squish(n % 4); stage.shake = max(stage.shake, 5); stage.burst(e.x, e.y, 16, [LEAF, '#c9ee96', '#fff6e6'], 340, 8, 3); if (n >= BROOD && toot()) return true; if (e.s === '1') stage.pop(tr('Né dans un chou !', 'Born in a cabbage!'), '#c9ee96', true); return true; }
+        if (e.a === BEAN) { f.burst(); snd.whee(4); stage.shake = 26; } else if (e.a === FEAST) mark = 0; return true;
+      case 'mine:cabbage': { const n = e.a ?? 1; f.baby(min(10, n)); f.squish(n % 4); stage.shake = max(stage.shake, 5); stage.burst(e.x, e.y, 16, [LEAF, '#c9ee96', '#fff6e6'], 340, 8, 3); if (n >= BROOD) toot(); return true; }
       case 'baby': if ((e.a ?? 0) >= BROOD) { f.baby(10); stage.burst(e.x, e.y, 6, ['#fff6e6', '#ff9eb5'], 200, 5); toot(); return true; } return false;
-      case 'mine:sprout': { if (e.r !== me) { if (abs(e.y - me.y) < 600) stage.burst(e.x, e.y, 4, [LEAF], 200, 5); return true; } const n = e.a ?? 1; snd.sprout(n); f.boing(min(6, n)); stage.shake = max(stage.shake, 6); stage.burst(e.x, e.y, 14 + n * 3, [LEAF, '#a8683a', TINT[n % 5]], 320 + n * 20, 6, 3); if (n > 1) stage.pop(tr(`BOUQUET ×${n} !`, `BOUQUET ×${n}!`), TINT[(n - 1) % 5], n > 2); else if (!hint) { hint = 1; stage.pop(tr('ÇA POUSSE !', 'IT GROWS!'), '#b8f07a', true); } return true; }
-      case 'mine:dive': f.thud(); f.whoosh(); stage.shake = 16; stage.burst(e.x, e.y, 26, ['#a8683a', '#6d3c1d', LEAF], 420, 8, 3); stage.pop(tr('CHEZ LA TAUPE !', 'THE MOLE’S PLACE!'), '#ffc48a', true); return true;
+      case 'mine:sprout': { if (e.r !== me) { if (abs(e.y - me.y) < 600) stage.burst(e.x, e.y, 4, [LEAF], 200, 5); return true; } const n = e.a ?? 1; snd.sprout(n); f.boing(min(6, n)); stage.shake = max(stage.shake, 6); stage.burst(e.x, e.y, 14 + n * 3, [LEAF, '#a8683a', TINT[n % 5]], 320 + n * 20, 6, 3); if (n > 1) stage.pop(tr(`BOUQUET ×${n} !`, `BOUQUET ×${n}!`), TINT[(n - 1) % 5], n > 2); return true; }
+      case 'mine:dive': f.thud(); f.whoosh(); stage.shake = 16; stage.burst(e.x, e.y, 26, ['#a8683a', '#6d3c1d', LEAF], 420, 8, 3); return true;
       case 'mine:out': f.burst(); f.leap(); stage.shake = 15; stage.burst(me.x, me.y, 34, ['#a8683a', '#6d3c1d', '#fff'], 520, 9, 3); stage.pop(tr('RACCOURCI !', 'SHORTCUT!'), '#ffe45c', true); return true;
       case 'land': if (e.r !== me) return true; if (me.y > g.feast.y0 - 80 && landed < 0) { landed = t; f.crash(); f.impact(); stage.shake = 30; stage.flashIt('#fff', 0.5); stage.burst(me.x, me.y, 50, [PUMP, '#ffce3a', '#fff'], 640, 11, 1); return true; } f.land(0); stage.shake = max(stage.shake, 4); stage.burst(me.x, me.y, 6, [LEAF, '#fff'], 220, 5, 3); return true;
-      case 'mine:jump': if (e.r === me) { f.leap(); f.whoosh(); snd.whee(8); stage.shake = 14; stage.pop(tr('TOUT LE MONDE VOLE !', 'EVERYBODY FLIES!'), '#8fe3ff', true); } return true;
+      case 'mine:jump': if (e.r === me) { f.leap(); f.whoosh(); snd.whee(8); stage.shake = 14; } return true;
       case 'mine:magic': f.sequence(); stage.shake = 18; stage.flashIt('#ffe45c', 0.7); stage.burst(me.x, me.y + 90, 50, ['#ffd23e', '#fff2a0', '#fff'], 560, 9, 1); stage.pop(tr('GÉANT !', 'GIANT!'), '#ffe45c', true); return true;
-      case 'pop': if (e.s !== 'pillar') return false; { const big = (e.a ?? 0) > 120; g.soup = t - g.soupT < 1.6 ? g.soup + 1 : 1; g.soupT = t; splats.push({ x: e.x, y: e.y, t, r: e.a ?? 46, k: e.x % 6 }); if (splats.length > 40) splats.shift(); if (e.r !== me) return true; snd.splat(g.soup); stage.shake = max(stage.shake, big ? 30 : 7 + min(8, g.soup)); stage.burst(e.x, e.y, big ? 90 : 13, [PUMP, '#ffce3a', PUMP2, '#fff0c0'], big ? 900 : 420, big ? 15 : 9, 3); if (big) { f.crash(); f.burst(); stage.flashIt('#ffb04a', 0.6); stage.pop(tr('SOUPE POUR TOUS !', 'SOUP FOR ALL!'), '#ffce3a', true); } else if (g.soup > 2 && g.soup % 3 === 0) stage.pop(tr(`SOUPE ×${g.soup} !`, `SOUP ×${g.soup}!`), '#ffb04a', g.soup > 5); return true; }
-      case 'railend': f.perfect(); stage.burst(e.x, e.y, 20, TINT, 360, 6, 3); stage.pop(tr('TOUTE LA FICELLE !', 'THE WHOLE STRING!'), '#ffe9b8', true); return true;
+      case 'pop': if (e.s !== 'pillar') return false; { const big = (e.a ?? 0) > 120; g.soup = t - g.soupT < 1.6 ? g.soup + 1 : 1; g.soupT = t; splats.push({ x: e.x, y: e.y, t, r: e.a ?? 46, k: e.x % 6 }); if (splats.length > 40) splats.shift(); if (e.r !== me) return true; snd.splat(g.soup); stage.shake = max(stage.shake, big ? 30 : 7 + min(8, g.soup)); stage.burst(e.x, e.y, big ? 90 : 13, [PUMP, '#ffce3a', PUMP2, '#fff0c0'], big ? 900 : 420, big ? 15 : 9, 3); if (big) { f.crash(); f.burst(); stage.flashIt('#ffb04a', 0.6); } return true; }
+      case 'railend': f.perfect(); stage.burst(e.x, e.y, 20, TINT, 360, 6, 3); return true;
       case 'stretch': return true;
       case 'transe': return scene3(race);
       case 'bosswarn': if (e.r === me && (e.s === 'goL' || e.s === 'goR')) { f.splash(); return false; } return false;
-      case 'bosswin': if (e.r === me && e.s === 'charge') { snd.rumble(); f.thud(); stage.burst(e.x, e.y + 40, 40, ['#a8683a', '#c98a55', LEAF], 620, 10, 3); stage.pop(tr('DÉRACINÉ !', 'UPROOTED!'), '#b8f07a', true); f.bosswin(); stage.shake = 24; return true; } return false;
       case 'finish': if (e.r === me) { snd.whee(10); snd.clack(); } return false;
     }
     return e.k.startsWith('mine:');
@@ -426,8 +406,8 @@ export const art: Art = {
     if (s > -1150 && s < 0) { if (mark > -0.5 && mark === 0) { mark = -1; snd.rumble(); } stage.shake = max(stage.shake, 4 + 8 * (1 + s / 1150)); return; }
     if (s < 0 || s > RIDE_LEN) return; if (mark < 0) mark = 0;
     if (s < CREST && floor(s / 58) !== floor(mark / 58)) snd.click(s / CREST);
-    if (crossed(s, TOP + 200)) { snd.bird(); snd.clack(); } if (crossed(s, TOP + 230)) stage.pop(tr('Toujours pas le 12 ?', 'Still not number 12?'), '#fff');
-    if (crossed(s, TIP + 160)) { audio.fx.whoosh(); audio.fx.leap(); snd.whee(10); stage.shake = 16; stage.pop(tr('YOUPIIIII !', 'WHEEEEEE!'), '#ff9ad0', true); } if (crossed(s, DROP + 700)) audio.fx.whoosh();
-    if (crossed(s, LOOP + 120)) { audio.fx.surf(); snd.whee(8); stage.shake = 12; stage.pop(tr('LA TÊTE EN BAS !', 'UPSIDE DOWN!'), '#ffe45c', true); } if (crossed(s, HELIX + 100)) { audio.fx.whoosh(); snd.whee(6); } mark = max(mark, s);
+    if (crossed(s, TOP + 200)) { snd.bird(); snd.clack(); }
+    if (crossed(s, TIP + 160)) { audio.fx.whoosh(); audio.fx.leap(); snd.whee(10); stage.shake = 16; } if (crossed(s, DROP + 700)) audio.fx.whoosh();
+    if (crossed(s, LOOP + 120)) { audio.fx.surf(); snd.whee(8); stage.shake = 12; } if (crossed(s, HELIX + 100)) { audio.fx.whoosh(); snd.whee(6); } mark = max(mark, s);
   },
 };

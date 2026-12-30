@@ -176,17 +176,17 @@ function lay(t: Tale) {
   mood('late'); t.curve(-240, 150, 1300, (g) => rings(g, [-0.3, -0.35, -0.2], 100, 420)); t.done();
 }
 
-/** Tickles, and soap bubbles to burst. */
+/** A little more tickling with each layer. */
 export const bath: Chapter = {
   name: ['Le Petit Bain', 'The Paddling Pool'], line: ['On a pied partout.', 'You can touch the bottom everywhere.'], news: ['bank', 'ring', 'letters'],
   theme: 0, len: 51200, diff: 0, egg: 'plain', shell: 0.58, calm: true,
-  host: { n: ['L’Ovule Stagiaire', 'The Trainee Egg'], say: [['C’est mon premier jour !', 'It is my first day!'], ['Euh… un par un ?', 'Er… one at a time?'], ['Page 3 : « Rester calme. »', 'Page 3: “Keep calm.”'], ['J’ai pied, au moins ?', 'Can I touch the bottom?']] },
-  how: ['Frétille ! C’est son premier jour, à lui aussi.', 'Wiggle! It is its first day too.'],
+  host: { n: ['L’Ovule Stagiaire', 'The Trainee Egg'] },
+  how: ['Frétille !', 'Wiggle!'],
   fight: { first: 1.5, layers: [
-    { calm: [1.5, 1.8], combos: [[['mash', 7]]] },
-    { calm: [1.4, 1.7], combos: [[['pop', 2]], ['goL', ['mash', 6]]] },
-    { calm: [1.3, 1.6], combos: [['goR', ['pop', 2]], ['goL', ['mash', 7]]] },
-  ], words: { mash: ['CHATOUILLE !', 'TICKLE!'], pop: ['ÉCLATE LES BULLES !', 'BURST THE BUBBLES!'] } },
+    { calm: [1.5, 1.8], combos: [[{ m: 'mash', n: 4, t: 2 }]] },
+    { calm: [1.4, 1.7], combos: [[{ m: 'mash', n: 5, t: 2.2 }]] },
+    { calm: [1.3, 1.6], combos: [[{ m: 'mash', n: 6, t: 2.4 }]] },
+  ], words: { mash: ['FRÉTILLE !', 'WIGGLE!'] } },
   foes: { n: 5, hard: 0, gap: [-1000, 350], wrist: [2.4, 5.2], tie: 1, pace: 0 },
   poster: 'ring', toys: [], signs: true, lay, act: (race) => new Pool(race),
 };

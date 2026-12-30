@@ -206,13 +206,13 @@ const door = (m: 'goL' | 'goR', t = 1.1): Step => ({ m, n: DOOR, t, w: 0.6 }), s
 export const tube: Chapter = {
   name: ['L’Heure de Trompe', 'Rush Hour Tube'], line: ['Tout le monde est pressé. Pour aller où ?', 'Everybody is in a hurry. Where to?'], news: ['folk', 'giant', 'pipe'],
   theme: 3, dress: 13, len: 86600, diff: 0.4, egg: 'plain', shell: 3,
-  host: { n: ['L’Ovule de pointe', 'The Rush Hour Egg'], say: [['Laissez descendre !', 'Let them off first!'], ['Avancez dans le fond !', 'Move right down inside!'], ['On ne pousse pas !', 'No pushing!'], ['Je ferme !', 'Doors closing!'], ['Prenez le suivant !', 'Take the next one!']] },
+  host: { n: ['L’Ovule de pointe', 'The Rush Hour Egg'] },
   how: ['Ses portes se ferment : passe du côté ouvert.', 'Its doors are closing: go for the gap.'],
   fight: { first: 1.6, gain: 0.7, layers: [
-    { calm: [1.8, 2.3], combos: [[door('goL'), door('goR'), 'up'], ['freeze', ['mash', 7], 'charge'], [door('goR'), 'freeze', 'upL']] },
-    { calm: [1.5, 1.9], combos: [[shift('goR'), 'up', door('goL')], ['back', ['mash', 8], shift('goL'), 'charge'], ['freeze', door('goR'), shift('goR'), 'upR'], [['beat', 3], shift('goL'), 'up']] },
-    { calm: [1.2, 1.6], pace: 0.88, combos: [[['beat', 3], shift('goL'), ['mash', 9], 'charge'], [shift('goR'), shift('goL'), 'freeze', ['mash', 9]], [door('goL'), shift('goL'), ['beat', 4], 'up']] },
-  ], words: { freeze: ['PERSONNE NE BOUGE !', 'NOBODY MOVE!'], back: ['DERRIÈRE LA LIGNE !', 'BEHIND THE LINE!'], mash: ['POUSSEZ !!!', 'PUSH!!!'], beat: ['HO… HISSE !', 'HEAVE… HO!'], charge: ['Prends ton élan…', 'Wind up…'] } },
+    { calm: [1.8, 2.3], combos: [[door('goL'), door('goR'), ['mash', 7]], [['beat', 3], door('goL'), 'charge'], [door('goR'), ['mash', 7], 'charge']] },
+    { calm: [1.5, 1.9], combos: [[shift('goR'), ['beat', 3], door('goL')], [door('goR'), ['mash', 8], shift('goL'), 'charge'], [['beat', 3], shift('goL'), ['mash', 8]]] },
+    { calm: [1.2, 1.6], pace: 0.88, combos: [[['beat', 3], shift('goL'), ['mash', 9], 'charge'], [shift('goR'), shift('goL'), ['beat', 3], ['mash', 9]], [door('goL'), shift('goL'), ['beat', 4], 'charge']] },
+  ], words: { mash: ['POUSSEZ !!!', 'PUSH!!!'], beat: ['HO… HISSE !', 'HEAVE… HO!'], charge: ['Prends ton élan…', 'Wind up…'] } },
   foes: { n: 9, hard: 0.62, gap: [-700, 2600], wrist: [6.5, 11], tie: 1, pace: 0.05 },
   poster: 'folk', where: (l, k) => (k === 'folk' ? [l.cx(4330), 4330] : null), toys: WILD, lay, act: (race) => new Rush(race),
 };

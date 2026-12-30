@@ -3,6 +3,8 @@
 import { TAUGHT, LESSONS, STORY, makeStory, playable, sight, storyBots, type Lesson } from '../src/story';
 import { Level, bandX, type Ent } from '../src/level';
 import { Track } from '../src/tracks';
+import { Duel, type Layer, type Step } from '../src/boss';
+import type { Marsh } from '../src/levels/l05';
 import { PODIUM } from '../src/solo';
 import { makeRacer, Race } from '../src/race';
 import { EGG, play, SKILLS, type Skill } from './balance';
@@ -30,7 +32,82 @@ if (shard !== undefined) {
 const fan = async <T>(job: string) => (await Promise.all(Array.from({ length: of }, async (_, k) => { const p = Bun.spawn(['bun', import.meta.path, job, String(N), String(only + 1), String(k)], { stdout: 'pipe', stderr: 'inherit' }); return JSON.parse(await new Response(p.stdout).text()) as T[]; }))).flat();
 let wrong = 0; const oops = (s: string) => { wrong++; console.log('   ✗ ' + s); };
 
+// Directions vary within one gesture. Only the moves requested in a combo count.
+function gesture(s: Step) {
+  const m = typeof s === 'string' ? s : 'm' in s ? s.m : s[0];
+  return m === 'goL' || m === 'goR' ? 'dodge' : m === 'upL' || m === 'upR' ? 'up' : m;
+}
+const expected = [
+  'mash', 'dodge pop', 'dodge mash up', 'charge dodge up', 'beat dodge mash',
+  'beat dodge mash up', 'dodge freeze mash turn', 'beat charge dodge mash',
+  'back charge dodge mash up', 'beat charge dodge turn up', 'back charge dodge mash up',
+  'beat charge dodge mash turn up',
+];
+
+// A leader, the player and a late rival enter in three different surf windows.
+function checkSurf() {
+  const level = new Level(makeStory(4, 1)), racers = ['first', 'me', 'late'].map((id) => makeRacer(id, id === 'me' ? 'me' : 'bot', id, { pack: EGG, trail: 0 }, {}));
+  const lifted: number[] = [], thrown: number[] = [], breaks: number[] = [];
+  const race = new Race({ level, racers, emit: (e) => {
+    if (e.k === 'mine:lift') lifted.push(race.t);
+    if (e.k === 'mine:thrown') thrown.push(race.t);
+    if (e.k === 'mine:break') breaks.push(race.t);
+  } });
+  const a = race.act as Marsh, start = a.surf!.y0;
+  for (const r of racers) { r.y = start - 5000; r.x = r.tx = r.px = level.cx(start); }
+  for (let tick = 0; tick < 750; tick++) {
+    race.t = 1 + tick / 50;
+    if (tick % 100 === 0 && tick <= 200) racers[tick / 100].y = start;
+    a.step();
+    for (const r of racers) a.carry(r, 0.02, 1);
+    if (tick === 50 && (a.rides.size !== 1 || !a.rides.has(racers[0]))) return oops('La vague doit partir sans attendre le joueur');
+    if (tick === 250 && new Set([...a.rides.values()].map((q) => q.wave)).size !== 3) return oops('Les trois vagues doivent avancer indépendamment');
+  }
+  if (lifted.join() !== '1,3,5' || thrown.length !== 3 || thrown.some((t, i) => Math.abs(t - thrown[0] - 2 * i) > 0.03) || breaks.length !== 1 || breaks[0] !== thrown[1] || a.rides.size) oops('Marais · départs et arrivées toutes les deux secondes, une seule secousse pour le joueur');
+}
+
+// A late tap and an early one still count on the fastest layer, while a missed ring ends the combo.
+function checkBeat() {
+  const me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {}); me.dig = 0.8;
+  const layer: Layer = { pace: 0.85, calm: [1, 1], combos: [[['beat', 2], ['beat', 4]]] };
+  const d = new Duel('plain', { me, racers: [me], bite() {}, ev() {} }, { layers: [layer, layer, layer] });
+  d.reset(); d.step(d.len, 2);
+  for (const n of [2, 4]) {
+    if (d.phase !== 'warn' || d.len < (n === 2 ? 1 : 0.8)) return oops('Annonce du rythme trop courte');
+    d.step(d.len, 2);
+    const spots = d.spots;
+    if (spots.length !== n || spots[0].at! < 1 || spots.some((s, i) => s.v < 0.6 || (i && s.at! - spots[i - 1].at! < 0.79))) return oops('Cercles trop rapides ou sur le visage');
+    for (const [i, s] of spots.entries()) {
+      d.step(s.at! + (i % 2 ? 0.32 : -0.32) - d.t, 2);
+      d.answer(me, 0.02, { dx: 0, still: 0, moves: [], strokes: [], pokes: [i] });
+      if (!s.hit) return oops('Frappe dans la fenêtre verte refusée');
+    }
+  }
+  if (d.streak !== 1) return oops('Enchaînement en rythme refusé');
+  d.step(d.len, 2); d.step(d.len, 2); d.step(d.spots[0].at! + 0.4, 2);
+  if (d.result !== 'lost') oops('Un cercle manqué doit interrompre la série');
+}
+
+// At the last Egg, a burst that breaks the shell must produce one launch and no premature finish.
+function checkFlight() {
+  const level = new Level(makeStory(11, 1)), me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {});
+  const events: string[] = [];
+  const race = new Race({ level, racers: [me], emit: (e) => {
+    if (e.k === 'egg' || e.k === 'mine:off' || e.k === 'finish') events.push(e.k);
+  } });
+  race.t = 10; me.y = level.len - 1; me.x = me.tx = level.cx(me.y); me.v = 1600;
+  const tick = (n = 0) => race.step(0.02, { dx: 0, still: 0, moves: [], strokes: Array.from({ length: n }, () => ({ amp: 60, dt: 0.15 })) });
+  tick();
+  if (!race.duel.on || events.join() !== 'egg') return oops('Niveau 12 · le sprint doit mener à l’Ovule');
+  me.dig = 0.9999; tick(2);
+  if (race.duel.on || me.fin !== null || events.join() !== 'egg,mine:off') return oops('Niveau 12 · décollage incorrect');
+  for (let i = 0; i < 3000 && me.fin === null; i++) tick();
+  if (me.fin === null || !(race.flown > 0) || events.join() !== 'egg,mine:off,finish') oops('Niveau 12 · arrivée incorrecte après le vol');
+}
+
 if (what === 'plan' || what === 'all') {
+  if (list.includes(4)) { checkSurf(); checkBeat(); }
+  if (list.includes(11)) checkFlight();
   const known = new Set<Lesson>();
   for (const i of STORY.map((_, i) => i).filter(playable)) {
     for (const k of STORY[i].news) { if (known.has(k)) oops(`${k} expliqué deux fois`); known.add(k); } if (!list.includes(i)) continue;
@@ -38,6 +115,15 @@ if (what === 'plan' || what === 'all') {
     // How much there is to look at: things within the height of a screen, on average and at worst.
     let sum = 0, top = 0, c = 0; for (let y = 1000; y < l.len - 1000; y += 200) { let k = l.bands.filter((b) => b.y0 < y + 900 && b.y1 > y).length; l.near(y, y + 900, () => { k++; }); sum += k; top = Math.max(top, k); c++; }
     console.log(`\n${name(i)} : ${l.len} de long, reste ${Track.left.toFixed(0)}, ${(sum / c).toFixed(1)} choses à l’écran (${top} au plus)\n   ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+    const { fight, bare, bonus } = STORY[i];
+    if (bonus) {
+      if (!bare || fight) oops('La course bonus doit rester sans Ovule');
+    } else {
+      const moves = new Set(fight?.layers.flatMap((layer) => layer.combos.flat().map(gesture)));
+      const actual = [...moves].sort().join(' ');
+      if (bare || actual !== expected[i]) oops(`Gestes attendus « ${expected[i]} », obtenus « ${actual} »`);
+      console.log(`   Ovule · ${moves.size} geste${moves.size > 1 ? 's' : ''} · ${actual}`);
+    }
     if (Track.left < 250 || Track.left > 2600) oops(`reste ${Track.left.toFixed(0)} : ajuster la longueur`);
     for (const e of l.ents) { if (e.k === 'own') continue; /* a level explains its own things by itself */ const k = TAUGHT.ent[e.k]; if (!k || !known.has(k)) { oops(`${e.k} jamais expliqué`); break; } }
     for (const b of l.bands) if (!known.has(TAUGHT.band[b.k])) oops(`${b.k} jamais expliqué`);
@@ -66,7 +152,7 @@ if (what === 'play' || what === 'all') {
       const l = rows.filter((r) => r.i === i && r.who === sk.name), avg = (f: (r: Row) => number) => l.reduce((a, r) => a + f(r), 0) / Math.max(1, l.length), c = (k: string) => avg((r) => r.count[k] ?? 0).toFixed(1), gone = l.filter((r) => r.siege);
       console.log(`   ${sk.name.padEnd(10)} podium ${(avg((r) => +(r.place <= PODIUM)) * 100).toFixed(0).padStart(3)} %, premier ${(avg((r) => +(r.place === 1)) * 100).toFixed(0).padStart(3)} %, durée ${avg((r) => r.time).toFixed(0)} s, Ovule ${(gone.reduce((a, r) => a + r.siege, 0) / Math.max(1, gone.length)).toFixed(0)} s (arrivée ${avg((r) => r.came).toFixed(1)}e, enchaînements ${avg((r) => r.combos).toFixed(1)}, ratés ${avg((r) => r.slips).toFixed(1)}), perdu ${(avg((r) => +!!r.lost) * 100).toFixed(0)} %, vitesse ${avg((r) => r.avg).toFixed(0)}, chocs ${avg((r) => r.hits).toFixed(1)}, piquets passés ${c('slipped')}, bosses ${c('bump')}, géant ${c('sequence')}, passages ${c('burst')}, dépassements ${avg((r) => r.swaps).toFixed(0)}`);
       // A level that ends in the air: how long each part takes.
-      const up = l.filter((r) => r.when['mine:off']), mean = (f: (r: Row) => number) => (up.reduce((a, r) => a + f(r), 0) / Math.max(1, up.length)).toFixed(1); if (up.length) console.log(`              course ${mean((r) => r.when['mine:dash'])} s, sprint ${mean((r) => r.when['mine:off'] - r.when['mine:dash'])} s, vol ${mean((r) => r.time - r.when['mine:off'])} s, ${mean((r) => r.flown)} m, pointe ${mean((r) => r.top / 4)} km/h`);
+      const up = l.filter((r) => r.when['mine:off']), mean = (f: (r: Row) => number) => (up.reduce((a, r) => a + f(r), 0) / Math.max(1, up.length)).toFixed(1); if (up.length) console.log(`              course ${mean((r) => r.when['mine:dash'])} s, sprint ${mean((r) => r.when['mine:off'] - r.siege - r.when['mine:dash'])} s, vol ${mean((r) => r.time - r.when['mine:off'])} s, ${mean((r) => r.flown)} m, pointe ${mean((r) => r.top / 4)} km/h`);
     }
   }
 }

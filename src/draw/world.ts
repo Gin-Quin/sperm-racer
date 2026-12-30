@@ -1,10 +1,10 @@
 // Draws a race: the place, its banks and islands, what lies on the track, the racers and the weather.
 import { n2 } from '../../shared/rng';
-import { at, entX, entY, SKIN, type Ent, type Hole, type Level } from '../level';
+import { at, entX, entY, SKIN, thump, type Ent, type Hole, type Level } from '../level';
 import { BOT_KINDS, gust, resting, standing, waveY, wavesPast, type Race, type Racer } from '../race';
 import { egg, inYolk, siegeTags } from './egg';
 import { bi, type Bi } from '../i18n';
-import type { Look } from '../world';
+import { motifOf, type Look } from '../world';
 import { artOf } from './acts';
 import { drawSwimmer, excess, type Mood } from './swimmer';
 import * as tubes from './tubes';
@@ -84,9 +84,12 @@ function mass(c: C2, v: View, b: Look, p: Path2D, edges: [P[], number][], inside
 }
 
 function local(c: C2, v: View, race: Race, x: number, y: number, i: number, side: number, s = 1) {
-  const L = race.level, art = SCENERY[L.world.dress ?? L.world.theme], k = Math.floor(n2(i, side + 5) * 3), me = race.me, near = Math.max(0, 1 - Math.abs(y - me.y) / 300) * (race.t > 0 ? 1 : 0.3), hop = Math.abs(Math.sin(v.t * (4 + k + near * 7) + i)) * (3 + near * 13);
-  put(c, v, x, y + hop, s * (1 + near * 0.12), side * 0.2 + Math.sin(v.t * 12 + i) * near * 0.12, () => sprite(c, `@loc.${k}`, 74, 76, v.boil + i, art.locals[k]));
-  if (near > 0.2 && race.t > 0 && n2(i, 91 + side) > 0.72) {
+  const L = race.level, art = SCENERY[L.world.dress ?? L.world.theme], k = Math.floor(n2(i, side + 5) * 3), me = race.me, near = Math.max(0, 1 - Math.abs(y - me.y) / 300) * (race.t > 0 ? 1 : 0.3), motif = motifOf(L.world);
+  const pulse = motif === 'pulse' ? thump(Math.max(0, race.t)) : null;
+  const hop = (pulse ?? Math.abs(Math.sin(v.t * (4 + k + near * 7) + i))) * (3 + near * 13);
+  const sway = pulse === null ? Math.sin(v.t * 12 + i) * near * 0.12 : (pulse - 0.3) * (i % 2 ? 0.4 : -0.4);
+  put(c, v, x, y + hop, s * (1 + near * 0.12), side * 0.2 + sway, () => sprite(c, `@loc.${k}`, 74, 76, v.boil + i, art.locals[k]));
+  if (!motif && near > 0.2 && race.t > 0 && n2(i, 91 + side) > 0.72) {
     const word = bi(CHEERS[Math.floor(n2(i, 92 + side) * CHEERS.length)]); put(c, v, x - side * 8, y + 62 + hop, 1.1, 0, () => { c.font = `700 15px ${BODY}`; const w = c.measureText(word).width / 2 + 9; new Pen(c, i, v.boil).shape([[-w, -13], [0, -16], [w, -13], [w, 9], [6, 12], [0, 23], [-5, 12], [-w, 9]], { f: '#fff6e6', lw: 2.6 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(word, 0, -1); });
   }
 }

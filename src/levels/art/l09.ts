@@ -132,30 +132,30 @@ export const art: Art = {
       case 'mine:flee': f.scatter(); f.gust(-1); st.pop(tr('FUYEZ !', 'RUN!'), '#8ee06a', true); return true;
       case 'mine:rise': if (Math.abs(e.y - me.y) < 1400) { f.growl(); st.shake = Math.max(st.shake, 4); } return true;
       case 'mine:snap': f.crash(); f.clack(); st.shake = Math.max(st.shake, e.a ? 9 : 20); st.burst(e.x, e.y, e.a ? 12 : 30, [CELL.body, CELL.shine, '#fff'], 420, 9, 3); return true;
-      case 'mine:gone': f.gulp(); st.pop(tr(`${e.s} a disparu…`, `${e.s} is gone…`), '#ff9fb0', true); return true;
+      case 'mine:gone': f.gulp(); return true;
       case 'mine:hunt': f.roar(); st.shake = 18; st.flashIt('#3a1f80', 0.5); st.pop([tr('LE VOILÀ !', 'HERE IT COMES!'), tr('DERRIÈRE TOI !', 'BEHIND YOU!'), tr('IL REVIENT !', 'IT IS BACK!')][Math.min(2, e.a ?? 0)], '#ff5f8a', true); return true;
       case 'mine:lost': f.twin(false); return true;
       case 'mine:pounce': f.gust(1); st.shake = Math.max(st.shake, 7); return true;
       case 'mine:missed': f.near(); if ((e.a ?? 0) < 2) st.pop(tr('Esquivé !', 'Dodged!'), '#8ee06a'); return true;
-      case 'mine:hair': { const n = Math.min(9, e.a ?? 1); f.perfect(); f.boing(Math.min(4, n)); st.shake = Math.max(st.shake, 9); st.flashIt('#fff', 0.35); st.burst(e.x, e.y, 14 + n * 4, [TOOTH, '#ffe45c', '#8ee06a'], 420, 7, 1); st.pop(n > 1 ? tr(`À UN POIL ×${n} !`, `CLOSE SHAVE ×${n}!`) : tr('À UN POIL !', 'CLOSE SHAVE!'), '#ffe45c', true); return true; }
-      case 'mine:spun': f.whoosh(); st.pop(tr('Trop glissant !', 'Too slippery!'), '#8fe3ff', true); return true;
-      case 'mine:tooth': f.glass(); st.burst(e.x, e.y - 40, 9, [TOOTH], 380, 12, 1); st.pop(tr('Une dent en moins !', 'One tooth down!'), '#8fe3ff', true); return true;
-      case 'mine:stuck': f.crash(); f.thud(); f.laugh(); st.shake = 24; st.burst(e.x, e.y, 34, [CELL.body, '#fff', CELL.shine], 560, 10, 3); st.pop(tr('TROP GROS !', 'TOO BIG!'), '#8ee06a', true); return true;
+      case 'mine:hair': { const n = Math.min(9, e.a ?? 1); f.perfect(); f.boing(Math.min(4, n)); st.shake = Math.max(st.shake, 9); st.flashIt('#fff', 0.35); st.burst(e.x, e.y, 14 + n * 4, [TOOTH, '#ffe45c', '#8ee06a'], 420, 7, 1); return true; }
+      case 'mine:spun': f.whoosh(); return true;
+      case 'mine:tooth': f.glass(); st.burst(e.x, e.y - 40, 9, [TOOTH], 380, 12, 1); return true;
+      case 'mine:stuck': f.crash(); f.thud(); f.laugh(); st.shake = 24; st.burst(e.x, e.y, 34, [CELL.body, '#fff', CELL.shine], 560, 10, 3); return true;
       case 'mine:through': f.crash(); f.roar(); f.glass(); st.shake = 30; st.flashIt('#fff', 0.6); st.burst(e.x, e.y, 60, [CELL.body, '#fff', '#ffb0bb', CELL.shine], 760, 15, 3); st.pop(tr('IL PASSE !!!', 'IT FITS!!!'), '#ff5f8a', true); return true;
       case 'mine:charge': f.roar(); st.shake = 12; if (e.a === 1) st.pop(tr('EN FACE !', 'HEAD ON!'), '#ff5f8a', true); return true;
       case 'mine:set': f.growl(); return true;
-      case 'mine:scared': f.squish(3); f.siren(); st.shake = 10; st.pop(tr('IL A PEUR !', 'IT IS SCARED!'), '#ffe45c', true); return true;
-      case 'mine:punch': f.strike(6); f.burp(true); st.shake = 26; st.flashIt('#fff', 0.7); st.burst(e.x, e.y, 50, [TOOTH, '#ffe45c', '#fff'], 700, 11, 1); st.pop(tr('BOTTÉ !', 'KICKED OUT!'), '#ffe45c', true); return true;
-      case 'mine:inside': if (e.r === me) { f.gulp(); st.shake = 14; st.flashIt('#3a1f80', 0.9); st.pop(tr('GLOUPS !', 'GULP!'), '#c4b2f7', true); } return true;
+      case 'mine:scared': f.squish(3); f.siren(); st.shake = 10; return true;
+      case 'mine:punch': f.strike(6); f.burp(true); st.shake = 26; st.flashIt('#fff', 0.7); st.burst(e.x, e.y, 50, [TOOTH, '#ffe45c', '#fff'], 700, 11, 1); return true;
+      case 'mine:inside': if (e.r === me) { f.gulp(); st.shake = 14; st.flashIt('#3a1f80', 0.9); } return true;
       case 'mine:back': f.roar(); f.crash(); st.shake = 30; st.flashIt('#3a1f80', 0.7); st.pop(tr('OH NON. ENCORE LUI.', 'OH NO. NOT AGAIN.'), '#ff5f8a', true); return true;
-      case 'mine:bitten': f.clack(); f.gulp(); st.shake = Math.max(st.shake, 12); st.say([tr(`Le globule croque ${e.s}. Personne ne bouge.`, `The cell nibbles ${e.s}. Nobody helps.`), tr(`${e.s} a un goût de reviens-y.`, `${e.s} tastes like more.`), tr(`Le globule recrache ${e.s}. Trop salé.`, `The cell spits ${e.s} out. Too salty.`)][Math.floor(st.race!.t * 1.3) % 3], true, true); return true;
+      case 'mine:bitten': f.clack(); f.gulp(); st.shake = Math.max(st.shake, 12); st.say(tr(`Le globule recrache ${e.s}. Trop salé.`, `The cell spits ${e.s} out. Too salty.`), true, true); return true;
       case 'clack': f.clack(); st.shake = 13; return true;
       case 'hunt': case 'lost': case 'breath': return true;
     }
     return false;
   },
   tick(race, st, dt) { // a heart, before there is any reason to be afraid
-    const J = jo(race), me = race.me; if (!J?.zones) return; if (me.fin !== null && J.back) { const q = race.t - me.fin; if (q > 0.35 && q - dt <= 0.35) { audio.fx.glass(); audio.fx.thud(); st.shake = 24; st.say(tr('Le globule a mordu dans les épines. Aïe.', 'The cell bit into the spikes. Ouch.'), true, true); } return; } if (me.dig > 0) return; const z = J.at(SIGNS, race.me.y); if (!z) return; const q = (race.me.y - z.y0) / (z.y1 - z.y0); beat -= dt; if (beat <= 0 || beat > 2) { beat = 0.95 - 0.5 * q; audio.fx.heart(); st.shake = Math.max(st.shake, 1.5 + 2 * q); }
+    const J = jo(race), me = race.me; if (!J?.zones) return; if (me.fin !== null && J.back) { const q = race.t - me.fin; if (q > 0.35 && q - dt <= 0.35) { audio.fx.glass(); audio.fx.thud(); st.shake = 24; } return; } if (me.dig > 0) return; const z = J.at(SIGNS, race.me.y); if (!z) return; const q = (race.me.y - z.y0) / (z.y1 - z.y0); beat -= dt; if (beat <= 0 || beat > 2) { beat = 0.95 - 0.5 * q; audio.fx.heart(); st.shake = Math.max(st.shake, 1.5 + 2 * q); }
   },
 };
 /** Two white eyes, before the teeth. */

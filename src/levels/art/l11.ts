@@ -8,8 +8,8 @@ import type { Art } from '../../draw/acts';
 import { BODY, enterWorld, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
 import { alarm, dial, meter, pimples, shout, standings, streak, strip, stripY, type Board } from '../../draw/siege';
 import { bodyOf } from '../../draw/swimmer';
-import { highest, lowest, project, put, X, Y, type View } from '../../draw/things';
-import { bi, ordinal, tr, type Bi } from '../../i18n';
+import { highest, lowest, project, X, Y, type View } from '../../draw/things';
+import { ordinal, tr } from '../../i18n';
 import { at } from '../../level';
 import { EGG_IN, EGG_OUT, type Race, type Racer } from '../../race';
 import type { Guide, Stage } from '../../stage';
@@ -21,22 +21,10 @@ const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v), ease = (
 
 // ------------------------------------------------------------------ what is remembered from one picture to the next
 /** Everything here belongs to one race, and is forgotten with it. Times are those of the screen (`v.t`), for what must go on while the race holds its breath. */
-interface Memo { race: Race | null; t: number; W: number; H: number; seen: number; beat: number; next: number; lag: number; gone: boolean; pop: number; bang: number; low: number; known: Partial<Record<MoveKind, number>>; voice: { r: Racer; s: string; t: number }[]; talk: number; hid: boolean; phrase: number; slept: Set<Racer>; quietT: number; free: boolean; /** What is shouted between two combos. */ cry: { s: string; f: string; t: number } | null }
-const blank = (): Memo => ({ race: null, t: 0, W: 390, H: 844, seen: 1, beat: -9, next: 0, lag: 0, gone: false, pop: -1, bang: -1, low: 0, known: {}, voice: [], talk: 1.2, hid: false, phrase: 0, slept: new Set(), quietT: 0, free: false, cry: null });
-let M = blank(); const memo = (race: Race) => { if (M.race !== race) { M = { ...blank(), race, W: M.W, H: M.H, t: M.t, phrase: (M.phrase + 1) % PHRASES.length }; } return M; };
+interface Memo { race: Race | null; t: number; W: number; H: number; seen: number; beat: number; next: number; lag: number; gone: boolean; pop: number; bang: number; low: number; known: Partial<Record<MoveKind, number>>; hid: boolean; slept: Set<Racer>; /** What is shouted between two combos. */ cry: { s: string; f: string; t: number } | null }
+const blank = (): Memo => ({ race: null, t: 0, W: 390, H: 844, seen: 1, beat: -9, next: 0, lag: 0, gone: false, pop: -1, bang: -1, low: 0, known: {}, hid: false, slept: new Set(), cry: null });
+let M = blank(); const memo = (race: Race) => { if (M.race !== race) { M = { ...blank(), race, W: M.W, H: M.H, t: M.t }; } return M; };
 
-// ------------------------------------------------------------------ words
-const TOGETHER: Bi[] = [['Tous ensemble !', 'All together!'], ['On lâche rien !', 'Never give up!'], ['Pousse !', 'Push!'], ['Elle bouge !', 'It moved!'], ['Je vois du jour !', 'I can see daylight!'], ['Avec toi !', 'With you!'], ['Encore un coup !', 'One more!'], ['Mon nez !', 'My nose!'], ['On y est presque !', 'Almost there!']];
-const TIRED: Bi[] = [['Je fatigue…', 'I’m getting tired…'], ['J’ai froid au flagelle…', 'My tail is cold…'], ['Il reste combien ?', 'How long have we got?'], ['Vite…', 'Hurry…'], ['Je sens plus mon flagelle.', 'I can’t feel my tail.']];
-const DYING: Bi[] = [['On y était presque…', 'We were almost there…'], ['On reste ensemble, hein ?', 'We’ll stay together, right?'], ['Je ferme les yeux deux secondes.', 'I’ll just close my eyes for a second.']];
-/** The last thing on screen. One a race, in turn. */
-const PHRASES: Bi[] = [
-  ['De l’autre côté, quelqu’un ne saura jamais qu’on venait.', 'On the other side, someone will never know we were coming.'],
-  ['Il manquait si peu. L’épaisseur d’un presque rien.', 'So little was missing. The thickness of almost nothing.'],
-  ['Ils se sont endormis au même endroit, sans faire de bruit.', 'They fell asleep in the same place, without a sound.'],
-  ['Des millions à y croire. Personne pour s’en souvenir.', 'Millions of them believed. No one is left to remember.'],
-  ['La lumière est restée allumée. Personne n’est venu.', 'The light was left on. Nobody came.'],
-];
 
 // ------------------------------------------------------------------ sounds
 const later = (d: number) => { const s = audio.studio(); return s ? s.ac.currentTime + d : 0; };
@@ -126,12 +114,7 @@ function tube(c: C2, v: View, race: Race, a: Latex) {
 }
 
 // ------------------------------------------------------------------ people
-function bubble(c: C2, v: View, x: number, y: number, s: string, age: number, life: number, soft = false) {
-  const q = Math.min(1, age * 7) * clamp((life - age) * 3); if (q <= 0) return; const z = Math.max(v.S * 1.3, v.W / 470) * (soft ? 1 : 0.7 + 0.3 * q); c.save(); c.font = `800 15px ${BODY}`; const w = c.measureText(s).width / 2 + 11, half = w * z; c.globalAlpha = q; c.translate(clamp(x, half + 6, v.W - half - 6), y); c.scale(z, z);
-  const tail = clamp((x - clamp(x, half + 6, v.W - half - 6)) / z, -w + 14, w - 14); new Pen(c, s.length, v.boil).shape([[-w, -14], [0, -17], [w, -14], [w, 10], [tail + 8, 13], [tail, -26], [tail - 8, 13], [-w, 10]].map(([a, b]) => [a, b === -26 ? 27 : b] as P), { f: soft ? '#d9d2ea' : '#fff6e6', lw: 2.8 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -2); c.restore();
-}
 const cry = (s: string, f: string) => { M.cry = { s, f, t: M.t }; };
-const speak = (r: Racer | undefined, s: Bi) => { if (!r) return; M.voice = M.voice.filter((q) => q.r !== r).slice(-1); M.voice.push({ r, s: bi(s), t: M.t }); };
 /** The same creature, eyes shut. */
 const shutEyes = (pack: string) => { const b = structuredClone(bodyOf(pack)); let any = false; for (const l of b.layers) if (EYES.has(l.p)) { l.p = 9; l.v = 0; l.hide = false; any = true; } if (!any) b.layers.push({ p: 9, v: 0, c: 0, x: 18, y: -12, s: 0.85, r: 0, flip: false, back: false, hide: false, pair: true }); return packBody(b); };
 const EYES = new Set(Array.from({ length: 21 }, (_, i) => i + 1));
@@ -164,8 +147,6 @@ function boom(b: Board, age: number) {
   const { c, W, H, k } = b; if (age < 0 || age > 1.25) return; const q = Math.min(1, age * 9), z = k * (0.3 + 0.95 * q + 0.22 * Math.max(0, 1 - age * 5)) * (1 + 0.05 * age), al = clamp((1.25 - age) * 5); c.save(); c.globalAlpha = al; c.translate(W / 2, H * 0.36); c.rotate(-0.09 + 0.03 * Math.sin(age * 34) * Math.max(0, 1 - age)); c.scale(z, z);
   sprite(c, 'l11pop', 420, 330, b.boil, (p) => { p.star(0, 0, 196, { f: '#ff4fa0', n: 13, in: 0.68, lw: 7 }); p.star(0, 0, 158, { f: '#ffe45c', n: 13, in: 0.7, lw: 5, rot: 0.2 }); p.star(0, 0, 118, { f: '#fff', n: 13, in: 0.76, s: false, rot: 0.4 }); }); b.text(tr('POP !', 'POP!'), 0, 2, 96, { f: '#ff4fa0', lw: 20 }); c.restore();
 }
-/** Cuts a sentence into lines that fit. */
-function lines(c: C2, s: string, max: number): string[] { const all = c.measureText(s).width, w = Math.min(max, (all / Math.ceil(all / max)) * 1.12), o: string[] = []; let l = ''; for (const q of s.split(' ')) { const n = l ? l + ' ' + q : q; if (l && c.measureText(n).width > w) { o.push(l); l = q; } else l = n; } return [...o, l]; }
 
 export const art: Art = {
   floor(c, v, race) { const a = act(race); if (a) tube(c, v, race, a); },
@@ -183,7 +164,6 @@ export const art: Art = {
       const dark = race.lost ? 0.35 : e * e * 0.35; if (dark > 0.02) { c.globalAlpha = dark; c.fillStyle = '#190b2e'; c.fillRect(-30, -30, v.W + 60, v.H + 60); c.globalAlpha = 1; }
       if (a.brawl || race.lost) { const beat = Math.max(0, 1 - (v.t - m.beat) * 2.6); c.save(); c.globalAlpha = clamp(0.3 + 0.6 * e + 0.2 * beat); c.translate(v.W / 2, v.H / 2); c.scale(v.W / 100, v.H / 200); sprite(c, 'l11edge', 100, 200, 0, (_p, x) => { x.scale(1, 2); const g = x.createRadialGradient(0, 0, 36, 0, 0, 73); g.addColorStop(0, 'rgba(20,6,34,0)'); g.addColorStop(1, 'rgba(20,6,34,.96)'); x.fillStyle = g; x.fillRect(-50, -50, 100, 100); }); c.restore(); }
     }
-    m.voice = m.voice.filter((q) => v.t - q.t < 2.1); for (const q of m.voice) { const [x, y] = project(v, q.r.x, q.r.y); bubble(c, v, x, race.lost ? y + 74 * S : y - (52 * S + 14), q.s, v.t - q.t, 2.1, !!race.lost); }
     // A piece of it was kept for later.
     if (a.scene === 'free' && race.duel.on && m.hid) {
       const L = race.level, me = race.me, R = EGG_OUT - me.dig * (EGG_OUT - EGG_IN) - 26, push = me.brake > 0 ? -6 : 14 + Math.min(24, me.rate * 3), pts: P[] = []; for (let i = 0; i <= 32; i++) { const q = i / 16 - 1, u = q * 0.86, d = (u - me.turn) / 0.17, r = R + 12 - push * Math.exp(-d * d) + 6 * Math.sin(v.t * 10 + i * 0.7) * (1 - q * q); pts.push(project(v, L.cx(L.len) + Math.sin(u) * r, L.len + EGG_OUT - Math.cos(u) * r)); }
@@ -203,42 +183,42 @@ export const art: Art = {
   quiet: (race) => !!act(race)?.brawl || !!race.lost,
   hud(b, race, stage) {
     const a = act(race); if (!a) return; const m = memo(race), age = race.t - a.since; if (m.bang === -2) m.bang = b.t; if (m.bang >= 0) boom(b, b.t - m.bang);
-    if (a.scene === 'hush') alarm(b, age - 1.35, false, tr('LA CAPOTE', 'THE CONDOM'), tr('Personne n’est jamais ressorti d’ici.', 'Nobody has ever made it out of here.'));
+    if (a.scene === 'hush') alarm(b, age - 1.35, false, tr('LA CAPOTE', 'THE CONDOM'), tr('Pousse avant la fin du compte à rebours.', 'Push before time runs out.'));
     if (a.scene === 'fight' || a.scene === 'hush' && age > 3.6) fight(b, race, stage, a);
   },
   // ---- how it ends
   cover(b, race, age, how, stage) {
     const { c, W, H, k } = b; if (how === 'won') { b.text(ordinal(race.me.rank), 16 * k, b.top + 26 * k, 44 * k, { a: 'left', f: race.me.rank <= (stage.podium || 99) ? '#ffe45c' : '#ff8fa3' }); standings(b, race); if (stage.banner) b.text(stage.banner, W / 2, H * 0.31, 46 * k, { f: '#ffe45c', w: W - 40 }); return; }
-    const night = ease((age - 4.7) / 1.5); c.globalAlpha = night; c.fillStyle = '#0c0618'; c.fillRect(0, 0, W, H); c.globalAlpha = ease((age - 5.4) / 1.1) * (1 - ease((age - 8.5) / 0.6) * 0.4); c.font = `700 ${23 * k}px ${BODY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#efe7ff'; const l = bi(PHRASES[memo(race).phrase]).split(/(?<=[.]) /).flatMap((s) => lines(c, s, 320 * k)); l.forEach((s, i) => c.fillText(s, W / 2, H * 0.46 + (i - (l.length - 1) / 2) * 34 * k)); c.globalAlpha = 1;
+    const night = ease((age - 4.7) / 1.5); c.globalAlpha = night; c.fillStyle = '#0c0618'; c.fillRect(0, 0, W, H); c.globalAlpha = ease((age - 5.4) / 1.1) * (1 - ease((age - 8.5) / 0.6) * 0.4); c.font = `700 ${23 * k}px ${BODY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#efe7ff'; c.fillText(tr('Temps écoulé', 'Time’s up'), W / 2, H * 0.46); c.globalAlpha = 1;
   },
   lost: 9,
   grief: { n: ['Ici s’arrête le voyage', 'Here the journey ends'], d: [['Tout ce chemin appris par cœur, et personne pour le raconter.', 'All that way learned by heart, and nobody to tell.'], ['La lumière était juste là, de l’autre côté.', 'The light was right there, on the other side.'], ['À trois centièmes de millimètre près.', 'Three hundredths of a millimetre short.'], ['Tous ensemble, jusqu’au bout.', 'All together, to the very end.']] },
   // ---- what happens
   event(e, stage) {
-    const race = stage.race!, a = act(race); if (!a) return false; const m = memo(race), me = race.me, mine = e.r === me, rivals = a.crew.filter((r) => r !== me), any = () => rivals[Math.floor(Math.random() * rivals.length)];
+    const race = stage.race!, a = act(race); if (!a) return false; const m = memo(race), me = race.me, mine = e.r === me;
     switch (e.k) {
       case 'mood': { const z = race.stunts?.moods[e.a ?? 0], L = race.level; if (z?.look?.id === 's10.rub') { L.world.look = z.look; enterWorld(z.look.id); stage.flashIt('#1a0a26', 0.75); snd.rim(); audio.egg('urchin'); return true; } if (z?.look?.id === 's10.out') { L.world.look = z.look; enterWorld(z.look.id); return true; } return false; }
       case 'stroke': if (mine && a.scene === 'road' && me.y > a.rim) snd.echo(); return false;
       case 'mine:bump': snd.bump(); stage.burst(e.x, e.y + 26, 5, ['#fff', MINT], 200, 5); return true;
       case 'mine:shock': snd.sink(); stage.shake = 16; audio.fade(1.2); stage.burst(me.x, me.y + 30, 18, ['#fff', MINT], 420, 7); return true;
       case 'mine:peak': stage.shake = 9; return true;
-      case 'mine:hush': snd.twang(); stage.shake = 26; stage.flashIt('#fff', 0.55); audio.fade(0.08); stage.burst(me.x, me.y + 30, 26, ['#fff', MINT, '#ffe45c'], 640, 8, 1); m.voice = []; m.talk = 1.5; return true;
-      case 'mine:fight': audio.boss(); cry(tr('TOUS ENSEMBLE !', 'ALL TOGETHER!'), '#8ee06a'); m.next = 0; speak(rivals[0], TOGETHER[0]); return true;
+      case 'mine:hush': snd.twang(); stage.shake = 26; stage.flashIt('#fff', 0.55); audio.fade(0.08); stage.burst(me.x, me.y + 30, 26, ['#fff', MINT, '#ffe45c'], 640, 8, 1); return true;
+      case 'mine:fight': audio.boss(); cry(tr('TOUS ENSEMBLE !', 'ALL TOGETHER!'), '#8ee06a'); m.next = 0; return true;
       case 'mine:push': snd.push(e.a ?? 0); stage.shake = Math.max(stage.shake, 1.5 + Math.min(4, (e.a ?? 0) * 0.35)); if (Math.random() < 0.5) stage.burst(me.x, me.y + 28, 1, [PALE, '#fff'], 220, 5); return true;
       case 'mine:ram': { const p = e.a ?? 0; snd.ram(p); stage.shake = Math.max(stage.shake, 8 + 16 * p); stage.burst(me.x, me.y + 30, 8 + Math.round(18 * p), ['#fff', MINT, '#ffe45c'], 380 + 260 * p, 7, 1); return true; }
-      case 'mine:phase': { const n = e.a ?? 1; snd.tear(n); stage.shake = 24; stage.flashIt(n > 1 ? '#fff6cf' : MINT, 0.7); stage.burst(me.x, me.y + 40, 34, [MINT, '#fff', '#ff7aa8'], 640, 9, 3); cry(n > 1 ? tr('ÇA PERCE !', 'IT’S TEARING!') : tr('LA COUTURE CRAQUE !', 'THE SEAM IS GOING!'), n > 1 ? '#ffe45c' : MINT); speak(any(), n > 1 ? TOGETHER[4] : TOGETHER[3]); return true; }
-      case 'mine:last': snd.creak(); stage.shake = 10; stage.flashIt('#ffe45c', 0.35); speak(any(), ['Une dernière fois, tous ensemble !', 'One last time, all together!']); return true;
-      case 'mine:free': m.pop = m.bang = -2; snd.bang(); stage.shake = 34; stage.flashIt('#fff', 1); audio.fade(0.05); audio.egg('guard'); audio.boss(); for (let i = 0; i < 40; i++) stage.confetti(); stage.burst(me.x, me.y + 60, 60, [MINT, '#fff', '#ffe45c', '#ff7aa8'], 900, 11, 3); m.voice = []; try { if (audio.prefs.haptics) navigator.vibrate?.([120, 40, 60, 30, 160]); } catch { /* not supported */ } return true;
-      case 'mine:lost': case 'gameover': if (!m.gone) { m.gone = true; audio.fade(3.2); m.voice = []; m.beat = m.t; m.next = 0.5; } return true;
+      case 'mine:phase': { const n = e.a ?? 1; snd.tear(n); stage.shake = 24; stage.flashIt(n > 1 ? '#fff6cf' : MINT, 0.7); stage.burst(me.x, me.y + 40, 34, [MINT, '#fff', '#ff7aa8'], 640, 9, 3); cry(n > 1 ? tr('ÇA PERCE !', 'IT’S TEARING!') : tr('LA COUTURE CRAQUE !', 'THE SEAM IS GOING!'), n > 1 ? '#ffe45c' : MINT); return true; }
+      case 'mine:last': snd.creak(); stage.shake = 10; stage.flashIt('#ffe45c', 0.35); return true;
+      case 'mine:free': m.pop = m.bang = -2; snd.bang(); stage.shake = 34; stage.flashIt('#fff', 1); audio.fade(0.05); audio.egg('guard'); audio.boss(); for (let i = 0; i < 40; i++) stage.confetti(); stage.burst(me.x, me.y + 60, 60, [MINT, '#fff', '#ffe45c', '#ff7aa8'], 900, 11, 3); try { if (audio.prefs.haptics) navigator.vibrate?.([120, 40, 60, 30, 160]); } catch { /* not supported */ } return true;
+      case 'mine:lost': case 'gameover': if (!m.gone) { m.gone = true; audio.fade(3.2); m.beat = m.t; m.next = 0.5; } return true;
       case 'stretch': audio.fx.stretch(); return true;
       case 'transe': return a.scene === 'free' && race.t - a.since < 3;
       case 'land': if (mine && a.scene === 'free' && race.t - a.since < 5) { audio.fx.land(2); stage.shake = 18; stage.burst(me.x, me.y, 40, ['#fff', '#ffe45c', '#ff4fa0'], 620, 8, 1); return true; } return false;
       case 'stunned': return mine && a.scene !== 'road' && a.scene !== 'free';
       case 'reverse': if (mine && a.brawl) { snd.creak(); return true; } return false;
-      case 'bosswarn': if (mine && a.scene === 'free' && race.duel.combo.length === 5 && race.duel.heat === 2 && race.duel.combo[0].m === 'charge') { if (!e.a) { m.hid = true; snd.creak(); stage.say(tr('Il avait gardé un bout de capote !', 'It had kept a piece of the condom!'), true); } } else if (m.hid) m.hid = false; return false;
-      case 'bosslose': if (!mine) return a.brawl; if (m.hid) m.hid = false; if (!a.brawl) return false; snd.slap(); audio.fx.hit(0.4); stage.shake = 20; stage.flashIt('#ff4f6d', 0.5); stage.burst(me.x, me.y + 20, 20, [MINT, '#fff'], 480, 8); cry(e.s === 'back' ? tr('CLAC !', 'SNAP!') : e.s === 'goL' || e.s === 'goR' ? tr('PAF, LE PLI !', 'SLAPPED!') : tr('ELLE TIENT BON !', 'IT HOLDS!'), '#ff8fa3'); return true;
+      case 'bosswarn': if (mine && a.scene === 'free' && race.duel.combo.length === 5 && race.duel.heat === 2 && race.duel.combo[0].m === 'charge') { if (!e.a) { m.hid = true; snd.creak(); } } else if (m.hid) m.hid = false; return false;
+      case 'bosslose': if (!mine) return a.brawl; if (m.hid) m.hid = false; if (!a.brawl) return false; snd.slap(); audio.fx.hit(0.4); stage.shake = 20; stage.flashIt('#ff4f6d', 0.5); stage.burst(me.x, me.y + 20, 20, [MINT, '#fff'], 480, 8); cry(e.s === 'back' ? tr('CLAC !', 'SNAP!') : e.s === 'goL' || e.s === 'goR' ? tr('LE PLI !', 'THE FOLD!') : tr('ELLE TIENT BON !', 'IT HOLDS!'), '#ff8fa3'); return true;
       case 'bossact': if (mine && a.brawl) { if (e.s === 'back' || e.s === 'goL' || e.s === 'goR') { snd.slap(); stage.shake = 13; } return true; } return false;
-      case 'bossstep': case 'bosswin': if (!mine) return a.brawl; if (a.brawl) m.known[e.s as MoveKind] = (m.known[e.s as MoveKind] ?? 0) + 1; if (e.k === 'bosswin' && m.hid) { m.hid = false; snd.bang(); stage.shake = 26; stage.flashIt('#fff', 0.7); stage.burst(me.x, race.level.len, 40, [MINT, '#fff'], 700, 9, 3); stage.pop(tr('REPOP !', 'POP AGAIN!'), MINT, true); return true; } if (!a.brawl) return false;
+      case 'bossstep': case 'bosswin': if (!mine) return a.brawl; if (a.brawl) m.known[e.s as MoveKind] = (m.known[e.s as MoveKind] ?? 0) + 1; if (e.k === 'bosswin' && m.hid) { m.hid = false; snd.bang(); stage.shake = 26; stage.flashIt('#fff', 0.7); stage.burst(me.x, race.level.len, 40, [MINT, '#fff'], 700, 9, 3); return true; } if (!a.brawl) return false;
         if (e.k === 'bosswin') { const n = e.a ?? 1; audio.fx.bosswin(); stage.shake = Math.max(stage.shake, 14); stage.flashIt('#fff', 0.35); stage.burst(me.x, me.y + 20, 22, ['#8ee06a', '#ffe45c', '#fff'], 520, 8, 1); if (!a.last && (!M.cry || m.t - M.cry.t > 0.2)) cry(n > 1 ? tr(`ENCHAÎNÉ ×${n} !`, `COMBO ×${n}!`) : tr('BÉLIER !', 'BATTERING RAM!'), '#8ee06a'); return true; }
         audio.fx.step(e.a ?? 1); if (e.s === 'back' || e.s === 'goL' || e.s === 'goR') audio.fx.whoosh(); stage.burst(me.x, me.y, 12, ['#8ee06a', '#fff'], 340, 6, 1); return true;
       case 'finish': return false;
@@ -249,13 +229,11 @@ export const art: Art = {
     const a = act(race); if (!a) return; const m = memo(race); if (a.brawl) { stage.say('', true); audio.siege(a.scene === 'fight' ? a.phase : -1, race.me.rate, false); }
     if (a.scene === 'hush' || a.scene === 'fight') {
       if ((m.next -= dt) <= 0 && (a.scene === 'fight' || race.t - a.since > 0.7)) { m.next = 0.5 + 1 * (1 - a.energy) ** 1.4; m.beat = m.t; snd.heart(a.scene === 'hush' ? 0.9 : 0.55 + 0.55 * (1 - a.energy)); }
-      if ((m.talk -= dt) <= 0) { m.talk = 2.4 + 1.6 * Math.random(); const l = a.crew.filter((r) => r !== race.me && r.stun <= 0), r = l[Math.floor(Math.random() * l.length)]; if (a.scene === 'hush') speak(r, race.t - a.since < 3 ? ['Euh…', 'Er…'] : TOGETHER[0]); else { const q = a.energy < 0.4 ? TIRED : TOGETHER; speak(r, q[Math.floor(Math.random() * q.length)]); } }
     }
-    if (a.scene === 'free' && !m.free && m.pop >= 0 && m.t - m.pop > 1.15) { m.free = true; stage.pop(tr('LIBRES !', 'FREE!'), '#ffe45c', true); }
     if (a.scene === 'lost' && race.lost) {
       const age = race.t - race.lost.t; for (const r of race.racers) if (a.asleep(r) && !m.slept.has(r)) { m.slept.add(r); r.skin = { ...r.skin, pack: shutEyes(r.skin.pack) }; }
       if ((m.next -= dt) <= 0 && age < 4.6) { m.next = 1 + age * 0.32; m.beat = m.t; snd.heart(0.7 - age * 0.11); }
-      const l = a.crew.filter((r) => r !== race.me); DYING.forEach((s, i) => { if (m.quietT <= i && age > [0.4, 1.5, 2.6][i]) { m.quietT = i + 1; const r = l.filter((q) => a.restAt(q) > age)[0] ?? l[l.length - 1]; m.voice = []; speak(r, s); } }); if (m.low === 0 && age > 3.4) { m.low = 1; snd.lullaby(); }
+      if (m.low === 0 && age > 3.4) { m.low = 1; snd.lullaby(); }
     }
   },
 };

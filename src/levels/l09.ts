@@ -251,18 +251,18 @@ const fight: Fight = {
   first: 1.8, gain: 0.6, words: {}, layers: [
     { calm: [1.8, 2.3], combos: [['back', 'up', 'back', 'upL'], ['goL', 'back', 'up', 'goR'], [['mash', 7], 'back', 'upR', 'up']] },
     { calm: [1.5, 2], pace: 0.94, combos: [['goL', 'goR', 'back', 'up', ['mash', 7]], ['back', 'upL', 'back', 'upR', 'charge'], ['goR', 'up', 'goL', 'back', 'charge']] },
-    { calm: [1.2, 1.7], pace: 0.88, combos: [['freeze', 'goL', 'goR', 'goL', 'up'], ['goR', 'goL', 'back', 'freeze', ['mash', 8], 'charge'], ['freeze', 'goR', 'upL', 'goL', 'upR', 'charge']] },
+    { calm: [1.2, 1.7], pace: 0.88, combos: [['back', 'goL', 'goR', 'goL', 'up'], ['goR', 'goL', 'back', 'up', ['mash', 8], 'charge'], [['mash', 8], 'goR', 'upL', 'goL', 'upR', 'charge']] },
   ],
 };
 /** What is shouted depends on who is in the picture. */
 function WORDS(f: Fight, heat: number) {
   f.words = heat < 2 ? { back: ['IL SURSAUTE !', 'IT JUMPS!'], mash: ['PROFITES-EN !', 'NOW’S YOUR CHANCE!'] }
-    : { back: ['IL SURSAUTE !', 'IT JUMPS!'], freeze: ['IL REGARDE !', 'IT IS LOOKING!'], goL: ['FILE À GAUCHE !', 'RUN LEFT!'], goR: ['FILE À DROITE !', 'RUN RIGHT!'], mash: ['SAUVE QUI PEUT !', 'RUN FOR IT!'], charge: ['Laisse-le approcher…', 'Let it come closer…'] };
+    : { back: ['IL SURSAUTE !', 'IT JUMPS!'], goL: ['FILE À GAUCHE !', 'RUN LEFT!'], goR: ['FILE À DROITE !', 'RUN RIGHT!'], mash: ['SAUVE QUI PEUT !', 'RUN FOR IT!'], charge: ['Laisse-le approcher…', 'Let it come closer…'] };
 }
 
 export const node: Chapter = {
   name: ['Les Dents du Globule Blanc', 'Jaws of the White Blood Cell'], line: ['Ici, le microbe, c’est toi.', 'In here, you are the germ.'], news: ['chase', 'dark', 'worm'],
-  theme: 7, dress: NODE, tune: 7, len: 80200, diff: 0.48, egg: 'urchin', shell: 3, fight, how: ['Il sursaute : recule. Et ne te retourne pas.', 'When it jumps, back off. And do not look behind you.'],
+  theme: 7, dress: NODE, tune: 7, len: 80200, diff: 0.48, egg: 'urchin', shell: 3, fight, how: ['Il sursaute : recule.', 'When it jumps, back off.'],
   foes: { n: 9, hard: 0.9, gap: [-1300, 2700], wrist: [9.2, 15], tie: 1, pace: 0.14 },
   poster: 'chase', toys: ['hoops', 'babies', 'strand', 'drift'], lay, act,
   where: (l: Level, k) => { if (k !== 'chase') return null; const z = l.zones.find((q) => q.k === 'own' && q.n === HUNT)!; return [l.cx(z.y0 + 1500), z.y0 + 1500]; },

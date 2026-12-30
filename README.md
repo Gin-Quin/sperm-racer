@@ -2,7 +2,7 @@
 
 Jeu de course pour mobile, en solo ou de 2 à 8 joueurs en ligne : https://sperm-racer.loukoum.digital
 
-Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. On court sur des pistes tirées au sort, jamais deux fois les mêmes, ou sur cinq circuits dessinés à la main. Toutes les courses finissent face à l'un des cinq Ovules, qui se combattent chacun à leur manière.
+Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. On court sur des pistes tirées au sort, jamais deux fois les mêmes, ou sur cinq circuits dessinés à la main. En course libre, on affronte l'un des cinq Ovules. Dans le scénario, chacun des douze niveaux a son propre combat.
 
 ## Lancer
 
@@ -42,7 +42,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 | `src/back.ts` | Le « retour » du téléphone, sans effet pendant une course |
 | `src/draw/egg.ts`, `src/draw/siege.ts` | L'Ovule, et l'affichage du combat contre lui |
 | `src/audio.ts`, `src/music/` | Musiques et bruitages : un ou deux thèmes par lieu, un par circuit, un par Ovule |
-| `src/beat.ts` | La musique de la Boîte à Rythme, calée sur l'horloge de la course |
+| `src/beat.ts` | La musique de La Montée des hormones, calée sur l'horloge de la course |
 | `shared/beast.ts` | Une créature en texte court : 8 caractères par évolution |
 | `shared/genes.ts` | Les mutations, gagnées aux niveaux 10, 20, 30 et 40 |
 | `worker/index.ts` | Salons (`Room`) et vitrines publiques (`Showcase`), un Durable Object chacun |
@@ -71,7 +71,7 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
 - Le scénario compte douze niveaux, puis une course bonus, qu'on feuillette du pouce, un par page. Seul le premier est ouvert au départ.
   - Finir un niveau, quelle que soit la place, révèle le suivant. Les niveaux verrouillés affichent un « ? ». La course bonus n'a pas d'Ovule (`bare`) : un sprint, un envol, puis l'herbe de la prairie (`src/levels/bonus.ts` et `src/levels/art/bonus*.ts`). Un niveau peut encore être réservé avec `locked`.
   - Chaque niveau est unique : sa propre règle (`Act`), ses images (`Art`), son Ovule et ses enchaînements de coups (`fight`). On perd seulement au niveau 11, contre la capote, si le temps s'écoule (`race.lost`).
-  - Le niveau 12, « Les Flèches de l'amour », n'a pas d'Ovule : après le sprint vient un vol plané au pouce (`src/levels/l12-sky.ts`). Le plus long vol est gardé dans `save.feats[11].fly` et remplace le temps sur la fiche. Après la flaque, le jeu appelle `ending()` (`src/ui/ending.ts`), vide pour l'instant : le film de fin se branche là.
+  - Au niveau 12, « Les Flèches de l'amour », l'Ovule Cupidon attend au bout du sprint. Percer sa coquille déclenche le vol plané au pouce (`src/levels/l12-sky.ts`). La vitesse du sprint est conservée au décollage et le premier à percer la coquille profite de la meilleure rampe. Le plus long vol est gardé dans `save.feats[11].fly` et remplace le temps sur la fiche. Après la flaque, le jeu appelle `ending()` (`src/ui/ending.ts`), vide pour l'instant : le film de fin se branche là.
   - Une piste peut se diviser en petits chemins (`cut`, `web`). À partir du niveau 4, leurs panneaux affichent « ? » jusqu'à ce qu'on les ait explorés ; la fiche compte les chemins découverts (`save.feats[i].ways`).
   - Les anciens résultats sont conservés. Si un niveau a été sauté, il faut le terminer pour retrouver la suite.
   - Les niveaux ouverts proposent chacun une catégorie d'évolution différente. Le dernier niveau ouvert a la priorité sur les morceaux de base qui manquent à la créature.
@@ -81,20 +81,20 @@ Chaque podium ajoute une évolution à ta créature, et c'est toi qui la poses. 
   - Un podium y donne une évolution comme ailleurs. Les rivaux dépendent du niveau, jamais des résultats passés du joueur, et une course du scénario ne change pas la difficulté des courses libres.
   - Les pistes au hasard et les circuits sont derrière « Courses libres ».
 - Cinq circuits (`CIRCUITS` dans `src/world.ts`), toujours les mêmes, avec chacun ses nouveautés :
-  - Le Cirque Volant : trampolines, cibles où atterrir, cerceaux de feu, canons, balles de jonglage ;
+  - Dans **Les Jeux olympiques du flagelle**, des tremplins et des canons propulsent les nageurs à travers les anneaux du stade. Les cibles indiquent où atterrir. Les dessins sont dans `src/draw/flagelle.ts`.
   - La Grande Transhumance : les trompes et leurs habitants, dans les deux sens. Les couleurs chaudes vont avec le joueur, les froides arrivent en face. Le mastodonte sert de tremplin, une grosse glande dort au milieu de chaque rond-point, des muscles se serrent, un chronométreur relance au-dessus de 140 km/h. Les dessins sont dans `src/draw/tubes.ts`. Le niveau 8 emprunte ce décor (`dress` dans `src/story.ts`) mais garde la musique et la récompense de son thème ;
   - Josiane a faim : un gros globule blanc plein de dents poursuit la course et bondit, une plongée dans le noir, puis un passage à l'intérieur de sa gelée. Le niveau 9 se passe dans un ganglion, avec le même globule blanc, mais sans nom (`NODE` dans `src/world.ts`). Être avalé fait perdre un peu de temps, jamais la course ;
-  - La Boîte à Rythme : enceintes, dalles et murs bougent sur la musique (`BEAT`, 128 à la minute). Rien n'y ralentit l'horloge, pour rester en mesure ;
-  - Le Palais des Glaces : un double qui nage en miroir, des vitres dont il faut trouver la porte, et l'image inversée.
-- Chaque circuit a sa musique, et elle suit la piste : `t.tune(n)` dans `src/tracks.ts` fait sauter à la partie `n` à l'endroit exact où quelque chose arrive. Le grand saut du cirque, le lever du jour sur la Grande Transhumance, Josiane qui chasse, le noir, l'intérieur de Josiane (une musique à lui), le rot, la finale des glaces. Les instants sont dans `SCENES` (`src/audio.ts`).
+  - Dans **La Montée des hormones**, les cellules des parois se contractent en rythme et les dalles lumineuses accélèrent les nageurs. Les spectateurs suivent la même pulsation (`BEAT`, 128 temps par minute).
+  - Dans **Le Laboratoire de clonage**, les sas verts ouvrent un passage entre les cuves. Un scanner crée un clone qui nage en miroir, un autre inverse l'image. Les dessins sont dans `src/draw/cloning.ts`.
+- Chaque circuit a sa musique, et elle suit la piste : `t.tune(n)` dans `src/tracks.ts` fait sauter à la partie `n` à l'endroit exact où quelque chose arrive. Le grand plongeon des Jeux, le lever du jour sur la Grande Transhumance, Josiane qui chasse, le noir, l'intérieur de Josiane (une musique à lui), le rot, la finale du laboratoire. Les instants sont dans `SCENES` (`src/audio.ts`).
 - Un circuit garde sa musique jusqu'au bout, l'Ovule n'y a pas de thème à lui. Dès que le premier spermatozoïde touche la coquille, elle saute à son final (`FINALES` dans `src/audio.ts`), sauf si elle y est déjà arrivée d'elle-même. Le final tourne tant que le combat dure, puis les vrais derniers accords du morceau sonnent quand le joueur passe, et la musique du menu attend qu'ils soient finis
-- La Boîte à Rythme fait l'inverse des autres : sa musique n'accélère jamais, elle suit l'horloge de la course (`src/beat.ts`), au centième de seconde près, retard des haut-parleurs compris. L'enregistrement dérivait de 127 à 130 temps par minute : `scripts/tunes.py` l'étire sur 128 exactement et le découpe en six parties qui bouclent, plus les derniers accords. Un clic caché au tout début du fichier donne le décalage propre à chaque navigateur (Safari démarre 23 ms plus tard).
+- La musique de **La Montée des hormones** suit l'horloge de la course (`src/beat.ts`), au centième de seconde près, retard des haut-parleurs compris. L'enregistrement dérivait de 127 à 130 temps par minute : `scripts/tunes.py` l'étire sur 128 exactement et le découpe en six parties qui bouclent, plus les derniers accords. Un clic caché au tout début du fichier donne le décalage propre à chaque navigateur (Safari démarre 23 ms plus tard).
 - Une zone de circuit (`Zone` dans `src/level.ts`) couvre un bout de piste : `mood` y change les couleurs et la partie musicale. Tout ce qui bouge dépend de la seule horloge de la course, donc tous les téléphones voient la même chose. Seule Josiane est propre à chaque joueur.
 - Un podium sur un circuit ouvre son premier décor de vitrine, ses trois pièces ouvrent le second (`ownsHome` dans `src/store.ts`). Une pièce trouvée est gardée même si la course est perdue.
 - En ligne, l'hôte choisit entre pistes au hasard et circuits. Les thèmes 12 à 16 désignent les circuits, et l'Ovule de chacun est recopié dans `HOSTS` (`worker/index.ts`).
 - L'entraînement ne compte pas comme une course et ne rapporte rien, sauf quelques nucléotides quand un record de vitesse tombe (`bounty`). Il garde des records :
   - la vitesse (`drill` dans `src/race.ts`) : une ligne droite sans fin, sans dash ni marche arrière. La vitesse y monte comme en course, et suit en plus la cadence du moment. Records et kilomètres sont rangés par créature (`beast.speed`) ;
-  - les Ovules déjà rencontrés (`save.eggs`), seul à seul. Un Ovule compte comme rencontré dès que la créature a touché sa coquille, en solo ou en ligne.
+  - les Ovules déjà vaincus, seul à seul. Chaque niveau terminé déverrouille son propre combat du scénario, quel que soit le classement. Les records des douze combats (`save.feats[i].eggTime`) sont distincts de ceux des cinq Ovules classiques (`save.eggs`).
 - La traînée appartient à chaque créature (`beast.trail`) : la couleur est libre, les formes s'achètent une fois pour toute la vitrine. En ligne, chacun voit le ruban de ses amis.
 - Pouce tranquille (`lazy` dans la sauvegarde, `auto` dans `src/race.ts`) : la créature frétille tant que l'écran est pressé (ou la barre d'espace), le pouce ne fait que la diriger ; levé, elle ralentit. L'option s'arrête à l'Ovule : là, tout le monde frétille et répond aux attaques, sans mode facile. Se règle dans les réglages, en pause ou pendant l'échauffement.
 - La vitesse n'a pas de plafond (`ease` et `gain` dans `src/race.ts`). L'élan (`rush`) monte à chaque frétillement, de moins en moins passé 80 % de `rushMax`, sans jamais s'arrêter : à 7 frétillements par seconde sans choc, environ 195 km/h en 20 s, 265 en 1 min, 330 en 2 min. Il tient tant que le pouce bouge, et retombe dès qu'il s'arrête.
@@ -136,12 +136,12 @@ Parties complètes dans un téléphone simulé, après `pnpm dev:test` :
 - `pnpm test:shield` : un seul bouclier à la fois, le répit d'une seconde quand il se brise, et une planche de son éclatement dans `shots/`
 - `pnpm test:picket` : le piquet de grève, tout droit, au coup de boule, esquivé, en pouce tranquille, aux niveaux 4, 5 et 6, avec une planche dans `shots/`
 - `pnpm test:mutations` : la marche arrière, les mutations des niveaux 10, 20, 30 et 40, le niveau 50, et l'absence de pouvoirs
-- `pnpm test:beat` : écoute la Boîte à Rythme et vérifie que chaque partie tombe sur les temps de la course, même après une pause
+- `pnpm test:beat` : écoute la musique de La Montée des hormones et vérifie que chaque partie tombe sur les temps de la course, même après une pause
 - `pnpm test:solo`, `pnpm test:multi`, `pnpm test:tuto`, `pnpm test:siege`, `pnpm test:music`, `pnpm test:sound`, `pnpm test:back`
 - `pnpm test:story` vérifie le déblocage des niveaux, les explications, les récompenses, une victoire, une arrivée hors podium, une défaite et un abandon
 - `pnpm test:training` : le menu, la traînée de chaque créature et les trois entraînements (`node scripts/training.mjs http://localhost:8787/ speed,eggs` pour choisir)
 - `pnpm test:safari [solo|multi|net|prod]` : la même chose dans le moteur de Safari, avec Docker
-- `pnpm perf` : temps de calcul et de dessin par image (`node scripts/perf.mjs http://localhost:8787/ glaces` pour choisir)
+- `pnpm perf` : temps de calcul et de dessin par image (`node scripts/perf.mjs http://localhost:8787/ clonage` pour choisir)
 - `pnpm test:prod` : contrôle rapide du site en ligne
 
 Dessins, après `pnpm exec vite --port 5199` :

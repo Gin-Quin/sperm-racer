@@ -245,11 +245,11 @@ export class Latex implements Act {
 // ------------------------------------------------------------------ the Egg
 /** The most stubborn of all. It keeps warm, and it has kept a piece of the capote. */
 const FURNACE: Fight = {
-  gain: 0.48, first: 2.2, words: { freeze: ['CHAUD DEVANT !', 'HOT STUFF!'], blow: ['FOURNAISE ! TIENS BON !', 'FURNACE! HOLD ON!'], back: ['ÇA BRÛLE ! RECULE !', 'IT BURNS! BACK OFF!'] },
+  gain: 0.48, first: 2.2, words: { back: ['ÇA BRÛLE ! RECULE !', 'IT BURNS! BACK OFF!'] },
   layers: [
-    { calm: [1.7, 2.2], combos: [['goL', 'up', 'goR', 'up'], ['freeze', ['mash', 7], 'back', 'charge']] },
-    { calm: [1.4, 1.9], combos: [['blow', 'up', 'upL', 'upR'], ['goR', 'goL', 'freeze', 'charge', 'up'], [['beat', 3], 'back', 'up', 'charge']] },
-    { calm: [1.1, 1.5], pace: 0.85, combos: [['charge', ['mash', 8], 'charge', 'up', 'charge'], ['freeze', 'goL', 'goR', 'back', 'upL', 'upR'], ['blow', 'goR', 'goL', ['beat', 3], 'up', 'charge']] },
+    { calm: [1.7, 2.2], combos: [['goL', 'up', 'goR', 'up'], ['goR', ['mash', 7], 'back', 'charge']] },
+    { calm: [1.4, 1.9], combos: [[['mash', 8], 'up', 'upL', 'upR'], ['goR', 'goL', 'back', 'charge', 'up'], ['upL', 'back', 'up', 'charge']] },
+    { calm: [1.1, 1.5], pace: 0.85, combos: [['charge', ['mash', 8], 'charge', 'up', 'charge'], ['up', 'goL', 'goR', 'back', 'upL', 'upR'], [['mash', 9], 'goR', 'goL', 'upR', 'up', 'charge']] },
   ],
 };
 /** Is it hiding behind its piece of latex? */
@@ -257,7 +257,7 @@ export const hiding = (d: Duel) => d.heat === 2 && d.combo.length === 5 && d.com
 
 export const furnace: Chapter = {
   name: ['La Fournaise sans Frein', 'The Brakeless Furnace'], line: ['Apprends-la par cœur, ou apprends à perdre.', 'Learn it by heart, or learn to lose.'], news: ['drift', 'against', 'timer'],
-  theme: 8, len: 90500, diff: 0.8, egg: 'guard', shell: 1.9, fight: FURNACE, how: ['Le plus coriace de tous. Réponds à tout, et vite.', 'The toughest of them all. Answer everything, fast.'],
+  theme: 8, len: 90500, diff: 0.8, egg: 'guard', shell: 1.9, fight: FURNACE, how: ['Réagis vite à chaque attaque.', 'React quickly to each attack.'],
   foes: { n: 9, hard: 0.9, gap: [-600, 900], wrist: [11.5, 17], tie: 0, pace: 0.09 },
   poster: 'against', toys: [], lay, act: (race) => new Latex(race),
 };

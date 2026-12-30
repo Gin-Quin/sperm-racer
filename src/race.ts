@@ -175,7 +175,7 @@ export class Race {
     this.emit = o.emit ?? (() => {}); this.send = o.send ?? (() => {});
     this.me = o.racers.find((r) => r.kind === 'me')!; this.shell = this.level.world.gold ? SHELL_GOLD : SHELL; this.hold = 4.2 + 2.6 * this.level.diff;
     const tale = this.level.world.story;
-    this.duel = new Duel(this.level.world.egg, { me: this.me, racers: this.racers, hold: this.hold, bite: (r, a) => this.bite(r, a), ev: (k, r, a, s) => { const [x, y] = r ? standing(this.level, r) : [0, 0]; this.ev(k, r, a, s, x, y); } }, tale?.fight); if (this.duel.plan) this.shell *= THICK; this.shell *= tale?.shell ?? 1;
+    this.duel = new Duel(this.level.world.egg, { me: this.me, racers: this.racers, bite: (r, a) => this.bite(r, a), ev: (k, r, a, s) => { const [x, y] = r ? standing(this.level, r) : [0, 0]; this.ev(k, r, a, s, x, y); } }, tale?.fight); if (this.duel.plan) this.shell *= THICK; this.shell *= tale?.shell ?? 1;
     const n = o.racers.length, per = 5;
     o.racers.forEach((r, i) => {
       const row = Math.floor(i / per), cols = Math.min(per, n - row * per);
@@ -244,7 +244,12 @@ export class Race {
 
   private control(r: Racer, dt: number, inp: Input) {
     const t = this.t; if (this.lost || this.act?.control?.(r, dt, inp)) return; if (this.drill) inp = { ...inp, moves: [], still: 0 };
-    if (inp.auto && r.dig <= 0) this.glide(r, dt, inp); else for (const s of inp.strokes) this.stroke(r, s, t);
+    if (inp.auto && r.dig <= 0) this.glide(r, dt, inp);
+    else for (const s of inp.strokes) {
+      const wasDigging = r.dig > 0;
+      this.stroke(r, s, t);
+      if (wasDigging && r.dig === 0) return; // the next gesture belongs to the flight
+    }
     if (t - r.lastStroke > 0.6) r.groove = Math.max(0, r.groove - 0.55 * dt);
     r.drive *= Math.exp(-0.85 * dt * (r.st.coast / 0.95));
     if (t < 0) { r.tx += inp.dx * 0.5; return; }
@@ -295,7 +300,7 @@ export class Race {
     const f = clamp(s.amp / 55, 0.45, 1), iv = clamp(s.dt > 0 ? s.dt : t - r.lastStroke, 1 / TOP_RATE, 1);
     if (r.kind === 'me' && r.fin === null) this.wiggles++;
     r.drive = Math.min(1.12, r.drive + 0.275 * f); r.lastStroke = t; r.beat += (Math.min(iv, 0.7) - r.beat) * 0.24;
-    if (this.digging(r)) { this.ev('stroke', r, 1); this.duel.moved(r); this.headbutt(r); return; }
+    if (this.digging(r)) { this.ev('stroke', r, 1); this.duel.moved(r); if (this.digging(r)) this.headbutt(r); return; }
     if (iv < 0.62) {
       const err = Math.abs(iv - r.ema) / r.ema; r.ema += (iv - r.ema) * 0.35;
       if (err < r.st.grooveTol) r.groove = Math.min(1, r.groove + r.st.grooveGain); else r.groove = Math.max(0, r.groove - 0.1);
@@ -310,9 +315,15 @@ export class Race {
   // ---------------------------------------------------------------- the siege
   private digging(r: Racer) { return r.dig > 0 && r.fin === null; }
   /** Lungs of the Egg: see `breath`. */
-  get air() { return this.duel.plan ? this.duel.wind : this.woke === null || this.level.world.story?.calm ? 0 : breath(this.t - this.woke); }
+  get air() { return this.duel.plan || this.woke === null || this.level.world.story?.calm ? 0 : breath(this.t - this.woke); }
 
   /** The end of the track: the Egg, unless the level has something else in store. */
+  /** A rematch goes straight to the Egg, skipping the track and any flight after it. */
+  eggPractice = false;
+  practiceEgg() {
+    this.eggPractice = this.near = this.started = this.stretch = true; this.t = 0.7;
+    const r = this.me; r.x = r.tx = r.px = this.level.cx(this.level.len); this.dock(r);
+  }
   private arrive(r: Racer) { if (!this.act?.arrive?.(r)) this.dock(r); }
   /** Nose against the shell. The faster you come in, the deeper you go. */
   private dock(r: Racer) {
@@ -328,8 +339,8 @@ export class Race {
     const t = this.t, a = this.air, k = (q: number) => 1 - Math.exp(-q * dt), gale = a < 0 && t - r.docked > 1.5; r.turn += ((r === this.me ? this.duel.lean * 0.3 : r.spot) - r.turn) * k(6);
     if (r.kind === 'me') { r.rate = 1 / Math.max(r.beat, t - r.lastStroke); if (t - r.docked > 1.2) this.peak = Math.max(this.peak, r.rate); }
     else if (r.kind === 'net') r.dig += (r.net.dig - r.dig) * k(7);
-    else if (r.trial > 0) { r.rate += (0.8 - r.rate) * k(9); if ((r.trial -= dt) <= 0) { this.duel.settle(r); if (r.fin !== null) return; } }
-    else { this.shift(r, dt); r.rate += (this.wrist(r, gale) - r.rate) * k(5); r.ai.peck += r.rate * dt; if (r.ai.peck >= 1) { r.ai.peck -= 1; this.headbutt(r); if (r.fin !== null) return; } }
+    else if (r.trial > 0) { r.rate += (0.8 - r.rate) * k(9); if ((r.trial -= dt) <= 0) { this.duel.settle(r); if (!this.digging(r)) return; } }
+    else { this.shift(r, dt); r.rate += (this.wrist(r, gale) - r.rate) * k(5); r.ai.peck += r.rate * dt; if (r.ai.peck >= 1) { r.ai.peck -= 1; this.headbutt(r); if (!this.digging(r)) return; } }
     // Too slow when it blows, and you slide back, though never past a broken layer.
     const swept = gale && r.rate < this.hold; if (r.open > 0 && r.brake <= 0) r.open -= dt;
     const far = swept ? -a : r.kind === 'net' ? (r.brake > 0 ? AWAY : 0) : this.duel.push(r); r.slip += (far - r.slip) * k(far > 1 ? 11 : swept ? 6 : 4);
@@ -346,7 +357,11 @@ export class Race {
   private bite(r: Racer, a: number) {
     if (r.fin !== null) return; const was = layerOf(r.dig); if (a < 0) { r.dig = Math.max(Math.min(r.dig, was / LAYERS + 0.003), r.dig + a); return; }
     r.dig += a; const [x, y] = standing(this.level, r);
-    if (r.dig >= 1) { r.dig = 1; r.slip = 0; r.fin = this.t; if (r.kind === 'me') this.freeze = 0.45; this.ev('finish', r, 0, '', x, y); }
+    if (r.dig >= 1) {
+      r.slip = 0;
+      if (!this.eggPractice && this.act?.afterEgg) { r.dig = 0; this.act.afterEgg(r); return; }
+      r.dig = 1; r.fin = this.t; if (r.kind === 'me') this.freeze = 0.45; this.ev('finish', r, 0, '', x, y);
+    }
     else if (layerOf(r.dig) > was) { if (r.kind === 'me') this.freeze = 0.14; this.ev('layer', r, layerOf(r.dig), '', x, y); }
   }
   /** Nobody digs like clockwork: each rival sprints, cruises and runs out of breath when it feels like it. Never the same surprise twice in a row. */

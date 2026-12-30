@@ -1,10 +1,10 @@
-// Pictures, sounds and words of level 12: the pink arrows, the walls of doubt, the flowers, the crowd that turns into an arrow, and the sprint. What comes next is in `l12-flight.ts` and `l12-meadow.ts`.
+// Pictures, sounds and words of level 12: the pink arrows, the walls of doubt, the flowers, the crowd that turns into an arrow, the sprint and Cupid. What comes next is in `l12-flight.ts` and `l12-meadow.ts`.
 import { n2 } from '../../../shared/rng';
 import * as audio from '../../audio';
 import type { Art } from '../../draw/acts';
-import { BODY, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
+import { INK, Pen, sprite, type C2, type P } from '../../draw/ink';
 import { highest, lowest, put, X, Y, type View } from '../../draw/things';
-import { bi, ordinal, tr, type Bi } from '../../i18n';
+import { ordinal, tr } from '../../i18n';
 import { tad } from '../../intro/cast';
 import type { Ent } from '../../level';
 import type { Race } from '../../race';
@@ -15,7 +15,7 @@ import { flight, flightEvent, flightSound, flightTick, launchSound, lines, prepa
 import { landing, landingSound, SHOW } from './l12-meadow';
 
 const { min, max, abs, sin, cos, exp, PI, floor, atan2 } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (u: number) => u * u * (3 - 2 * u);
-const of = (r: Race) => r.act as Finale, away = (r: Race) => r.me.fin !== null || !!of(r)?.flights.has(r.me), dashing = (r: Race) => !!of(r)?.brawl && !away(r), mine = (r: Race): Heart | undefined => of(r)?.hearts.get(r.me);
+const of = (r: Race) => r.act as Finale, away = (r: Race) => !!of(r)?.flights.has(r.me), dashing = (r: Race) => !!of(r)?.brawl && !away(r), mine = (r: Race): Heart | undefined => of(r)?.hearts.get(r.me);
 export const PINK = '#ff4fae', PALE = '#ffd0ec', DEEP = '#d9208a', SICK = '#7fbf2a';
 
 // ------------------------------------------------------------------ the arrows
@@ -46,10 +46,6 @@ function trails(c: C2, v: View, race: Race) {
 }
 
 // ------------------------------------------------------------------ the walls
-const FEARS: Bi[] = [['Et si c’était fermé ?', 'What if it’s shut?'], ['T’es sûr de toi, là ?', 'Are you sure about this?'], ['On devrait ralentir…', 'We should slow down…'], ['Et si ça faisait mal ?', 'What if it hurts?'], ['C’est un mur. Je crois.', 'It’s a wall. I think.'], ['Demi-tour, vite !', 'Turn back, quick!']];
-function speak(c: C2, v: View, x: number, y: number, s: string, a: number) {
-  if (a <= 0) return; put(c, v, x, y, 1.3 * a, 0, () => { c.font = `700 15px ${BODY}`; const w = c.measureText(s).width / 2 + 11; new Pen(c, 7, v.boil).shape([[-w, -14], [0, -17], [w, -14], [w, 9], [6, 12], [0, 24], [-5, 12], [-w, 9]], { f: '#fff6e6', lw: 2.8 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -2); });
-}
 /** One of the many who make up a wall: a fretful cushion, 74 units wide. `m`: 0 worried, 1 terrified, 2 relieved. */
 export const cushion = (c: C2, i: number, m: number, boil: number) => sprite(c, `l12fear${i % 3}.${m}`, 100, 124, boil, (p) => {
   const f = ['#8f84c4', '#7b72b4', '#a096d2'][i % 3]; p.shape([[-40, 46], [-43, -8], [-34, -44], [0, -56], [34, -44], [43, -8], [40, 46], [0, 53]], { f, dots: '#6a60a4', dr: 1.3, lw: 4 });
@@ -68,9 +64,6 @@ function wallArt(c: C2, v: View, race: Race, e: Ent) {
   for (const [p, q] of spans) {
     const len = q - p, n = max(1, Math.round(len / (72 * big))); if (len < 12) continue; for (let i = 0; i < n; i++, k++) { const z = len / n / 72, bx = p + (i + 0.5) * (len / n), shy = mood === 1 ? sin(t * 38 + k * 2) * 2.4 : 0; put(c, v, bx + shy, e.y + 6 + sin(t * 2.6 + k * 1.3) * 4 * big, 1, sin(t * 2 + k) * 0.03, () => { c.scale(z * 1.04, big * 1.02); cushion(c, k + e.id, mood, v.boil + k); }); }
   }
-  // What gets said behind it, just loud enough.
-  if (!w.giant && ahead > 260 && ahead < 1200 && past < 0) { const s = FEARS[e.id % FEARS.length], half = v.W / S / 2, bx = clamp(e.lo + (e.hi - e.lo) * (0.3 + 0.4 * ((e.id * 7) % 5) / 4), v.camX - half + 130, v.camX + half - 130); speak(c, v, bx, e.y + 96, bi(s), clamp((1200 - ahead) / 160) * clamp((ahead - 260) / 90)); }
-  if (w.giant && ahead > 300 && ahead < 1700 && past < 0) speak(c, v, clamp(e.x, v.camX - 60, v.camX + 60), e.y + 200, tr('JAMAIS vous ne passerez !', 'You will NEVER get through!'), clamp((1700 - ahead) / 200) * 1.45);
 }
 
 // ------------------------------------------------------------------ the flowers
@@ -132,24 +125,38 @@ export const thumb = (p: Pen) => { p.shape([[-17, 58], [-20, 10], [-17, -18], [0
 
 export const art: Art = {
   won: SHOW,
+  skin: [['#ffb3cf', '#ff84b4', '#ffe8f2'], ['#ff93b9', '#fb6897', '#ffdae8'], ['#ff789b', '#ef4f82', '#ffc9d4']],
+  // The wings frame the eyes, leaving the forehead clear for the combo.
+  wear(c, S, race, v) {
+    const beat = race.duel.move === 'beat', pulse = 1 + sin(v.t * (beat ? 14 : 6)) * (beat ? 0.12 : 0.04);
+    for (const s of [-1, 1]) {
+      c.save(); c.scale(S * s, S); c.translate(211, 157); c.rotate(-0.2 + sin(v.t * 6) * 0.12); c.scale(pulse, pulse);
+      sprite(c, 'l12wing', 174, 136, v.boil, (p) => {
+        p.shape([[6, -6], [36, -22], [74, -56], [76, -30], [65, -13], [50, -6], [70, -9], [60, 12], [33, 18], [50, 20], [28, 36], [7, 27]], { f: '#fffafc', lw: 5 });
+        p.shape([[0, -16], [14, -32], [34, -26], [38, -7], [28, 10], [0, 34], [-28, 10], [-38, -7], [-34, -26], [-14, -32]], { f: DEEP, lw: 5 });
+        p.blob(-20, -14, 8, 5, { f: PALE, s: false, rot: -0.5 });
+      });
+      c.restore();
+    }
+  },
   quiet: (r) => dashing(r) || away(r),
-  hides: (_, r) => away(r),
+  hides: (r, race) => away(race) || !!of(race)?.flights.has(r),
   scene: (c, v, race) => { if (!away(race)) return false; c.fillStyle = '#7fcf7a'; c.fillRect(-30, -30, v.W + 60, v.H + 60); return true; },
   floor(c, v, race) { trails(c, v, race); rush(c, v, race); },
   thing(c, v, _b: Look, race, e) { if (e.a === ROUND) roundArt(c, v, race, e); else wallArt(c, v, race, e); },
   under(c, v, race) {
-    if (away(race)) return; crowd(c, v, race); const h = mine(race), m = race.me; if (!h || race.t < 0) return;
+    if (away(race) || race.me.dig > 0) return; crowd(c, v, race); const h = mine(race), m = race.me; if (!h || race.t < 0) return;
     // The more they carry you, the longer the train of pink behind you.
     const n = min(7, floor(h.elan * 1.7 + (h.on ? 1 : 0))); for (let i = n; i > 0; i--) { const s = h.spin; put(c, v, m.x - m.lean * i * 16, m.y - 34 - i * 27, (0.8 - i * 0.055) * v.fat, m.lean * 0.5, () => { c.globalAlpha = s ? 0 : 0.62 - i * 0.07; sprite(c, 'l12wake', 90, 60, 0, (p) => { p.jit = 0; p.poly([[0, -24], [36, 14], [22, 20], [0, -4], [-22, 20], [-36, 14]], { f: '#ff7cc8', s: false }); }); c.globalAlpha = 1; }); }
   },
   over(c, v, race) {
-    if (race.me.fin !== null) return; if (away(race)) return flight(c, v, race, of(race)); if (dashing(race)) return dashOver(c, v, race); const h = mine(race); if (!h) return;
+    if (race.me.fin !== null || race.me.dig > 0) return; if (away(race)) return flight(c, v, race, of(race)); if (dashing(race)) return dashOver(c, v, race); const h = mine(race); if (!h) return;
     const g = clamp((h.elan - 0.6) / 3.4), sick = clamp(1 - (race.t - h.bit) / 0.9); if (g > 0.02) lines(c, v.W, v.H, v.W / 2, v.H * 0.2, v.t, 0.16 + 0.5 * g, race.level.world.look.dark ? '#ffc4e8' : '#ff5fb8');
     if (sick > 0 && h.bit > 0) { c.globalAlpha = 0.4 * sick; c.fillStyle = '#6fbf2a'; c.fillRect(-30, -30, v.W + 60, v.H + 60); c.globalAlpha = 1; } if (h.spin && h.spin.done > 0.5) thumbFlick(c, v.W, v.H, v.t);
   },
   /** Further back than usual, and lower: at that speed, what counts is what comes next. */
   camera(race, q, dt) {
-    const m = race.me, L = race.level, a = of(race); if (away(race) || race.t < 0 || !a) return false; const h = mine(race), s = h?.spin, hall = m.y > loveOf(L).swarm[0] && m.y < loveOf(L).swarm[1], fast = clamp((m.v - 520) / 900), far = m.y + min(800, 170 + m.v * 0.5); let lo = 1e9, hi = -1e9;
+    const m = race.me, L = race.level, a = of(race); if (away(race) || m.dig > 0 || race.t < 0 || !a) return false; const h = mine(race), s = h?.spin, hall = m.y > loveOf(L).swarm[0] && m.y < loveOf(L).swarm[1], fast = clamp((m.v - 520) / 900), far = m.y + min(800, 170 + m.v * 0.5); let lo = 1e9, hi = -1e9;
     for (const y of [m.y - 30, (m.y + far) / 2, far]) { const [p, r] = L.span(m.x, y); lo = min(lo, p); hi = max(hi, r); } const need = max(420, min(760, hi - lo + 90)), k = (r: number) => 1 - exp(-r * dt);
     const z = s ? 0.66 : hall ? 0.5 : max(0.49, min(400 / need, 0.94 - 0.44 * fast)), low = s ? 0.56 : hall ? 0.62 - 0.16 * clamp(a.mass * 1.6) : dashing(race) ? 0.7 : 0.62 + 0.14 * fast;
     q.z += (z - q.z) * k(z < q.z ? 2.6 : 1.4); q.low += (low - q.low) * k(1.8); const y = s ? s.e.y + 60 : m.y + min(60, m.v * 0.06); q.y += (y - q.y) * k(s ? 5 : 15); if (!s) q.y = max(q.y, m.y - 40);
@@ -170,14 +177,14 @@ export const art: Art = {
       case 'hit': if (!yours || e.s !== 'doubt') return false; f.hit(e.a ?? 0); f.thud(); stage.shake = 13; stage.flashIt('#8f84c4', 0.55); stage.burst(e.x, e.y, 16, ['#c9c0ee', '#fff'], 360, 8); return true;
       case 'mine:dart': dartSound(race, e.a ?? 1); if ((e.a ?? 0) % 4 === 0) stage.burst(e.x, e.y, 2, ['#ff8fd0', '#fff'], 190, 5, 2); return true;
       case 'mine:mine': if (yours && S) { S.tone(S.hz(79), 0.3, { type: 'triangle', g: 0.16 }); S.tone(S.hz(86), 0.4, { type: 'triangle', g: 0.14, at: S.ac.currentTime + 0.09 }); } return true;
-      case 'mine:bite': if (yours) { stage.shake = 8; if (S) { S.tone(420, 0.5, { type: 'sawtooth', to: 130, g: 0.2 }); S.tone(445, 0.5, { type: 'square', to: 118, g: 0.07 }); } stage.burst(m.x, m.y, 14, ['#a4e04a', '#5f9a1c'], 330, 6); stage.pop(tr('Pas les tiennes !', 'Not yours!'), '#c6f06a'); } return true;
+      case 'mine:bite': if (yours) { stage.shake = 8; if (S) { S.tone(420, 0.5, { type: 'sawtooth', to: 130, g: 0.2 }); S.tone(445, 0.5, { type: 'square', to: 118, g: 0.07 }); } stage.burst(m.x, m.y, 14, ['#a4e04a', '#5f9a1c'], 330, 6); } return true;
       case 'mine:trust': if (yours) burst(stage, e.x, e.y); return true;
-      case 'mine:doubt': if (yours && !e.a) stage.pop(e.s === 'late' ? tr('Il fallait y croire !', 'You had to believe!') : tr('Boum.', 'Bonk.'), '#d8d0ff'); return true;
+      case 'mine:doubt': return true;
       case 'mine:round-it': return true;
       case 'mine:round': if (yours) { f.whirl(); told.turns = 0; if (S) S.tone(S.hz(74), 0.6, { type: 'triangle', to: S.hz(86), g: 0.18 }); } return true;
-      case 'mine:turn': if (yours) { const n = e.a ?? 0; if (S) for (const [i, q] of [0, 4, 7].entries()) S.tone(S.hz((n < 2 ? 74 : 71 - n * 2) + q), 0.5, { type: n < 2 ? 'triangle' : 'sawtooth', g: n < 2 ? 0.13 : 0.06, at: S.ac.currentTime + i * 0.07 }); if (n === 2) stage.pop(tr('Encore un tour…', 'Just one more…'), '#ffd0ec'); else if (n === 3) stage.pop(tr('Allez, un dernier…', 'OK, last one…'), '#e0b8f0'); } return true;
-      case 'mine:tear': if (yours) { const n = e.a ?? 0; f.shoot(); stage.shake = 11; stage.burst(e.x, e.y - 20, 26, n < 2 ? ['#ffb07a', '#ffe45c', '#fff'] : ['#c79ad8', '#fff'], 460, 8, 2); if (n === 0) { stage.flashIt('#fff', 0.35); stage.pop(tr('LIBRE !', 'FREE!'), '#ffe45c', true); f.perfect(); } } return true;
-      case 'mine:giant': if (yours) { burst(stage, e.x, e.y); f.sequence(); f.crash(); stage.shake = 24; stage.flashIt('#fff', 0.9); for (let i = -4; i <= 4; i++) stage.burst(e.x + i * 60, e.y, 12, ['#c9c0ee', '#ff8fd0', '#ffe45c', '#fff'], 760, 11, i % 2 ? 2 : 1); stage.pop(tr('TOUS ENSEMBLE !', 'ALL TOGETHER!'), '#ffe45c', true); } return true;
+      case 'mine:turn': if (yours) { const n = e.a ?? 0; if (S) for (const [i, q] of [0, 4, 7].entries()) S.tone(S.hz((n < 2 ? 74 : 71 - n * 2) + q), 0.5, { type: n < 2 ? 'triangle' : 'sawtooth', g: n < 2 ? 0.13 : 0.06, at: S.ac.currentTime + i * 0.07 }); } return true;
+      case 'mine:tear': if (yours) { const n = e.a ?? 0; f.shoot(); stage.shake = 11; stage.burst(e.x, e.y - 20, 26, n < 2 ? ['#ffb07a', '#ffe45c', '#fff'] : ['#c79ad8', '#fff'], 460, 8, 2); if (n === 0) { stage.flashIt('#fff', 0.35); f.perfect(); } } return true;
+      case 'mine:giant': if (yours) { burst(stage, e.x, e.y); f.sequence(); f.crash(); stage.shake = 24; stage.flashIt('#fff', 0.9); for (let i = -4; i <= 4; i++) stage.burst(e.x + i * 60, e.y, 12, ['#c9c0ee', '#ff8fd0', '#ffe45c', '#fff'], 760, 11, i % 2 ? 2 : 1); } return true;
       case 'mine:dash': f.stretch(); f.transe(); stage.shake = 10; stage.flashIt('#fff', 0.7); audio.fade(2.4); return true;
       case 'stroke': if (!yours || !dashing(race)) return false; if (S) { const a = of(race), q = clamp(a.rate / 11); S.tone(120 + q * 60, 0.13, { to: 46, g: 0.34 + 0.2 * q }); S.noise(0.05, 1800 + 2600 * q, { g: 0.1 + 0.12 * q }); S.tone(S.hz(62 + SCALE[floor(a.dash * 24) % 5] + 12 * floor(a.dash * 2)), 0.14, { type: 'triangle', g: 0.1 + 0.08 * q }); } stage.shake = max(stage.shake, 3 + 7 * clamp(of(race).rate / 11)); stage.burst(m.x, m.y - 40, 2, ['#ff8fd0', '#fff'], 300, 7, 2); return true;
       case 'mine:off': if (yours) { stage.flashIt('#fff', 1); stage.shake = 0; launchSound(e.a ?? 1); } else if (dashing(race)) f.gust(1); return true;
@@ -191,7 +198,7 @@ export const art: Art = {
       const S = audio.studio(); if (race.t > told.drum) { told.drum = race.t + 0.27 - 0.17 * a.dash; if (S) { S.tone(88, 0.12, { to: 44, g: 0.2 + 0.3 * a.dash, out: S.music }); S.noise(0.07, 900 + 2600 * a.dash, { g: 0.06 + 0.2 * a.dash, out: S.music }); for (const m of [38, 45, 50]) S.tone(S.hz(m + a.dash * 24), 0.34, { type: 'sawtooth', g: 0.03 + 0.05 * a.dash, out: S.music, a: 0.04 }); } }
       stage.shake = max(stage.shake, 1.5 + 5 * a.dash * clamp(a.rate / 7));
     }
-    if (race.me.fin !== null) landingSound(race); else if (away(race)) { flightTick(race, a, stage); flightSound(race, a); }
+    if (race.me.fin !== null && away(race)) landingSound(race); else if (away(race)) { flightTick(race, a, stage); flightSound(race, a); }
   },
 };
 /** A wall that gives way to somebody who never doubted it would. */

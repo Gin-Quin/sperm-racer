@@ -107,15 +107,14 @@ export const EGG_TXT: Record<EggKind, { n: Bi; how: Bi; say: Bi[] }> = {
 
 /** The moves of a fight: as they are announced, and as they are shouted. */
 export const MOVE_TXT: Record<MoveKind, [Bi, Bi]> = {
-  pop: [['Ça gonfle…', 'It is swelling…'], ['CRÈVE-LES !', 'BURST THEM!']], beat: [['En rythme…', 'On the beat…'], ['TAPE EN RYTHME !', 'TAP ON THE BEAT!']],
+  pop: [['Ça gonfle…', 'It is swelling…'], ['CRÈVE-LES !', 'BURST THEM!']], beat: [['Tape au vert !', 'Tap on green!'], ['TAPE AU VERT !', 'TAP ON GREEN!']],
   back: [['RECULE !', 'BACK OFF!'], ['RECULE !', 'BACK OFF!']], charge: [['Prends ton élan…', 'Wind up…'], ['Prends ton élan…', 'Wind up…']],
   turn: [['Le couvercle !', 'The lid!'], ['DÉVISSE !', 'UNSCREW!']], freeze: [['Attention…', 'Careful…'], ['SOLEIL !', 'FREEZE!']],
   up: [['COUP DE BOULE !', 'HEADBUTT!'], ['COUP DE BOULE !', 'HEADBUTT!']], upL: [['CROCHET GAUCHE !', 'LEFT HOOK!'], ['CROCHET GAUCHE !', 'LEFT HOOK!']], upR: [['CROCHET DROIT !', 'RIGHT HOOK!'], ['CROCHET DROIT !', 'RIGHT HOOK!']],
   mash: [['FRÉTILLE !!!', 'WIGGLE!!!'], ['FRÉTILLE !!!', 'WIGGLE!!!']], goL: [['À GAUCHE !', 'GO LEFT!'], ['À GAUCHE !', 'GO LEFT!']], goR: [['À DROITE !', 'GO RIGHT!'], ['À DROITE !', 'GO RIGHT!']],
-  blow: [['Il prend son souffle…', 'It takes a deep breath…'], ['TIENS BON !', 'HOLD ON!']],
 };
 /** Who waits at the end of a world: a level of the story may have an Egg like no other. */
-export const hostOf = (w: Pick<World, 'egg'> & { story?: { host?: { n: Bi; say: Bi[] } } }) => w.story?.host ?? EGG_TXT[w.egg];
+export const hostOf = (w: Pick<World, 'egg'> & { story?: { host?: { n: Bi } } }) => w.story?.host ?? EGG_TXT[w.egg];
 /** How to beat the Egg of a world. The very first one never blows. */
 export const howOf = (w: Pick<World, 'egg'> & { story?: { calm: boolean; how?: Bi } }) => (w.story?.how ? bi(w.story.how) : w.story?.calm ? tr('Frétille à fond, et c’est tout.', 'Wiggle like mad, and that is all.') : bi(EGG_TXT[w.egg].how));
 
@@ -137,12 +136,12 @@ export const INSTINCT: Record<Clade, [Bi, Bi]> = {
 
 export const PASS: Bi[] = [
   ['Tu dépasses {n}. Ambiance tendue.', 'You overtake {n}. Things get tense.'], ['{n} découvre sa propre lenteur.', '{n} is discovering the word “slow”.'],
-  ['{n} fait semblant de n’avoir rien vu.', '{n} pretends not to have noticed.'], ['Au revoir, {n}.', 'Goodbye, {n}.'], ['{n} appellera sa mère ce soir.', '{n} will be calling mum tonight.'],
+  ['{n} fait semblant de n’avoir rien vu.', '{n} pretends not to have noticed.'], ['Au revoir, {n}.', 'Goodbye, {n}.'],
 ];
 export const PASSED: Bi[] = [
   ['{n} te passe devant en ricanant.', '{n} slips past, snickering.'], ['{n} te salue de la queue.', '{n} waves a tail at you.'], ['{n} n’a même pas tourné la tête.', '{n} did not even look round.'],
 ];
-export const LEAD: Bi[] = [['Tu es en tête ! Ne regarde pas derrière.', 'You are in the lead! Do not look back.'], ['Premier. Le documentaire parle enfin de toi.', 'First place. The documentary is finally about you.']];
+export const LEAD: Bi[] = [['Tu es en tête ! Ne regarde pas derrière.', 'You are in the lead! Do not look back.'], ["Premier. Le main character, c'est toi.", 'First place. You’re the main character.']];
 
 export const BOT_LINE: Bi[] = [
   ['part comme une fusée, finit comme un pneu', 'starts like a rocket, ends like a flat tyre'], ['a étudié la trajectoire pendant neuf mois', 'has studied the racing line for nine months'], ['confond course et auto-tamponneuse', 'thinks this is bumper cars'],

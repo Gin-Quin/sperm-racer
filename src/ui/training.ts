@@ -1,4 +1,4 @@
-// Training: the warm-up again, a speed run with nothing but wiggling, and the Eggs already met. Nothing to win here but records, and a few nucleotides for a top speed that falls.
+// Training: the warm-up again, a speed run with nothing but wiggling, and the Eggs already beaten. Nothing to win here but records, and a few nucleotides for a top speed that falls.
 import * as audio from '../audio';
 import { coin, head, keepAwake, nav, party, screen, show, stage, toast, ui } from '../app';
 import { beastView } from '../beast/view';
@@ -8,12 +8,14 @@ import { bi, tr } from '../i18n';
 import { Level } from '../level';
 import { KM, makeRacer, Race } from '../race';
 import { hardness } from '../solo';
-import { current, meetEgg, newSeed, persist, save } from '../store';
-import { EGG_TXT } from '../text';
+import { current, newSeed, persist, save } from '../store';
+import { makeStory, playable, STORY } from '../story';
+import { hostOf } from '../text';
 import { blankWorld, EGGS, makeWorld, THEMES, TUNE_OF, type EggKind } from '../world';
 import { unpackGenome } from '../../shared/genes';
 import { icon } from './icons';
 import { backdropRace, mySkin, pauseUi } from './solo';
+import { nameOf } from './story';
 import { tutorial } from './tutorial';
 
 const num = (v: number, d = 0) => tr(v.toFixed(d).replace('.', ','), v.toFixed(d)), kmh = (v: number) => `${num(v)} km/h`, acc = (v: number) => tr(`${num(v)} km/h par seconde`, `${num(v)} km/h per second`);
@@ -30,9 +32,32 @@ export function training() {
       s.km > 0 && [bestOf(s.top, tr(`Record de ${b.name}`, `${b.name}’s record`)), h('p', { class: 'sm center' }, tr('Bats-le pour gagner des nucléotides.', 'Beat it to win nucleotides.'))],
       s.km > 0 && h('dl', { class: 'facts' }, h('dt', null, tr('Accélération max', 'Top acceleration')), h('dd', null, acc(s.acc)), h('dt', null, tr('Au compteur', 'On the clock')), h('dd', null, tr(`${dist(s.km)} pour ${b.name}`, `${dist(s.km)} for ${b.name}`))),
       btn(tr('Frétiller', 'Wiggle'), speed, 's go')),
-    h('div', { class: 'paper' }, h('div', { class: 'row' }, icon('egg', 44), h('div', { class: 'grow' }, h('h3', null, tr('Les Ovules', 'The Eggs')), h('p', { class: 'sm' }, tr('Ceux que tu as déjà rencontrés, en tête-à-tête.', 'The ones you have already met, face to face.')))),
-      h('div', { class: 'players' }, EGGS.map((k) => { const best = save.eggs[k], met = best !== undefined; return h('button', { type: 'button', class: 'player foeline' + (met ? '' : ' off'), onclick: () => { audio.unlock(); if (met) { audio.fx.ui(); return fight(k); } audio.fx.bump(); toast(tr('Pas encore rencontré. Il t’attend au bout d’une piste.', 'Not met yet. It is waiting at the end of a track.')); } },
-        met ? eggView(46, k) : icon('egg', 46), h('span', null, met ? bi(EGG_TXT[k].n) : '???', h('br', null), h('small', { class: 'dim' }, met ? (best ? tr(`Meilleur temps : ${secs(best)}`, `Best time: ${secs(best)}`) : tr('Jamais affronté ici', 'Never fought here')) : tr('Pas encore rencontré', 'Not met yet'))), met && h('em', null, '▶')); })))));
+    h('div', { class: 'paper' }, h('div', { class: 'row' }, icon('egg', 44), h('div', { class: 'grow' }, h('h3', null, tr('Les Ovules', 'The Eggs')), h('p', { class: 'sm' }, tr('Réaffronte les Ovules que tu as vaincus, en tête-à-tête.', 'Face the Eggs you’ve beaten, one on one.')))),
+      h('h4', null, tr('Scénario', 'Story')),
+      h('div', { class: 'players story-eggs' }, STORY.map((c, i) => !c.bonus && !c.bare && playable(i) && foe(i))),
+      h('h4', null, tr('Courses libres', 'Free races')),
+      h('div', { class: 'players free-eggs' }, EGGS.map(foe)))));
+}
+
+type Opponent = EggKind | number;
+/** Each chapter has its own moves and record, even when two Eggs have the same shell. */
+function bestTime(k: Opponent) {
+  if (typeof k !== 'number') return save.eggs[k];
+  const f = save.feats[k], c = STORY[k];
+  return playable(k) && !c.bonus && !c.bare && f?.place > 0 ? f.eggTime ?? 0 : undefined;
+}
+function foe(k: Opponent) {
+  const best = bestTime(k), open = best !== undefined;
+  const egg = typeof k === 'number' ? STORY[k].egg : k, story = typeof k === 'number' ? STORY[k] : undefined;
+  const label = typeof k === 'number' ? nameOf(k) : '';
+  const locked = typeof k === 'number' ? tr(`Termine le niveau ${k + 1}`, `Finish level ${k + 1}`) : tr('À vaincre en course', 'Beat it in a race');
+  const record = best ? tr(`Record ${secs(best)}`, `Best ${secs(best)}`) : '';
+  const detail = [label, record].filter(Boolean).join(' · ') || tr('Jamais affronté ici', 'Never fought here');
+  return h('button', { type: 'button', class: 'player foeline' + (open ? '' : ' off'), onclick: () => {
+    audio.unlock(); if (open) { audio.fx.ui(); return fight(k); } audio.fx.bump(); toast(locked);
+  } }, open ? eggView(46, egg) : icon('egg', 46),
+    h('span', null, open ? bi(hostOf({ egg, story }).n) : '???', h('br', null), h('small', { class: 'dim' }, open ? detail : locked)),
+    open && h('em', null, '▶'));
 }
 
 // ------------------------------------------------------------------ speed
@@ -73,15 +98,17 @@ export function speed() {
 }
 
 // ------------------------------------------------------------------ one Egg, alone
-export function fight(k: EggKind) {
-  audio.unlock(); void keepAwake(true); const b = current()!, world = makeWorld({ seed: newSeed(), diff: Math.min(1, hardness(save.skill, save.runs) * 0.85), egg: k, twist: 'none' }), level = new Level(world), me = makeRacer('me', 'me', b.name, mySkin(), unpackGenome(b.genes));
-  // The last stretch before the Egg is always clear: straight to the point.
-  const race = new Race({ level, racers: [me], emit: stage.handle }); me.y = level.len - 2500; me.x = me.tx = me.px = level.cx(me.y); me.v = 480; me.rush = 0.8; me.drive = 1; race.t = 0.7; race.started = race.stretch = true;
-  stage.begin(race); audio.play(TUNE_OF[world.theme]); show(pauseUi(() => { b.life.wiggles += race.wiggles; persist(); out(); }, tr('Arrêter le combat', 'Stop the fight'))); let end = 0;
+export function fight(k: Opponent) {
+  const was = bestTime(k); if (was === undefined) return;
+  audio.unlock(); void keepAwake(true); const b = current()!, world = typeof k === 'number' ? makeStory(k, newSeed()) : makeWorld({ seed: newSeed(), diff: Math.min(1, hardness(save.skill, save.runs) * 0.85), egg: k, twist: 'none' }), level = new Level(world), me = makeRacer('me', 'me', b.name, mySkin(), unpackGenome(b.genes));
+  const race = new Race({ level, racers: [me], emit: stage.handle }); me.y = level.len;
+  stage.begin(race); audio.play(world.story?.tune ?? TUNE_OF[world.theme]); race.practiceEgg();
+  show(pauseUi(() => { b.life.wiggles += race.wiggles; persist(); out(); }, tr('Arrêter le combat', 'Stop the fight'))); let end = 0;
   stage.onTick = (_, dt) => {
     if (me.fin === null) return; if (!end) { ui.replaceChildren(); stage.banner = tr('Percé !', 'You are in!'); } if ((end += dt) < 2.8) return;
-    const time = me.fin - me.docked, was = save.eggs[k] ?? 0, rec = was > 0 && time < was, wig = num(race.peak, 1); meetEgg(k); if (!was || rec) save.eggs[k] = time; b.life.wiggles += race.wiggles; persist(); done(); audio.play(-1);
-    show(screen('veil center', h('div', { class: 'paper mid center' }, eggView(130, k), h('div', { class: 'big pop' }, secs(time)), h('h3', null, bi(EGG_TXT[k].n)), h('p', null, tr(`Jusqu’à ${wig} frétillements par seconde`, `Up to ${wig} wiggles per second`)), rec ? h('span', { class: 'tag y' }, tr(`Record battu de ${secs(was - time)}`, `Best time beaten by ${secs(was - time)}`)) : was > 0 && h('p', { class: 'sm dim' }, tr(`Meilleur temps : ${secs(was)}`, `Best time: ${secs(was)}`))),
+    const time = me.fin - me.docked, rec = was > 0 && time < was, wig = num(race.peak, 1);
+    if (!was || rec) { if (typeof k === 'number') save.feats[k].eggTime = time; else save.eggs[k] = time; } b.life.wiggles += race.wiggles; persist(); done(); audio.play(-1);
+    show(screen('veil center', h('div', { class: 'paper mid center' }, eggView(130, world.egg), h('div', { class: 'big pop' }, secs(time)), h('h3', null, bi(hostOf(world).n)), h('p', null, tr(`Jusqu’à ${wig} frétillements par seconde`, `Up to ${wig} wiggles per second`)), rec ? h('span', { class: 'tag y' }, tr(`Record battu de ${secs(was - time)}`, `Best time beaten by ${secs(was - time)}`)) : was > 0 && h('p', { class: 'sm dim' }, tr(`Meilleur temps : ${secs(was)}`, `Best time: ${secs(was)}`))),
       btn(tr('Recommencer', 'Again'), () => fight(k), 'go'), h('div', { class: 'row' }, btn(tr('Entraînement', 'Training'), training, 's'), btn(tr('Accueil', 'Home'), nav.home, 's')))); if (rec) party(60);
   };
 }

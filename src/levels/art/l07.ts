@@ -113,7 +113,7 @@ function flare(c: C2, v: View, race: Race): boolean {
 function move(b: Board, race: Race, d: Duel): boolean {
   if (!d.on || !last) return false; const q = d.beat, me = race.me, { k, W, t } = b, [px, py] = project(last, ...(standing(race.level, { ...me, dig: 0.001, slip: 0 }).slice(0, 2) as P)), y = b.H < W * 1.9 ? b.H * 0.665 : stripY(b) + 54 * k /* on a short phone, below everybody: the face has to be seen */, napping = q?.m === 'mash' && q.n === NAP, dark = q?.m === 'mash' && q.n === ECLIPSE, counts = d.phase === 'warn' && (napping || q?.m === 'freeze');
   if (!d.combo.some((s) => s.n === NAP || s.n === ECLIPSE || s.m === 'freeze')) return false;
-  if (d.asks && q?.m === 'turn') lid(b, d, px, py); else if (d.asks && q?.m === 'mash') meter(b, d.count / q.n, px, py, dark ? tr('Personne ne voit !', 'Nobody can see!') : tr('Vite !', 'Quick!'), dark ? '#7a5cff' : '#8ee06a'); else if (q?.m === 'charge') { const full = me.brake >= q.n; meter(b, me.brake / (q.n * 2), px, py, full ? tr('Lâche !', 'Let go!') : tr('Recule…', 'Pull back…'), full ? '#8ee06a' : '#ffb03c', 0.5); } else dial(b, race, px, py);
+  if (d.asks && q?.m === 'turn') lid(b, d, px, py); else if (d.asks && q?.m === 'mash') meter(b, d.count / q.n, px, py, dark ? tr('Personne ne voit !', 'Nobody can see!') : tr('Vite !', 'Quick!'), dark ? '#7a5cff' : '#8ee06a'); else dial(b, race, px, py);
   pimples(b, d); const big = (s: string, f: string, z: number) => b.text(s, W / 2, y, (z + sin(t * 22) * 1.6) * k, { f, w: W - 36 * k });
   if (counts) { const n = min(2, Math.floor((d.t / d.len) * 3)), u = (d.t / d.len) * 3 - n; b.text([tr('UN…', 'ONE…'), tr('DEUX…', 'TWO…'), tr('TROIS…', 'THREE…')][n], W / 2, y, (44 + 12 * n + 30 * max(0, 0.3 - u)) * k, { f: ['#fff', GOLD, '#ffb03c'][n], w: W - 36 * k }); }
   else if (d.asks && q?.m === 'freeze') { big(tr('SOLEIL !', 'SUN!'), '#ff4f6d', 62); b.text(tr('Ne bouge plus !', 'Do not move!'), W / 2, y + 42 * k, 21 * k, {}); }
@@ -155,15 +155,15 @@ export const art: Art = {
       case 'mine:catch': if (me) { f.whirl(); stage.burst(e.x, e.y, 8, [GOLD, '#fff'], 260, 5, 1); } return true;
       case 'mine:soon': f.tick(0.1); return true;
       case 'mine:sling': {
-        if (!me) return true; const n = Number(e.s), q = e.a ?? 0; trail = []; if (q) taught = true; if (q < 1) { f.leap(); return true; } f.shoot(); if (q < 2) { stage.shake = 6; stage.burst(race.me.x, race.me.y, 12, [GOLD, '#fff'], 340, 6, 1); stage.pop(tr('Joli !', 'Nice!'), '#fff'); return true; }
+        if (!me) return true; const n = Number(e.s), q = e.a ?? 0; trail = []; if (q) taught = true; if (q < 1) { f.leap(); return true; } f.shoot(); if (q < 2) { stage.shake = 6; stage.burst(race.me.x, race.me.y, 12, [GOLD, '#fff'], 340, 6, 1); return true; }
         f.perfect(); if (n > 1) f.step(n); stage.shake = 9 + min(8, n * 2); stage.burst(race.me.x, race.me.y, 22 + 5 * min(6, n), [GOLD, '#fff', TEAL], 460 + 40 * min(6, n), 8, 1); stage.pop(n > 1 ? tr(`FRONDE ×${n} !`, `SLING ×${n}!`) : tr('PARFAIT !', 'PERFECT!'), n > 3 ? '#ff9ad0' : GOLD, true); return true;
       }
-      case 'mine:enter': if (e.a === FLOAT) { f.whoosh(); stage.pop(tr('Plus rien ne pèse…', 'Nothing weighs a thing…'), '#c9d8ff', true); } else if (e.a === FALL) { f.leap(); f.gust(1); stage.shake = 16; stage.flashIt('#fff', 0.45); stage.pop(tr('… SAUF TOI !', '… EXCEPT YOU!'), GOLD, true); } else if (e.a === HALL) { f.siren(); } return true;
+      case 'mine:enter': if (e.a === FLOAT) { f.whoosh(); } else if (e.a === FALL) { f.leap(); f.gust(1); stage.shake = 16; stage.flashIt('#fff', 0.45); } else if (e.a === HALL) { f.siren(); } return true;
       case 'mine:tape': f.snap(); f.whoosh(); stage.shake = 8; stage.burst(e.x, e.y, 14, ['#ffce3a', INK], 380, 7, 3); return true;
       case 'mine:grab': if (me) { f.load(); f.thud(); jolt = now; stage.shake = 14; stage.pop(tr('Accroche-toi !', 'Hold on!'), '#fff', true); } return true;
-      case 'mine:hurl': if (me) { trail = []; jolt = now; f.shoot(); f.burst(); if ((e.a ?? 0) > 1) f.perfect(); stage.shake = 26; stage.flashIt('#fff', 0.7); stage.burst(e.x, e.y, 46, [COPPER, GOLD, '#fff'], 760, 10, 1); stage.pop((e.a ?? 0) > 1 ? tr('CATAPULTÉ !!', 'CATAPULTED!!') : tr('LANCÉ !', 'THROWN!'), GOLD, true); } return true;
+      case 'mine:hurl': if (me) { trail = []; jolt = now; f.shoot(); f.burst(); if ((e.a ?? 0) > 1) f.perfect(); stage.shake = 26; stage.flashIt('#fff', 0.7); stage.burst(e.x, e.y, 46, [COPPER, GOLD, '#fff'], 760, 10, 1); } return true;
       case 'mine:pot': { const n = e.a ?? 1; f.bumper(true); stage.burst(e.x, e.y, 5, ['#fff', GOLD], 260, 5, 1); stage.shake = max(stage.shake, min(16, 4 + n * 0.6)); if (n % 5 === 0) f.strike(min(5, n / 5)); return true; }
-      case 'mine:smash': if (me) { f.strike(4); stage.shake = 20; stage.burst(e.x, e.y, 26, [GOLD, '#fff', TEAL], 560, 8, 1); stage.pop(tr('ADIEU, PLANÈTE !', 'SO LONG, PLANET!'), GOLD, true); } return true;
+      case 'mine:smash': if (me) { f.strike(4); stage.shake = 20; stage.burst(e.x, e.y, 26, [GOLD, '#fff', TEAL], 560, 8, 1); } return true;
       case 'mine:eclipse': f.whoosh(); f.flip(); return true;
       case 'mine:dawn': dawn = now; f.flip(); stage.flashIt('#ffe9a0', 0.45); return true;
     }

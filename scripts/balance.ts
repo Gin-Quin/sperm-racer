@@ -79,7 +79,7 @@ export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
     if (race.racers.filter((r) => r.fin !== null).length >= PODIUM && me.fin === null) break;
   }
   const place = me.fin !== null ? race.racers.filter((r) => r.fin !== null && r.fin <= me.fin!).length : 99; let lull = 0; marks.sort((a, b) => a - b); for (let i = 1; i < marks.length; i++) lull = Math.max(lull, marks[i] - marks[i - 1]);
-  return { place, lost: race.lost?.why ?? '', best: race.best, time: race.t, siege: me.dig > 0 ? race.t - me.docked : 0, came: race.racers.filter((r) => r !== me && r.dig > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, slips: count.bosslose ?? 0, combos: count.bosswin ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, coins: race.stunts?.coins ?? 0, count, swaps, lull, marks: marks.length, when, flown: race.flown };
+  return { place, lost: race.lost?.why ?? '', best: race.best, time: race.t, siege: me.docked > 0 ? (when['mine:off'] ?? race.t) - me.docked : 0, came: race.racers.filter((r) => r !== me && r.docked > 0 && r.docked < (me.docked || 1e9)).length + 1, blown: count.swept ?? 0, slips: count.bosslose ?? 0, combos: count.bosswin ?? 0, hits: me.hits, letters: me.letters, top, avg: sum / n, coins: race.stunts?.coins ?? 0, count, swaps, lull, marks: marks.length, when, flown: race.flown };
 }
 const STRONG = ['nuc', 'sequence', 'gene', 'ring', 'strike', 'perfect', 'transe', 'pipe', 'railend', 'rail', 'burst', 'bumper', 'surf', 'shieldgot', 'hit', 'relaunch', 'knock', 'whirl', 'near', 'bounce', 'baby'];
 

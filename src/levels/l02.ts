@@ -15,8 +15,6 @@ export const CABBAGE = 1, SEED = 2, BURROW = 3, SIGN = 4, SQUASH = 5, CAN = 6, C
 export const S_WATER = 0, S_STRING = 1, S_KIDS = 2, S_SEEDS = 3, S_BEAN = 4, S_NAME = 5;
 /** Its zones: the seed bed, the bean, the flight that follows, and the field where one is a giant. */
 export const BED = 1, BEAN = 2, SKY = 3, FEAST = 4;
-/** The move of the last layer: pulling up the root. */
-export const ROOT = 0.62;
 
 const { sin, cos, min, max, abs, PI, hypot } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (f: number) => { const q = clamp(f); return q * q * (3 - 2 * q); };
 
@@ -159,17 +157,17 @@ function lay(t: Tale) {
   t.curve(260, 150, 1700, (g) => { one(g, 'pillar', 0, -560, 180); t.own(FEAST, y0, g.y - 400); flow(g, 92, 0, 1, 0, g.room); mine(g, CLOG, -0.9, 900, 40, 0); }); } t.done();
 }
 
-const pull: Step = { m: 'charge', n: ROOT, t: 3.2, w: 0.8 };
+const buds: Step = { m: 'pop', n: 3, t: 3.4 };
 export const garden: Chapter = {
   name: ['Le Potager de Tante Odile', 'Aunt Odile’s Vegetable Patch'], line: ['Suis la ficelle, pas les limaces.', 'Follow the string, not the slugs.'], news: ['flow', 'rail', 'baby'],
   theme: 10, len: 62900, diff: 0, egg: 'plain', shell: 0.8,
-  host: { n: ['L’Ovule jardinier', 'The Gardener Egg'], say: [['Pas sur mes semis !', 'Not on my seedlings!'], ['Je prends racine.', 'I am putting down roots.'], ['Doucement, ça pousse !', 'Gently, it is growing!'], ['Qui a arrosé le haricot ?', 'Who watered the bean?']] },
-  how: ['Frétille. Et fais ce que dit le jardin.', 'Wiggle. And do as the garden says.'],
+  host: { n: ['L’Ovule jardinier', 'The Gardener Egg'] },
+  how: ['Esquive l’arrosoir et tape les bourgeons.', 'Dodge the watering can and tap the buds.'],
   fight: { first: 1.6, gain: 1, layers: [
     { calm: [1.7, 2.1], combos: [['goL'], ['goR']] },
-    { calm: [1.6, 2], combos: [[{ m: 'pop', n: 3, t: 3.4 }], ['goR', 'goL']] },
-    { calm: [1.3, 1.6], combos: [[pull], ['goL', pull]] },
-  ], words: { goL: ['À GAUCHE !', 'GO LEFT!'], goR: ['À DROITE !', 'GO RIGHT!'], pop: ['LES BOURGEONS !', 'THE BUDS!'], charge: ['TIRE !', 'PULL!'] } },
+    { calm: [1.6, 2], combos: [[buds], ['goR', 'goL']] },
+    { calm: [1.3, 1.6], combos: [['goL', buds], [buds, 'goR']] },
+  ], words: { goL: ['À GAUCHE !', 'GO LEFT!'], goR: ['À DROITE !', 'GO RIGHT!'], pop: ['LES BOURGEONS !', 'THE BUDS!'] } },
   foes: { n: 5, hard: 0, gap: [-1300, 380], wrist: [2, 3.7], tie: 1, pace: 0 },
   poster: 'rail', toys: [], signs: true, lay, act: (race) => new Garden(race),
 };

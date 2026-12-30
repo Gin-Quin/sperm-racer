@@ -7,23 +7,23 @@ import type { Input, Racer } from './race';
 
 /** What the thumb can be asked to do:
  *  `pop` tap the pimples, `beat` tap each ring as it closes, `back` thumb down until the spikes are in, `charge` thumb down, then let go to ram,
- *  `turn` draw circles, `freeze` do not wiggle, `up` `upL` `upR` flick up, up left, up right, `mash` wiggle flat out, `goL` `goR` slide to one side while wiggling, `blow` wiggle fast enough to stand its breath. */
-export type MoveKind = 'pop' | 'beat' | 'back' | 'charge' | 'turn' | 'freeze' | 'up' | 'upL' | 'upR' | 'mash' | 'goL' | 'goR' | 'blow';
-/** One move of a combo. `n`: how much of it (pimples, rings, turns, strokes; seconds for `back`, `freeze`, `blow` and the shortest `charge`). `t`: seconds to answer, `w`: seconds of warning, both worked out from `n` if left out. */
+ *  `turn` draw circles, `freeze` do not wiggle, `up` `upL` `upR` flick up, up left, up right, `mash` wiggle flat out, `goL` `goR` slide to one side while wiggling. */
+export type MoveKind = 'pop' | 'beat' | 'back' | 'charge' | 'turn' | 'freeze' | 'up' | 'upL' | 'upR' | 'mash' | 'goL' | 'goR';
+/** One move of a combo. `n`: how much of it (pimples, rings, turns, strokes; seconds for `back`, `freeze` and the shortest `charge`). `t`: seconds to answer, `w`: seconds of warning, both worked out from `n` if left out. */
 export type Step = MoveKind | readonly [MoveKind, number] | { m: MoveKind; n?: number; t?: number; w?: number };
 /** How the Egg fights as long as one of its three layers holds. */
 export interface Layer {
   /** Seconds of plain wiggling between two combos. */ calm: [number, number];
   /** Played in this order first, then at random, never the same one twice in a row. */ combos: Step[][];
-  /** Below 1, everything goes faster: warnings, time to answer, and time between two moves. */ pace?: number;
+  /** Below 1, warnings and moves speed up. Timed taps keep their rhythm. */ pace?: number;
 }
 export interface Fight { layers: [Layer, Layer, Layer]; /** What a combo is worth, 1 as usual. */ gain?: number; /** Seconds before the first combo. */ first?: number; /** What to shout for a move, instead of the usual words. */ words?: Partial<Record<MoveKind, Bi>> }
 
 /** A pimple to burst, or a ring to tap in time (`at`): where it sits on the screen, from 0 to 1, and when it was hit. */
 export interface Spot { u: number; v: number; hit: number; at?: number }
 export type Phase = 'calm' | 'warn' | 'act';
-/** What the fight needs from the race. `bite` digs by a share of the whole Egg. `in`: who is fighting (by default, whoever is digging). `hold`: strokes per second that stand its breath. */
-export interface Host { me: Racer; racers: Racer[]; hold?: number; bite(r: Racer, a: number): void; ev(k: string, r: Racer | null, a?: number, s?: string): void; in?(r: Racer): boolean }
+/** What the fight needs from the race. `bite` digs by a share of the whole Egg. `in`: who is fighting (by default, whoever is digging). */
+export interface Host { me: Racer; racers: Racer[]; bite(r: Racer, a: number): void; ev(k: string, r: Racer | null, a?: number, s?: string): void; in?(r: Racer): boolean }
 
 /** A good answer, the end of a combo, and each move it had: shares of the Egg. A bad answer: some ground lost, and stars around the head. */
 const GOOD = 0.012, END = 0.028, LOSS = 0.035, POP = 0.008, DAZE = 0.9;
@@ -31,19 +31,20 @@ const GOOD = 0.012, END = 0.028, LOSS = 0.035, POP = 0.008, DAZE = 0.9;
 const OPEN = 1.7, SOFT = 1.6; export const STREAK = [1, 1.15, 1.3, 1.5];
 /** These Eggs take longer than the plain one, since a good part of the fight is not spent wiggling. */
 export const THICK = 1.5;
-/** How long it takes to notice that the Egg has opened its eyes. How far off the beat a tap may land. How far aside is far enough. */
-const BLINK = 0.38, OFF = 0.24, ASIDE = 0.34;
+const BLINK = 0.38, ASIDE = 0.34;
+/** Keep the same rhythm on every layer. The green ring lasts for the whole tap window. */
+export const BEAT_WINDOW = 0.35;
+const FIRST_BEAT = 1.15, BEAT_GAP = 0.8, TAIL = BEAT_WINDOW + 0.05;
 /** How far back racers stand while the spikes are out, and while the lid is on. */
 export const AWAY = 2, LID = 1.1;
 
 /** Usual amount, warning and time to answer, and the shortest warning in the middle of a combo. */
 const USUAL: Record<MoveKind, { n: number; w: number; min: number; t(n: number): number }> = {
-  pop: { n: 2, w: 0.5, min: 0.22, t: (n) => 0.7 + 0.55 * n }, beat: { n: 3, w: 0.4, min: 0.25, t: (n) => 1.1 + 0.52 * (n - 1) },
+  pop: { n: 2, w: 0.5, min: 0.22, t: (n) => 0.7 + 0.55 * n }, beat: { n: 3, w: 1, min: 0.8, t: (n) => FIRST_BEAT + BEAT_GAP * (n - 1) + TAIL },
   back: { n: 0.6, w: 0.95, min: 0.62, t: (n) => n }, charge: { n: 0.5, w: 0.45, min: 0.3, t: () => 2.3 },
   turn: { n: 1.5, w: 0.45, min: 0.28, t: (n) => 1.3 + 0.95 * n }, freeze: { n: 1.1, w: 0.8, min: 0.5, t: (n) => n },
   up: { n: 1, w: 0.4, min: 0.24, t: () => 1 }, upL: { n: 1, w: 0.4, min: 0.24, t: () => 1 }, upR: { n: 1, w: 0.4, min: 0.24, t: () => 1 },
   mash: { n: 8, w: 0.35, min: 0.22, t: (n) => 0.45 + n / 6.2 }, goL: { n: 1, w: 0.4, min: 0.28, t: () => 0.95 }, goR: { n: 1, w: 0.4, min: 0.28, t: () => 0.95 },
-  blow: { n: 1.6, w: 1.1, min: 0.7, t: (n) => n },
 };
 const one = (calm: [number, number], s: (q: number) => Step): Fight => ({ layers: [0, 1, 2].map((q) => ({ calm: [calm[0] - 0.25 * q, calm[1] - 0.25 * q], combos: [[s(q)]] })) as unknown as Fight['layers'], first: 2.6 });
 /** One habit for each kind. The plain Egg only asks for speed, and blows now and then (see `breath` in race.ts). */
@@ -53,8 +54,10 @@ const HABITS: Record<Exclude<EggKind, 'plain'>, Fight> = {
 };
 export interface Beat { m: MoveKind; n: number; t: number; w: number }
 const beatOf = (s: Step, pace: number, first: boolean): Beat => {
-  const q = typeof s === 'string' ? { m: s } : 'm' in s ? s : { m: s[0], n: s[1] }, u = USUAL[q.m], n = q.n ?? u.n, own = q.m === 'back' || q.m === 'freeze' || q.m === 'blow' ? 1 : pace;
-  return { m: q.m, n, t: (('t' in q && q.t) || u.t(n)) * own, w: first ? (('w' in q && q.w) || u.w) * pace : Math.max(u.min, (('w' in q && q.w) || u.w) * 0.6 * pace) };
+  const q = typeof s === 'string' ? { m: s } : 'm' in s ? s : { m: s[0], n: s[1] }, u = USUAL[q.m], n = q.n ?? u.n, speed = q.m === 'beat' ? 1 : pace;
+  const duration = (('t' in q && q.t) || u.t(n)) * (q.m === 'back' || q.m === 'freeze' ? 1 : speed);
+  const warning = (('w' in q && q.w) || u.w) * speed;
+  return { m: q.m, n, t: duration, w: first ? warning : Math.max(u.min, warning * 0.6) };
 };
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
@@ -66,7 +69,7 @@ export class Duel {
   /** Where the player has slid to, from -1 to 1: right now, and evened out. */ side = 0; lean = 0; /** How hard the last ram was, from 0 to 1. */ power = 0;
   /** How the player answered the last attack, and how long ago. */
   result: '' | 'won' | 'lost' = ''; since = 9; /** Which move that was. */ was: MoveKind | null = null;
-  readonly plan: Fight | null; /** One of the usual habits, one move at a time, as opposed to the fight of a level. */ readonly old: boolean; private done = true; private seq = 0; private last = -1; private early = 0; private swept = 0;
+  readonly plan: Fight | null; /** One of the usual habits, one move at a time, as opposed to the fight of a level. */ readonly old: boolean; private done = true; private seq = 0; private last = -1; private early = 0;
   constructor(readonly kind: EggKind, private h: Host, fight?: Fight) { this.plan = fight ?? (kind === 'plain' ? null : HABITS[kind]); this.old = !fight; }
 
   /** The move being announced or asked for. */
@@ -77,8 +80,6 @@ export class Duel {
   get on() { return !!this.plan && this.inside(this.h.me); }
   /** An attack the player still has to answer. */
   get asks() { return this.on && this.phase === 'act' && !this.done; }
-  /** Its breath, for a `blow`: up to 1 as it fills its lungs, down to -1 as it blows. */
-  get wind() { return !this.on || this.move !== 'blow' ? 0 : this.phase === 'warn' ? Math.min(1, this.t / this.len) : -Math.sin(Math.PI * Math.min(1, this.t / this.len) ** 0.7); }
   private get layer() { return this.plan!.layers[this.heat]; }
   /** The player has just arrived: a moment to breathe. */
   reset() { this.go('calm', this.plan?.first ?? 2.2); this.n = this.streak = this.seq = 0; this.last = -1; this.result = ''; this.since = 9; this.combo = []; this.side = this.lean = 0; }
@@ -92,12 +93,11 @@ export class Duel {
     const b = this.combo[this.at];
     if (this.asks) { // the spikes catch whoever is not backing away, or comes back too soon; a ring that closes on nobody is a ring missed
       if (b.m === 'back' && this.t > 0.1 && me.brake <= 0) return this.fail(me);
-      if (b.m === 'beat' && this.spots.some((s) => !s.hit && this.t > s.at! + OFF)) return this.fail(me);
-      if (b.m === 'blow' && me.rate < (this.h.hold ?? 5)) this.swept += dt;
+      if (b.m === 'beat' && this.spots.some((s) => !s.hit && this.t > s.at! + BEAT_WINDOW)) return this.fail(me);
     }
     if (this.t < this.len) return;
     if (this.asks) {
-      const ok = b.m === 'back' || b.m === 'freeze' || (b.m === 'goL' && this.lean < -ASIDE) || (b.m === 'goR' && this.lean > ASIDE) || (b.m === 'blow' && this.swept < 0.45 * b.t);
+      const ok = b.m === 'back' || b.m === 'freeze' || (b.m === 'goL' && this.lean < -ASIDE) || (b.m === 'goR' && this.lean > ASIDE);
       if (ok) return this.pass(me); if (this.old && b.m === 'turn') { this.h.ev('bossoff', me, 0, b.m); this.done = true; return this.rest(); }
       return this.fail(me);
     }
@@ -109,22 +109,31 @@ export class Duel {
     const l = this.layer.combos; let i = this.seq++; if (i >= l.length) { i = Math.floor(Math.random() * l.length); if (i === this.last && l.length > 1) i = (i + 1) % l.length; } this.last = i;
     const pace = this.layer.pace ?? 1; this.combo = l[i].map((s, k) => beatOf(s, pace, k === 0)); this.at = -1; this.result = ''; this.next();
   }
-  private next() { this.at++; const b = this.combo[this.at]; this.spots = []; this.count = this.early = this.swept = 0; this.done = false; this.go('warn', b.w); this.h.ev('bosswarn', this.h.me, this.at, b.m); }
+  private next() { this.at++; const b = this.combo[this.at]; this.spots = []; this.count = this.early = 0; this.done = false; this.go('warn', b.w); this.h.ev('bosswarn', this.h.me, this.at, b.m); }
 
   private attack() {
     const b = this.combo[this.at], q = this.heat; this.n++; this.done = false; this.go('act', b.t * (b.m === 'freeze' ? this.rr(0.86, 1.14) : 1));
-    if (b.m === 'pop') this.scatter(b.n); if (b.m === 'beat') { this.scatter(b.n); const gap = (b.t - 1.1) / Math.max(1, b.n - 1); this.spots.forEach((s, i) => { s.at = 0.75 + i * gap; }); }
+    if (b.m === 'pop' || b.m === 'beat') this.scatter(b.n);
+    if (b.m === 'beat') {
+      const gap = (b.t - FIRST_BEAT - TAIL) / Math.max(1, b.n - 1);
+      this.spots.forEach((s, i) => { s.at = FIRST_BEAT + i * gap; });
+    }
     if (b.m === 'turn') { this.turned = 0; this.need = Math.PI * 2 * b.n; }
     this.h.ev('bossact', this.h.me, this.at, b.m); if (this.at) return;
     // Rivals answer the whole combo in one go: the better ones are rarely caught, and quicker to finish.
-    const all = this.combo.reduce((s, c, i) => s + c.t * (c.m === 'back' || c.m === 'freeze' || c.m === 'blow' ? 1 : 0.7) + (i ? c.w : 0), 0);
+    const all = this.combo.reduce((s, c, i) => s + c.t * (c.m === 'back' || c.m === 'freeze' ? 1 : 0.7) + (i ? c.w : 0), 0);
     for (const r of this.h.racers) if (r.kind === 'bot' && this.inside(r)) {
       const s = r.ai.skill; r.pass = Math.random() < 0.42 + 0.45 * s; r.trial = !this.old ? all * (r.pass ? 1.02 - 0.3 * s : this.rr(0.2, 0.7)) : b.m === 'pop' ? (r.pass ? (2 + q) * (0.62 - 0.28 * s) + 0.3 : this.len) : b.m === 'turn' ? (2 + q) * (1 - 0.35 * s) + 0.4 : r.pass ? this.len + 0.2 + 0.3 * (1 - s) : this.rr(0.12, 0.5);
     }
   }
-  /** Pimples come up anywhere a thumb can reach, never on top of each other. */
+  /** Shuffle the four corners below the face, keeping even the last target within reach. */
   private scatter(n: number) {
-    this.spots = []; for (let i = 0, tries = 0; i < n && tries < 200; tries++) { const u = this.rr(0.16, 0.84), v = this.rr(0.37, 0.79); if (this.spots.some((s) => Math.hypot(s.u - u, (s.v - v) * 2) < 0.34)) continue; this.spots.push({ u, v, hit: 0 }); i++; }
+    const rows = Math.max(2, Math.ceil(n / 2)), cells = Array.from({ length: 2 * rows }, (_, i) => i); this.spots = [];
+    for (let i = 0; i < n; i++) {
+      const [cell] = cells.splice(Math.floor(Math.random() * cells.length), 1);
+      const u = (cell % 2 ? 0.75 : 0.25) + this.rr(-0.04, 0.04), v = 0.63 + 0.22 * Math.floor(cell / 2) / (rows - 1) + this.rr(-0.015, 0.015);
+      this.spots.push({ u, v, hit: 0 });
+    }
   }
 
   /** What the player's thumb is up to, besides wiggling. */
@@ -144,7 +153,7 @@ export class Duel {
       if (this.on && this.spots.every((x) => x.hit)) return this.pass(r);
     }
     if (m === 'beat') for (const p of inp.pokes ?? []) {
-      const i = p < 0 ? this.spots.findIndex((s) => !s.hit) : p, s = this.spots[i]; if (!s || s.hit) continue; if (Math.abs(this.t - s.at!) > OFF) { if (++this.early > b.n) return this.fail(r); continue; }
+      const i = p < 0 ? this.spots.findIndex((s) => !s.hit) : p, s = this.spots[i]; if (!s || s.hit) continue; if (Math.abs(this.t - s.at!) > BEAT_WINDOW) { if (++this.early > b.n) return this.fail(r); continue; }
       s.hit = this.t; this.h.ev('bosspop', r, i); this.h.bite(r, POP); if (this.on && this.spots.every((x) => x.hit)) return this.pass(r);
     }
     if (m === 'turn') { this.turned += inp.turn ?? 0; if (Math.abs(this.turned) >= this.need) this.pass(r); }

@@ -4,7 +4,7 @@ import type { Art } from '../../draw/acts';
 import { BODY, DISPLAY, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
 import { highest, lowest, pipe, put, X, Y, type View } from '../../draw/things';
 import { EGG_OUT } from '../../race';
-import { tr, type Bi, bi } from '../../i18n';
+import { tr } from '../../i18n';
 import { at, type Ent } from '../../level';
 import type { Race } from '../../race';
 import type { Stage } from '../../stage';
@@ -61,8 +61,6 @@ function dancer(c: C2, v: View, x: number, y: number, z: number, k: number, t: n
     portrait(c, k, true, Math.floor(t * 7) + k);
   });
 }
-const SAYS: Bi[] = [['On est en quelle année ?', 'What year is it?'], ['Où est la fête ?', 'Where is the party?'], ['Mon brushing !', 'My hairdo!'], ['Attendez-moi !', 'Wait for me!'], ['C’est mon tour, non ?', 'My turn, is it not?'], ['J’ai dormi, là ?', 'Did I doze off?'], ['Groovy !', 'Groovy!'], ['Et ma cassette ?', 'Where is my tape?']];
-function bubble(c: C2, v: View, x: number, y: number, s: string, a: number) { put(c, v, x, y, 1.15 * Math.max(1, v.fat) * a, -0.03, () => { c.font = `800 18px ${BODY}`; const w = c.measureText(s).width / 2 + 13; new Pen(c, 5, v.boil).shape([[-w, -17], [0, -21], [w, -17], [w, 12], [9, 15], [0, 28], [-7, 15], [-w, 12]], { f: '#fff', lw: 3 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -2); }); }
 
 // ------------------------------------------------------------------ the furniture
 /** A drawer, from the bank to its front: a steel tray, somebody asleep in it, and a label. Everything is drawn as if it came from the left. */
@@ -220,8 +218,6 @@ export const art: Art = {
     const B = bank(race), me = race.me, L = race.level; if (!B?.zones) return; const k = v.W / 400;
     B.tubes.forEach((q) => { if (q.y0 < highest(v) + 80 && q.y1 > lowest(v) - 80) pipe(c, v, L.world.look, q, true); }); B.balls.forEach((_, r) => snowball(c, v, r.x, r.y, t, false)); if (B.snow) snow(c, v, race, B.snow.y, t, true);
     for (const y of places(race)) board(c, v, race, y); if (me.dig > 0) { const a = 0.62; c.save(); c.translate(88 * k, v.H - 74 * k); c.scale(k * a, k * a); panel(c, v, race); c.restore(); }
-    // Whoever is closest has something to say
-    let best = null as null | (typeof B.oldies)[number]; for (const o of B.oldies) if (o.y > me.y + 60 && o.y < me.y + 620 && t - o.born > 0.5 && (!best || o.y < best.y) && o.id % 3 === 0) best = o; if (best && !v.hush) bubble(c, v, clamp(best.x, v.camX - v.W / v.S / 2 + 120, v.camX + v.W / v.S / 2 - 120), best.y + 84, bi(SAYS[(best.id >> 1) % SAYS.length]), smooth((t - best.born - 0.5) * 5));
     const party = B.thaw && !B.snow && me.y < L.len - 9000 ? smooth((t - B.thaw) / 0.7) : B.snow && !B.disco ? 1 - smooth((t - B.snow.t) / 0.6) : B.disco ? smooth((t - B.disco) / 0.7) : 0; if (party > 0.01) ball(c, v, party, B.disco ? v.W - 62 * k : v.W / 2, (B.disco ? 175 : 150) * k * party - 90 * k * (1 - party), 0.72 * k);
   },
   camera(race, q, dt) { // with that much snow behind, one wants to see it coming
@@ -231,23 +227,22 @@ export const art: Art = {
   glove: slam,
   event(e, st: Stage) {
     const f = audio.fx, r = st.race!, me = r.me, mine = e.r === me, close = Math.abs(e.y - me.y) < 900; switch (e.k) {
-      case 'mine:ticket': snd.ding(); st.pop(`N° ${digits(NUMBER)}`, '#ffe45c', true); st.say(tr('Bonjour. On sert le n° 37.', 'Good morning. Now serving no. 37.'), true, true); st.burst(e.x, e.y, 16, ['#ffe45c', PAPER, '#9be8dc'], 420, 9, 1); return true;
+      case 'mine:ticket': snd.ding(); st.burst(e.x, e.y, 16, ['#ffe45c', PAPER, '#9be8dc'], 420, 9, 1); return true;
       case 'mine:note': snd.note(e.a ?? 1, e.s === 'near'); st.burst(me.x, me.y + 20, e.s === 'near' ? 7 : 3, ['#fff', '#ffe45c'], 260, 5, 1); if (e.s === 'near') st.shake = Math.max(st.shake, 4); return true;
       case 'mine:series': snd.series(); st.flashIt('#fff', 0.4); st.shake = Math.max(st.shake, 9); st.burst(me.x, me.y, 26, [LEFT, RIGHT, '#fff', '#ffe45c'], 520, 8, 1); st.pop((e.a ?? 1) > 1 ? tr(`SÉRIE PARFAITE ×${e.a}`, `PERFECT RUN ×${e.a}`) : tr('SÉRIE PARFAITE !', 'PERFECT RUN!'), '#ffe45c', true); return true;
       case 'mine:shove': f.thud(); st.shake = Math.max(st.shake, 7); st.burst(e.x, me.y, 6, ['#fff', ICE], 260, 6); return true;
-      case 'mine:slam': if (!mine) return true; f.door(); f.clack(); st.shake = 16; st.burst(e.x, e.y, 18, [STEEL, '#fff', ICE], 480, 8, 1); st.pop(tr('VLAN ! Fermé.', 'SLAM! Shut.'), '#9be8dc', true); return true;
-      case 'mine:smash': if (close) { f.crash(); f.glass(); if (mine) st.shake = 20; st.burst(e.x, e.y, 30, [STEEL, PAPER, '#ffe45c', ICE], 720, 13, 1); if (mine) st.pop(tr('Désarchivé !', 'Unfiled!'), '#ffe45c'); } return true;
+      case 'mine:slam': if (!mine) return true; f.door(); f.clack(); st.shake = 16; st.burst(e.x, e.y, 18, [STEEL, '#fff', ICE], 480, 8, 1); return true;
+      case 'mine:smash': if (close) { f.crash(); f.glass(); if (mine) st.shake = 20; st.burst(e.x, e.y, 30, [STEEL, PAPER, '#ffe45c', ICE], 720, 13, 1); } return true;
       case 'mine:slick': f.whoosh(); st.burst(me.x, me.y - 20, 8, ['#fff', ICE], 300, 6); return true;
-      case 'mine:hush': audio.hush(true); mem.hush = true; st.pop(tr('CHUT !', 'SHHH!'), '#cfe4ff', true); st.say(tr('Ils dorment depuis 1974.', 'They have been asleep since 1974.'), true, true); return true;
-      case 'mine:thaw': audio.hush(false); mem.hush = false; snd.crack(); f.crash(); snd.funk(); st.shake = 26; st.flashIt('#fff', 0.85); st.pop(tr('LES ANCÊTRES !', 'THE ANCESTORS!'), '#ffe45c', true); st.say(tr('Ils veulent leur course, eux aussi.', 'They want their race too.'), true, true); st.burst(me.x, me.y + 240, 50, [ICE, '#fff', ...NEON], 820, 11, 1); return true;
-      case 'mine:five': snd.five(e.a ?? 1); st.shake = Math.max(st.shake, 6); st.burst(e.x, e.y, 12, NEON, 420, 7, 1); st.pop((e.a ?? 1) > 1 ? tr(`TAPE M’EN ${(e.a ?? 1) * 5} !`, `HIGH ${(e.a ?? 1) * 5}!`) : tr('TAPE M’EN CINQ !', 'HIGH FIVE!'), NEON[(e.a ?? 1) % 4], (e.a ?? 1) > 1); return true;
+      case 'mine:hush': audio.hush(true); mem.hush = true; return true;
+      case 'mine:thaw': audio.hush(false); mem.hush = false; snd.crack(); f.crash(); snd.funk(); st.shake = 26; st.flashIt('#fff', 0.85); st.burst(me.x, me.y + 240, 50, [ICE, '#fff', ...NEON], 820, 11, 1); return true;
+      case 'mine:five': snd.five(e.a ?? 1); st.shake = Math.max(st.shake, 6); st.burst(e.x, e.y, 12, NEON, 420, 7, 1); return true;
       case 'mine:slide': f.siren(); snd.rumble(1); snd.crack(); st.shake = 28; st.flashIt('#fff', 0.7); st.pop(tr('AVALANCHE !', 'AVALANCHE!'), '#8fe3ff', true); return true;
       case 'mine:ball': f.squish(3); f.whoosh(); st.shake = 18; st.flashIt('#fff', 0.8); st.pop(tr('BOULE DE NEIGE !', 'SNOWBALL!'), '#8fe3ff', true); return true;
       case 'mine:unball': if (mine) { f.pop(); f.strike(3); st.shake = 14; st.burst(me.x, me.y, 34, ['#fff', '#dcedfb', ICE], 560, 12, 0); } return true;
-      case 'mine:settled': snd.rumble(0.7); st.say(tr('L’avalanche a pris un ticket. Elle attend.', 'The avalanche took a ticket. It is waiting.'), true, true); return true;
-      case 'mine:disco': snd.crack(); snd.funk(); st.shake = 26; st.flashIt('#ff4fb4', 0.6); st.pop(tr('IL A DÉGELÉ !', 'IT HAS THAWED!'), '#ffe45c', true); st.say(tr('Il était au frais depuis 1978, lui aussi.', 'It had been on ice since 1978, too.'), true, true); return true;
+      case 'mine:settled': snd.rumble(0.7); return true;
+      case 'mine:disco': snd.crack(); snd.funk(); st.shake = 26; st.flashIt('#ff4fb4', 0.6); return true;
       case 'hit': if (mine && e.s === 'drawer') { f.clack(); f.hit(e.a ?? 0); st.shake = 12; st.flashIt('#ff4f6d', 0.35); st.burst(e.x, e.y, 12, [STEEL, '#fff'], 300, 7); st.pop(tr('Le tiroir !', 'Mind the drawer!'), '#ff8fa3'); return true; } return false;
-      case 'finish': if (mine) st.say(tr(`Numéro ${digits(NUMBER)} ? C’est à vous !`, `Number ${digits(NUMBER)}? Your turn!`), true, true); return false;
     }
     return false;
   },

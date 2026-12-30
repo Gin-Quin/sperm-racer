@@ -230,23 +230,52 @@ export const SCENERY: Scenery[] = [
     ],
   },
   // ------------------------------------------------------------ the circuits
-  { // 12 — the flying circus
+  { // 12 — Flagellum Games
     wave: (q) => 15 * Math.abs(Math.sin(q / 30)),
     deco: [
-      (p, a, d) => { p.shape([[-74, 60], [-70, 0], [-34, -24], [0, -78], [34, -24], [70, 0], [74, 60], [0, 64]], flat(a)); for (const x of [-46, 0, 46]) p.poly([[x * 0.1, -70], [x - 11, 58], [x + 11, 58]], flat(d)); p.poly([[0, -80], [0, -98], [26, -89]], flat(d)); },
-      (p, a, d) => { p.blob(0, -14, 66, 66, { s: a, lw: 9 }); for (let i = 0; i < 8; i++) { const q = (i * TAU) / 8; p.line([[0, -14], [Math.cos(q) * 64, -14 + Math.sin(q) * 64]], 4, a); p.blob(Math.cos(q) * 66, -10 + Math.sin(q) * 66, 11, 10, flat(d)); } p.line([[0, -14], [-36, 88]], 8, a); p.line([[0, -14], [36, 88]], 8, a); },
-      (p, a, d) => { p.blob(0, -22, 50, 58, flat(a)); for (const x of [-20, 20]) p.blob(x, -22, 9, 54, flat(d)); p.line([[-22, 32], [-12, 60]], 3, a); p.line([[22, 32], [12, 60]], 3, a); p.poly([[-16, 58], [16, 58], [12, 82], [-12, 82]], flat(d)); },
-      (p, a, d) => { p.blob(0, 62, 30, 30, flat(d)); p.blob(0, 2, 44, 34, flat(a)); p.blob(38, -26, 24, 22, flat(a)); p.line([[56, -20], [72, -8], [68, -46]], 11, a); p.blob(24, -26, 15, 20, flat(d)); for (const x of [-24, -6, 12, 28]) p.line([[x, 26], [x * 0.5, 42]], 12, a); },
+      // Diving tower, with a swimmer already in the air.
+      (p, a, d) => {
+        p.poly([[-64, 46], [-57, -61], [-36, -61], [-32, 46]], flat(a));
+        p.line([[-68, -62], [1, -62]], 11, a); p.line([[-64, -12], [-11, -12]], 9, a);
+        p.line([[6, -80], [25, -58], [50, -72], [52, -32]], 7, a);
+        p.blob(54, -24, 13, 18, { ...flat(a), rot: -0.3 });
+        for (const y of [42, 64]) p.line([[-72, y], [-48, y - 15], [-25, y + 15], [0, y - 15], [24, y + 15], [48, y - 15], [72, y]], 9, d);
+      },
+      // The cup.
+      (p, a, d) => {
+        for (const s of [-1, 1]) p.line([[s * 34, -42], [s * 79, -47], [s * 64, -4], [s * 26, 4]], 10, a);
+        p.line([[0, -6], [0, 49]], 15, a); p.poly([[-40, 65], [-28, 42], [28, 42], [40, 65]], flat(a));
+        p.shape([[-50, -62], [50, -62], [44, -15], [23, 16], [0, 24], [-23, 16], [-44, -15]], flat(a));
+        p.star(0, -24, 24, { ...flat(d), in: 0.53 });
+      },
+      // A flagellum curling into the medal.
+      (p, a, d) => {
+        for (const s of [-1, 1]) p.poly([[s * 14, -78], [s * 57, -78], [s * 20, -8], [-s * 12, -8]], flat(a));
+        p.blob(0, 24, 50, 50, flat(a)); p.blob(0, 24, 38, 38, flat(d));
+        p.line([[10, 15], [5, 37], [-11, 26], [-17, 44]], 6, a);
+        p.blob(10, 12, 10, 14, { ...flat(a), rot: 0.72 });
+      },
+      // Oval grandstand and pennants.
+      (p, a, d) => {
+        for (const x of [-56, 0, 56]) { const y = x ? -58 : -76; p.line([[x, -12], [x, y]], 4, a); p.poly([[x, y], [x + 25, y + 9], [x, y + 18]], flat(a)); }
+        p.shape([[-84, -8], [0, 0], [84, -8], [64, 48], [0, 66], [-64, 48]], flat(a));
+        p.blob(0, -6, 82, 27, flat(a)); p.blob(0, -6, 64, 16, flat(d));
+        for (let i = -2; i <= 2; i++) p.line([[i * 25, 30 - i * i * 2], [i * 23, 45 - i * i * 2]], 7, d);
+      },
     ],
     litter: [
-      (p, a, d) => { for (let i = 0; i < 5; i++) { const x = -20 + n2(i, 41) * 40, y = -20 + n2(i, 42) * 40; for (const [u, v] of [[-4, 0], [4, 0], [0, -5]]) p.blob(x + u, y + v, 5, 5, flat(i % 2 ? a : d)); } },
-      (p, a, d) => { p.star(0, 0, 20, { ...flat(a), n: 5, in: 0.5 }); p.star(18, 20, 8, { ...flat(d), n: 5, in: 0.5 }); },
+      (p, a, d) => { for (const [x, y, r] of [[-12, 12, 11], [10, -5, 8], [-5, -20, 4]]) { p.blob(x, y, r, r, { s: a, lw: 3 }); p.dot(x - r * 0.35, y - r * 0.3, r * 0.32, d); } },
+      (p, _a, d) => { for (const y of [-7, 7]) p.line([[-25, y], [-14, y - 9], [0, y + 9], [14, y - 9], [25, y]], 4, d); },
     ],
-    locals: [
-      (p) => { for (const s of [-1, 1]) p.blob(s * 16, -2, 9, 11, { f: '#ff6a3c', lw: 2.4 }); p.blob(0, 6, 17, 19, { f: '#fff0e0', lw: 2.6 }); eyesOn(p, 0, 0, 6); p.blob(0, 8, 5, 5, { f: '#ff3d4f', lw: 2 }); smile(p, 0, 16, 7); p.poly([[-9, -13], [9, -13], [1, -33]], { f: '#3f58e0', lw: 2.4 }); p.dot(1, -33, 4, '#ffc93c'); },
-      (p) => { p.shape([[-14, 26], [-13, 0], [-4, -14], [8, -12], [12, 4], [14, 26]], { f: '#6d7fae', lw: 2.6 }); eyesOn(p, 1, -3, 5, 3); p.dot(2, 4, 3); p.line([[4, 5], [14, 3]], 1.8); p.blob(4, -26, 11, 11, { f: '#ff5d6c', lw: 2.4 }); p.line([[-6, -28], [4, -24], [14, -28]], 2.2, '#fff'); },
-      (p) => { p.star(0, 2, 27, { f: '#d9822b', n: 12, in: 0.76, lw: 2.6 }); p.blob(0, 3, 16, 16, { f: '#ffd27a', lw: 2.4 }); eyesOn(p, 0, -1, 6); p.poly([[-4, 6], [4, 6], [0, 10]], { f: INK, lw: 1.4 }); smile(p, -4, 11, 4, 1.8); smile(p, 4, 11, 4, 1.8); },
-    ],
+    locals: ['#ffce37', '#60ebbd', '#ff96b9'].map((cap, i) => (p: Pen) => {
+      p.limb([[0, 8], [5, 23], [-12, 20], [-8, 33]], 3.5, '#fff', 1.8);
+      p.blob(0, -3, 16, 18, { f: '#fffaf0', lw: 2.8 });
+      p.shape([[-17, -8], [-13, -22], [2, -25], [14, -20], [17, -8], [0, -10]], { f: cap, lw: 2.6 });
+      if (i === 0) { p.line([[-19, 13], [-30, -30]], 3); p.poly([[-30, -29], [-4, -26], [-25, -15]], { f: cap, lw: 2.2 }); }
+      if (i === 1) { p.limb([[-16, -3], [16, -3]], 3, cap, 1.7); for (const s of [-1, 1]) p.blob(s * 6, -3, 6, 6, { f: '#60dfff', lw: 2.2 }); }
+      eyesOn(p, 0, -3, 6, 4);
+      if (i === 2) p.blob(0, 7, 4, 4, { f: '#f47082', lw: 2 }); else smile(p, 0, 6, 5);
+    }),
   },
   { // 13 — the tubes
     wave: (q) => 11 * Math.abs(Math.sin(q / 40)) + 3 * Math.sin(q / 97),
@@ -291,40 +320,123 @@ export const SCENERY: Scenery[] = [
       (p) => { p.poly([[-23, -27], [23, -29], [23, 3], [-23, 5]], { f: '#ffe45c', lw: 2.6 }); p.line([[0, 5], [0, 32]], 3.4); p.blob(0, -12, 13, 11, { f: '#e9e2ff', lw: 2 }); p.poly([[-10, -15], [10, -15], [7, -5], [-7, -5]], { f: '#2c1763', lw: 1.6 }); for (const x of [-6, 0, 6]) p.poly([[x - 3, -15], [x + 3, -15], [x, -10]], { f: '#fff', lw: 1 }); },
     ],
   },
-  { // 15 — the drum machine
-    wave: (q) => 4 + 9 * n2(Math.floor(q / 26), 61),
+  { // 15 — a microscopic dance floor
+    wave: (q) => 4 + 8 * Math.abs(Math.sin(q / 28)) + 2 * Math.sin(q / 12),
     deco: [
-      (p, a, d) => { p.poly([[-40, -92], [40, -92], [40, 92], [-40, 92]], flat(a)); for (const [y, r] of [[-60, 20], [-4, 30], [56, 26]]) { p.blob(0, y, r, r, flat(d)); p.blob(0, y, r * 0.42, r * 0.42, flat(a)); } },
-      (p, a, d) => { p.blob(0, 0, 72, 72, flat(a)); for (const r of [58, 46, 34]) p.blob(0, 0, r, r, { s: d, lw: 2 }); p.blob(0, 0, 20, 20, flat(d)); p.dot(0, 0, 4, a); },
-      (p, a, d) => { p.line([[0, -98], [0, -52]], 4, a); p.blob(0, 0, 52, 52, flat(a)); for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (Math.hypot(i, j) < 3.3 && n2(i * 9 + j, 63) < 0.45) p.c.fillStyle = d, p.c.fillRect(i * 14 - 5, j * 14 - 5, 10, 10); },
-      (p, a, d) => { for (let i = 0; i < 6; i++) { const n = 2 + Math.floor(n2(i, 64) * 7); for (let j = 0; j < n; j++) p.c.fillStyle = j > 5 ? d : a, p.c.fillRect(-70 + i * 24, 80 - j * 19, 18, 13); } },
+      // A chemical signal at the fork of a receptor.
+      (p, a, d) => {
+        p.blob(0, 40, 62, 47, flat(a)); p.blob(7, 45, 28, 22, flat(d)); p.dot(15, 41, 9, a);
+        for (const s of [-1, 1]) {
+          p.line([[s * 34, 3], [s * 44, -13]], 10, a);
+          p.line([[0, 5], [0, -21], [s * 20, -35], [s * 20, -48]], 11, a);
+          p.line([[0, -49], [s * 21, -71]], 6, d); p.dot(s * 21, -71, 9, d);
+        }
+        p.dot(0, -49, 13, d); p.dot(-31, 32, 7, d); p.dot(-21, 21, 4, d);
+      },
+      // A disco ball for a nucleus.
+      (p, a, d) => {
+        p.blob(0, 0, 70, 65, { s: a, lw: 7, w: 0.1 }); p.blob(0, 0, 47, 47, flat(a));
+        for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i * i + j * j <= 5 && (i + j) % 2) {
+          p.c.fillStyle = d; p.c.fillRect(i * 16 - 6, j * 16 - 6, 12, 12);
+        }
+        for (const [x, y, r] of [[-43, -45, 19], [52, 29, 13], [22, -58, 9]]) p.star(x, y, r, { ...flat(d), n: 4, in: 0.32 });
+      },
+      (p, a, d) => {
+        p.line([[-56, -42], [-14, 0]], 11, a); p.line([[-14, 0], [45, -24]], 11, a); p.line([[-14, 0], [-4, 58]], 11, a);
+        for (const [x, y, r] of [[-56, -42, 18], [-14, 0, 29], [45, -24, 21], [-4, 58, 16]]) {
+          p.blob(x, y, r, r, flat(a)); p.dot(x - r * 0.3, y - r * 0.3, r * 0.34, d);
+        }
+      },
+      (p, a, d) => {
+        p.blob(0, 0, 60, 53, flat(a));
+        p.paint(p.edges([[-74, 0], [-34, 0], [-24, -13], [-15, 9], [-3, -33], [8, 29], [18, -9], [25, 0], [74, 0]], false), { s: d, lw: 6 });
+        p.dot(-74, 0, 7, d); p.dot(74, 0, 7, d);
+      },
     ],
     litter: [
-      (p, a) => { p.blob(-8, 14, 8, 6, flat(a)); p.line([[-1, 13], [-1, -18]], 3.4, a); p.line([[-1, -18], [13, -12]], 5, a); },
+      (p, a, d) => { p.line([[-20, -12], [0, 8]], 5, a); p.line([[0, 8], [19, -12]], 5, a); p.dot(-20, -12, 6, a); p.dot(19, -12, 6, a); p.dot(0, 8, 10, d); },
       (p, a, d) => { p.star(0, 0, 17, { ...flat(a), n: 4, in: 0.32 }); p.star(18, -16, 8, { ...flat(d), n: 4, in: 0.32 }); },
     ],
-    locals: [
-      (p) => { p.blob(0, 6, 17, 18, { f: '#3ff0ff', lw: 2.6 }); p.line([[-18, 4], [-14, -16], [0, -21], [14, -16], [18, 4]], 4.4); for (const s of [-1, 1]) p.blob(s * 18, 5, 6, 9, { f: '#ff3d8f', lw: 2.4 }); p.line([[-9, 2], [-5, -1], [-1, 2]], 2.4); p.line([[1, 2], [5, -1], [9, 2]], 2.4); p.blob(0, 13, 5, 4, { f: '#7a1f5d', lw: 1.8 }); },
-      (p) => { for (const s of [-1, 1]) p.poly([[s * 5, -8], [s * 17, -24], [s * 18, -2]], { f: '#ffe14a', lw: 2.4 }); p.blob(0, 6, 19, 17, { f: '#ffe14a', lw: 2.6 }); p.poly([[-17, -2], [17, -2], [14, 8], [3, 8], [0, 3], [-3, 8], [-14, 8]], { f: INK, lw: 2 }); p.line([[-10, 1], [-6, 5]], 2, '#fff'); smile(p, 0, 13, 5, 2); },
-      (p) => { p.shape([[-11, -28], [11, -28], [12, 4], [26, 14], [22, 27], [-4, 26], [-13, 10]], { f: '#b99aff', lw: 2.6 }); p.line([[-11, -20], [11, -20]], 4, '#ff3d8f'); p.line([[-11, -12], [11, -12]], 4, '#fff'); eyesOn(p, 0, -1, 5, 3.2); smile(p, 1, 8, 5, 2); },
-    ],
+    locals: ['#57f6da', '#ffdb62', '#ff90e5'].map((f, k) => (p: Pen) => {
+      for (const s of [-1, 1]) {
+        const up = k === 0 || (k === 1 ? s < 0 : s > 0);
+        p.limb([[s * 14, 8], [s * 26, up ? 3 : 15], [s * 27, up ? -10 : 10]], 5, f, 2);
+      }
+      p.blob(0, 6, 19, 20, { f, lw: 2.8, w: 0.12 }); p.blob(0, 7, 13, 12, flat('#ffffff60'));
+      p.dot(-11, 18, 2.3, '#fff'); p.dot(-6, 21, 1.5, '#fff');
+      if (k === 0) {
+        p.line([[-20, 2], [-18, -17], [0, -23], [18, -17], [20, 2]], 4);
+        for (const s of [-1, 1]) { p.blob(s * 18, 4, 5, 8, { f: '#ff72cd', lw: 2.2 }); p.line([[s * 3, 4], [s * 7, -1], [s * 10, 4]], 2.4); }
+        p.blob(0, 11, 4, 4, { f: '#8a306e', lw: 2 });
+      } else if (k === 1) {
+        p.limb([[-10, -23], [0, -10], [10, -23]], 5, f, 2); p.blob(0, -25, 5, 5, { f: '#ff72cd', lw: 2 });
+        eyesOn(p, 0, 3, 6, 4.5); smile(p, 0, 12, 6);
+      } else {
+        p.poly([[-16, 0], [16, -2], [13, 8], [4, 9], [0, 4], [-4, 9], [-13, 9]], { f: INK, lw: 2 });
+        p.line([[-11, 2], [-7, 6]], 2, '#fff'); smile(p, 0, 13, 5);
+        p.star(12, -14, 10, { f: '#ffeb78', n: 4, lw: 2 });
+      }
+    }),
   },
-  { // 16 — the hall of mirrors
-    wave: (q) => 13 * Math.abs(2 * frac(q / 62) - 1),
+  { // 16 — cloning lab
+    wave: (q) => 4 + 8 * Math.pow(Math.cos(q / 40), 6),
     deco: [
-      (p, a, d) => { p.blob(0, -8, 52, 74, flat(a)); p.blob(0, -8, 38, 60, flat(d)); p.line([[-18, 6], [14, -44]], 6, a); p.line([[-6, 16], [22, -28]], 4, a); p.star(0, -86, 13, { ...flat(a), n: 5, in: 0.5 }); },
-      (p, a, d) => { p.line([[0, -98], [0, -40]], 5, a); p.line([[-60, -30], [-34, 4], [0, 12], [34, 4], [60, -30]], 8, a); for (const x of [-60, -30, 0, 30, 60]) { const y = Math.abs(x) > 50 ? -34 : Math.abs(x) > 20 ? 0 : 10; p.poly([[x - 6, y + 14], [x + 6, y + 14], [x, y + 42]], flat(d)); p.line([[x, y], [x, y - 20]], 6, d); } },
-      (p, a, d) => { p.poly([[0, 70], [-58, -14], [-34, -52], [34, -52], [58, -14]], flat(a)); p.poly([[0, 70], [-20, -14], [0, -52], [20, -14]], flat(d)); },
-      (p, a, d) => { for (const [x, h] of [[-52, 90], [-26, 140], [2, 104], [28, 160], [54, 80]]) p.poly([[x - 14, -96], [x + 14, -96], [x, -96 + h]], flat(h > 120 ? d : a)); },
+      (p, a, d) => { // Two incubation tanks on the same feed
+        p.line([[-36, -44], [-36, -82], [36, -82], [36, -44]], 10, a);
+        for (const x of [-36, 36]) {
+          p.line([[x, -32], [x, 38]], 60, a);
+          p.line([[x, -32], [x, 38]], 45, d);
+          for (const y of [-51, 56]) p.line([[x - 26, y], [x + 26, y]], 15, a);
+          p.blob(x, -10, 12, 15, flat(a)); p.line([[x, 2], [x + 11, 12], [x - 9, 24], [x, 37]], 5, a);
+          p.dot(x - 9, -31, 4, a); p.dot(x + 13, 14, 3, a);
+        }
+      },
+      (p, a, d) => { // DNA
+        const strand: P[] = [];
+        for (let i = -10; i <= 10; i++) {
+          const y = i * 8, x = 33 * Math.sin(i * Math.PI / 5);
+          strand.push([x, y]); if (i % 5) p.line([[-x, y], [x, y]], 4, a);
+        }
+        p.line(strand, 11, a); p.line(strand.map(([x, y]) => [-x, y]), 9, d);
+      },
+      (p, a, d) => {
+        p.shape([[-20, -48], [-20, -8], [-72, 66], [-42, 72], [42, 72], [72, 66], [20, -8], [20, -48]], flat(a));
+        p.line([[-23, -45], [23, -45]], 13, a);
+        p.poly([[-23, 16], [25, 16], [50, 58], [-50, 58]], flat(d));
+        for (const [x, y, r] of [[-5, -12, 7], [9, 1, 5], [2, -62, 8], [-12, -84, 6]]) p.dot(x, y, r, d);
+      },
+      (p, a, d) => { // One membrane, two nuclei
+        p.shape([[-76, 15], [-66, -32], [-31, -42], [-3, -23], [32, -53], [70, -44], [76, 3], [53, 26], [13, 17], [-19, 52], [-58, 52]], flat(a));
+        for (const [x, y] of [[-36, 8], [39, -15]]) {
+          p.blob(x, y, 19, 20, flat(d)); p.dot(x - 5, y + 4, 7, a); p.dot(x + 14, y - 20, 4, d);
+        }
+      },
     ],
     litter: [
-      (p, a, d) => { p.poly([[-22, 8], [-4, -20], [2, 10]], flat(a)); p.poly([[8, 16], [22, -8], [26, 14]], flat(d)); p.poly([[-10, 24], [2, 16], [4, 28]], flat(a)); },
-      (p, a) => { for (let i = 0; i < 3; i++) { const q = (i * Math.PI) / 3, x = Math.cos(q) * 22, y = Math.sin(q) * 22; p.line([[-x, -y], [x, y]], 3.4, a); for (const s of [-1, 1]) p.line([[s * x * 0.6 - y * 0.25, s * y * 0.6 + x * 0.25], [s * x * 0.5, s * y * 0.5], [s * x * 0.6 + y * 0.25, s * y * 0.6 - x * 0.25]], 2.6, a); } },
+      (p, a, d) => { for (const x of [-12, 12]) { p.blob(x, 0, 12, 15, { s: a, lw: 4 }); p.dot(x, -2, 6, d); } },
+      (p, a, d) => { for (const x of [-11, 11]) for (const s of [-1, 1]) p.line([[x - s * 7, -13], [x, -6], [x, 6], [x + s * 7, 13]], 7, x < 0 ? a : d); },
     ],
     locals: [
-      (p) => { p.blob(0, 5, 18, 22, { f: '#2f3566', lw: 2.6 }); p.blob(0, 9, 11, 15, { f: '#fff', lw: 1.6 }); eyesOn(p, 0, -5, 5, 3.2); p.poly([[-5, 1], [5, 1], [0, 7]], { f: '#ffb52e', lw: 1.8 }); p.poly([[0, 13], [-8, 9], [-8, 18]], { f: '#ff4f86', lw: 1.8 }); p.poly([[0, 13], [8, 9], [8, 18]], { f: '#ff4f86', lw: 1.8 }); },
-      (p) => { p.shape([[-17, 26], [-18, -6], [0, -24], [18, -6], [17, 26], [9, 19], [0, 27], [-9, 19]], { f: '#ffffff', lw: 2.6, a: 0.85 }); p.dot(-6, -4, 3.4); p.dot(6, -4, 3.4); p.blob(0, 6, 4, 5, { f: INK, lw: 1 }); },
-      (p) => { p.blob(-8, 8, 14, 16, { f: '#ffcf9f', lw: 2.6 }); p.poly([[-22, -8], [-20, -24], [-13, -14], [-8, -27], [-3, -14], [4, -24], [6, -8]], { f: '#ffd45c', lw: 2.4 }); p.line([[-10, 5], [-5, 7]], 2.4); p.line([[-8, 16], [1, 14], [4, 16], [1, 18]], 2.4, '#e0305a'); p.blob(20, 4, 9, 15, { f: '#d6f4ff', lw: 2.8 }); p.line([[20, 19], [20, 32]], 4); },
+      (p) => { // A cell behind safety goggles
+        p.blob(-4, 4, 21, 21, { f: '#ffcb57', lw: 3 }); p.line([[-24, -2], [16, -2]], 6);
+        for (const x of [-13, 4]) { p.blob(x, -2, 9, 10, { f: '#cbfff4', lw: 2.8 }); p.dot(x + 2, -1, 3); }
+        p.blob(-4, 13, 4, 3, { f: INK, lw: 1.6 });
+        p.limb([[16, 15], [25, -9]], 10, '#fff', 2.6); p.line([[16, 15], [20, 5]], 9, '#9d69f9');
+        p.limb([[19, -13], [31, -9]], 3, '#fff', 2); p.dot(22, -21, 3.5, '#be95ff'); p.dot(29, -29, 2.6, '#be95ff');
+      },
+      (p) => {
+        p.limb([[0, -12], [0, 12]], 39, '#79efd5', 3);
+        for (const y of [-24, 24]) p.limb([[-18, y], [18, y]], 10, '#536696', 2.5);
+        for (const x of [-8, 8]) {
+          p.line([[x, 2], [x + 5, 6], [x - 4, 11], [x, 15]], 2.2); p.blob(x, -4, 7, 8, { f: '#fff9df', lw: 2 });
+          p.dot(x - 2, -4, 1.3); p.dot(x + 2, -4, 1.3);
+        }
+        p.line([[-15, -16], [-15, -10]], 3, '#fff'); p.dot(-14, 24, 2.5, '#7dffe0');
+      },
+      (p) => {
+        p.shape([[-30, 2], [-26, -18], [-12, -23], [0, -11], [12, -23], [26, -18], [30, 2], [24, 18], [11, 22], [0, 14], [-11, 22], [-24, 18]], { f: '#e0abff', lw: 2.8 });
+        for (const x of [-14, 14]) { eyesOn(p, x, -4, 4.5, 3.6); smile(p, x, 6, 4); p.dot(x - 6, 10, 2.2, '#ac6dd4'); }
+      },
     ],
   },
   { // 17 — Josiane’s lymph node, level 9 of the story: rows of round chambers, and the cells that work there

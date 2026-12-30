@@ -70,6 +70,21 @@ input { font: 700 19px var(--body); color: var(--ink); background: #fff; border:
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .latin { font-style: italic; opacity: .8; } .tag.t { background: var(--teal); }
 .stars { color: #8a7aa8; letter-spacing: .02em; white-space: nowrap; } .stars.r2 { color: #2f6fd0; } .stars.r3 { color: #c8328c; } h3 .stars { font-size: 15px; vertical-align: 2px; }
 
+[data-motif="stadium"] { --tint: #91e2ff; }
+[data-motif="pulse"] { --tint: #ffa2cc; }
+[data-motif="lab"] { --tint: #83eed4; }
+.trip[data-motif] .tag { background: var(--tint); }
+.screen.intro[data-motif] { padding-top: calc(min(22cqw, 98px) + var(--sat)); }
+.intro[data-motif] .paper { display: grid; align-items: center; grid-template-columns: auto 1fr; gap: 5px 10px; padding: 9px 13px; }
+.intro[data-motif] h2 { font-size: min(6cqw, 30px); }
+.intro[data-motif="stadium"] h2 { font-size: min(5.1cqw, 28px); }
+.intro[data-motif] :is(.tag, p) { grid-column: 1 / -1; }
+.intro[data-motif] .tag { padding: 1px 5px; font-size: 12px; }
+@container (max-height: 700px) {
+  .intro[data-motif] .paper { padding: 6px 9px; gap: 3px 8px; }
+  .intro[data-motif] canvas { width: 38px !important; }
+}
+.intro[data-motif] p { background: var(--tint); padding: 3px 4px; border-radius: 12px; font-weight: 800; }
 .screen.center > .btn, .screen.center > .row, .screen.center > .paper { align-self: stretch; }
 
 /* Glass cases and nameplates */

@@ -171,13 +171,13 @@ const up = (t = 1.25): Step => ({ m: 'up', t, w: 0.55 }), dodge = (m: 'goL' | 'g
 export const snack: Chapter = {
   name: ['Le Goûter à Ressorts', 'The Bouncy Snack'], line: ['Même le flan rebondit.', 'Even the custard bounces.'], news: ['bubble', 'bumper', 'tramp'],
   theme: 6, len: 67900, diff: 0, egg: 'plain', shell: 1.04, calm: true,
-  host: { n: ['L’Ovule gourmand', 'The Greedy Egg'], say: [['J’ai encore faim !', 'Still hungry!'], ['Y’a du rab ?', 'Any seconds?'], ['Une toute petite part…', 'Just a tiny slice…'], ['C’est moi, la bosse, là ?', 'Is that bump me?'], ['Boing.', 'Boing.']] },
+  host: { n: ['L’Ovule gourmand', 'The Greedy Egg'] },
   how: ['Il saute : fais-le rebondir !', 'It jumps: bounce it back!'],
   fight: { first: 1.5, gain: 1, layers: [
     { calm: [1.7, 2.2], combos: [['up', up()], [dodge('goL'), up()], [dodge('goR'), up()]] },
     { calm: [1.5, 2], combos: [[up(), up()], [dodge('goL'), dodge('goR'), up()], [['mash', 6], up()]] },
-    { calm: [1.3, 1.8], combos: [['freeze', up()], [up(), up(), up(1.4)], [dodge('goR'), ['mash', 6], up()]] },
-  ], words: { up: ['BOING !', 'BOING!'], goL: ['UNE CUILLÈRE !', 'SPOON!'], goR: ['UNE CUILLÈRE !', 'SPOON!'], mash: ['CHATOUILLE-LE !', 'TICKLE IT!'], freeze: ['SOURIEZ !', 'SAY CHEESE!'] } },
+    { calm: [1.3, 1.8], combos: [[dodge('goL'), ['mash', 7], up()], [up(), up(), up(1.4)], [dodge('goR'), ['mash', 6], up()]] },
+  ], words: { goL: ['À GAUCHE !', 'GO LEFT!'], goR: ['À DROITE !', 'GO RIGHT!'], mash: ['FRÉTILLE !', 'WIGGLE!'] } },
   foes: { n: 7, hard: 0.05, gap: [-1100, 500], wrist: [2.6, 5.2], tie: 1, pace: 0 },
   poster: 'tramp', toys: [...SOFT, 'bumps', 'suds'], signs: true, lay, act: (race) => new Snack(race),
 };

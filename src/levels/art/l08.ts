@@ -2,7 +2,7 @@
 import * as audio from '../../audio';
 import type { Duel } from '../../boss';
 import type { Art } from '../../draw/acts';
-import { BODY, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
+import { INK, Pen, sprite, type C2, type P } from '../../draw/ink';
 import { dial, meter, pimples, shout, sign, streak, stripY, type Board } from '../../draw/siege';
 import { eyesOn } from '../../draw/themes';
 import { highest, lowest, project, put, X, Y, type View } from '../../draw/things';
@@ -14,18 +14,12 @@ import { ahead, ALLEY, BACK, CARPET, gapSide, HOME, JAM, QUEEN, SHIFT, special, 
 
 const GOLD = '#ffd45c', CREAM = '#fff6e6', VIOLET = '#8a5fd0', PINK = '#ff7dab', GREEN = '#8ee06a';
 const rush = (race: Race) => race.act as Rush;
-/** What people say when somebody squeezes past, and when somebody lands on their head. */
-const OH: Bi[] = [['Hé ho !', 'Oi!'], ['Pardon ?!', 'Excuse me?!'], ['La file !', 'The queue!'], ['Mes orteils !', 'My toes!'], ['Quel culot !', 'The cheek!'], ['Oh !', 'Oh!'], ['Ça chatouille !', 'That tickles!'], ['Encore toi ?', 'You again?']];
-const HEADS: Bi[] = [['MA TÊTE !', 'MY HEAD!'], ['AÏE !', 'OUCH!'], ['MON CHAPEAU !', 'MY HAT!']];
 /** The Queen’s fanfare, one trumpet after the other. */
 const FANFARE = [67, 67, 67, 72, 67, 72, 76, 72, 76, 79, 76, 79, 84, 88];
-interface Said { x: number; y: number; t: number; s: Bi; big: number }
-/** Hats in the air, whoever got squashed on the lens, and what is being said. */
+/** Hats in the air and whoever got squashed on the lens. */
 interface Hat { x: number; y: number; vx: number; t: number; k: number }
-let owner: Race | null = null, said: Said[] = [], hats: Hat[] = [], lens = { t: -9, k: 0 }, last: View | null = null, count = { n: 0, t: -9 }, turned = -9, mute = -9;
-const fresh = (race: Race) => { if (owner === race) return; owner = race; said = []; hats = []; lens = { t: -9, k: 0 }; count = { n: 0, t: -9 }; turned = mute = -9; };
-const say = (x: number, y: number, t: number, s: Bi, big = 1) => { said = said.filter((q) => t - q.t < 1.1).slice(-2); said.push({ x, y, t, s, big }); };
-const pick = <T>(l: T[]) => l[Math.floor(Math.random() * l.length)];
+let owner: Race | null = null, hats: Hat[] = [], lens = { t: -9, k: 0 }, last: View | null = null, count = { n: 0, t: -9 }, turned = -9;
+const fresh = (race: Race) => { if (owner === race) return; owner = race; hats = []; lens = { t: -9, k: 0 }; count = { n: 0, t: -9 }; turned = -9; };
 
 // ------------------------------------------------------------------ on the floor
 /** A shape painted across the track between two heights, `a0` to `a1` being shares of its width. */
@@ -174,42 +168,36 @@ export const art: Art = {
   coy, floor, thing, move,
   under(c, v, race, t) { fresh(race); last = v; squeeze(c, v, race, t); uniform(c, v, race); },
   over(c, v, race, t) {
-    const me = race.me, L = race.level, A = rush(race); washing(c, v, race, t);
+    const me = race.me, A = rush(race); washing(c, v, race, t);
     // Hats that lost their owner
     hats = hats.filter((h) => t - h.t < 0.9 && t >= h.t); for (const h of hats) { const q = (t - h.t) / 0.9; put(c, v, h.x + h.vx * q, h.y + 520 * q + Math.sin(q * 3.14) * 60, 1.2 + Math.sin(q * 3.14) * 0.8, q * 13 * Math.sign(h.vx), () => sprite(c, 'l08hat' + h.k, 60, 50, 0, (p) => { p.shape([[-20, 14], [-15, -10], [0, -20], [15, -10], [20, 14], [0, 8]], { f: ['#4fc9b0', '#ff9a4a', '#5a6be8', VIOLET][h.k], lw: 3.4 }); p.blob(0, -20, 6, 6, { f: '#fff', lw: 2.6 }); })); }
-    // What people think of all this
-    for (const s of said) { const age = t - s.t; if (age < 0 || age > 1.1) continue; const w = bi(s.s), z = Math.min(1, age * 9) * Math.min(1, (1.1 - age) * 6) * Math.max(1, v.fat) * s.big; if (z <= 0.02) continue; const lim = v.W / 2 / v.S - 70, x = Math.max(v.camX - lim, Math.min(v.camX + lim, s.x)); put(c, v, x, s.y + 62, z, 0, () => { c.font = `800 18px ${BODY}`; const q = c.measureText(w).width / 2 + 12; new Pen(c, 5, v.boil).shape([[-q, -16], [0, -20], [q, -16], [q, 12], [9, 15], [0, 27], [-7, 15], [-q, 12]], { f: '#fffaf0', lw: 3 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w, 0, -2); }); }
     // One more, and one more: right next to the head, never in the way
     const up = !!me.hop && A.backs > 1, tally = up ? A.backs : A.chain; if (tally > 1 && me.dig <= 0) { const n = tally, age = t - count.t, z = (1 + Math.max(0, 0.16 - age) * 4) * (0.9 + Math.min(10, n) * 0.05) * v.fat, col = n > 9 ? '#ff7dab' : n > 4 ? '#ffb03c' : '#ffe45c', side = X(v, me.x) > v.W * 0.72 ? -1 : 1; put(c, v, me.x + side * 78 * v.fat, me.y + 18 + me.z * 0.6, z, Math.sin(t * 20) * 0.03, () => { c.globalAlpha = up ? 1 : Math.min(1, Math.max(0, A.left - t) * 3 + 0.15); c.font = '30px Shrikhand, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 8; c.strokeText('×' + n, 0, 0); c.fillStyle = col; c.fillText('×' + n, 0, 0); c.globalAlpha = 1; }); }
-    // The Queen has her say. Once.
-    const zq = A.own.find((q) => q.n === JAM); if (zq && me.dig <= 0) { const y = zq.y1 - 160; if (y > lowest(v) - 200 && y < highest(v) + 100) { const cross = t - A.ouch < 1.6, s = cross ? tr('OH !!!', 'OOOH!!!') : tr('POUSSEZ PAS !', 'NO PUSHING!'); put(c, v, L.cx(y), y + 208, (cross ? 1.7 : 1.25) + Math.sin(t * 8) * 0.05, 0, () => { c.font = `800 26px ${BODY}`; const q = c.measureText(s).width / 2 + 18; new Pen(c, 6, v.boil).shape([[-q, -24], [0, -29], [q, -24], [q, 18], [12, 22], [0, 40], [-10, 22], [-q, 18]], { f: '#fffaf0', lw: 4 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -2); }); } }
     doorway(c, v, race); mob(c, v, race);
     // Somebody met the lens. They slide down it, slowly, with dignity.
     const g = t - lens.t; if (g >= 0 && g < 1.5) { const k = v.W / 400, hit = Math.min(1, g * 9), down = Math.max(0, g - 0.45); c.save(); c.translate(v.W * 0.68, v.H * 0.3 + down * down * 420 * k); c.scale(k * 3.1 * hit * (1 + Math.max(0, 0.2 - g)), k * 2.5 * hit); c.rotate(0.25 + down * 0.2); sprite(c, 'l08lens' + lens.k, 120, 120, 0, (p) => { const f = ['#ffd98a', '#ffb7a0', '#cdea7a'][lens.k]; for (const [x, y] of [[-42, -18], [44, -22], [-38, 30], [40, 28]]) { p.limb([[0, 6], [x, y]], 9, f, 2); p.blob(x, y, 9, 8, { f, lw: 2 }); } p.blob(0, 0, 36, 33, { f, lw: 2.4 }); p.blob(-13, -8, 13, 11, { f: '#fff', lw: 2 }); p.blob(14, -9, 10, 13, { f: '#fff', lw: 2 }); p.dot(-10, -4, 3); p.dot(12, -13, 3); p.shape([[-16, 12], [0, 8], [17, 13], [10, 24], [-12, 23]], { f: '#9c2a48', lw: 2 }); p.blob(4, 18, 9, 5, { f: PINK, lw: 1.6 }); }, 2); c.restore(); }
-    // First in: the doors shut behind, and everybody else can wait for the next one.
-    const won = me.fin === null ? -1 : t - me.fin - 1; if (won > 0) { const y = standing(L, me)[1], z = Math.min(1, won * 5) * (1 + Math.max(0, 0.3 - won) * 0.8); put(c, v, L.cx(L.len), y - 190, z * 1.25, Math.sin(v.t * 3) * 0.03, () => { new Pen(c, 9, v.boil).poly([[-160, -48], [160, -48], [160, 48], [-160, 48]], { f: '#5a6be8', lw: 7 }); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe45c'; c.font = `800 40px ${BODY}`; c.fillText(tr('COMPLET !', 'FULL!'), 0, -14); c.fillStyle = '#fff'; c.font = `800 19px ${BODY}`; c.fillText(tr('Prenez l’Ovule suivant.', 'Please take the next Egg.'), 0, 24); }); }
   },
   event(e, stage) {
     const f = audio.fx, race = stage.race!, me = race.me, t = race.t, note = (m: number, d = 0.16, g = 0.13) => { const s = audio.studio(); if (s) { s.tone(s.hz(m), d, { type: 'sawtooth', g }); s.tone(s.hz(m - 12), d, { type: 'square', g: g * 0.4 }); } };
     switch (e.k) {
       case 'squeeze': return true;
-      case 'mine:graze': { const n = e.a ?? 1; count = { n, t }; f.squeeze(e.s ?? ''); if (n > 1) f.baby(Math.min(10, n)); stage.burst((e.x + me.x) / 2, e.y, 3 + Math.min(6, n), n > 4 ? ['#ffe45c', '#ff7dab', '#fff'] : ['#fff'], 190 + n * 14, 4); if (t - mute > 1.2 && Math.random() < 0.45) { mute = t; say(e.x, e.y, t, pick(OH)); } if (Math.random() < 0.3 && e.s === 'chubby') hats.push({ x: e.x, y: e.y, vx: (e.x - me.x) * 5, t, k: n % 4 }); if (n === 5 || n === 6) stage.pop(tr('ANGUILLE !', 'SLIPPERY!'), '#ffe45c'); else if (n === 10 || n === 11) stage.pop(tr('INSAISISSABLE !', 'UNTOUCHABLE!'), '#ff7dab', true); return true; }
-      case 'mine:sandwich': count = { n: e.a ?? 2, t }; f.squeeze('giant'); f.perfect(); f.baby(Math.min(10, e.a ?? 2)); stage.shake = Math.max(stage.shake, 7); stage.burst(me.x, me.y, 18, ['#ffe45c', '#ff7dab', '#fff'], 340, 6, 1); stage.pop(tr('EN SANDWICH !', 'SANDWICHED!'), '#ffb03c', true); return true;
+      case 'mine:graze': { const n = e.a ?? 1; count = { n, t }; f.squeeze(e.s ?? ''); if (n > 1) f.baby(Math.min(10, n)); stage.burst((e.x + me.x) / 2, e.y, 3 + Math.min(6, n), n > 4 ? ['#ffe45c', '#ff7dab', '#fff'] : ['#fff'], 190 + n * 14, 4); if (Math.random() < 0.3 && e.s === 'chubby') hats.push({ x: e.x, y: e.y, vx: (e.x - me.x) * 5, t, k: n % 4 }); return true; }
+      case 'mine:sandwich': count = { n: e.a ?? 2, t }; f.squeeze('giant'); f.perfect(); f.baby(Math.min(10, e.a ?? 2)); stage.shake = Math.max(stage.shake, 7); stage.burst(me.x, me.y, 18, ['#ffe45c', '#ff7dab', '#fff'], 340, 6, 1); return true;
       case 'mine:over': return true;
       case 'ramp': if (e.r !== me) return true; f.boing(1); stage.shake = 6; stage.burst(e.x, e.y, 10, ['#ffe45c', '#fff'], 300, 5); return true;
-      case 'mine:back': { const n = e.a ?? 1; f.boing(Math.min(12, n)); if (n > 1) f.baby(Math.min(10, n)); stage.shake = Math.max(stage.shake, 5 + Math.min(6, n)); stage.burst(e.x, e.y, 8 + n, ['#ffe45c', '#ff5d8f', '#fff'], 280 + n * 16, 5, 1); count = { n, t }; if (n === 4) stage.pop(tr('DOS À DOS !', 'BACK TO BACK!'), '#ffe45c', true); else if (n === 9) stage.pop(tr('SANS TOUCHER LE SOL !', 'FEET NEVER TOUCH THE FLOOR!'), '#ffb03c', true); else if (n === 14) stage.pop(tr('ROI DU BOND !', 'KING OF THE BOUNCE!'), '#ff7dab', true); return true; }
-      case 'mine:head': f.bump(); f.squeeze('chubby'); stage.shake = 6; say(me.x, me.y - 30, t, pick(HEADS), 1.2); hats.push({ x: me.x, y: me.y, vx: 160, t, k: 1 }, { x: me.x, y: me.y, vx: -190, t, k: 2 }); return true;
+      case 'mine:back': { const n = e.a ?? 1; f.boing(Math.min(12, n)); if (n > 1) f.baby(Math.min(10, n)); stage.shake = Math.max(stage.shake, 5 + Math.min(6, n)); stage.burst(e.x, e.y, 8 + n, ['#ffe45c', '#ff5d8f', '#fff'], 280 + n * 16, 5, 1); count = { n, t }; return true; }
+      case 'mine:head': f.bump(); f.squeeze('chubby'); stage.shake = 6; hats.push({ x: me.x, y: me.y, vx: 160, t, k: 1 }, { x: me.x, y: me.y, vx: -190, t, k: 2 }); return true;
       case 'land': if (e.r === me && !e.a) { f.land(0); stage.shake = Math.max(stage.shake, 5); return true; } return false;
       case 'crash': if (e.r === me && t - lens.t > 5) { lens = { t, k: Math.floor(Math.random() * 3) }; f.slap(); } return false;
       case 'mine:enter':
         if (e.a === JAM) { f.whistle(); stage.shake = 10; stage.pop(tr('PAR-DESSUS !', 'OVER THE TOP!'), '#ffe45c', true); } else if (e.a === SWING) { f.door(); stage.pop(tr('ÇA CHANGE DE SENS !', 'THEY KEEP TURNING ROUND!'), '#8fe3ff', true); }
-        else if (e.a === HOME) { f.whistle(); stage.pop(tr('TOUT LE MONDE RENTRE !', 'EVERYBODY GOES HOME!'), '#a9b8ff', true); } else if (e.a === SURGE) { f.surf(); stage.shake = 14; stage.pop(tr('LA GRANDE POUSSÉE !', 'THE BIG SQUEEZE!'), '#ff9ab5', true); } return true;
+        else if (e.a === HOME) { f.whistle(); } else if (e.a === SURGE) { f.surf(); stage.shake = 14; stage.pop(tr('LA GRANDE POUSSÉE !', 'THE BIG SQUEEZE!'), '#ff9ab5', true); } return true;
       case 'mine:soon': { for (const [i, m] of [79, 75].entries()) window.setTimeout(() => note(m, 0.22, 0.1), i * 170); return true; }
       case 'mine:turn': turned = t; f.flip(); stage.shake = Math.max(stage.shake, 6); return true;
       case 'mine:queen': f.boing(1); f.burst(); f.leap(); stage.shake = 26; stage.flashIt(GOLD, 0.6); stage.burst(e.x, e.y, 60, [GOLD, '#ff9ec4', '#fff', VIOLET], 760, 10, 1); return true;
       case 'mine:toot': note(FANFARE[(e.a ?? 0) % FANFARE.length], (e.a ?? 0) > 11 ? 0.5 : 0.16); return true;
-      case 'mine:surf': f.surf(); stage.shake = Math.max(stage.shake, 9); stage.burst(e.x, e.y - 20, 20, ['#fff', '#ff9ab5', '#ffe45c'], 360, 6); stage.pop(tr('ÇA POUSSE !', 'HERE WE GO!'), '#ffe45c', true); return true;
-      case 'mine:mob': f.whistle(); f.laugh(); stage.shake = 16; stage.pop(tr('ILS ARRIVENT TOUS !', 'HERE THEY ALL COME!'), '#ffb03c', true); return true;
+      case 'mine:surf': f.surf(); stage.shake = Math.max(stage.shake, 9); stage.burst(e.x, e.y - 20, 20, ['#fff', '#ff9ab5', '#ffe45c'], 360, 6); return true;
+      case 'mine:mob': f.whistle(); f.laugh(); stage.shake = 16; return true;
       case 'bosslose': if (isDoor(e.s ?? '')) f.clack(); return false;
     }
     return e.k.startsWith('mine:');

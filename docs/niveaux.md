@@ -35,7 +35,7 @@ L'Ovule a trois couches. Pour chacune, un temps calme pour frétiller, puis un *
 | Coup | Le pouce doit |
 |---|---|
 | `pop` | taper les boutons |
-| `beat` | taper chaque cercle quand il se referme |
+| `beat` | taper chaque cercle pendant qu’il est vert |
 | `back` | reculer jusqu'à ce que les pics rentrent |
 | `charge` | reculer pour prendre son élan, puis lâcher |
 | `turn` | tourner pour dévisser |
@@ -43,7 +43,8 @@ L'Ovule a trois couches. Pour chacune, un temps calme pour frétiller, puis un *
 | `up`, `upL`, `upR` | coup sec vers le haut, en haut à gauche, en haut à droite |
 | `mash` | frétiller à fond |
 | `goL`, `goR` | glisser d'un côté pour éviter le gant |
-| `blow` | frétiller assez vite pour résister au souffle |
+
+Pour `beat`, le jeu prévient 1 s avant le premier coup d’un enchaînement ou 0,8 s entre deux coups. La première cible arrive à son temps de référence après 1,15 s. Les suivantes sont espacées de 0,8 s, quelle que soit la couche. Le vert indique toute la fenêtre de frappe, de 0,35 s avant à 0,35 s après le temps de référence.
 
 ```ts
 fight: { first: 1.6, layers: [
@@ -54,9 +55,27 @@ fight: { first: 1.6, layers: [
 ```
 
 - **Chaque Ovule a son caractère et ses enchaînements**, jamais ceux d'un autre niveau. `words` change ce qu'il crie, `Art.move` dessine un coup à ta façon. `shell` règle ses points de vie.
+- Pour compter les gestes, regroupe les deux esquives et les trois directions de frappe. Le frétillement entre deux attaques est commun à tous les niveaux. Seul un `mash` demandé dans un enchaînement compte comme geste. L'immobilisation est réservée au niveau 7.
 - La première couche présente les coups, la deuxième les enchaîne, la troisième accélère et surprend. Environ la moitié des dégâts vient des enchaînements réussis.
-- Durée visée pour le joueur « moyen » : niveau 1 : 12 à 15 s, 2 : 18 s, 3 : 20 à 22 s, 4 : 28 s, 5 : 30 s, 6 : 35 s, 7 : 40 s, 8 : 42 s, 9 : 48 s, 10 : 50 s, 11 : capote 35 s puis Ovule 45 s, 12 et course bonus : pas d'Ovule.
+- Durée visée pour le joueur « moyen » : niveau 1 : 12 à 15 s, 2 : 18 s, 3 : 20 à 22 s, 4 : 28 s, 5 : 30 s, 6 : 35 s, 7 : 40 s, 8 : 42 s, 9 : 48 s, 10 : 50 s, 11 : capote 35 s puis Ovule 45 s. Au niveau 12, le combat précède le vol plané. Seule la course bonus se termine sans Ovule.
 - Longueur des enchaînements : 1 ou 2 coups aux niveaux 1 et 2, 2 ou 3 aux niveaux 3 à 5, 3 ou 4 aux niveaux 6 à 8, 4 à 6 ensuite.
+
+| Niveau | Scénario | Ovule | Nombre | Gestes demandés |
+|---|---|---|---:|---|
+| 1 | Le Petit Bain | L’Ovule Stagiaire | 1 | Frétillement |
+| 2 | Le Potager de Tante Odile | L’Ovule jardinier | 2 | Esquive, bourgeons à taper |
+| 3 | Le Goûter à Ressorts | L’Ovule gourmand | 3 | Esquive, frappe, frétillement |
+| 4 | Le Sous-bois des Grincheux | L’Ovule délégué | 3 | Esquive, frappe, charge |
+| 5 | Le Marais Mal Luné | L’Ovule Lunatique | 3 | Esquive, rythme, frétillement |
+| 6 | Le Glacier à Tiroirs | L’Ovule du guichet | 4 | Esquive, frappe, rythme, frétillement |
+| 7 | L’Orbite des Objets Perdus | Sa Majesté le Soleil | 4 | Esquive, rotation, frétillement, immobilisation |
+| 8 | L’Heure de Trompe | L’Ovule de pointe | 4 | Esquive, rythme, frétillement, charge |
+| 9 | Les Dents du Globule Blanc | L’Ovule hérisson | 5 | Esquive, frappe, recul, frétillement, charge |
+| 10 | La Foire aux Reflets | L’Ovule forain | 5 | Esquive, frappe, rotation, rythme, charge |
+| 11 | La Fournaise sans Frein | L’Ovule soleil | 5 | Esquive, frappe, recul, frétillement, charge |
+| 12 | Les Flèches de l’amour | L’Ovule Cupidon | 6 | Esquive, frappe, rotation, rythme, frétillement, charge |
+
+`bun scripts/story.ts plan` vérifie les gestes des trois couches de chaque Ovule. Au niveau 11, la capote reste un combat séparé. Au niveau 12, `act.afterEgg` déclenche le décollage de chaque concurrent et le classement se joue à la distance parcourue en vol.
 
 ## Les nouveautés expliquées : `news`
 

@@ -50,7 +50,7 @@ export function lines(c: C2, W: number, H: number, x: number, y: number, t: numb
 
 // ------------------------------------------------------------------ what has happened so far during this flight
 interface Bit { x: number; h: number; vx: number; vh: number; t: number; life: number; r: number; col: string }
-interface Say { who: string; s: Bi; t: number; loud: boolean }
+interface Say { who: string; s: Bi; t: number; }
 interface Trip { race: Race | null; t: number; x: number; h: number; z: number; taken: Map<number, number>; hit: Map<number, number>; bits: Bit[]; pops: { s: string; t: number; col: string; z: number }[]; say: Say | null; told: Set<string>; mile: number; rank: number; ranked: number; wing: number; record: boolean; bar: number; next: number; wind: number; down: Set<string>; dives: number; dived: boolean }
 const blank = (race: Race | null): Trip => ({ race, t: race?.t ?? 0, x: 40, h: 0, z: 0, taken: new Map(), hit: new Map(), bits: [], pops: [], say: null, told: new Set(), mile: 0, rank: 0, ranked: -9, wing: 0, record: false, bar: 0, next: -1, wind: 0, down: new Set(), dives: 0, dived: false });
 let trip = blank(null);
@@ -58,7 +58,7 @@ const tripOf = (race: Race) => trip.race === race ? trip : (trip = blank(race));
 const spray = (S: Trip, x: number, h: number, n: number, col: string[], v: number, r: number, t: number) => { if (S.bits.length > 130) S.bits.splice(0, n); for (let i = 0; i < n; i++) { const a = Math.random() * PI * 2, q = v * (0.35 + 0.65 * Math.random()); S.bits.push({ x, h, vx: cos(a) * q, vh: sin(a) * q, t, life: 0.45 + Math.random() * 0.5, r: r * (0.6 + 0.7 * Math.random()), col: col[i % col.length] }); } };
 const pop = (S: Trip, s: string, t: number, col: string, z = 46) => { S.pops = [{ s, t, col, z }]; };
 /** Who said that? Each line is only used once in a flight. */
-const say = (S: Trip, id: string, who: string, s: Bi, t: number, loud = false) => { if (S.told.has(id) || (S.say && t - S.say.t < 1.5)) return; S.told.add(id); S.say = { who, s, t, loud }; };
+const say = (S: Trip, id: string, who: string, s: Bi, t: number) => { if (S.told.has(id) || (S.say && t - S.say.t < 1.5)) return; S.told.add(id); S.say = { who, s, t }; };
 
 // ------------------------------------------------------------------ the picture
 const EXTRA = [7, 3, 9, 1].map((col, i) => packBody({ shape: 0, col, seed: 11 + i, home: 0, layers: [] }));
@@ -127,8 +127,12 @@ export function flight(c: C2, v: View, race: Race, a: Finale) {
   if (age < 0.7) { c.globalAlpha = (1 - age / 0.7) ** 1.4; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   lines(c, W, H, hx, hy, t, max(climb * 0.8, fast * 0.62 * (g.dive ? 1 : 0.5)), '#fff');
   // ---- what they say
-  const list = [...where.keys()], one = (n: number) => list.length ? list[n % list.length] : ''; if (age > 0.35) say(S, 'aah', one(1), ['AAAAAAAH !', 'AAAAAAAH!'], t, true); if (free) { say(S, 'fly', one(0), ['On vooole !', 'We’re flyyying!'], t); if (age > 6.4) say(S, 'wow', one(2), ['Incroyable !', 'Incredible!'], t); if (age > 9.4) say(S, 'far', one(1), ['Vers l’infini et l’au-delà !', 'To infinity and beyond!'], t); if (age > 12.4) say(S, 'green', one(3), ['C’est quoi, ce vert ?', 'What’s all that green?'], t); if (age > 11 && g.h < 48 && g.a < -0.12 && !g.ring) say(S, 'stop', one(0), ['ÇA FREINE COMMENT ?', 'HOW DO WE BRAKE?'], t, true); }
-  if (S.say) { const o = t - S.say.t, at = where.get(S.say.who); if (at && o < 1.4) talk(c, W, H, k, at[0], at[1] - 44 * k, bi(S.say.s), min(1, o * 8) * clamp((1.4 - o) * 7), boil, S.say.loud); }
+  if (free && where.size) {
+    const list = [...where.keys()];
+    say(S, 'fly', list[0], ['On vooole !', 'We’re flyyying!'], t);
+    if (age > 9.4) say(S, 'far', list[1] ?? list[0], ["Vers l'infini et au-delà !", 'To infinity and beyond!'], t);
+  }
+  if (S.say) { const o = t - S.say.t, at = where.get(S.say.who); if (at && o < 1.4) talk(c, W, H, k, at[0], at[1] - 44 * k, bi(S.say.s), min(1, o * 8) * clamp((1.4 - o) * 7), boil); }
   // ---- how far, which place, and who is next
   if (S.rank && me.rank < S.rank && free) { S.ranked = t; bell(86 + 2 * max(0, 5 - me.rank), 0.16, 0, 0.7); } S.rank = me.rank;
   const show = clamp((age - 1.4) * 1.6), gold = S.record, up = exp(-(t - S.ranked) * 4); c.globalAlpha = show; const size = 66 * k * (1 + 0.16 * exp(-(t - (S.pops[0]?.t ?? -9)) * 6)); text(c, `${round(g.x)}`, W / 2, 96 * k, size, 'center', gold ? '#ffe45c' : '#fff'); c.font = `${size}px ${DISPLAY}`; const wd = c.measureText(`${round(g.x)}`).width / 2; text(c, 'm', W / 2 + wd + 7 * k, 108 * k, 30 * k, 'left', gold ? '#ffe45c' : '#ffd0ec');
@@ -170,9 +174,9 @@ function thingUp(c: C2, S: Trip, p: Puff, x: number, Y: (h: number) => number, Z
 /** The big flower: 0 well, 1 out of sorts. */
 export const rose = (ill: number) => (p: Pen) => { const a = ill ? '#c98ad0' : '#ff9a5c', b = ill ? '#a45fb4' : '#ff7f3f'; for (let i = 0; i < 11; i++) { const q = (i / 11) * PI * 2; p.blob(cos(q) * 118, sin(q) * 118, 42, 34, { f: i % 2 ? a : b, lw: 4, rot: q }); } p.blob(0, 0, 104, 104, { f: '#ffe9a8', dots: '#ffd070', dr: 1.6, lw: 4 }); };
 function text(c: C2, s: string, x: number, y: number, z: number, al: CanvasTextAlign, col: string) { c.font = `${z}px ${DISPLAY}`; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = z * 0.2; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
-function talk(c: C2, W: number, H: number, k: number, x: number, y: number, s: string, a: number, boil: number, loud: boolean) {
-  if (a <= 0) return; const z = (loud ? 20 : 17) * k; c.save(); c.font = `800 ${z}px ${BODY}`; const w = c.measureText(s).width / 2 + 13 * k, q = clamp(x, w + 8 * k, W - w - 8 * k), y0 = clamp(y, 250 * k, H - 130 * k) - 14 * k, tip = clamp(x - q, -w + 16 * k, w - 16 * k), h = 16 * k; c.translate(q, y0); c.scale(a, a);
-  new Pen(c, s.length, boil).shape([[-w, -h], [0, -h - 4 * k], [w, -h], [w + 2 * k, h * 0.7], [tip + 9 * k, h], [tip, h + 17 * k], [tip - 8 * k, h], [-w - 2 * k, h * 0.7]], { f: loud ? '#ffe45c' : '#fff6e6', lw: 3 * k }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, 0); c.restore();
+function talk(c: C2, W: number, H: number, k: number, x: number, y: number, s: string, a: number, boil: number) {
+  if (a <= 0) return; const z = 17 * k; c.save(); c.font = `800 ${z}px ${BODY}`; const w = c.measureText(s).width / 2 + 13 * k, q = clamp(x, w + 8 * k, W - w - 8 * k), y0 = clamp(y, 250 * k, H - 130 * k) - 14 * k, tip = clamp(x - q, -w + 16 * k, w - 16 * k), h = 16 * k; c.translate(q, y0); c.scale(a, a);
+  new Pen(c, s.length, boil).shape([[-w, -h], [0, -h - 4 * k], [w, -h], [w + 2 * k, h * 0.7], [tip + 9 * k, h], [tip, h + 17 * k], [tip - 8 * k, h], [-w - 2 * k, h * 0.7]], { f: '#fff6e6', lw: 3 * k }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, 0); c.restore();
 }
 
 // ------------------------------------------------------------------ sounds
@@ -205,11 +209,11 @@ export function flightEvent(e: { a?: number; s?: string; x: number; y: number },
   const near = (k: Puff['k']) => { let best: Puff | null = null; for (const p of (race.act as Finale).sky.puffs) if (p.k === k && abs(p.x - e.x) < 130 && (!best || abs(p.x - e.x) < abs(best.x - e.x))) best = p; if (best) S.hit.set(best.id, t); return best; };
   switch (e.s) {
     case 'free': S.next = t; S.bar = 0; bell(86, 0.26, 0, 2.2); stage.flashIt('#fff', 0.25); break;
-    case 'dart': { for (const id of g.got) if (!S.taken.has(id)) S.taken.set(id, t); spray(S, e.x, e.y, 3, ['#ff9ad6', '#fff'], 30, 5, t); bell(CLIMB[min(CLIMB.length - 1, max(0, n - 1))], 0.15, 0, 0.5); if (n % 3 === 0) buzz(8); if (n === 10) pop(S, tr('QUEL ÉLAN !', 'WHAT A RUN!'), t, '#ff9ad6'); break; }
-    case 'cloud': near('cloud'); spray(S, e.x, e.y, 18, ['#fff', '#ffe9cc'], 60, 9, t); q?.tone(170, 0.42, { to: 520, g: 0.5 }); q?.noise(0.3, 900, { to: 300, g: 0.3 }); buzz(25); stage.shake = 6; pop(S, n > 0.7 ? tr('BOING !', 'BOING!') : tr('Boing.', 'Boing.'), t, '#ffe45c', 38 + 20 * n); break;
-    case 'soft': spray(S, e.x, 2, 22, ['#8fd98a', '#4f9d55', '#fff', '#ffd9ec'], 80, 8, t); q?.tone(130, 0.4, { to: 420, g: 0.5 }); audio.fx.thud(); buzz(40); stage.shake = 11; pop(S, tr('MÊME PAS MAL !', 'DIDN’T HURT!'), t, '#c6f06a', 44); break;
+    case 'dart': { for (const id of g.got) if (!S.taken.has(id)) S.taken.set(id, t); spray(S, e.x, e.y, 3, ['#ff9ad6', '#fff'], 30, 5, t); bell(CLIMB[min(CLIMB.length - 1, max(0, n - 1))], 0.15, 0, 0.5); if (n % 3 === 0) buzz(8); break; }
+    case 'cloud': near('cloud'); spray(S, e.x, e.y, 18, ['#fff', '#ffe9cc'], 60, 9, t); q?.tone(170, 0.42, { to: 520, g: 0.5 }); q?.noise(0.3, 900, { to: 300, g: 0.3 }); buzz(25); stage.shake = 6; break;
+    case 'soft': spray(S, e.x, 2, 22, ['#8fd98a', '#4f9d55', '#fff', '#ffd9ec'], 80, 8, t); q?.tone(130, 0.4, { to: 420, g: 0.5 }); audio.fx.thud(); buzz(40); stage.shake = 11; break;
     case 'warm': near('warm'); q?.noise(1.1, 500, { to: 2600, g: 0.2, q: 0.6 }); [74, 78, 81, 86].forEach((m, i) => bell(m, 0.1, i * 0.12, 0.8)); break;
-    case 'burst': { const p = near('doubt'); if (p) S.told.add('burst' + p.id); spray(S, e.x, e.y, 26, ['#c9c0ee', '#ff8fd0', '#fff'], 95, 9, t); audio.fx.burst(); [78, 81, 86, 90].forEach((m, i) => bell(m, 0.16, i * 0.05, 0.6)); stage.shake = 13; stage.flashIt('#ffd6f0', 0.45); buzz([30, 20, 30]); pop(S, tr('SANS HÉSITER !', 'NO DOUBT!'), t, '#ffe45c'); break; }
+    case 'burst': { const p = near('doubt'); if (p) S.told.add('burst' + p.id); spray(S, e.x, e.y, 26, ['#c9c0ee', '#ff8fd0', '#fff'], 95, 9, t); audio.fx.burst(); [78, 81, 86, 90].forEach((m, i) => bell(m, 0.16, i * 0.05, 0.6)); stage.shake = 13; stage.flashIt('#ffd6f0', 0.45); buzz([30, 20, 30]); break; }
     case 'bonk': near('doubt'); spray(S, e.x, e.y, 12, ['#c9c0ee', '#fff'], 50, 8, t); audio.fx.thud(); stage.shake = 8; pop(S, tr('Il fallait piquer !', 'You had to dive!'), t, '#d8d0ff', 34); break;
     case 'ring': near('loop'); q?.tone(300, 0.7, { type: 'triangle', to: 900, g: 0.2 }); audio.fx.whirl(); break;
     case 'ringed': spray(S, e.x, e.y, 22, ['#ffb07a', '#ffe45c', '#fff'], 80, 8, t); audio.fx.shoot(); bell(93, 0.2, 0, 0.9); stage.shake = 7; pop(S, tr('LOOPING !', 'LOOP!'), t, '#ffb07a'); break;

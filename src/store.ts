@@ -7,7 +7,7 @@ import type { Race } from './race';
 import { CIRCUIT_THEME, CIRCUITS, COINS, EGGS, type EggKind } from './world';
 
 /** What the player has done on a level of the story. `far`: how much of it was covered at best, out of 100. `place` and `time`: best ones, 0 before the first finish. */
-export interface Feat { met: boolean; far: number; place: number; time: number; /** Paths explored so far, as bits (`Level.way`). */ ways?: number; /** Longest flight, in metres, for a level that ends in the air. */ fly?: number }
+export interface Feat { met: boolean; far: number; place: number; time: number; /** Best time in a solo rematch. */ eggTime?: number; /** Paths explored so far, as bits (`Level.way`). */ ways?: number; /** Longest flight, in metres, for a level that ends in the air. */ fly?: number }
 /** One creature of the collection. Its level is the number of layers in `pack`: one per race won. */
 export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** What it leaves behind: see `draw/trail.ts`. */ trail: number; /** Speed training: best speed (km/h), best acceleration (km/h per second), kilometres covered in all. */ speed: { top: number; acc: number; km: number }; /** Best speed in a real race, training left out (km/h), 0 before the first one. */ fast: number; life: Life }
 interface Save {
@@ -21,7 +21,7 @@ interface Save {
   /** For each circuit: best time, and coins found, one bit each. `tab`: races at random (0) or circuits (1). */
   laps: (number | null)[]; coins: number[]; tab: 0 | 1;
   /** The story, level by level. */ feats: Feat[];
-  /** Eggs already met, and the best time against each of them in training, 0 before the first one. */
+  /** Classic Eggs already beaten, and the best time against each of them in training, 0 before the first one. */
   eggs: Partial<Record<EggKind, number>>;
   /** `v3` to `v6`: knows the third version, the reverse gear, the five Eggs, the five circuits. */
   tuto: boolean; /** Has seen the opening film, or skipped it. */ intro: boolean; v3: boolean; v4: boolean; v5: boolean; v6: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string; /** Which tracks of the story the best times belong to: see `TRACKS`. */ tracks?: number;
@@ -52,10 +52,14 @@ function upgrade(j: Partial<Save> & { trail?: number }): Save {
   if (!j.beasts) { s.own = (j.own ?? []).filter((x) => x.startsWith('3:')); s.runs = 0; }
   s.laps = CIRCUITS.map((_, i) => s.laps[i] ?? null); s.coins = CIRCUITS.map((_, i) => s.coins[i] ?? 0); s.feats = Array.from({ length: LEVELS }, (_, i) => s.feats[i] ?? { met: false, far: 0, place: 0, time: 0 });
   if (j.tracks !== TRACKS) { for (const f of s.feats) f.time = 0; s.tracks = TRACKS; }
-  // Before 27 December 2026 nobody kept track of the Eggs met: the plain one waits at the end of the first races, and a finished circuit gives its own away.
-  if (!j.eggs) { s.eggs = s.runs ? { plain: 0 } : {}; CIRCUITS.forEach((c, i) => { if (s.laps[i] !== null || s.homes.includes(CIRCUIT_THEME + i)) s.eggs[c.egg] = 0; }); }
   // The trail used to be the same for the whole collection.
   for (const b of s.beasts) { b.trail ??= j.trail ?? 0; b.speed ??= { top: 0, acc: 0, km: 0 }; b.fast ??= 0; b.life ??= newLife(); if (!goodGenes(b.genes)) b.genes = BARE; b.genes = b.genes.slice(0, 8) + '--'; delete (b as { given?: number }).given; b.todo.length = Math.min(b.todo.length, MAX_LEVEL - levelOf(b)); crown(b); } // powers are gone, and a creature no longer gives its mutations away: whoever has an empty slot chooses again
+  // Older saves also marked encounters with a zero. Keep records and confirmed finishes.
+  EGGS.forEach((k, i) => {
+    const confirmed = (!j.eggs || s.eggs[k] === 0) && s.beasts.some((b) => b.life.eggs?.[i] > 0);
+    const beaten = confirmed || CIRCUITS.some((c, j) => c.egg === k && (s.laps[j] !== null || s.homes.includes(CIRCUIT_THEME + j)));
+    if (beaten) s.eggs[k] ??= 0; else if (!s.eggs[k]) delete s.eggs[k];
+  });
   return s;
 }
 function load(): Save { try { const j = localStorage.getItem(KEY); return j ? upgrade(JSON.parse(j) as Partial<Save>) : upgrade({ beasts: [] }); } catch { return upgrade({ beasts: [] }); } }
@@ -68,12 +72,13 @@ export const current = () => save.beasts.find((b) => b.id === save.cur) ?? save.
 /** A race is over, won, lost or given up: everything about it goes to the card of the creature. Says which records fell. */
 export function logged(b: Beast, r: Race, kmh: number) {
   const l = b.life, rate = Math.round(r.peak * 10) / 10, fell = { speed: b.fast > 0 && kmh > b.fast, rate: l.rate > 0 && rate > l.rate };
-  b.fast = Math.max(b.fast, kmh); l.wiggles += r.wiggles; l.km += r.km; l.rate = Math.max(l.rate, rate); l.butts += r.butts; l.chain = Math.max(l.chain, r.best); if (r.me.fin !== null) l.eggs[EGGS.indexOf(r.level.world.egg)]++;
+  b.fast = Math.max(b.fast, kmh); l.wiggles += r.wiggles; l.km += r.km; l.rate = Math.max(l.rate, rate); l.butts += r.butts; l.chain = Math.max(l.chain, r.best);
+  if (r.me.fin !== null && !r.level.world.story?.bare) {
+    const k = r.level.world.egg; l.eggs[EGGS.indexOf(k)]++; if (!r.level.world.story) save.eggs[k] ??= 0;
+  }
   return fell;
 }
 export function meet(ids: number[]) { const s = new Set(save.seen); let n = 0; for (const i of ids) if (!s.has(i)) { s.add(i); n++; } if (n) save.seen = [...s]; return n; }
-/** The player stood in front of this Egg: it can now be fought in training. */
-export const meetEgg = (k: EggKind) => { save.eggs[k] ??= 0; };
 export const allCoins = (i: number) => save.coins[i] === (1 << COINS) - 1;
 /** Habitats, two per place. A podium wins both, except in the circuits, where the second one takes all the coins. */
 export const ownsHome = (id: number) => { const i = id >> 1; return i === 0 || (id % 2 && i >= CIRCUIT_THEME ? allCoins(i - CIRCUIT_THEME) : save.homes.includes(i)); };
