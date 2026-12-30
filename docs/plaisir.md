@@ -52,6 +52,10 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le frôlement compté** : passer à un cheveu de quelqu'un vaut ×1, puis ×2, puis ×3 tant que l'on ne touche personne et que l'on ne traîne pas. La foule n'est plus un mur à éviter, c'est elle que l'on cherche (niveau 8).
 - **La foule pour plancher** : ce qui bouchait le passage devient ce qui porte. On rebondit de dos en dos, de plus en plus vite, et rater ne coûte que de la hauteur (niveau 8).
 - **Le vide après la foule** : dépasser enfin celle que tout le monde attend, et n'avoir plus personne devant. Une ligne droite vide n'est grisante que si l'on vient d'être serré (niveau 8).
+- **Le danger qui dort** : montrer d'abord un piège endormi, bonnet sur la tête, dont chaque dépassement joue une note de berceuse. On apprend à le lire en souriant ; quand le réveil sonne, on le connaît déjà, et tout le décor change d'humeur d'un coup (niveau 4).
+- **La phrase que l'on déchire** : chaque banderole traversée porte un mot, et les mots s'ajoutent en grand à l'écran jusqu'au slogan complet. Viser juste devient une façon de finir une phrase (la Grande Manif du niveau 4).
+- **La foule qui vous suit** : après avoir percé un cortège, ceux que l'on fuyait brandissent le portrait du joueur et l'acclament par erreur (niveau 4).
+- **La petite ligne** : un enchaînement dont le dernier coup reste un astérisque jusqu'au moment de le jouer. La surprise est annoncée, seul son contenu est caché, et il reste toujours le temps de répondre (l'Ovule délégué du niveau 4).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

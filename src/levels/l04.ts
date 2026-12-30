@@ -106,7 +106,7 @@ function hidden(t: Tale) {
 
 // ------------------------------------------------------------------ the rules
 /** How much a rival's pace against the Egg depends on who is ahead. */
-const HAGGLE = 3, DENIED = 5, PITY = 4.7, UPP = 0.4;
+const HAGGLE = 3, DENIED = 5, PITY = 5.6, UPP = 0.4;
 export class Strike implements Act {
   readonly own: Zone[]; readonly clock: Ent; readonly bush: Ent; /** Wooden signs. */ readonly boards: Ent[]; private march: Zone; private spikes: Ent[]; private snorers: Ent[]; private bed = 0; private snore = 0; private lastBed = -999; /** Notes of the lullaby so far. */ private notes = 0; private here: Zone | null = null;
   /** When the alarm clock went off, and thanks to whom. */ rang = -1; who: Racer | null = null;
@@ -193,7 +193,7 @@ const shake = (n: number): Step => ({ m: 'mash', n, t: 0.6 + n / 4.8 });
 
 export const woods: Chapter = {
   name: ['Le Sous-bois des Grincheux', 'Grumpy Undergrowth'], line: ['On regarde, on ne touche pas.', 'Look, but do not touch.'], news: ['fork', 'spike', 'picket'],
-  theme: 2, len: 65000, diff: 0.1, egg: 'plain', shell: 1.6,
+  theme: 2, len: 65000, diff: 0.1, egg: 'plain', shell: 1.8,
   host: { n: ['L’Ovule délégué', 'The Shop Steward'], say: [['On n’entre pas !', 'Nobody gets in!'], ['Ma réponse est non.', 'The answer is no.'], ['C’est quoi, la question ?', 'What was the question?'], ['Je consulte la base.', 'I must ask the members.'], ['Pause syndicale !', 'Tea break!']] },
   how: ['Il refuse, il signe, puis il change d’avis. Méfie-toi de l’astérisque.', 'It refuses, it signs, then it changes its mind. Beware of the asterisk.'],
   fight: { first: 1.7, layers: [
@@ -201,6 +201,6 @@ export const woods: Chapter = {
     { calm: [1.5, 2], combos: [[sign(3), shake(7)], ['freeze', 'upL'], ['goL', sign(2), 'upR']] },
     { calm: [1.3, 1.7], combos: [['charge', shake(8), 'goR'], [sign(3), shake(8), 'back'], ['freeze', 'goL', 'upR']] },
   ], words: { goL: ['REFUSÉ ! À GAUCHE !', 'DENIED! GO LEFT!'], goR: ['REFUSÉ ! À DROITE !', 'DENIED! GO RIGHT!'], blow: ['SLOGAN ! TIENS BON !', 'SLOGAN! HOLD ON!'], pop: ['SIGNE ICI !', 'SIGN HERE!'], mash: ['SERRE-LUI LA MAIN !', 'SHAKE ITS HAND!'], freeze: ['CHUT, IL RÉFLÉCHIT !', 'HUSH, IT IS THINKING!'], back: ['IL PIQUE UNE COLÈRE !', 'PRICKLY TEMPER!'], charge: ['Prends ton élan…', 'Wind up…'], up: ['ARGUMENT CHOC !', 'STRIKING ARGUMENT!'], upL: ['OBJECTION !', 'OBJECTION!'], upR: ['OBJECTION !', 'OBJECTION!'] } },
-  foes: { n: 8, hard: 0.7, gap: [-600, 3200], wrist: [12, 16], tie: 1, pace: 0 },
+  foes: { n: 8, hard: 0.95, gap: [200, 4400], wrist: [13, 17], tie: 1, pace: 0.02 },
   poster: 'picket', toys: WILD, lay, act: (race) => new Strike(race),
 };
