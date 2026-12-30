@@ -203,7 +203,7 @@ export function portals(c: C2, v: View, race: Race) {
 
 // ------------------------------------------------------------------ up in the air
 /** Shadow of somebody in flight. */
-export function shadow(c: C2, v: View, r: Racer) { put(c, v, r.x, r.y, v.fat, 0, () => { c.globalAlpha = 0.34; c.fillStyle = INK; c.beginPath(); c.ellipse(0, 6, 26 - r.z * 0.05, 17 - r.z * 0.035, 0, 0, 7); c.fill(); }); }
+export function shadow(c: C2, v: View, r: Racer) { put(c, v, r.x, r.y, v.fat, 0, () => { c.globalAlpha = 0.34; c.fillStyle = INK; c.beginPath(); c.ellipse(0, 6, Math.max(8, 26 - r.z * 0.05), Math.max(5, 17 - r.z * 0.035), 0, 0, 7); c.fill(); }); }
 /** Whatever hangs above the racers’ heads. */
 export function above(c: C2, v: View, race: Race, vis: Ent[], t: number) {
   for (const e of vis) { if (e.k === 'hoop') hoop(c, v, e, t, true); else if (e.k === 'coin' && e.b && !e.dead) coin(c, v, e, e.b, race); else if (e.k === 'juggle') { const z = jugZ(e, t); put(c, v, e.x, e.y + z * LIFT, (e.r / 34) * soar(z * 1.3), t * 3 + e.id, () => sprite(c, 'jug' + (e.id % 3), 84, 84, v.boil + e.id, (p) => { const col = ['#ff5d6c', '#4aa8ff', '#8ee06a'][e.id % 3]; const q = p.blob(0, 0, 34, 34, { f: '#fff', lw: 4, w: 0.02 }); p.clip(q, () => { for (let i = 0; i < 3; i++) { const a = (i * Math.PI * 2) / 3; p.poly([[0, 0], [Math.cos(a) * 60, Math.sin(a) * 60], [Math.cos(a + 1.05) * 60, Math.sin(a + 1.05) * 60]], { f: col, lw: 2.6 }); } }); p.blob(0, 0, 9, 9, { f: '#ffc93c', lw: 2.6 }); })); } else if (e.k === 'timer') timer(c, v, race, e); else if (e.k === 'valve') pillar(c, v, e); }

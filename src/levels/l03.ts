@@ -17,14 +17,14 @@ export const FINE = 7, DECK = 150;
 /** The giant flan: how long each bounce of the whole pack lasts, how high it goes, and the great leap that follows. */
 export const LAST = [0.95, 1.2, 1.5], SOAR = [190, 370, 640], LEAP = 5600, SKY = 620; const PARTY = LAST.reduce((a, b) => a + b, 0);
 /** How close to the middle a landing has to be, as a share of the cake. */
-const HEART = 0.42;
+const HEART = 0.42, EXACT = 0.28;
 export const treatX = (e: Ent, t: number) => e.x + (e.ph ? Math.sin(t * 1.15 + e.id) * e.ph : 0);
 
 /** A tablecloth covered with cakes: whoever comes down on one goes up again. */
 function cloth(t: Tale, h: number, rows: number, step: number, r: number, sway: number, tail: number) {
-  t.grow(h); const y0 = t.y; t.part(h, 420 + rows * step + tail, (g) => {
+  const y0 = t.part(h, 420 + rows * step + tail, (g) => {
     for (let i = 0; i < rows; i++) (i % 3 === 0 ? [-0.74, -0.25, 0.25, 0.74] : i % 3 === 1 ? [-0.5, 0, 0.5] : [-0.8, -0.3, 0.2, 0.68]).forEach((u, k) => mine(g, TREAT, u, 420 + i * step, r + ((i + k) % 3) * 7, (i * 2 + k) % 5, sway && i > 2 ? sway : 0));
-  }); return t.own(CLOTH, y0 + 60, y0 + 420 + (rows - 1) * step + 40, { h: step });
+  }); t.own(CLOTH, y0 + 60, y0 + 420 + (rows - 1) * step + 40, { h: step });
 }
 
 function lay(t: Tale) {
@@ -42,15 +42,15 @@ function lay(t: Tale) {
   cloth(t, 520, 27, 290, 66, 0, 200);
 
   // The wedding cake stands in the way. Left, right… or over the top.
-  const cake = t.y; t.cut(560, 1500, [
+  t.cut(560, 1500, [
     { k: 'letters', h: 190, n: ['Bonbons', 'Sweets'], f: (g, len) => { for (let i = 0; 120 + i * 330 < len - 300; i++) one(g, 'bumper', i % 2 ? 0.5 : -0.5, 120 + i * 330, 36); letters(g, [0, len * 0.35], [0, len * 0.7]); } },
     { k: 'turbo', h: 170, n: ['Toboggan', 'Slide'], f: (g, len) => { g.band('flow', 0, len, 80, weave(0.3, 1.5)); rings(g, [0.25, -0.25, 0], len * 0.2, len * 0.28); } },
   ], 160);
-  { const y0 = Math.ceil((cake + 900) / DS) * DS, y1 = Math.floor((t.y - 700) / DS) * DS, xs = new Float32Array((y1 - y0) / DS + 1); for (let i = 0; i < xs.length; i++) xs[i] = t.bend(y0 + i * DS); t.own(LOFT, y0, y1, { lanes: [{ xs, v: 0, gap: 0, seed: 0, ramps: 0 }] });
-    const g = { y: y0 }; for (let i = 0; 260 + i * 150 < y1 - y0; i++) { const y = g.y + 260 + i * 150; t.l.add('own', t.bend(y) + 44 * Math.sin(i * 0.75), y, 20, ALMOND, DECK + 20, 0, 0, 0); } }
+  { const f = t.l.forks[0], y0 = Math.ceil((f.y + 720) / DS) * DS, y1 = Math.floor((f.end - 720) / DS) * DS, xs = new Float32Array((y1 - y0) / DS + 1); for (let i = 0; i < xs.length; i++) xs[i] = t.bend(y0 + i * DS); t.own(LOFT, y0, y1, { lanes: [{ xs, v: 0, gap: 0, seed: 0, ramps: 0 }] });
+    for (let i = 0; 260 + i * 150 < y1 - y0; i++) { const y = y0 + 260 + i * 150; t.l.add('own', t.bend(y) + 44 * Math.sin(i * 0.75), y, 20, ALMOND, DECK + 20, 0, 0, 0); } }
 
   // Four letters in a row, and right behind them a room full of things to walk through.
-  let a = t.y; t.part(300, 1000, (g) => letters(g, [0, 250], [0, 400], [0, 550], [0, 700])); t.part(500, 4300, (g) => { for (let i = 0; i < 15; i++) for (const u of i % 2 ? [-0.82, -0.42, 0, 0.42, 0.82] : [-0.62, -0.2, 0.2, 0.62]) mine(g, PUFF, u + 0.05 * Math.sin(i * 2.3), 160 + i * 272, 44, (i * 3 + Math.round(u * 5) + 9) % 4); }); t.own(BUFFET, a, t.y);
+  let a = t.y; t.part(300, 1000, (g) => letters(g, [0, 250], [0, 400], [0, 550], [0, 700])); t.part(500, 4300, (g) => { for (let i = 0; i < 15; i++) for (const u of i % 2 ? [-0.82, -0.42, 0, 0.42, 0.82] : [-0.62, -0.2, 0.2, 0.62]) mine(g, PUFF, u + 0.05 * Math.sin(i * 2.3), 160 + i * 272, 44, (i * 3 + Math.round((u + 1) * 7)) % 4); }); t.own(BUFFET, a, t.y);
 
   // All the way down the whipped cream.
   a = t.y; t.curve(480, 300, 2100, (g) => { g.band('flow', 40, 2100, 130, weave(0.25, 0.6)); rings(g, [0.2, 0.3], 600, 640); }); t.curve(-560, 300, 2300, (g) => { g.band('flow', 0, 2250, 130, weave(-0.25, 0.6)); rings(g, [-0.25, -0.2, 0.1], 500, 600); }); t.own(CREAM, a, t.y);
@@ -59,8 +59,10 @@ function lay(t: Tale) {
   t.mood(1); t.bare(500, 300); cloth(t, 540, 21, 330, 78, 46, 60);
   // THE flan, from bank to bank. Everybody on it at once.
   t.grow(600); const y = t.y; t.part(600, 1250, () => {}); t.own(FLAN, y, y + 1250, { r: 560 });
-  t.part(600, LEAP - 700, () => {}); t.own(TABLE, y + 1250, t.y); t.part(430, 700, (g) => { t.bulls(g, 40, [-0.55, 0, 0.55], 86); });
-  { const g = t.l; for (const [k, s] of [[0, -1], [1, 1], [2, 0]] as const) for (let i = 0; i < 7; i++) { const p = 0.16 + k * 0.26 + i * 0.027, yy = y + 900 + p * LEAP; g.add('own', t.bend(yy) + s * 150 + 60 * Math.sin(i * 0.8), yy, 26, ALMOND, 4 * SKY * p * (1 - p), 0, 0, 0); } }
+  t.part(600, LEAP - 900, () => {}); t.own(TABLE, y + 1250, t.y); t.part(430, 700, (g) => {
+    t.bulls(g, 200, [-0.55, 0, 0.55], 86); const y0 = y + 330 + 170 * LAST.length, y1 = g.y + 200;
+    for (const [k, s] of [-1, 1, 0].entries()) for (let i = 0; i < 7; i++) { const p = 0.16 + k * 0.26 + i * 0.027, yy = y0 + p * (y1 - y0); t.l.add('own', t.bend(yy) + s * 150 + 60 * Math.sin(i * 0.8), yy, 26, ALMOND, 4 * SKY * p * (1 - p), 0, 0, 0); }
+  });
   // Down in the cream, and all the way to whoever ate everything.
   a = t.y - 500; t.curve(-420, 320, 2100, (g) => { g.band('flow', 0, 2100, 140, weave(0.2, 0.6)); rings(g, [0.2, 0.25, 0], 400, 560); }); t.curve(380, 300, 1700, (g) => { g.band('flow', 0, 1700, 130, weave(-0.2, 0.5)); rings(g, [-0.2, 0], 400, 700); }); t.own(CREAM, a, t.y);
   t.done();
@@ -73,10 +75,10 @@ export class Snack implements Act {
   /** Up on the wedding cake. */ readonly deck = new Map<Racer, boolean>(); up = -9;
   /** Marshmallows burst in a row, and almonds caught in a row. */ burst = 0; sweet = 0;
   /** On the flan: who is there and since when. `start`: when the player landed on it, `flops`: every time the pack came down, `flown`: when they all took off. */
-  readonly guests = new Map<Racer, { since: number; side: number; k: number }>(); start: number | null = null; flops: { x: number; y: number; t: number; big: number }[] = []; flown = -9; hearts = 0; readonly flan: Zone; readonly table: Zone;
+  readonly guests = new Map<Racer, { since: number; side: number; k: number }>(); start: number | null = null; flops: { x: number; y: number; t: number; big: number }[] = []; flown = -9; hearts = 0; readonly flan: Zone; readonly table: Zone; /** Where everybody comes down after the great leap. */ readonly land: number; /** The row that leads to the top of the wedding cake. */ readonly lift: number;
   constructor(readonly race: Race) {
-    const L = race.level, by = new Map<number, Ent[]>(); this.own = L.zones.filter((z) => z.k === 'own'); this.flan = this.own.find((z) => z.n === FLAN)!; this.table = this.own.find((z) => z.n === TABLE)!;
-    for (const e of L.ents) if (e.k === 'own' && e.a === TREAT) by.set(e.y, [...(by.get(e.y) ?? []), e]); this.rows = [...by].map(([y, l]) => ({ y, l })).sort((a, b) => a.y - b.y); this.almonds = L.ents.filter((e) => e.k === 'own' && e.a === ALMOND).sort((a, b) => a.y - b.y);
+    const L = race.level, by = new Map<number, Ent[]>(); this.own = L.zones.filter((z) => z.k === 'own'); this.flan = this.own.find((z) => z.n === FLAN)!; this.table = this.own.find((z) => z.n === TABLE)!; this.land = L.ents.find((e) => e.k === 'bull')!.y;
+    const first = this.own.find((z) => z.n === CLOTH)!; for (const e of L.ents) if (e.k === 'own' && e.a === TREAT) by.set(e.y, [...(by.get(e.y) ?? []), e]); this.rows = [...by].map(([y, l]) => ({ y, l })).sort((a, b) => a.y - b.y); this.lift = this.rows.filter((q) => q.y <= first.y1).at(-1)!.y; this.almonds = L.ents.filter((e) => e.k === 'own' && e.a === ALMOND).sort((a, b) => a.y - b.y);
   }
   zone(y: number, n?: number) { for (const z of this.own) if (y >= z.y0 && y < z.y1 && (!n || z.n === n)) return z; return null; }
   /** Row the racer is coming down on, or the next one. */
@@ -107,9 +109,9 @@ export class Snack implements Act {
     // As far as this floor goes: the row there, or whatever comes after the tablecloth.
     const want = r.y + far(n), next = this.rows.find((q) => q.y >= want - this.gap(z) * 0.5 && q.y <= z.y1); let y1 = next?.y ?? 0, h = HIGH[n];
     if (!next) {
-      const loft = this.own.find((q) => q.n === LOFT && q.y0 > z.y1 && q.y0 < z.y1 + 2000), last = this.rows.filter((q) => q.y <= z.y1).at(-1)!;
+      const loft = this.own.find((q) => q.n === LOFT && q.y0 > z.y1 && q.y0 < z.y1 + 3200), last = this.rows.filter((q) => q.y <= z.y1).at(-1)!;
       if (last.y > r.y + 330) y1 = last.y; // one more, on the last row
-      else if (loft && mine && fine && n >= FINE) { y1 = r.y + (loft.y0 + 40 - r.y) / 0.925; h = HIGH[TOP]; this.deck.set(r, false); this.up = t; race.ev('mine:up', r, n); }
+      else if (loft && mine && off < e!.r * EXACT && n >= FINE) { y1 = r.y + (loft.y0 + 40 - r.y) / 0.925; h = HIGH[TOP]; this.deck.set(r, false); this.up = t; race.ev('mine:up', r, n); }
       else y1 = this.flan.y0 > z.y1 && this.flan.y0 < z.y1 + 1200 ? this.flan.y0 + 330 : z.y1 + Math.min(700, 300 + 60 * n);
     }
     const bot = r.bot ? this.together(r) * 0.98 : 1;
@@ -126,7 +128,7 @@ export class Snack implements Act {
     if (r === me) { this.start = t; race.ev('mine:flan', r); } if (r === me) this.flop(r, 1); }
   private flop(r: Racer, big: number) { const { t } = this.race; this.flops = this.flops.filter((q) => t - q.t < 2.4); this.flops.push({ x: r.x, y: r.y, t, big }); }
   private fly(r: Racer) {
-    const mine = r === this.race.me, z = this.flan, i = this.race.racers.indexOf(r); this.guests.delete(r); r.z = 0; const y1 = z.y0 + 900 + LEAP;
+    const mine = r === this.race.me, i = this.race.racers.indexOf(r); this.guests.delete(r); r.z = 0; const y1 = this.land;
     r.hop = { y0: r.y, y1, h: SKY + (mine ? 25 * this.hearts : -40 + ((i * 53) % 90)), v: ((y1 - r.y) / LEAP) * (mine ? 1800 + 75 * this.hearts : 1790 + ((i * 37) % 11) * 14), vx: 0, k: 'fly' }; r.boost = Math.max(r.boost, 1);
   }
   carry(r: Racer, dt: number, k: number): boolean {
@@ -143,7 +145,7 @@ export class Snack implements Act {
       const b = this.beat(t); if (b.k >= LAST.length) return true; if (b.k !== q.k) { q.k = b.k; if (r === me) { const [hx] = this.heart(t - LAST[b.k - 1] * 0.5), ok = Math.abs(r.x - hx) < 95; if (ok) this.hearts++; race.gain(r, ok ? 0.12 : 0.05); this.flop(r, 1 + b.k * 0.5); race.ev('mine:flop', r, b.k, ok ? 'fine' : ''); } else this.flops.push({ x: r.x, y: r.y, t, big: 0.35 }); }
       z = 4 * SOAR[b.k] * b.f * (1 - b.f) * (r === me ? 1 : 0.72 + 0.26 * Math.abs(q.side)); y = this.spotY(b.k + b.f) + (r === me ? 0 : 90 * Math.sin(q.side * 9)); if (r.bot) r.tx = c + (0.35 + 0.65 * Math.abs(q.side)) * Math.sign(q.side || 1) * w;
     }
-    const zz = r.z; r.z += (z - r.z) * Math.min(1, (r === me ? 40 : 16) * dt); r.v = Math.min(1500, Math.abs(r.z - zz) / dt); r.y += Math.max(0, Math.min(900 * dt, (y - r.y) * Math.min(1, 9 * dt))); steer(c - 430, c + 430); return true;
+    const zz = r.z; r.z += (z - r.z) * Math.min(1, (r === me ? 40 : 16) * dt); r.v = Math.max(620, Math.min(1700, Math.abs(r.z - zz) / dt)); r.y += Math.max(0, Math.min(900 * dt, (y - r.y) * Math.min(1, 9 * dt))); steer(c - 430, c + 430); return true;
   }
 
   // ---------------------------------------------------------------- the rest
@@ -160,6 +162,7 @@ export class Snack implements Act {
     const { race } = this, { t } = race, z = this.zone(r.y);
     if (z?.n === CLOTH || (r.hop && this.zone(r.hop.y1, CLOTH))) { const q = this.target(r); if (q) { const eta = t + (q.y - r.y) / Math.max(400, r.v); for (let i = 0; i < n; i++) { const x = line(i, q.y), d = Math.min(...q.l.map((e) => Math.abs(treatX(e, eta) - x))); cost[i] += d < 28 ? -1.5 : Math.min(2, d / 80); } } return; }
     if (z?.n === FLAN) { const [x, y] = this.heart(t); for (let i = 0; i < n; i++) cost[i] += Math.min(2, Math.abs(line(i, y) - x) / 90); return; }
+    if (r.hop?.k === 'fly' && r !== race.me) { const i = race.racers.indexOf(r as Racer), y = r.y + look * 0.55, x = race.level.cx(y) + (((i * 0.618) % 1) * 2 - 1) * 340; for (let k = 0; k < n; k++) cost[k] += Math.abs(line(k, y) - x) / 160; return; } // side by side, so that everybody can be seen
     race.level.near(r.y + 20, r.y + look, (e) => { if (e.k !== 'own' || (e.a !== ALMOND && e.a !== PUFF) || (e.a === ALMOND && !r.hop)) return; for (let i = 0; i < n; i++) { const d = Math.abs(line(i, e.y) - e.x); if (d < e.r + 14) cost[i] += e.a === ALMOND ? -0.4 : (r.mega ?? 0) > 0 ? -0.4 : 0.35; } });
   }
 }
