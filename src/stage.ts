@@ -58,7 +58,7 @@ export class Stage {
   private hudHot: Record<string, number> = {}; private rel: Racer | null = null;
   topSpeed = 0; /** No letters on this track: nothing to collect, nothing to show. */ private lettered = true;
   /** When the alarm went off, and what the Egg was doing a moment ago. */
-  private warned = -9; /** When the word for the speed high was last shown: once in a while is enough. */ private high = -99; private lungs = 0;
+  private warned = -9; /** When the word for the speed high was last shown: once in a while is enough. */ private high = -99; /** The same for a shove. */ private shoved = -99; private lungs = 0;
   /** Moves answered since the page was opened: the ghost thumb stops showing what is known. */
   private known: Partial<Record<MoveKind, number>> = {};
   private letters = [0, 0, 0, 0]; private chain = 0; private path: [number, number][] = []; private streak = 0; private speedSeen = 0;
@@ -87,7 +87,7 @@ export class Stage {
   // ---------------------------------------------------------------- setup
   attract(race: Race) { this.begin(race); audio.egg(null); this.mode = 'attract'; race.t = 0; this.thumb.enabled = false; hold(false); }
   begin(race: Race) {
-    this.race = race; this.lettered = race.tuto || !race.level.world.story || race.level.ents.some((e) => e.k === 'nuc'); this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3, top: false }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.high = -99; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
+    this.race = race; this.lettered = race.tuto || !race.level.world.story || race.level.ents.some((e) => e.k === 'nuc'); this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3, top: false }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.high = this.shoved = -99; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
     this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true); audio.egg(race.tuto || race.level.world.circuit !== undefined || race.level.world.story?.bare ? null : race.level.world.egg); // the tune of a circuit has its own ending
   }
   spectate(r: Racer | null) { this.rel = r; }
@@ -145,7 +145,7 @@ export class Stage {
       case 'free': f.shield(); this.pop(tr('Même pas mal !', 'Didn’t feel a thing!'), '#d9a08a'); break;
       case 'shieldpop': if (on) { f.unshield(me); this.burst(e.x, e.y, me ? 16 : 8, ['#5fe0ff', '#fff'], 340, 5, 1); if (me) { this.shake = Math.max(this.shake, 8); this.pop(tr('Bouclier brisé !', 'Shield broken!'), '#8fe3ff'); } } break;
       case 'shieldup': if (me) f.near(); break;
-      case 'stunned': if (me) { f.bump(); this.shake = 8; this.pop(e.s ? tr(`Coup d’épaule de ${e.s} !`, `Shoved by ${e.s}!`) : tr('Aïe !', 'Ouch!'), '#ff8a3c'); } break;
+      case 'stunned': if (me) { f.bump(); this.shake = 8; if (this.t - this.shoved > 7) { this.shoved = this.t; this.pop(e.s ? tr(`Coup d’épaule de ${e.s} !`, `Shoved by ${e.s}!`) : tr('Aïe !', 'Ouch!'), '#ff8a3c'); } } break;
       case 'knock': f.pop(); this.burst(e.x, e.y, 12, ['#fff', '#ffe45c'], 330, 6, 1); break;
       case 'splat': if (on) { f.goo(); this.burst(e.x, e.y, 14, ['#fffaf0', '#ffc338'], 200, 6); } break;
       case 'goo': f.goo(); break;
