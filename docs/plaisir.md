@@ -66,6 +66,10 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **La phrase que l'on déchire** : chaque banderole traversée porte un mot, et les mots s'ajoutent en grand à l'écran jusqu'au slogan complet. Viser juste devient une façon de finir une phrase (la Grande Manif du niveau 4).
 - **La foule qui vous suit** : après avoir percé un cortège, ceux que l'on fuyait brandissent le portrait du joueur et l'acclament par erreur (niveau 4).
 - **La petite ligne** : un enchaînement dont le dernier coup reste un astérisque jusqu'au moment de le jouer. La surprise est annoncée, seul son contenu est caché, et il reste toujours le temps de répondre (l'Ovule délégué du niveau 4).
+- **Vu d'en haut, puis d'en bas** : montrer d'abord un lieu minuscule, très loin sous les pieds, puis y atterrir en géant et marcher sur ce que l'on admirait de là-haut. Le monde n'a pas changé, c'est le joueur qui a grandi (niveau 2 : le champ de citrouilles vu du haricot).
+- **Changer l'image sans changer les règles** : pour un seul moment, la course bascule en vraie perspective, mais le pouce fait exactement ce qu'il savait déjà faire. Tout l'étonnement est pour les yeux, il n'y a rien à apprendre (niveau 2 : le grand huit végétal).
+- **La petite famille derrière soi** : ce que l'on ramasse suit, porte son propre chapeau et crie de joie dans les descentes. On ne court plus pour un compteur, mais pour des passagers (niveau 2 : le petit train des bébés).
+- **L'interdit que tout le monde enfreint** : un panneau dit non, le peloton entier dit oui, et la bêtise déclenche le plus beau moment du niveau (niveau 2 : « NE PAS ARROSER »).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

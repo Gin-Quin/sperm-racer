@@ -1,7 +1,7 @@
 // The pictures, sounds and words that only one level of the story has. Its rules are in `acts.ts` and in its own file; they never import anything from here.
 // All hooks are optional and are called with every picture: keep them light, draw through `sprite` whatever does not change, and never keep a clock of your own (`race.t`, `v.t`).
 import type { Duel } from '../boss';
-import type { Ent } from '../level';
+import type { Band, Ent } from '../level';
 import type { Ev, Race, Racer } from '../race';
 import type { Stage } from '../stage';
 import type { Bi } from '../i18n';
@@ -21,6 +21,8 @@ export interface Art {
   /** Flat on the floor, below everything that stands on the track. */ floor?(c: C2, v: View, race: Race, t: number): void;
   /** A thing of the level (`k: 'own'`). */ thing?(c: C2, v: View, b: Look, race: Race, e: Ent, t: number): void;
   /** Draws one of the usual things its own way (never a picket line). Return true when it did. */ dress?(c: C2, v: View, b: Look, race: Race, e: Ent, t: number): boolean;
+  /** Draws a rail its own way. Return true to leave out the usual strand. */ rail?(c: C2, v: View, race: Race, q: Band): boolean;
+  /** Draws the little ones who follow the player its own way: `path` is where the player has just been, the latest last. Return true to leave out the usual ones. */ brood?(c: C2, v: View, race: Race, path: readonly (readonly [number, number])[]): boolean;
   /** Just below the racers, above the banks. */ under?(c: C2, v: View, race: Race, t: number): void;
   /** Nobody should see this racer right now. */ hides?(r: Racer, race: Race): boolean;
   /** How big this racer is drawn, 1 as usual. */ size?(r: Racer, race: Race): number;
