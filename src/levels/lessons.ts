@@ -26,7 +26,7 @@ export const LESSONS = {
   folk: { n: ['Les habitants', 'The locals'], d: ['Colle-toi derrière pour l’aspiration. Ceux qui ont fait demi-tour arrivent en face.', 'Tuck in behind one for a tow. Those who turned back come straight at you.'] },
   giant: { n: ['Le mastodonte', 'The big softy'], d: ['Son dos est un matelas. Prends-le par l’arrière : tu décolles.', 'Its back is a mattress. Come up from behind and you take off.'] },
   pipe: { n: ['Le tuyau', 'The pipe'], d: ['Il t’avale et te recrache bien plus loin. Prends-le toujours.', 'It swallows you and spits you out much further on. Always take it.'] },
-  chase: { n: ['Josiane', 'Josiane'], d: ['Pour elle, tu es un microbe. Elle bondit droit devant : écarte-toi au dernier moment. Avalé, tu perds du temps, pas la course.', 'To her, you are a germ. She pounces in a straight line: swerve at the last moment. Being swallowed costs time, not the race.'] },
+  chase: { n: ['Le globule blanc', 'The white blood cell'], d: ['Pour lui, tu es un microbe. Il bondit droit devant : écarte-toi au dernier moment. Avalé, tu perds du temps, pas la course.', 'To it, you are a germ. It pounces in a straight line: swerve at the last moment. Being swallowed costs time, not the race.'] },
   dark: { n: ['Le noir', 'The dark'], d: ['Les yeux blancs sont des dangers. Ce qui brille se ramasse.', 'White eyes mean danger. Whatever glows is for you.'] },
   worm: { n: ['Le ver géant', 'The giant worm'], d: ['Il traverse tout le lac. Passe derrière sa queue.', 'It crosses the whole lake. Pass behind its tail.'] },
   pane: { n: ['Les miroirs', 'Mirrors'], d: ['La porte est le cadre où tu ne te vois pas.', 'The way out is the frame that does not show your face.'] },

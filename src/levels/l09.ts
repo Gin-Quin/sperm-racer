@@ -28,7 +28,7 @@ export const out = (e: Ent, t: number) => { if (e.tt === undefined) return 0; co
 /** Where the jaws of a bank reach: from, to. */
 export const span = (e: Ent): [number, number] => { const w = (e.hi - e.lo) * Math.abs(e.b); return e.b < 0 ? [e.lo, e.lo + w] : [e.hi - w, e.hi]; };
 
-/** Josiane, as her pictures need to know her. */
+/** The white blood cell, as its pictures need to know it. */
 export interface Jo extends Act {
   /** Aiming, or pouncing: the lane she has chosen, from its foot, and since when. */ lane: { x: number; y: number; t: number; go: boolean } | null;
   /** Coming down at the player. `fear`: she has met a giant, since when. */ down: { x: number; y: number; v: number; set: boolean; fear: number; gone: number; rot: number } | null;
@@ -229,7 +229,7 @@ function lay(t: Tale) {
   let exit = 0; t.cut(560, 2300, [
     { k: 'sealed', h: 160, f: (g, len) => { g.band('flow', 40, len - 40, 64, weave(0.3, 1)); needle(g, 0, len * 0.6, 128); } },
     { k: 'wrong', h: 178, f: (g, len) => { for (let i = 0; 260 + i * 560 < len - 100; i++) one(g, i % 2 ? 'spike' : 'pillar', i % 2 ? -0.4 : 0.4, 260 + i * 560, i % 2 ? 19 : 44); one(g, 'ring', -0.45, 260, 38); one(g, 'ring', 0.45, 820, 38); } },
-    { k: 'calm', n: ['Par Josiane', 'Via Josiane'], h: 172, f: (g, len) => { exit = g.y + len + 1250; mine(g, MOUTH, 0, 900, 172, exit); } },
+    { k: 'calm', n: ['Par la gueule', 'Through its jaws'], h: 172, f: (g, len) => { exit = g.y + len + 1250; mine(g, MOUTH, 0, 900, 172, exit); } },
   ], -260); shut(t, -1, 3); { const m = t.l.ents.find((e) => e.k === 'own' && e.a === MOUTH)!; m.b = t.y + 500; }
   t.part(300, 900, (g) => { t.bulls(g, 340, [0]); });
   // Scene 8. The last letter, and here she comes, head on. What if the germ were bigger than her?
@@ -257,7 +257,7 @@ const fight: Fight = {
 /** What is shouted depends on who is in the picture. */
 function WORDS(f: Fight, heat: number) {
   f.words = heat < 2 ? { back: ['IL SURSAUTE !', 'IT JUMPS!'], mash: ['PROFITES-EN !', 'NOW’S YOUR CHANCE!'] }
-    : { back: ['IL SURSAUTE !', 'IT JUMPS!'], freeze: ['ELLE REGARDE !', 'SHE IS LOOKING!'], goL: ['FILE À GAUCHE !', 'RUN LEFT!'], goR: ['FILE À DROITE !', 'RUN RIGHT!'], mash: ['SAUVE QUI PEUT !', 'RUN FOR IT!'], charge: ['Laisse-la approcher…', 'Let her come closer…'] };
+    : { back: ['IL SURSAUTE !', 'IT JUMPS!'], freeze: ['IL REGARDE !', 'IT IS LOOKING!'], goL: ['FILE À GAUCHE !', 'RUN LEFT!'], goR: ['FILE À DROITE !', 'RUN RIGHT!'], mash: ['SAUVE QUI PEUT !', 'RUN FOR IT!'], charge: ['Laisse-le approcher…', 'Let it come closer…'] };
 }
 
 export const node: Chapter = {

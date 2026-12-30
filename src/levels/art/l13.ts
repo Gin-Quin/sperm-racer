@@ -10,8 +10,8 @@ import type { Race, Racer } from '../../race';
 import type { Stage } from '../../stage';
 import type { Look } from '../../world';
 import { barred, BOSS, bossOf, type Finale } from '../l13';
-import { flight, flightSound, launchSound, lines } from './l13-flight';
-import { landing, landingSound, prepare, SHOW } from './l13-meadow';
+import { flight, flightSound, launchSound, lines, prepare } from './l13-flight';
+import { landing, landingSound, SHOW } from './l13-meadow';
 
 const { min, max, abs, sin, cos, PI, floor } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
 const of = (r: Race) => r.act as Finale, away = (r: Race) => r.me.fin !== null || !!of(r)?.flights.has(r.me), dashing = (r: Race) => !!of(r)?.brawl && !away(r);
@@ -115,7 +115,7 @@ export const art: Art = {
     } return false;
   },
   tick(race, stage) {
-    const a = of(race); if (told.race !== race) { Object.assign(told, { race, wall: -1, drum: 0 } satisfies Told); prepare(stage.H / 2 / (stage.W / 400)); }
+    const a = of(race); if (told.race !== race) { Object.assign(told, { race, wall: -1, drum: 0 } satisfies Told); prepare(); }
     if (dashing(race)) {
       // Rolling drums, closer and closer, and a sound barrier on the way.
       const S = audio.studio(); if (race.t > told.drum) { told.drum = race.t + 0.27 - 0.17 * a.dash; if (S) { S.tone(88, 0.12, { to: 44, g: 0.2 + 0.3 * a.dash, out: S.music }); S.noise(0.07, 900 + 2600 * a.dash, { g: 0.06 + 0.2 * a.dash, out: S.music }); S.tone(S.hz(38 + a.dash * 24), 0.34, { type: 'sawtooth', g: 0.05 + 0.08 * a.dash, out: S.music, a: 0.04 }); S.tone(S.hz(45 + a.dash * 24), 0.34, { type: 'sawtooth', g: 0.04 + 0.07 * a.dash, out: S.music, a: 0.04 }); } }
