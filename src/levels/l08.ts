@@ -51,13 +51,13 @@ function lay(t: Tale) {
 
   // Nobody moves any more. Over the top, then: from back to back, all the way to whoever is holding everybody up.
   const us = [0, 0.3, 0, -0.32, -0.05, 0.28, 0.5, 0.2, -0.1, 0.22, 0.45, 0.12, -0.12, -0.42, -0.1, 0.2, 0], quick = (i: number) => i > 4 && i < 13, far = us.reduce((q, _, i) => q + (quick(i) ? 440 : 640), 760);
-  t.bare(200, 340); a = t.y; t.part(340, far + 3140, (g) => {
+  t.bare(200, 340); t.part(340, far + 3140, (g) => {
     let y = 0; for (let i = -3; i <= 3; i++) mine(g, BACK, i * 0.29, y, 46);
     us.forEach((u, i) => { y += quick(i) ? 440 : 640; mine(g, BACK, u, y, 46); if (i === 3 || i === 15) mine(g, BACK, u + 0.62 * (u < 0 ? 1 : -1), y, 46); });
-    mine(g, QUEEN, 0, far, 200); t.own(JAM, a, a + far + 160); t.bulls(g, far + 3000, [-0.55, 0, 0.55], 84);
+    mine(g, QUEEN, 0, far, 200); t.own(JAM, g.y - 60, g.y + far + 160); t.bulls(g, far + 3000, [-0.55, 0, 0.55], 84);
   });
   // In front of her, there is nobody at all.
-  { const y0 = t.y; t.part(420, 4300, (g) => { g.band('flow', 60, 4250, 150, weave(0.12, 1)); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) mine(g, TRUMPET, s * 0.86, 260 + i * 285, 30, s > 0 ? 99 : i); rings(g, [0, 0, 0, 0], 700, 1100); }); t.own(CARPET, y0 - 1900, t.y); }
+  { const y0 = t.y; t.part(420, 4300, (g) => { g.band('flow', 60, 4250, 150, weave(0.12, 1)); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) mine(g, TRUMPET, s * 0.79, 260 + i * 285, 30, s > 0 ? 99 : i); rings(g, [0, 0, 0, 0], 700, 1100); }); t.own(CARPET, y0 - 1900, t.y); }
 
   // Evening. Ding dong: this lane now goes the other way.
   t.mood(1); a = crowd(350, 6000, [{ v: 260, gap: 1100, flip: TURN }, { v: 330, gap: 1250, flip: TURN }, { v: -260, gap: 1100, flip: TURN }, { v: -330, gap: 1250, flip: TURN }], (g) => { rings(g, [-0.45, 0.45, -0.45, 0.45], 900, 1300); letters(g, [0, 2850]); }); t.own(SWING, a, t.y);
@@ -114,7 +114,7 @@ export class Rush implements Act {
   /** Backs bounced on in a row, and where the last bounces came down (for the pictures): the place, the time, and whether it was a back. */ backs = 0; bumps: { x: number; y: number; t: number; ok: boolean }[] = [];
   /** Who is hopping over the jam: the row they are heading for, and how many good ones in a row. */ private hops = new Map<Racer, { i: number; n: number }>();
   /** When the Queen was last bounced on. */ ouch = -9; private surfing = new Map<Racer, number>(); /** When the player last caught a squeeze. */ caught = -9;
-  /** When the crowd turned up behind, at the Egg. */ mob = -9; private swing = -9; private key = -1; private wait = 0; private wrong = false; private shown = 0;
+  /** When the crowd turned up behind, at the Egg. */ mob = -9; private last = 0; private swing = -9; private key = -1; private wait = 0; private wrong = false; private shown = 0;
   constructor(readonly race: Race) {
     const L = race.level, by = new Map<number, Ent[]>(); this.own = L.zones.filter((z) => z.k === 'own'); this.horns = L.ents.filter((e) => e.k === 'own' && e.a === TRUMPET && e.b < 99).sort((a, b) => a.y - b.y);
     for (const e of L.ents) if (e.k === 'own' && (e.a === BACK || e.a === QUEEN)) by.set(e.y, [...(by.get(e.y) ?? []), e]); this.rows = [...by].map(([y, l]) => ({ y, l })).sort((a, b) => a.y - b.y);
@@ -127,7 +127,7 @@ export class Rush implements Act {
     for (const r of race.racers) if (r.kind !== 'net' && r.fin === null) { this.hop(r); this.relay(r); this.surf(r, t); }
     this.brush(t); while (this.horns.length && me.dig <= 0 && me.y > this.horns[0].y) { const e = this.horns.shift()!; e.tt = t; if (me.y - e.y < 200) race.ev('mine:toot', me, e.b, '', e.x, e.y); }
     if (z?.n === SWING) { const k = Math.floor((t + SOON) / TURN); if (k !== this.swing) { if (this.swing >= 0) race.ev('mine:soon', me); this.swing = k; } const q = t % TURN; if (q < 0.02 && this.turned !== k) { this.turned = k; race.ev('mine:turn', me); } } else this.swing = -9;
-    const d = race.duel; if (this.mob < 0 && d.on && d.heat === 2 && d.phase === 'calm') { this.mob = t; race.ev('mine:mob', me); }
+    const d = race.duel; if (d.heat < 2 || !d.on) this.last = t; if (this.mob < 0 && t - this.last > 2.6 && me.fin === null) { this.mob = t; race.ev('mine:mob', me); }
   }
   private turned = -9;
 
