@@ -176,7 +176,7 @@ function leap(to: number) {
   act = to; if (!prefs.music || !score) return; crash(); const { url } = score;
   load(url).then((buffer) => { if (prefs.music && world === EGG && wanted === url && act === to) drop(buffer); }, () => { /* offline */ });
 }
-function hush(on: boolean) { if (on === hushed || !ac) return; hushed = on; const t = ac.currentTime, k = on ? 0.03 : 0.05; veil.frequency.setTargetAtTime(on ? MUFFLED : CLEAR, t, k); deck?.out.gain.setTargetAtTime(on ? FAINT : 1, t, k); }
+export function hush(on: boolean) { if (on === hushed || !ac) return; hushed = on; const t = ac.currentTime, k = on ? 0.03 : 0.05; veil.frequency.setTargetAtTime(on ? MUFFLED : CLEAR, t, k); deck?.out.gain.setTargetAtTime(on ? FAINT : 1, t, k); }
 /** To be called with every picture of the fight. `layer`: -1 on the way, then 0 to 2. `rate`: strokes per second. `quiet`: everybody holds their breath. */
 export function siege(layer: number, rate: number, quiet: boolean) {
   if (finale() && act < CHORDS) { push = layer < 0 ? 0 : 1.02 + 0.005 * Math.min(12, rate); hush(layer >= 0 && quiet); return; } // a circuit plays its finale to the end

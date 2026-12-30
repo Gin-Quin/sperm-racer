@@ -52,6 +52,8 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Le frôlement compté** : passer à un cheveu de quelqu'un vaut ×1, puis ×2, puis ×3 tant que l'on ne touche personne et que l'on ne traîne pas. La foule n'est plus un mur à éviter, c'est elle que l'on cherche (niveau 8).
 - **La foule pour plancher** : ce qui bouchait le passage devient ce qui porte. On rebondit de dos en dos, de plus en plus vite, et rater ne coûte que de la hauteur (niveau 8).
 - **Le vide après la foule** : dépasser enfin celle que tout le monde attend, et n'avoir plus personne devant. Une ligne droite vide n'est grisante que si l'on vient d'être serré (niveau 8).
+- **Le décor en musique** : tous les obstacles bougent sur le même temps, et chaque passage réussi joue la note suivante. Huit notes font une gamme et une récompense ; un choc la recommence. Le joueur finit par écouter la piste (niveau 6 : les tiroirs).
+- **Le gag qui revient à la fin** : une chose sans importance donnée au départ, rappelée deux ou trois fois en route, trouve son sens au tout dernier instant (niveau 6 : le ticket n° 4 812, enfin appelé quand l'Ovule cède).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
