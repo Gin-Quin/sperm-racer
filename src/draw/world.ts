@@ -217,7 +217,7 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   for (const e of vis) if (e.k === 'acid' || e.k === 'whirl') thing(c, v, b, race, e, t);
   if (!L.empty) shoals(c, v, L, race);
   if (!L.world.story?.bare) egg(c, v, race);
-  for (const q of bands) if (q.k === 'rail') rail(c, v, b, q, me.rail === q, me.y);
+  for (const q of bands) if (q.k === 'rail' && !art?.rail?.(c, v, race, q)) rail(c, v, b, q, me.rail === q, me.y);
   if (S) for (const e of vis) if (e.k === 'bull') show.stunt(c, v, b, race, e, t);
   for (const e of vis) if (!LATER.has(e.k) && !(S && e.k !== 'bull' && show.stunt(c, v, b, race, e, t))) thing(c, v, b, race, e, t);
   if (art?.thing) for (const e of vis) if (e.k === 'own') art.thing(c, v, b, race, e, t);

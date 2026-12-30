@@ -400,7 +400,7 @@ export class Stage {
   }
   /** The little ones follow in the player's wake. */
   private brood(r: Race, v: View) {
-    const m = r.me; if (!m.babies || this.path.length < 2 || m.pipe || m.gulp > 0) return; const c = this.c;
+    const m = r.me; if (!m.babies || this.path.length < 2 || m.pipe || m.gulp > 0) return; const c = this.c; if (artOf(r)?.brood?.(c, v, r, this.path)) return;
     if (m.dig > 0) { const [x, y] = project(v, ...this.where(r, m)); for (let i = 0; i < m.babies; i++) { const a = (i - (m.babies - 1) / 2) * 0.3, z = v.S * v.fat * 0.85, d = 74 * v.S * v.fat + Math.abs(Math.sin(this.t * 9 + i)) * 7; c.save(); c.translate(x + Math.sin(a) * d, y + Math.cos(a) * d); c.scale(z, z); c.rotate(-a + Math.sin(this.t * 15 + i) * 0.25); baby(c, Math.floor(this.t * 7) + i); c.restore(); } return; }
     let k = this.path.length - 1, gone = 0, want = 46;
     for (let i = 0; i < m.babies; i++) {
