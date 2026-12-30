@@ -179,7 +179,7 @@ function lay(t: Tale) {
 /** Tickles, and soap bubbles to burst. */
 export const bath: Chapter = {
   name: ['Le Petit Bain', 'The Paddling Pool'], line: ['On a pied partout.', 'You can touch the bottom everywhere.'], news: ['bank', 'ring', 'letters'],
-  theme: 0, len: 51200, diff: 0, egg: 'plain', shell: 0.68, calm: true,
+  theme: 0, len: 51200, diff: 0, egg: 'plain', shell: 0.58, calm: true,
   host: { n: ['L’Ovule Stagiaire', 'The Trainee Egg'], say: [['C’est mon premier jour !', 'It is my first day!'], ['Euh… un par un ?', 'Er… one at a time?'], ['Page 3 : « Rester calme. »', 'Page 3: “Keep calm.”'], ['J’ai pied, au moins ?', 'Can I touch the bottom?']] },
   how: ['Frétille ! C’est son premier jour, à lui aussi.', 'Wiggle! It is its first day too.'],
   fight: { first: 1.5, layers: [
