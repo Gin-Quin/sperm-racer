@@ -8,7 +8,7 @@ const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => 
 const n = Number(lv), want = what.split(','), b = await launch(), size = { w: Number(opt.w ?? 390), h: Number(opt.h ?? 844) }, pics = []; let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m); };
 const part = async (name, k, fn) => {
   if (!want.includes(name)) return; const p = await phone(b, { dpr: 1.5, ...size }), row = pics[k] = [], snap = async (l) => { row.push([l, (await p.screenshot()).toString('base64')]); };
-  try { await boot(p, player({ music: false, beasts: zoo(), feats: finishedLevels(12) }), url); await fn(p, snap); } catch (e) { ok(false, `${name}: ${e.message.split('\n')[0]}`); await snap(name + ' FAILED').catch(() => 0); }
+  try { await boot(p, player({ music: false, lang: opt.lang ?? 'fr', beasts: zoo(), feats: finishedLevels(12) }), url); await fn(p, snap); } catch (e) { ok(false, `${name}: ${e.message.split('\n')[0]}`); await snap(name + ' FAILED').catch(() => 0); }
   ok(!p.errs.length, `${name}: no page errors ${p.errs.slice(0, 3)}`); await p.context().close();
 };
 /** Starts the race with the player at `y`, the pack around, and a robot thumb that answers everything. */
