@@ -36,7 +36,7 @@ export interface Hang { arm: number; rho: number; phi: number; t: number; plan?:
 /** A ball on the move. */
 export interface Ball { x: number; y: number; vx: number; vy: number; r: number; k: number; t: number; by: Racer | null; roll: number; /** Sent by a giant: everything it touches goes flying. */ hot: boolean }
 /** How much the pack changes from one race to the next. */
-const FORM = 0.45;
+const FORM = 0.12;
 /** How much rivals at the Egg keep to the player's own progress. */
 const PULL = 17, LEAD = 0.003; // tight: with 0.01 more lead, nobody but an expert gets on the podium
 const wrap = (a: number) => a - TURN * Math.floor((a + PI) / TURN);
@@ -226,6 +226,6 @@ export const orbit: Chapter = {
     { calm: [1.5, 1.9], combos: [[nap(), 'goL', 'upR'], [['turn', 1.6], 'upL', 'goR', sun(1.2)], ['goR', 'goL', sun(0.9), 'up'], [sun(0.9), nap(), 'goL', 'up']] },
     { calm: [1.3, 1.7], pace: 0.92, combos: [[eclipse, sun(1), 'up'], ['goL', 'goR', 'goL', sun(1.1)], [['turn', 1.5], 'upR', nap(), sun(1)], [eclipse, 'goR', sun(1), 'upL']] },
   ], words: { turn: ['EN ORBITE !', 'INTO ORBIT!'], up: ['DÉCOLLE !', 'LIFT OFF!'], upL: ['DÉCOLLE !', 'LIFT OFF!'], upR: ['DÉCOLLE !', 'LIFT OFF!'] } },
-  foes: { n: 9, hard: 0.35, gap: [-1200, 1900], wrist: [10.4, 15.6], tie: 1, pace: 0 },
+  foes: { n: 9, hard: 0.35, gap: [-1200, 1900], wrist: [10.8, 15], tie: 1, pace: 0 },
   poster: 'whirl', toys: WILD, lay, act: (race) => new Orbit(race), where: (l, k) => { const e = k === 'cannon' && l.ents.find((q) => q.k === 'cannon'); return e ? [e.x, e.y] : null; },
 };
