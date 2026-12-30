@@ -139,8 +139,8 @@ export class Marsh implements Act {
 
   // ---------------------------------------------------------------- what the ground does
   ground(r: Racer) { return this.shoal(r.x, r.y) ? 1.32 : 1; }
-  touch(r: Racer, e: Ent) {
-    if (e.a !== STRAW || !this.free(r) || this.rides.has(r)) return; const b = this.straws.get(e)!; if (abs(r.x - bandX(b, r.y)) > b.r || r.y < e.y - 14 || r.y > e.y + 60) return; r.pipe = b; r.dash = r.brake = 0; r.strike = null; this.race.ev('mine:sip', r); if (r === this.race.me) this.race.ev('pipe', r);
+  touch(r: Racer, e: Ent, dt: number) {
+    if (e.a !== STRAW || !this.free(r) || this.rides.has(r)) return; const b = this.straws.get(e)!, dx = e.x - r.x; if (r.y < e.y && abs(dx) < 140) r.tx += clamp(dx, -420 * dt, 420 * dt); /* it is already sucking */ if (abs(r.x - bandX(b, max(e.y, r.y))) > b.r + 14 || r.y < e.y - 14 || r.y > e.y + 60) return; r.pipe = b; r.dash = r.brake = 0; r.strike = null; this.race.ev('mine:sip', r); if (r === this.race.me) this.race.ev('pipe', r);
   }
   scout(r: { x: number; y: number; v: number }, look: number, n: number, line: (i: number, y: number) => number, cost: number[]) {
     const { race } = this, t = race.t; if (this.rides.has(r as Racer)) { const y = r.y + 260; for (let i = 0; i < n; i++) cost[i] += min(2, max(0, abs(line(i, y) - this.beam(y) - ((r as Racer).bot ? 170 * sin((r as Racer).ai.nerve * 40) : 0)) - 50) / 110); return; }
@@ -164,7 +164,7 @@ const look = (id: string, dark: boolean, [bg, bg2, deco, deco2, wall, wall2, lin
 /** Four lights: a moonlit night, the ball, the bottom of the sea once it has gone, and daybreak. */
 const NIGHT = look('night', true, ['#14425c', '#10374e', '#1f5f78', '#348a96', '#a8c94a', '#86a834', '#0a1c2e', '#ffd166', '#ff6f91', '#ffd0dc', '#d6fff2']);
 const PARTY = look('party', true, ['#43309a', '#372584', '#5f4bc2', '#8f78ea', '#c9e65a', '#a5c83e', '#170f38', '#ffe45c', '#ff7a5c', '#ffd8cc', '#d9c8ff']);
-const SEABED = look('seabed', true, ['#8d6a55', '#7f5d4a', '#775542', '#b08a68', '#ffdb8f', '#f2c063', '#2a1530', '#ffe45c', '#ff6f91', '#ffd0dc', '#d6fff2']);
+const SEABED = look('seabed', true, ['#866b94', '#785e87', '#6f5580', '#ac90b6', '#ffdb8f', '#f2c063', '#2a1530', '#ffe45c', '#ff6f91', '#ffd0dc', '#d6fff2']);
 const DAWN = look('dawn', false, ['#ffcdbb', '#ffbaa8', '#ffa39c', '#ffe3b8', '#7a43c9', '#5c2ba6', '#20123f', '#ff8a3c', '#e8447a', '#ffc4d8', '#8fe3ff']);
 
 function lay(t: Tale) {
@@ -227,6 +227,6 @@ export const marsh: Chapter = {
     { calm: [1.5, 1.9], combos: [[laugh(), 'goL', 'upR'], [sigh(), laugh(2)], ['goR', 'goL', 'up'], [sigh(1.4), 'goR', 'upL']] },
     { calm: [1.3, 1.7], pace: 0.93, combos: [[tears(), 'up'], ['goL', laugh(), 'goR'], [sigh(1.3), tears(12), 'upL'], ['goR', 'goL', 'upR'], [laugh(2), tears(12)]] },
   ], words: { beat: ['RIS AVEC !', 'LAUGH ALONG!'], blow: ['GROS SOUPIR !', 'BIG SIGH!'], mash: ['NAGE !!', 'SWIM!!'], goL: ['VAGUE !', 'WAVE!'], goR: ['VAGUE !', 'WAVE!'] } },
-  foes: { n: 8, hard: 0.3, gap: [-1700, 1500], wrist: [6.8, 11.4], tie: 1, pace: 0 },
+  foes: { n: 8, hard: 0.3, gap: [-1700, 1500], wrist: [8, 12.4], tie: 1, pace: 0 },
   poster: 'bact', toys: WILD, lay, act: (race) => new Marsh(race),
 };

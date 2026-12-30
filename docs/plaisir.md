@@ -49,6 +49,10 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **La fronde** : perdre une seconde à tourner pour repartir beaucoup plus vite. Le jeu lâche tout seul au bon endroit (personne n'est puni) ; qui lâche lui-même au millimètre s'envole jusqu'à la suivante, et la chaîne s'emballe. Facile à réussir, long à réussir parfaitement (planètes du niveau 7).
 - **Le même geste, en géant** : apprendre un petit geste, puis le retrouver à l'échelle d'une station spatiale, au moment le plus spectaculaire du niveau (le satellite du niveau 7 est une planète de plus, en cent fois plus gros).
 - **Donner la force juste avant les quilles** : les lettres du géant sont placées en ligne droite à la fin d'une chute, et la salle à tout renverser commence là où elles finissent (billard du niveau 7).
+- **Le lieu qui respire** : le même endroit est tantôt un lac immense, tantôt un réseau de chenaux, et ce qui était un mur devient la voie la plus rapide. On voit toujours à l'avance ce qui va changer (la vase se devine sous l'eau avant de sortir), et le changement a lieu sous les yeux du joueur, jamais dans son dos (marées du niveau 5).
+- **Tout le peloton dans la même galère** : un événement ramasse tout le monde d'un coup, premiers et derniers, et remet la course à zéro dans la joie. Bien se placer donne de l'avance, rater ne fait que boire la tasse (grande vague du niveau 5).
+- **Récompenser le bon côté du danger** : un sillage visible montre où passer, juste derrière ce qui bouge. Le joueur cesse de fuir le danger et se met à le chercher, en série (« DERRIÈRE ! ×3 », niveau 5).
+- **Le visage du ciel** : un seul personnage, toujours visible, dont l'humeur annonce ce qui vient. À la fin, on découvre que c'était l'Ovule (la lune du niveau 5).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
