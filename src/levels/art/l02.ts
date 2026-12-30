@@ -14,7 +14,7 @@ import { ordinal, tr } from '../../i18n';
 import { bandX, type Band, type Ent } from '../../level';
 import { BROOD, standing, type Race, type Racer } from '../../race';
 import type { Stage } from '../../stage';
-import { BEAN, BED, BURROW, CABBAGE, CAN, CLOG, CREST, DROP, FEAST, FLIGHT, GOLDEN, HELIX, KNOTS, LOOP, PEAK, RIDE_LEN, RS, S_BEAN, S_KIDS, S_NAME, S_SEEDS, S_STRING, S_WATER, SEED, SIGN, SPIRAL, SQUASH, STORK, TIP, TOP, type Garden, type Knot, type V3 } from '../l02';
+import { BEAN, BED, BURROW, CABBAGE, CAN, CLOG, CREST, DROP, FEAST, FLIGHT, GOLDEN, HELIX, KNOTS, LOOP, PEAK, RIDE_LEN, ROOT, RS, S_BEAN, S_KIDS, S_NAME, S_SEEDS, S_STRING, S_WATER, SEED, SIGN, SPIRAL, SQUASH, STORK, TIP, TOP, type Garden, type Knot, type V3 } from '../l02';
 
 const { sin, cos, min, max, abs, PI, floor, hypot } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (f: number) => { const q = clamp(f); return q * q * (3 - 2 * q); }, frac = (v: number) => v - floor(v);
 const LEAF = '#7ccf4c', LEAF2 = '#5cae34', DARK = '#3f8a2c', STRING = '#ffe9b8', WATER = '#6fd0ff', WATER2 = '#3fa9f0', WOOD = '#e0a763', WOOD2 = '#b97a3c', PUMP = '#ff9a2e', PUMP2 = '#ee7a14', PINK = '#ff9ec4';
@@ -206,13 +206,14 @@ function plate(c: C2, x0: number, y0: number, x1: number, y1: number, fill: stri
   if (any) { c.closePath(); c.fillStyle = fill; c.fill(); } return any;
 }
 const BEDS = ['#8fd067', '#c98a55', '#a9dd74', '#d79a62', '#7cc459', '#e0ab72'], ROWS = ['#5fae3e', '#ff9a2e', '#e95fa0', '#5aa33a', '#ffce3a', '#8c5fd0'];
-const CELL = 620;
+const CELL = 620, dash = [0.1, 4], solid: number[] = [];
 /** The garden from above: beds, rows of vegetables the size of a pinhead, a path, a pond. */
 function ground(c: C2) {
   below(c, 0, '#a8dc86'); below(c, 0.1, '#a2d97c'); below(c, 0.3, '#9bd472'); const i0 = Math.round(eye.p[0] / CELL), j0 = Math.round(eye.p[1] / CELL), R = 6; c.lineCap = 'round';
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
     const a = i0 + i, b = j0 + j, h = a * 37 + b * 101, x = a * CELL, y = b * CELL, q = n2(h, 3); if (hypot(i, j) > R + 0.3 || q < 0.16) continue; const w = CELL * 0.42, k = floor(n2(h, 4) * 6); if (!shoot(x, y, 0) && far(x, y, 0) > 900) continue; if (px < -500 || px > eye.W + 500 || py < -500 || py > eye.H + 700) if (far(x, y, 0) > 1300) continue;
-    if (!plate(c, x - w, y - w, x + w, y + w, BEDS[k])) continue; const d = far(x, y, 0), across = n2(h, 6) < 0.5, rows = d > 2600 ? 3 : 4; c.strokeStyle = ROWS[k]; for (let n = 0; n < rows; n++) { const o = ((n + 0.5) / rows - 0.5) * w * 1.8, e = w * 0.86; let s = 0; c.beginPath(); for (let m = 0; m <= 1; m++) { const u = m ? e : -e; if (!shoot(across ? x + u : x + o, across ? y + o : y + u, 0)) { s = 0; break; } s += pz / 2; if (m) c.lineTo(px, py); else c.moveTo(px, py); } if (!s) continue; c.lineWidth = max(1.6, 58 * s); c.setLineDash([0.1, max(3.4, 92 * s)]); c.stroke(); } c.setLineDash([]);
+    if (!plate(c, x - w, y - w, x + w, y + w, BEDS[k])) continue; const d = far(x, y, 0), across = n2(h, 6) < 0.5, rows = d > 2600 ? 3 : 4; c.strokeStyle = ROWS[k]; const paint = (s: number) => { c.lineWidth = max(1.6, 58 * s); dash[1] = max(3.4, 92 * s); c.setLineDash(dash); c.stroke(); }, one = d > 1500; let sum = 0, got = 0; if (one) c.beginPath(); // from afar, a whole bed takes a single stroke
+    for (let n = 0; n < rows; n++) { const o = ((n + 0.5) / rows - 0.5) * w * 1.8, e = w * 0.86; if (!one) c.beginPath(); if (!shoot(across ? x - e : x + o, across ? y + o : y - e, 0)) continue; const x0 = px, y0 = py, s0 = pz; if (!shoot(across ? x + e : x + o, across ? y + o : y + e, 0)) continue; c.moveTo(x0, y0); c.lineTo(px, py); if (one) { sum += (s0 + pz) / 2; got++; } else paint((s0 + pz) / 2); } if (got) paint(sum / got); c.setLineDash(solid);
   }
   // The way everybody came, and the pumpkin patch where all this comes down.
   plate(c, -190, -3600, 190, 40, '#f0dba4');
@@ -240,7 +241,7 @@ function cloud(p: Pen, l: number[][]) { for (const [x, y, r] of l) p.blob(x, y, 
 /** Tante Odile's straw hat has not been seen since. */
 function hat(p: Pen, x: number, y: number, k: number) { const q = (a: number, b: number): P => [x + a * k, y + b * k]; p.shape([q(-190, 34), q(-120, 4), q(0, -10), q(120, 4), q(190, 34), q(110, 62), q(0, 72), q(-110, 62)], { f: '#ffdc86', dots: '#eebf5a', dr: 1.8, lw: 6 * max(0.6, k) }); p.shape([q(-98, 20), q(-88, -66), q(-40, -100), q(40, -100), q(88, -66), q(98, 20), q(0, 36)], { f: '#ffe7a6', dots: '#eebf5a', dr: 1.8, lw: 6 * max(0.6, k) }); p.shape([q(-97, 18), q(-95, -10), q(0, 6), q(95, -10), q(97, 18), q(0, 36)], { f: '#ff8fb8', lw: 5 * max(0.6, k) }); }
 function prop(c: C2, q: Prop, boil: number, t: number, roll: number) {
-  const d = DRAW[q.k]; if (!shoot(q.x, q.y, q.z)) return; const z = pz * q.s, R = max(d.w, d.h) * z; if (R < 5 || px < -R || px > eye.W + R || py < -R || py > eye.H + R || z > 5) return; c.save(); c.translate(px, py); c.rotate(roll); c.scale(z, z); if (d.base) c.translate(0, -d.h * 0.46);
+  const d = DRAW[q.k]; if (!shoot(q.x, q.y, q.z)) return; const z = pz * q.s, R = max(d.w, d.h) * z; if (R < 5 || px < -R || px > eye.W + R || py < -R || py > eye.H + R || z > 5) return; const mist = q.k.startsWith('cloud') ? clamp((2.1 - z) / 0.8) : 1; if (mist <= 0) return; /* a cloud thins out as one goes through it */ c.save(); c.globalAlpha = mist; c.translate(px, py); c.rotate(roll); c.scale(z, z); if (d.base) c.translate(0, -d.h * 0.46);
   if (q.k === 'pump') pumpkin(c, 1, boil); else if (q.k === 'can') can(c, boil); else if (q.k === 'nest') { c.save(); c.translate(-6, -52 + sin(t * 3) * 5); stork(c, 1, boil); c.restore(); sprite(c, 'l02nest', 230, 110, 0, (p) => { p.shape([[-92, -20], [-70, 34], [0, 48], [70, 34], [92, -20], [0, -4]], { f: WOOD2, lw: 5 }); for (let i = 0; i < 11; i++) p.line([[-84 + i * 15, -14 + (i % 3) * 8], [-66 + i * 14, 22 - (i % 2) * 12]], 4, i % 2 ? WOOD : '#8a5028'); }); } else sprite(c, 'l02p' + q.k, d.w, d.h, q.k.startsWith('hill') || q.k.startsWith('tree') ? 0 : boil, d.f); c.restore();
 }
 
@@ -261,18 +262,20 @@ function segment(c: C2, i: number, race: Race, v: View, s0: number) {
   const top = (eye.p[0] - a.p[0]) * a.u[0] + (eye.p[1] - a.p[1]) * a.u[1] + (eye.p[2] - a.p[2]) * a.u[2] > 0;
   // A leaf on either side, now and then, that flaps as one goes by.
   if (i % 5 === 1 && w > 0.06) { const side = i % 2 ? 1 : -1, lift = 26 * sin(v.t * 3 + i), e = (o: number, d: number, up: number) => shoot(a.p[0] + a.r[0] * side * o + a.t[0] * d + a.u[0] * up, a.p[1] + a.r[1] * side * o + a.t[1] * d + a.u[1] * up, a.p[2] + a.r[2] * side * o + a.t[2] * d + a.u[2] * up); c.beginPath(); let ok = true; for (const [o, d, up] of BLADE) { if (!e(HALF + o, d, (o / 170) * lift)) { ok = false; break; } c.lineTo(px, py); } if (ok) { c.closePath(); c.fillStyle = top ? LEAF : LEAF2; c.fill(); c.strokeStyle = INK; c.lineWidth = line(5 * w, 5); c.lineJoin = 'round'; c.stroke(); } }
-  c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.lineTo(q[6], q[7]); c.closePath(); c.fillStyle = top ? (i % 4 < 2 ? '#a5df6c' : '#98d65f') : i % 4 < 2 ? '#5fa63c' : '#569c35'; c.fill(); c.strokeStyle = c.fillStyle; c.lineWidth = 1.4; c.stroke();
+  // A little longer than it is, so that no seam shows.
+  for (let n = 0; n < 2; n++) for (const [g, h] of ENDS) { const d = (q[h + n] - q[g + n]) * 0.05; q[g + n] -= d; q[h + n] += d; }
+  c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.lineTo(q[6], q[7]); c.closePath(); c.fillStyle = top ? (i % 4 < 2 ? '#a5df6c' : '#98d65f') : i % 4 < 2 ? '#5fa63c' : '#569c35'; c.fill();
   const m = (f: number, g: number) => q[g] + (q[g + 2] - q[g]) * f, n = (f: number, g: number) => q[6 + g] + (q[4 + g] - q[6 + g]) * f; // across the near edge, across the far edge
   const strip = (f0: number, f1: number, col: string) => { c.fillStyle = col; c.beginPath(); c.moveTo(m(f0, 0), m(f0, 1)); c.lineTo(m(f1, 0), m(f1, 1)); c.lineTo(n(f1, 0), n(f1, 1)); c.lineTo(n(f0, 0), n(f0, 1)); c.closePath(); c.fill(); };
-  if (top) { strip(0.44, 0.56, '#8bcb55'); strip(0.03, 0.1, '#cdf29c'); } else strip(0.4, 0.6, '#7cc653');
+  if (w < 0.07) { /* too far to tell */ } else if (top) { strip(0.44, 0.56, '#8bcb55'); strip(0.03, 0.1, '#cdf29c'); } else strip(0.4, 0.6, '#7cc653');
   c.strokeStyle = INK; c.lineWidth = line(8 * w, 6.5); c.lineCap = 'round'; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[6], q[7]); c.moveTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.stroke();
   if (!top || w < 0.16) return; const s = i * SEG * RS, y0 = race.level.len && plot(race).bean.y0 + s;
   for (const b2 of race.level.bandsNear(y0 + 30)) { const cx = race.level.cx(y0);
-    if (b2.k === 'rail') { const riding = race.me.rail === b2, near = s < s0 + 620; if (!near) { c.strokeStyle = STRING; c.lineWidth = max(1, 6 * w); c.beginPath(); for (let e = 0; e <= 1; e++) { const y = y0 + e * 60; if (spot3(s + e * 60, bandX(b2, clamp(y, b2.y0, b2.y1)) - cx, 5)) c.lineTo(px, py); } c.stroke(); continue; }
+    if (b2.k === 'rail') { const riding = race.me.rail === b2, near = abs(s - s0 - 120) < 500; if (!near) { c.strokeStyle = STRING; c.lineWidth = max(1, 6 * w); c.beginPath(); for (let e = 0; e <= 1; e++) { const y = y0 + e * 60; if (spot3(s + e * 60, bandX(b2, clamp(y, b2.y0, b2.y1)) - cx, 5)) c.lineTo(px, py); } c.stroke(); continue; }
       for (const g of [-1, 1]) for (const [lw, col] of [[14, INK], [8, riding && s < s0 ? '#fff39a' : g > 0 ? '#3f9a34' : '#57b840']] as const) { c.strokeStyle = col; c.lineWidth = line(lw * w, lw * 1.25); c.beginPath(); for (let e = 0; e <= 3; e++) { const y = y0 + e * 20; if (spot3(s + e * 20, bandX(b2, clamp(y, b2.y0, b2.y1)) - cx + g * sin(y / 34) * 12, 7)) c.lineTo(px, py); } c.stroke(); } if (i % 3 === 0 && spot3(s + 30, bandX(b2, clamp(y0 + 30, b2.y0, b2.y1)) - cx + 16, 8)) { c.save(); c.translate(px, py); c.scale(pz * 0.7, pz * 0.7); sprite(c, 'l02bud' + (i % 3 ? 0 : (i / 3) % 3), 70, 70, v.boil, (p) => flower(p, 14, 0, 22, TINT[(i / 3) % 3], 3)); c.restore(); } }
-    else if (b2.k === 'flow') { const e = frac(v.t * 5) * 60; for (const g of [-1, 1]) { const y = clamp(y0 + e, b2.y0, b2.y1), o = bandX(b2, y) - cx + g * 30; c.strokeStyle = WATER2; c.lineWidth = line(9 * w, 9); c.beginPath(); let ok = 0; for (const [dx, dy] of CHEV) if (spot3(s + e + dy, o + dx, 5)) { c.lineTo(px, py); ok++; } if (ok === 3) c.stroke(); } } }
+    else if (b2.k === 'flow') { const e = frac(v.t * 5) * 60; for (const g of w < 0.34 ? [0] : [-1, 1]) { const y = clamp(y0 + e, b2.y0, b2.y1), o = bandX(b2, y) - cx + g * 30; c.strokeStyle = WATER2; c.lineWidth = line(9 * w, 9); c.beginPath(); let ok = 0; for (const [dx, dy] of CHEV) if (spot3(s + e + dy, o + dx, 5)) { c.lineTo(px, py); ok++; } if (ok === 3) c.stroke(); } } }
 }
-const BLADE = [[-6, -34, 0], [70, -20, 0], [170, 60, 0], [84, 66, 0], [-6, 30, 0]] as const, CHEV = [[-22, -14], [0, 14], [22, -14]] as const;
+const ENDS = [[0, 6], [2, 4]] as const, BLADE = [[-6, -34, 0], [70, -20, 0], [170, 60, 0], [84, 66, 0], [-6, 30, 0]] as const, CHEV = [[-22, -14], [0, 14], [22, -14]] as const;
 function slice(c: C2, i: number) {
   const z0 = i * SLICE, z1 = min(TRUNK.top, z0 + SLICE + 6), w = 84 - 40 * (z0 / TRUNK.top); if (!shoot(TRUNK.x, TRUNK.y, z0)) return; const x0 = px, y0 = py, s = pz; if (!shoot(TRUNK.x, TRUNK.y, z1)) return; const dx = px - x0, dy = py - y0, l = hypot(dx, dy) || 1; if (max(px, x0) < -200 || min(px, x0) > eye.W + 200) return; c.lineCap = 'butt';
   for (const [k, col] of [[2.24, INK], [2, LEAF2]] as const) { c.strokeStyle = col; c.lineWidth = w * k * s; c.beginPath(); c.moveTo(x0, y0); c.lineTo(px, py); c.stroke(); } c.strokeStyle = '#8bd457'; c.lineWidth = w * 0.5 * s; c.beginPath(); c.moveTo(x0 - (dy / l) * w * 0.5 * s, y0 + (dx / l) * w * 0.5 * s); c.lineTo(px - (dy / l) * w * 0.5 * s, py + (dx / l) * w * 0.5 * s); c.stroke();
@@ -329,6 +332,20 @@ function gardener(c: C2, v: View, race: Race) {
   // Beaten, it blossoms from top to toe.
   if (won) { const age = race.t - me.fin!; for (let i = 0; i < 17; i++) { const a = -1.36 + (i / 16) * 2.72, k = clamp((age - i * 0.05) * 4) * (1 + 0.1 * sin(v.t * 6 + i)); if (k > 0) put(c, v, x + sin(a) * 402, y + 440 - cos(a) * 402, 0.85 * k, v.t * 0.5 + i, () => sprite(c, 'l02wreath' + (i % 5), 110, 110, 0, (p) => flower(p, 0, 0, 46, TINT[i % 5], 4))); } }
 }
+/** What it holds on with, in its last layer: a carrot as big as a boat, pulled by its leaves. Once let go, off it flies. */
+const carrot = (c: C2, glad: boolean, boil: number) => sprite(c, 'l02root' + (glad ? 1 : 0), 190, 460, boil, (p) => {
+  for (const [a, l] of [[1.2, 74], [1.95, 74], [1.57, 92]]) leaf(p, 0, 112, l, 19, a, LEAF, 4.4); p.shape([[-56, 84], [-46, 0], [-20, -130], [0, -212], [20, -130], [46, 0], [56, 84], [30, 118], [-30, 118]], { f: '#ff9a3c', lw: 6 }); for (const [x, y, w] of [[-34, -34, 24], [12, -84, 18], [-12, -140, 14], [20, 96, 22]]) p.line([[x, y], [x + w, y + 3]], 4, '#e0741c');
+  eyesOn(p, 0, 34, 17, 11); if (glad) p.blob(0, 66, 13, 12, { f: '#9c3a4a', lw: 4 }); else p.line([[-13, 68], [-5, 62], [4, 68], [13, 62]], 4);
+});
+function uproot(c: C2, v: View, race: Race) {
+  const d = race.duel, me = race.me, L = race.level; if (me.dig <= 0) return; const x0 = L.cx(L.len), y0 = L.len + 440;
+  if (d.on && d.move === 'charge' && me.fin === null) {
+    const [x, y] = standing(L, me), a = Math.atan2(x - x0, y0 - y), up = d.phase === 'warn' && me.brake <= 0 ? ease(d.t / 0.3) : 1, k = clamp(me.brake / ROOT), j = k * sin(v.t * 47) * 3.5, r = hypot(x - x0, y - y0) - 200 + 70 * (1 - up);
+    c.save(); c.beginPath(); c.arc(X(v, x0), Y(v, y0), (hypot(x - x0, y - y0) - me.slip * 85 + 14) * v.S, 0, 7); c.rect(v.W + 40, -40, -v.W - 80, v.H + 80); c.clip('evenodd'); // what is still in the ground does not show
+    put(c, v, x0 + sin(a) * r + j, y0 - cos(a) * r, 1, a, () => { c.scale(1 - 0.07 * k, 1 + 0.09 * k); carrot(c, false, v.boil); }); c.restore();
+  }
+  if (d.was === 'charge' && d.result === 'won' && d.since < 1.3 && !(d.on && d.move === 'charge')) { const q = d.since / 1.3, s = d.n % 2 ? 1 : -1; put(c, v, x0 + s * (60 + 430 * q), L.len - 90 + 900 * q - 1050 * q * q, 0.95 + 0.35 * sin(q * PI), s * q * 9, () => carrot(c, true, v.boil)); }
+}
 /** Somebody has found the right address at last. */
 function delivered(c: C2, v: View, race: Race) {
   { const x = race.level.cx(race.level.len), y = race.level.len, f = ease((race.t - race.me.fin! - 0.35) / 1.1), sx = x - 480 + 330 * f, sy = y - 330 + 60 * f + abs(sin(v.t * 4)) * 14; put(c, v, sx, sy, 1.25, sin(v.t * 5) * 0.06, () => { c.scale(-1, 1); stork(c, 2, v.boil); }); if (f > 0.8) says(c, v, sx + 200, sy + 130, tr('Le 12 ! Enfin !', 'Number 12! At last!'), 1.35); }
@@ -367,7 +384,7 @@ export const art: Art = {
   scene: (c, v, race, t) => { fresh(race); last = v; return bean(c, v, race, t); },
   floor(c, v, race) { water(c, v, race); }, rail: vine, brood: train,
   thing(c, v, _b, race, e, t) { item(c, v, race, e, t); },
-  under(c, v, race, t) { if (view3) return; pumpkins(c, v, race, t); stems(c, v, race); gardener(c, v, race); sprout(c, v, race); golden(c, v, race); tunnel(c, v, race); },
+  under(c, v, race, t) { if (view3) return; pumpkins(c, v, race, t); stems(c, v, race); gardener(c, v, race); uproot(c, v, race); sprout(c, v, race); golden(c, v, race); tunnel(c, v, race); },
   hides(r, race) { return (view3 && r !== race.me) || plot(race).digs.has(r); },
   over(c, v, race) {
     const g = plot(race), y = race.me.y, a = g.bean.y0, z = g.bean.y1 + 640; if (race.me.fin !== null) delivered(c, v, race); if (race.me.dig > 0) return; if (y > a - 300 && y < a + 460) curtain(c, v, y < a ? (y - a + 300) / 300 : 1 - (y - a) / 460, false); else if (y > z - 260 && y < z + 420) curtain(c, v, y < z ? (y - z + 260) / 260 : 1 - (y - z) / 420, true);

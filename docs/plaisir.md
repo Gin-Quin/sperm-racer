@@ -58,6 +58,10 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **Tout le peloton dans la même galère** : un événement ramasse tout le monde d'un coup, premiers et derniers, et remet la course à zéro dans la joie. Bien se placer donne de l'avance, rater ne fait que boire la tasse (grande vague du niveau 5).
 - **Récompenser le bon côté du danger** : un sillage visible montre où passer, juste derrière ce qui bouge. Le joueur cesse de fuir le danger et se met à le chercher, en série (« DERRIÈRE ! ×3 », niveau 5).
 - **Le visage du ciel** : un seul personnage, toujours visible, dont l'humeur annonce ce qui vient. À la fin, on découvre que c'était l'Ovule (la lune du niveau 5).
+- **Vu d'en haut, puis d'en bas** : montrer d'abord un lieu minuscule, très loin sous les pieds, puis y atterrir en géant et marcher sur ce que l'on admirait de là-haut. Le monde n'a pas changé, c'est le joueur qui a grandi (niveau 2 : le champ de citrouilles vu du haricot).
+- **Changer l'image sans changer les règles** : pour un seul moment, la course bascule en vraie perspective, mais le pouce fait exactement ce qu'il savait déjà faire. Tout l'étonnement est pour les yeux, il n'y a rien à apprendre (niveau 2 : le grand huit végétal).
+- **La petite famille derrière soi** : ce que l'on ramasse suit, porte son propre chapeau et crie de joie dans les descentes. On ne court plus pour un compteur, mais pour des passagers (niveau 2 : le petit train des bébés).
+- **L'interdit que tout le monde enfreint** : un panneau dit non, le peloton entier dit oui, et la bêtise déclenche le plus beau moment du niveau (niveau 2 : « NE PAS ARROSER »).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser
