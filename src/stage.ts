@@ -88,7 +88,7 @@ export class Stage {
   attract(race: Race) { this.begin(race); audio.egg(null); this.mode = 'attract'; race.t = 0; this.thumb.enabled = false; hold(false); }
   begin(race: Race) {
     this.race = race; this.lettered = race.tuto || !race.level.world.story || race.level.ents.some((e) => e.k === 'nuc'); this.mode = 'race'; this.paused = false; this.parts = []; this.pops = []; this.bubbles = []; this.toast = { s: '', t: 0, cd: 3, top: false }; this.rankSeen = 0; this.count = 9; this.guide = null; this.banner = ''; this.podium = 0; this.rel = null; this.fork = null; enterWorld(race.level.world.look.id); this.clock = null; this.path = []; this.wakes.clear(); this.zaps = []; this.chain = 0; this.speedSeen = this.topSpeed = 0; this.hudHot = {}; this.warned = -9; this.lungs = 0; this.turned = 0; this.part = 1; this.mirror = false;
-    this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true); audio.egg(race.tuto || race.level.world.circuit !== undefined ? null : race.level.world.egg); // the tune of a circuit has its own ending
+    this.cam = { x: race.level.cx(race.me.y), y: race.me.y, z: 1 }; this.shake = this.flash = 0; this.thumb.clear(); this.thumb.enabled = true; this.last = 0; hold(true); audio.egg(race.tuto || race.level.world.circuit !== undefined || race.level.world.story?.bare ? null : race.level.world.egg); // the tune of a circuit has its own ending
   }
   spectate(r: Racer | null) { this.rel = r; }
 
@@ -323,7 +323,7 @@ export class Stage {
     renderRace(c, r, v, () => { if (this.mode === 'race') { if (r.drill) this.milestones(r, v); this.speedFx(r, v); this.brood(r, v); } }); if (this.mode === 'race') this.streaks(r, dt); this.particles(v, dt);
     for (const z of this.zaps) { z.t += dt; const [x0, y0] = project(v, z.x0, z.y0), [x1, y1] = project(v, z.x1, z.y1); for (const [w, col] of [[9, INK], [5, '#ffe94a'], [2, '#fff']] as const) { c.strokeStyle = col; c.lineWidth = w * v.S; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= 6; i++) c.lineTo(x0 + ((x1 - x0) * i) / 6 + (i % 6 ? Math.sin(i * 47 + Math.floor(z.t * 30) * 9) * 13 : 0), y0 + ((y1 - y0) * i) / 6); c.stroke(); } }
     this.zaps = this.zaps.filter((z) => z.t < 0.22);
-    if (this.mode === 'race' && !r.act?.brawl && !r.lost) this.meGauges(r, v);
+    if (this.mode === 'race' && !artOf(r)?.quiet?.(r)) this.meGauges(r, v);
     for (const b of this.bubbles) {
       b.t += dt; const [x, y0] = project(v, ...this.where(r, b.r)), y = Math.max(120, Math.min(H - 120, y0)) - 58 * v.S, z = v.S * Math.min(1, b.t * 7);
       c.save(); c.translate(x, y); c.scale(z, z); new Pen(c, 4, boil).shape([[-24, -20], [0, -25], [24, -20], [25, 12], [8, 17], [0, 28], [-6, 17], [-25, 12]], { f: '#fff6e6', lw: 3 }); c.font = '26px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; c.fillText(b.s, 0, -2); c.restore();
@@ -331,7 +331,7 @@ export class Stage {
     this.bubbles = this.bubbles.filter((b) => b.t < 2.4);
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     if (this.flash > 0) { c.globalAlpha = this.flash; c.fillStyle = this.flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    if (this.mode === 'race') { this.thumbTrail(); this.hud(r, boil); this.cover(r, boil); }
+    if (this.mode === 'race') { if (!r.lost) this.thumbTrail(); this.hud(r, boil); this.cover(r, boil); }
   }
 
   private particles(v: View, dt: number) {
