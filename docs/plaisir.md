@@ -38,6 +38,9 @@ Chaque agent peut en ajouter ici quand il en trouve une qui marche.
 - **L'apprentissage** : une idée se rencontre seule et sans risque, puis deux fois de plus près, puis mêlée à ce que l'on connaît déjà, puis retournée.
 - **Le rival à soi** : un seul adversaire que l'on reconnaît, avec une histoire commencée sous nos yeux, qui reste toujours à portée. On ne court plus contre dix inconnus, on court contre lui (le reflet évadé du niveau 10).
 - **Le mensonge honnête** : le jeu trompe, mais dit toujours comment il trompe, avec un signe qui ne sert qu'à ça (au niveau 10, tout ce qui est dans un miroir est à l'envers). La victoire est de ne pas tomber dans le panneau.
+- **Le frôlement compté** : passer à un cheveu de quelqu'un vaut ×1, puis ×2, puis ×3 tant que l'on ne touche personne et que l'on ne traîne pas. La foule n'est plus un mur à éviter, c'est elle que l'on cherche (niveau 8).
+- **La foule pour plancher** : ce qui bouchait le passage devient ce qui porte. On rebondit de dos en dos, de plus en plus vite, et rater ne coûte que de la hauteur (niveau 8).
+- **Le vide après la foule** : dépasser enfin celle que tout le monde attend, et n'avoir plus personne devant. Une ligne droite vide n'est grisante que si l'on vient d'être serré (niveau 8).
 - **Le détail drôle** : un gag vu en une seconde, sans texte à lire, sans gêner la course.
 
 ## Les règles du jeu, à ne jamais casser

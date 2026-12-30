@@ -1,4 +1,5 @@
 // 8. Rush Hour Tube. The whole tube is on its way somewhere, and there is always room for a small one: brush past, hop from back to back, and mind the Queen.
+import { n2 } from '../../shared/rng';
 import type { Act, Hand } from '../acts';
 import type { Beat, Duel, Step } from '../boss';
 import type { G } from '../generate';
@@ -117,6 +118,8 @@ export class Rush implements Act {
   /** When the crowd turned up behind, at the Egg. */ mob = -9; private last = 0; private swing = -9; private key = -1; private wait = 0; private wrong = false; private shown = 0;
   constructor(readonly race: Race) {
     const L = race.level, by = new Map<number, Ent[]>(); this.own = L.zones.filter((z) => z.k === 'own'); this.horns = L.ents.filter((e) => e.k === 'own' && e.a === TRUMPET && e.b < 99).sort((a, b) => a.y - b.y);
+    // Some days everybody is in more of a hurry than others.
+    const day = 2 * n2(L.world.seed, 808) - 1; this.crush = 0.92 + 1.2 * day; for (const r of race.racers) if (r.bot) r.ai.wrist *= 1 + 0.4 * day;
     for (const e of L.ents) if (e.k === 'own' && (e.a === BACK || e.a === QUEEN)) by.set(e.y, [...(by.get(e.y) ?? []), e]); this.rows = [...by].map(([y, l]) => ({ y, l })).sort((a, b) => a.y - b.y);
   }
   zone(y: number, n?: number) { for (const z of this.own) if (y >= z.y0 && y < z.y1 && (!n || z.n === n)) return z; return null; }
@@ -124,12 +127,12 @@ export class Rush implements Act {
   step() {
     const { race } = this, { me, t } = race; if (t <= 0) return; const z = me.dig > 0 ? null : this.zone(me.y);
     if (z !== this.here) { const was = this.here; this.here = z; if (was) race.ev('mine:leave', me, was.n); if (z) race.ev('mine:enter', me, z.n); }
-    for (const r of race.racers) if (r.kind !== 'net' && r.fin === null) { this.hop(r); this.relay(r); this.surf(r, t); }
+    for (const r of race.racers) if (r.kind !== 'net' && r.fin === null) { this.hop(r); this.relay(r); this.surf(r, t); if (r.bot && r.dig > 0 && r.open <= 0 && (t * 0.27 + r.ai.nerve) % 1 < this.crush) r.open = 0.3; }
     this.brush(t); while (this.horns.length && me.dig <= 0 && me.y > this.horns[0].y) { const e = this.horns.shift()!; e.tt = t; if (me.y - e.y < 200) race.ev('mine:toot', me, e.b, '', e.x, e.y); }
     if (z?.n === SWING) { const k = Math.floor((t + SOON) / TURN); if (k !== this.swing) { if (this.swing >= 0) race.ev('mine:soon', me); this.swing = k; } const q = t % TURN; if (q < 0.02 && this.turned !== k) { this.turned = k; race.ev('mine:turn', me); } } else this.swing = -9;
     const d = race.duel; if (d.heat < 2 || !d.on) this.last = t; if (this.mob < 0 && t - this.last > 2.6 && me.fin === null) { this.mob = t; race.ev('mine:mob', me); }
   }
-  private turned = -9;
+  private turned = -9; /** How much of the time the crowd leans on the rivals who dig: their blows count more. */ private crush = 0;
 
   // ---------------------------------------------------------------- brushing past
   /** Everything that goes by within a hair of the player counts, once it is behind. Touching it ends the run. */
@@ -202,7 +205,7 @@ const door = (m: 'goL' | 'goR', t = 1.1): Step => ({ m, n: DOOR, t, w: 0.6 }), s
 
 export const tube: Chapter = {
   name: ['L’Heure de Trompe', 'Rush Hour Tube'], line: ['Tout le monde est pressé. Pour aller où ?', 'Everybody is in a hurry. Where to?'], news: ['folk', 'giant', 'pipe'],
-  theme: 3, dress: 13, len: 86600, diff: 0.4, egg: 'plain', shell: 2.3,
+  theme: 3, dress: 13, len: 86600, diff: 0.4, egg: 'plain', shell: 3,
   host: { n: ['L’Ovule de pointe', 'The Rush Hour Egg'], say: [['Laissez descendre !', 'Let them off first!'], ['Avancez dans le fond !', 'Move right down inside!'], ['On ne pousse pas !', 'No pushing!'], ['Je ferme !', 'Doors closing!'], ['Prenez le suivant !', 'Take the next one!']] },
   how: ['Ses portes se ferment : passe du côté ouvert.', 'Its doors are closing: go for the gap.'],
   fight: { first: 1.6, gain: 0.7, layers: [
@@ -210,6 +213,6 @@ export const tube: Chapter = {
     { calm: [1.5, 1.9], combos: [[shift('goR'), 'up', door('goL')], ['back', ['mash', 8], shift('goL'), 'charge'], ['freeze', door('goR'), shift('goR'), 'upR'], [['beat', 3], shift('goL'), 'up']] },
     { calm: [1.2, 1.6], pace: 0.88, combos: [[['beat', 3], shift('goL'), ['mash', 9], 'charge'], [shift('goR'), shift('goL'), 'freeze', ['mash', 9]], [door('goL'), shift('goL'), ['beat', 4], 'up']] },
   ], words: { freeze: ['PERSONNE NE BOUGE !', 'NOBODY MOVE!'], back: ['DERRIÈRE LA LIGNE !', 'BEHIND THE LINE!'], mash: ['POUSSEZ !!!', 'PUSH!!!'], beat: ['HO… HISSE !', 'HEAVE… HO!'], charge: ['Prends ton élan…', 'Wind up…'] } },
-  foes: { n: 9, hard: 0.62, gap: [-700, 1600], wrist: [7.5, 13.2], tie: 1, pace: 0.05 },
-  poster: 'folk', toys: WILD, lay, act: (race) => new Rush(race),
+  foes: { n: 9, hard: 0.62, gap: [-700, 2600], wrist: [6.5, 11], tie: 1, pace: 0.05 },
+  poster: 'folk', where: (l, k) => (k === 'folk' ? [l.cx(4330), 4330] : null), toys: WILD, lay, act: (race) => new Rush(race),
 };
