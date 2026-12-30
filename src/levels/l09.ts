@@ -263,7 +263,7 @@ function WORDS(f: Fight, heat: number) {
 export const node: Chapter = {
   name: ['Les Dents du Globule Blanc', 'Jaws of the White Blood Cell'], line: ['Ici, le microbe, c’est toi.', 'In here, you are the germ.'], news: ['chase', 'dark', 'worm'],
   theme: 7, dress: NODE, tune: 7, len: 80200, diff: 0.48, egg: 'urchin', shell: 3, fight, how: ['Il sursaute : recule. Et ne te retourne pas.', 'When it jumps, back off. And do not look behind you.'],
-  foes: { n: 9, hard: 0.9, gap: [-1300, 2300], wrist: [8, 15], tie: 1, pace: 0.12 },
+  foes: { n: 9, hard: 0.9, gap: [-1300, 2700], wrist: [9.2, 15], tie: 1, pace: 0.14 },
   poster: 'chase', toys: ['hoops', 'babies', 'strand', 'drift'], lay, act,
   where: (l: Level, k) => { if (k !== 'chase') return null; const z = l.zones.find((q) => q.k === 'own' && q.n === HUNT)!; return [l.cx(z.y0 + 1500), z.y0 + 1500]; },
 };
