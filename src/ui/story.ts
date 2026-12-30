@@ -102,7 +102,7 @@ export function chapters() {
       h('span', { class: 'num' }, c.bonus ? '★' : i + 1), slots[i], h('span', { class: 'grade', style: `background:${ok ? g.f : '#cfc6d8'}` }, ok && face(grade(i), 34), ok ? bi(g.n) : status),
       h('b', { class: 'name' }, ok ? bi(c.name) : hint), ok && h('span', { class: 'line' }, bi(c.line)),
       ok && h('span', { class: 'bar', role: 'img', 'aria-label': tr(`${f.far} % parcourus`, `${f.far}% covered`) }, h('i', { style: `width:${f.far}%` }), h('em', null, `${f.far} %`)),
-      ok && h('span', { class: 'done' }, stars(f.place ? Math.max(0, 4 - f.place) : 0), h('small', null, f.place ? `${ordinal(f.place)}, ${f.fly ? `${Math.round(f.fly)} m` : clock(f.time)}` : f.met ? tr('Pas encore fini', 'Not finished yet') : tr('Jamais couru', 'Never raced')), f.met && pathsOf(i)),
+      ok && h('span', { class: 'done' }, stars(f.place ? Math.max(0, 4 - f.place) : 0), h('small', null, f.place ? [ordinal(f.place), f.fly ? `${Math.round(f.fly)} m` : f.time ? clock(f.time) : ''].filter(Boolean).join(', ') : f.met ? tr('Pas encore fini', 'Not finished yet') : tr('Jamais couru', 'Never raced')), f.met && pathsOf(i)),
       ok && h('span', { class: 'loot' }, c.bare ? h('span', null, h('b', null, '???'), tr('Arrivée inconnue', 'Unknown finish')) : h('span', null, eggView(34, c.egg), bi(hostOf({ egg: c.egg, story: c }).n)), !maxed(current()!) && h('span', null, catView(34, prize), bi(CAT_TXT[prize].n)))));
   });
   const track = h('div', { class: 'track' }, pages), reel = h('div', { class: 'reel' }, track);

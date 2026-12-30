@@ -24,12 +24,13 @@ interface Save {
   /** Eggs already met, and the best time against each of them in training, 0 before the first one. */
   eggs: Partial<Record<EggKind, number>>;
   /** `v3` to `v6`: knows the third version, the reverse gear, the five Eggs, the five circuits. */
-  tuto: boolean; /** Has seen the opening film, or skipped it. */ intro: boolean; v3: boolean; v4: boolean; v5: boolean; v6: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string;
+  tuto: boolean; /** Has seen the opening film, or skipped it. */ intro: boolean; v3: boolean; v4: boolean; v5: boolean; v6: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string; /** Which tracks of the story the best times belong to: see `TRACKS`. */ tracks?: number;
 }
 const KEY = 'sperm-racer-1';
-/** Levels of the story, the last one included. */
 /** Twelve levels and the bonus race. */
 export const LEVELS = 13;
+/** Goes up when the tracks of the story are laid again: places are kept, times are not, as they could no longer be compared. 2: 30 December 2026. */
+const TRACKS = 2;
 const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 export const newSeed = () => Math.floor(Math.random() * 1e9);
 const fresh = (): Save => ({ key: rnd(), name: '', lang: getLang(), music: true, sound: true, haptics: true, lazy: false, nuc: 0, own: [], beasts: [], cur: '', skill: 0, runs: 0, seed: newSeed(), seen: [], homes: [], laps: [], coins: [], tab: 0, feats: [], eggs: {}, tuto: false, intro: false, v3: false, v4: false, v5: false, v6: false, shelf: '' });
@@ -50,6 +51,7 @@ function upgrade(j: Partial<Save> & { trail?: number }): Save {
   const s: Save = { ...fresh(), ...j };
   if (!j.beasts) { s.own = (j.own ?? []).filter((x) => x.startsWith('3:')); s.runs = 0; }
   s.laps = CIRCUITS.map((_, i) => s.laps[i] ?? null); s.coins = CIRCUITS.map((_, i) => s.coins[i] ?? 0); s.feats = Array.from({ length: LEVELS }, (_, i) => s.feats[i] ?? { met: false, far: 0, place: 0, time: 0 });
+  if (j.tracks !== TRACKS) { for (const f of s.feats) f.time = 0; s.tracks = TRACKS; }
   // Before 27 December 2026 nobody kept track of the Eggs met: the plain one waits at the end of the first races, and a finished circuit gives its own away.
   if (!j.eggs) { s.eggs = s.runs ? { plain: 0 } : {}; CIRCUITS.forEach((c, i) => { if (s.laps[i] !== null || s.homes.includes(CIRCUIT_THEME + i)) s.eggs[c.egg] = 0; }); }
   // The trail used to be the same for the whole collection.
