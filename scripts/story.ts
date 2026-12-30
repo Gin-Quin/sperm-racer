@@ -42,7 +42,7 @@ if (what === 'plan' || what === 'all') {
     for (const e of l.ents) { if (e.k === 'own') continue; /* a level explains its own things by itself */ const k = TAUGHT.ent[e.k]; if (!k || !known.has(k)) { oops(`${e.k} jamais expliqué`); break; } }
     for (const b of l.bands) if (!known.has(TAUGHT.band[b.k])) oops(`${b.k} jamais expliqué`);
     for (const z of l.zones) { const k = TAUGHT.zone[z.k]; if (k && !known.has(k)) oops(`${z.k} jamais expliqué`); }
-    if (l.forks.length && !known.has('fork')) oops('fourche jamais expliquée');
+    if (l.forks.length && !known.has('fork') && !STORY[i].signs) oops('fourche jamais expliquée');
     if (i < 3) for (const k of NASTY) if (n[k]) oops(`${k} dans un niveau facile`);
     for (const k of STORY[i].news) { const s = sight(l, k); if (!s) oops(`${k} annoncé mais introuvable`); else console.log(`   ${LESSONS[k].n[0]} : à ${Math.round((s[1] / l.len) * 100)} %`); }
     // A picket line has no gap: the run-up must be clear, the way out too, and the next line far enough for a second dodge.
