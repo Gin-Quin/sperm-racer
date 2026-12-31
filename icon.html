@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><canvas id="c"></canvas><script type="module">
+// Development page: the icon of the app, the plain pink sperm, off to win. scripts/icon.mjs saves it in public/.
+// `?px=192` is the size, `?zoom=0.8` moves away from the drawing, `?head` keeps the face only, for the smallest sizes.
+import { INK } from '/src/draw/ink.ts';
+const q = new URLSearchParams(location.search), ZOOM = Number(q.get('zoom') ?? 1), HEAD = q.has('head'), N = 1024, PX = Number(q.get('px') ?? N), TAU = Math.PI * 2;
+const cv = document.getElementById('c'), c = cv.getContext('2d'); cv.width = cv.height = PX; c.scale(PX / N, PX / N);
+const PINK = '#ff7aa8', PINK_LOW = '#ec5290', LINE = 28;
+const BACK = '#ffc52e', BEAM = '#ffd95c', DOT = '#ff9f3c';
+
+const path = (f) => { const P = new Path2D(); f(P); return P; }, oval = (x, y, rx, ry, r = 0) => path((P) => P.ellipse(x, y, rx, ry, r, 0, TAU));
+const fill = (P, f) => { c.fillStyle = f; c.fill(P); }, ink = (P, w, s = INK) => { c.strokeStyle = s; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.stroke(P); };
+const inside = (P, f) => { c.save(); c.clip(P); f(); c.restore(); };
+/** A colour, and its shadow on the side away from the light. */
+const shaded = (P, col, low, x, y) => { fill(P, low); inside(P, () => { c.translate(x, y); fill(P, col); }); };
+
+/** Middle of the head, and how far it leans into the race. */
+const HX = 590, HY = 420, TURN = 0.4, RX = 258, RY = 280;
+const place = (f) => { c.save(); c.translate(HX, HY); c.rotate(TURN); f(); c.restore(); };
+
+// Sunbeams from behind the head, and the halftone dots of the game, larger towards the edges.
+fill(path((P) => P.rect(0, 0, N, N)), BACK); c.save(); c.translate(N / 2, N / 2); c.scale(ZOOM, ZOOM); c.translate(-N / 2, -N / 2); if (HEAD) { c.translate(N / 2, N / 2); c.scale(1.43, 1.43); c.translate(-HX - 4, -HY + 14); }
+for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU + 0.1, b = a + TAU / 28; fill(path((P) => { P.moveTo(HX, HY); P.lineTo(HX + Math.cos(a) * 2000, HY + Math.sin(a) * 2000); P.lineTo(HX + Math.cos(b) * 2000, HY + Math.sin(b) * 2000); }), BEAM); }
+if (!HEAD) for (let y = -256, j = 0; y < N + 256; y += 32, j++) for (let x = j % 2 ? -224 : -256; x < N + 256; x += 64) { const k = (Math.hypot(x - HX, y - HY) - 360) / 560; if (k > 0) fill(oval(x, y, Math.min(17, 15 * k), Math.min(17, 15 * k)), DOT); }
+
+// Speed.
+if (!HEAD) for (const [x, y, l] of [[258, 262, 200], [150, 545, 92], [846, 716, 160], [712, 866, 62]]) { const P = path((P) => { P.moveTo(x, y); P.lineTo(x - Math.sin(TURN) * l, y + Math.cos(TURN) * l); }); ink(P, 48); ink(P, 20, '#fff'); }
+
+// The flagellum: one wave, thinner and thinner.
+const A = [520, 610], B = [128, 940], len = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / len, (B[1] - A[1]) / len], mid = [], M = 80;
+for (let i = 0; i <= M; i++) { const f = i / M, s = Math.sin(f * TAU * 1.02) * 62; mid.push([A[0] + u[0] * f * len - u[1] * -s, A[1] + u[1] * f * len + u[0] * -s]); }
+const whip = path((P) => { const L = [], R = []; mid.forEach(([x, y], i) => { const a = mid[Math.max(0, i - 1)], b = mid[Math.min(M, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]), h = (128 * (1 - i / M) ** 0.7 + 12) / 2, nx = (-(b[1] - a[1]) / d) * h, ny = ((b[0] - a[0]) / d) * h; L.push([x + nx, y + ny]); R.push([x - nx, y - ny]); }); for (const [x, y] of [...L, ...R.reverse()]) P.lineTo(x, y); P.closePath(); });
+const skull = oval(0, 0, RX, RY);
+ink(whip, LINE * 2); place(() => ink(skull, LINE * 2)); shaded(whip, PINK, PINK_LOW, -12, -24);
+
+place(() => {
+  shaded(skull, PINK, PINK_LOW, -20, -40);
+  // Face.
+  for (const s of [-1, 1]) fill(oval(s * 178, 96, 44, 27, s * -0.2), '#ff4a8c');
+  const mouth = path((P) => { P.moveTo(-104, 112); P.quadraticCurveTo(4, 148, 118, 94); P.bezierCurveTo(120, 200, 44, 236, -4, 232); P.bezierCurveTo(-56, 226, -98, 184, -104, 112); P.closePath(); });
+  ink(mouth, LINE * 1.7); fill(mouth, '#8d1f4e'); inside(mouth, () => { fill(oval(16, 238, 68, 46), '#ff5d8f'); fill(path((P) => { P.moveTo(-120, 90); P.lineTo(130, 70); P.lineTo(120, 124); P.quadraticCurveTo(6, 178, -106, 144); P.closePath(); }), '#fff'); });
+  const eyes = [-1, 1].map((s) => oval(s * 88, -28, 86, 100)); for (const e of eyes) ink(e, LINE * 1.8);
+  eyes.forEach((e, i) => { const s = i * 2 - 1, x = s * 74 + 16, y = -20; fill(e, '#fff'); fill(oval(x, y, 48, 57), INK); fill(oval(x - 15, y - 14, 18, 20), '#fff'); fill(oval(x + 17, y + 24, 8, 9), '#fff'); });
+  // A frown over a grin: no harm meant, but it will win.
+  for (const s of [-1, 1]) { const P = path((P) => { P.moveTo(s * 20, -92); P.quadraticCurveTo(s * 84, -146, s * 184, -164); }); ink(P, 38); }
+  c.save(); c.rotate(-0.2); fill(oval(0, -RY + 40, 66, 17), '#fff'); c.restore(); c.save(); c.rotate(0.18); fill(oval(0, -RY + 40, 18, 15), '#fff'); c.restore();
+});
+c.restore(); document.title = 'ok';
+</script>

@@ -2,7 +2,8 @@
   "name": "Sperm Racer", "short_name": "Sperm Racer", "start_url": "/", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "portrait",
   "background_color": "#ffe3c9", "theme_color": "#20123f",
   "icons": [
-    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/racer-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/racer-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/racer-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
