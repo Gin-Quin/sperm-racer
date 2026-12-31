@@ -37,7 +37,7 @@ if (device.standalone || standalone.matches || (android && fullscreen.matches &&
   void import('./main').catch(() => {
     status.replaceChildren(h('div', { class: 'mid' },
       h('p', null, tr('Impossible de charger le jeu.', 'Could not load the game.')),
-      h('button', { type: 'button', class: 'btn go', onclick: () => location.reload() }, tr('Réessayer', 'Try again'))));
+      h('button', { type: 'button', class: 'btn go', onclick: again }, tr('Réessayer', 'Try again'))));
   });
 } else {
   installation();
@@ -46,6 +46,13 @@ if (device.standalone || standalone.matches || (android && fullscreen.matches &&
 if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => {
   // Private browsing may disable workers. Installation help still works.
 });
+
+/** The browser may have remembered that a file was missing: ask the server for the scripts again, then reload. */
+async function again() {
+  const scripts = performance.getEntriesByType('resource').map(r => r.name).filter(name => name.endsWith('.js'));
+  await Promise.all(scripts.map(url => fetch(url, { cache: 'reload', signal: AbortSignal.timeout(5000) }).catch(() => {})));
+  location.reload();
+}
 
 function safariHelp() {
   const ua = device.userAgent;

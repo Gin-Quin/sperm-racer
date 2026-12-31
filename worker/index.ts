@@ -37,7 +37,9 @@ export default {
     }
     if (path.startsWith('/api/') || path.startsWith('/ws/')) return none();
     if ((path === '/' || path.startsWith('/v/')) && (req.method === 'GET' || req.method === 'HEAD')) return visit(url, req, env);
-    return env.ASSETS.fetch(req);
+    const file = await env.ASSETS.fetch(req); if (file.status !== 404) return file;
+    // While a deployment spreads, a new file may be missing for a moment: _headers would have the phone remember that for a year.
+    const head = new Headers(file.headers); head.set('cache-control', 'no-store'); return new Response(file.body, { status: 404, headers: head });
   },
 } satisfies ExportedHandler<Env>;
 
