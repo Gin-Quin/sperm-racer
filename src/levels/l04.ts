@@ -47,7 +47,7 @@ function lay(t: Tale) {
   let a = t.y + 200; t.curve(170, 86, 560); t.curve(-220, 80, 640, (g) => mine(g, SIGN, -1.1, 60, 30, 1)); t.part(290, 850, (g) => { mine(g, CLOCK, 0, 640, 66); for (const s of [-1, 1]) { one(g, 'spike', s * 0.62, 470, 19); one(g, 'spike', s * 0.78, 640, 19); one(g, 'spike', s * 0.62, 810, 19); } }); t.own(HUSH, a, t.y - 210);
 
   // Who did that? Everybody is up, and nobody is happy. Run!
-  t.mood(1, t.y - 180); a = t.y - 210; t.curve(330, 300, 2300, (g) => { g.band('flow', 60, 2250, 116, weave(0.26, 0.7)); rings(g, [0.26, -0.1, -0.24], 420, 640); for (let i = 0; i < 6; i++) one(g, 'spike', i % 2 ? 0.86 : -0.86, 260 + i * 330, 19); }); t.own(UP, a, t.y);
+  t.tune(2, t.y - 180); t.mood(1, t.y - 180); a = t.y - 210; t.curve(330, 300, 2300, (g) => { g.band('flow', 60, 2250, 116, weave(0.26, 0.7)); rings(g, [0.26, -0.1, -0.24], 420, 640); for (let i = 0; i < 6; i++) one(g, 'spike', i % 2 ? 0.86 : -0.86, 260 + i * 330, 19); }); t.own(UP, a, t.y);
   // On strike! The first line stands alone, at the end of a straight.
   t.part(235, 1900, (g) => { rings(g, [0, 0], 200, 450); picket(g, 1330); });
   // Three ways round the trouble: straight through it, asleep on one's feet, or letters among the thorns.
@@ -81,7 +81,7 @@ function lay(t: Tale) {
   // Drums. Somewhere ahead, behind the next bend, and there is hardly room for one.
   t.curve(190, 78, 620); t.curve(-260, 74, 760, (g) => one(g, 'ring', 0, 380, 32));
   // The Great March.
-  t.grow(292); a = t.y; t.part(292, TAIL + LONG + STROLL, () => {}); t.own(MARCH, a, t.y); t['full'].push([a - 700, a]);
+  t.grow(292); t.tune(3); a = t.y; t.part(292, TAIL + LONG + STROLL, () => {}); t.own(MARCH, a, t.y); t['full'].push([a - 700, a]);
   // Through. Not a soul ahead, and the sun is up.
   t.zone('mood', t.y, t.y + 60, { look: DAWN }); a = t.y; t.part(600, 3300, (g) => { const u = COURSE; g.band('flow', 0, 3250, 210, u); for (let i = 0; i < 6; i++) one(g, 'ring', u((i * 500 + 300) / 3250), 300 + i * 500, 46); letters(g, [u(0.66), 2150]); }); t.own(GLADE, a, t.y);
   // One last word: no gap, a small gap, no gap.
@@ -187,14 +187,14 @@ export class Strike implements Act {
 /** The small print: in the last layer, the last move of a combo stays an asterisk until it is asked for. */
 export const small = (d: Duel, i: number) => d.heat === 2 && d.combo.length > 2 && i === d.combo.length - 1;
 export const woods: Chapter = {
-  name: ['Le Sous-bois des Grincheux', 'Grumpy Undergrowth'], line: ['On regarde, on ne touche pas.', 'Look, but do not touch.'], news: ['fork', 'spike', 'picket'],
-  theme: 2, len: 65000, diff: 0.1, egg: 'plain', shell: 1.8,
+  name: ['Le Sous-bois des Grincheux', 'The Grumpy Thicket'], line: ['On regarde, on ne touche pas.', 'Look, but don’t touch.'], news: ['fork', 'spike', 'picket'],
+  theme: 2, tune: 'woods', score: 'steward', len: 65000, diff: 0.1, egg: 'plain', shell: 1.8,
   host: { n: ['L’Ovule délégué', 'The Shop Steward'] },
-  how: ['Suis les indications pour esquiver et frapper.', 'Follow the prompts to dodge and strike.'],
+  how: ['Trace les cercles avec ton pouce.', 'Draw circles with your thumb.'],
   fight: { first: 1.7, layers: [
-    { calm: [1.8, 2.3], combos: [['goL', 'goR'], ['goR', 'up'], ['goL', 'up']] },
-    { calm: [1.5, 2], combos: [['goR', 'upL'], ['goL', 'upR'], ['charge', 'up']] },
-    { calm: [1.3, 1.7], combos: [['goR', 'goL', 'upR'], ['upL', 'goR', 'charge'], ['charge', 'up', 'goL']] },
+    { calm: [1.8, 2.3], combos: [['goL', 'goR'], ['goR', ['turn', 1]], ['goL', ['turn', 2]]] },
+    { calm: [1.5, 2], combos: [['goR', ['turn', 2]], ['goL', 'charge'], ['charge', ['turn', 2]]] },
+    { calm: [1.3, 1.7], combos: [[['turn', 3], 'goL', 'goR'], [['turn', 3], 'goR', 'charge'], ['charge', ['turn', 2], 'goL']] },
   ] },
   foes: { n: 8, hard: 0.95, gap: [200, 4400], wrist: [13, 17], tie: 1, pace: 0.02 },
   poster: 'picket', toys: WILD, lay, act: (race) => new Strike(race),

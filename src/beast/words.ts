@@ -12,7 +12,7 @@ const FIRST: Record<'fr' | 'en', string[]> = {
 };
 const LAST: Record<'fr' | 'en', string[]> = {
   fr: ['de Luxe', 'du Placard', '3000', 'Junior', 'XXL', 'à Roulettes', 'des Bois', 'Turbo', 'von Miettes', 'du Dimanche', 'l’Unique', 'Bis', 'Maximus', 'et Fils', 'Tout-Terrain', 'd’Occasion', 'du Frigo', 'à Ressorts', 'McFlan', 'sans Filtre', 'de la Cave', 'Puissance 4', 'en Personne', 'du Futur'],
-  en: ['Deluxe', 'of the Cupboard', '3000', 'Junior', 'XXL', 'on Wheels', 'of the Woods', 'Turbo', 'von Crumbs', 'on Sundays', 'the Unique', 'Bis', 'Maximus', 'and Sons', 'All-Terrain', 'Second-Hand', 'of the Fridge', 'on Springs', 'McFlan', 'Unplugged', 'of the Cellar', 'to the Max', 'in Person', 'of the Future'],
+  en: ['Deluxe', 'of the Cupboard', '3000', 'Junior', 'XXL', 'on Wheels', 'of the Woods', 'Turbo', 'von Crumbs', 'on Sundays', 'the One and Only', 'the Second', 'Maximus', 'and Sons', 'All-Terrain', 'Second-Hand', 'from the Fridge', 'on Springs', 'McFlan', 'Unplugged', 'from the Cellar', 'to the Max', 'in Person', 'from the Future'],
 };
 export function diceName(): string {
   const l = getLang(), r = Math.random, a = pick(r, FIRST[l]); if (r() < 0.45) return a;

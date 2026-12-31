@@ -1,6 +1,6 @@
 // One-thumb controller: wiggle to swim, flick up to dash, pull back to reverse. Against the Egg: taps and circles.
 // In easy mode, pressing the screen is enough to wiggle: the thumb rests there and only steers. Lifted, the creature slows down. Against the Egg, there is no easy mode.
-import { HOLD, type Input, type Move, type Stroke } from './race';
+import { HOLD, STEERING, type Input, type Move, type Stroke } from './race';
 
 interface Pt { x: number; y: number; t: number }
 const REVERSE = ['ArrowDown', 'Shift', 'Control', 'z', 'Z'];
@@ -18,7 +18,7 @@ export class Thumb {
   /** Easy mode. */
   lazy = false;
   /** Circles: how far the thumb has turned since the last reading, its last corner and its heading. Wherever they are drawn, whatever their size. */
-  private turn = 0; private knot: Pt | null = null; private head: number | null = null;
+  private turn = 0; private knot: Pt | null = null; private head: number | null = null; private firstArc = false;
   /** Reversing, from the moment the thumb pulls back or rests until it lets go or wiggles again. `low`: how far down it went, `since`: when it began. */
   private back = false; private low = 0; private since = 0;
   /** How long the thumb has been at rest, counted in frames: a phone that stutters must not look like a thumb that waits. */
@@ -66,7 +66,10 @@ export class Thumb {
     const p = this.pt(e);
     if (!this.last || p.t - this.last.t > 400 && !this.pressed) this.restart(p);
     // A screen may bundle several touches into one event: the quickest wiggles hide in there.
-    const all = e.getCoalescedEvents?.() ?? []; for (let i = 0; i < all.length - 1; i++) this.wiggle({ ...this.pt(all[i]), t: p.t - Math.max(0, e.timeStamp - all[i].timeStamp) });
+    const all = e.getCoalescedEvents?.() ?? []; for (let i = 0; i < all.length - 1; i++) {
+      const q = { ...this.pt(all[i]), t: p.t - Math.max(0, e.timeStamp - all[i].timeStamp) };
+      this.wiggle(q); this.circle(q);
+    }
     this.dx += p.x - this.last!.x; this.last = p;
     this.hist.push(p); while (this.hist.length && p.t - this.hist[0].t > 950) this.hist.shift();
     this.trail.push(p);
@@ -90,7 +93,15 @@ export class Thumb {
   /** Adds up the changes of heading. A thumb that doubles back is wiggling, not turning. */
   private circle(p: Pt) {
     const o = this.knot; if (!o) { this.knot = p; return; } const dx = p.x - o.x, dy = p.y - o.y; if (Math.hypot(dx, dy) < 7) return;
-    const a = Math.atan2(dy, dx); if (this.head !== null) { const d = Math.atan2(Math.sin(a - this.head), Math.cos(a - this.head)); if (Math.abs(d) < 1.6) this.turn += d; } this.head = a; this.knot = p;
+    const a = Math.atan2(dy, dx);
+    if (this.head === null) this.firstArc = true;
+    else {
+      const d = Math.atan2(Math.sin(a - this.head), Math.cos(a - this.head));
+      // The first segment only sets a heading. Estimate its arc from the next one so a closed circle counts in full.
+      if (Math.abs(d) < 1.6) this.turn += this.firstArc && Math.abs(d) < 0.8 ? 2 * d : d;
+      this.firstArc = false;
+    }
+    this.head = a; this.knot = p;
   }
 
   private figures(p: Pt) {
@@ -122,7 +133,8 @@ export class Thumb {
   read(dt: number, lazy = this.lazy): Input {
     const now = performance.now();
     while (this.trail.length && now - this.trail[0].t > 420) this.trail.shift();
-    if (this.keys.has('ArrowLeft')) this.dx -= 330 * dt; if (this.keys.has('ArrowRight')) this.dx += 330 * dt;
+    const step = 330 * STEERING * dt;
+    if (this.keys.has('ArrowLeft')) this.dx -= step; if (this.keys.has('ArrowRight')) this.dx += step;
     if (!lazy && !this.back && this.pressed && this.last && (this.rest += Math.min(dt, 0.05)) > HOLD) this.pull(this.last);
     const r: Input = { aim: this.aim, dx: this.dx, strokes: this.strokes, moves: this.moves, still: this.back || this.keys.has('still') ? 1 : 0, turn: this.turn, auto: lazy, held: this.held };
     this.dx = this.turn = 0; this.strokes = []; this.moves = [];

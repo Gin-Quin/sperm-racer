@@ -37,6 +37,8 @@ interface Bank { h: Hole; y1: number; lo: Float32Array; hi: Float32Array }
 export interface Basin { z: Zone; w: number; was: number; at: number; banks: Bank[]; i0: number; lo: Float32Array; hi: Float32Array }
 /** How much the pack changes from one race to the next, and how much rivals at the Egg keep to the player's own progress: those ahead, then those behind. */
 const FORM = 0.5, HELD = 11, PULL = 4.5;
+/** Where a trick on the wave starts to turn: a smaller angle counts as a turn already over (see `twirl` in race.ts). */
+const SPIN = 0.2;
 
 export class Marsh implements Act {
   readonly basins: Basin[]; readonly surf: Zone | null; readonly ball: Zone | null; readonly straws = new Map<Ent, Band>();
@@ -144,7 +146,7 @@ export class Marsh implements Act {
   beam(y: number) { const z = this.surf!, L = this.race.level; return L.cx(y) + L.hw(y) * beamAt(y - z.y0); }
   control(r: Racer, _dt: number, inp: Input): boolean {
     const q = this.rides.get(r); if (!q) return false; inp.still = 0;
-    if (inp.moves.length) { if (this.race.t - q.trick > 0.75) { q.trick = this.race.t; q.s = min(1, q.s + 0.05); this.tricks++; r.twirl = 0.01; this.race.gain(r, 0.07); this.race.ev('mine:trick', r, this.tricks); } inp.moves = []; } return false;
+    if (inp.moves.length) { if (this.race.t - q.trick > 0.75) { q.trick = this.race.t; q.s = min(1, q.s + 0.05); this.tricks++; r.twirl = SPIN; this.race.gain(r, 0.07); this.race.ev('mine:trick', r, this.tricks); } inp.moves = []; } return false;
   }
   carry(r: Racer, dt: number, k: number): boolean {
     const q = this.rides.get(r); if (!q) return false; const w = q.wave, { race } = this, L = race.level, { me, t } = race, mine = r === me, off = abs(r.x - this.beam(r.y));
@@ -238,13 +240,13 @@ function lay(t: Tale) {
 const laugh = (n = 3): Step => ({ m: 'beat', n }), tears = (n = 15): Step => ({ m: 'mash', n, t: 3.6, w: 1.2 });
 export const marsh: Chapter = {
   name: ['Le Marais Mal Luné', 'The Moody Marsh'], line: ['Quelque chose a bougé.', 'Something moved.'], news: ['bact', 'shield', 'acid'],
-  theme: 1, len: 84800, diff: 0.18, egg: 'plain', shell: 1.35,
+  theme: 1, score: 'spots', len: 84800, diff: 0.18, egg: 'plain', shell: 1.35, hp: 1.35,
   host: { n: ['L’Ovule Lunatique', 'The Moonstruck Egg'] },
-  how: ['Quand elle rit, tape chaque cercle dès qu’il devient vert.', 'When she laughs, tap each ring as it turns green.'],
+  how: ['Quand elle rit, tape les numéros dans l’ordre.', 'When she laughs, tap the numbers in order.'],
   fight: { first: 1.7, gain: 0.62, layers: [
     { calm: [1.7, 2.2], combos: [['goL', 'goR'], [laugh(), 'goL'], ['goR', laugh(2)]] },
-    { calm: [1.5, 1.9], combos: [[tears(10), 'goR'], ['goL', laugh(), 'goR'], ['goR', 'goL', tears(10)]] },
-    { calm: [1.3, 1.7], pace: 0.93, combos: [[tears(), laugh(2)], ['goR', tears(12), 'goL'], [laugh(), 'goR', tears(12)], ['goL', 'goR', laugh()]] },
+    { calm: [1.5, 1.9], combos: [[tears(10), 'goR'], ['goL', laugh(4), 'goR'], ['goR', 'goL', tears(10)]] },
+    { calm: [1.3, 1.7], pace: 0.93, combos: [[tears(), laugh(4)], ['goR', tears(12), 'goL'], [laugh(5), 'goR', tears(12)], ['goL', 'goR', laugh(5)]] },
   ], words: { mash: ['NAGE !!', 'SWIM!!'], goL: ['VAGUE !', 'WAVE!'], goR: ['VAGUE !', 'WAVE!'] } },
   foes: { n: 8, hard: 0.3, gap: [-1700, 1500], wrist: [8, 12.4], tie: 1, pace: 0 },
   poster: 'bact', toys: WILD, lay, act: (race) => new Marsh(race),

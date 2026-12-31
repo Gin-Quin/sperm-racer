@@ -55,9 +55,9 @@ export function play(trip: Trip, sk: Skill, salt = 7, bots = soloBots(trip)) {
       if (seen && m === 'charge') { busy = true; if (d.beat && me.brake < d.beat.n * (1.7 - sk.blunder)) inp.still = 1; }
       if (asks && m === 'turn') { inp.turn = dt * (1.1 + sk.rate * 0.18) * 6.28; busy = true; }
       if (asks && m === 'pop') { busy = true; if ((tap -= dt) <= 0) { tap = sk.react + 0.2 + rng() * 0.2; if (rng() > sk.blunder) inp.pokes = [-1]; } }
-      if (asks && m === 'beat') { busy = true; const s = d.spots.find((q) => !q.hit); if (s && d.t >= s.at! + slip) { inp.pokes = [-1]; slip = (rng() - 0.5) * 2 * (0.05 + sk.jitter * 0.75); } }
+      if (asks && m === 'beat') { busy = true; const s = d.spots.find((q) => !q.hit); if (s && d.t >= s.at! + sk.react + 0.12 + slip) { inp.pokes = [-1]; slip = (rng() - 0.5) * 2 * (0.05 + sk.jitter * 0.75); } }
       if (seen && m === 'freeze') busy = noticed > sk.react + 0.25 || d.phase === 'act';
-      if (asks && (m === 'up' || m === 'upL' || m === 'upR') && (tap -= dt) <= 0) { tap = 0.5; inp.moves.push('dash'); inp.aim = m === 'up' ? 0 : m === 'upL' ? -0.6 : 0.6; }
+      if (asks && m === 'up' && (tap -= dt) <= 0) { tap = 0.5; inp.moves.push('dash'); }
       if (seen && (m === 'goL' || m === 'goR')) { const to = m === 'goL' ? -0.85 : 0.85; inp.dx = Math.max(-7, Math.min(7, (to - d.side) * 95)); }
       if (!busy && (next -= dt) <= 0) { inp.strokes.push({ amp: 60, dt: 0 }); next = (1 / (sk.sprint * (race.air || m === 'mash' ? 1.12 : 1))) * (1 + (rng() - 0.5) * 2 * sk.jitter); }
     } else if (still > 0) { still -= dt; inp.still = 1; }

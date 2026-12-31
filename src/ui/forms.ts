@@ -16,7 +16,7 @@ export interface Switch { el: HTMLElement; /** Turned by the screen itself. */ s
 export function formSwitch(view: View, on?: () => void): Switch {
   const keys = FORMS.map((f) => h('button', { type: 'button', 'aria-label': formName(f), title: formName(f), onclick: () => { audio.unlock(); if (view.form === f) return; audio.fx.ui(); set(f); on?.(); } }, icon(f, 34)));
   const set = (f: Form) => { view.form = f; keys.forEach((k, i) => { const yes = FORMS[i] === f; k.classList.toggle('on', yes); k.setAttribute('aria-pressed', String(yes)); }); };
-  set(view.form); return { el: h('div', { class: 'forms', role: 'group', 'aria-label': tr('Forme affichée', 'Form on show') }, keys), set };
+  set(view.form); return { el: h('div', { class: 'forms', role: 'group', 'aria-label': tr('Forme affichée', 'Display as') }, keys), set };
 }
 /** A framed portrait in its habitat, with its switch. */
 export const framed = (w: number, hh: number, get: () => string, genes?: () => string | undefined, pad = 10, view: View = { form: 'creature' }) =>

@@ -24,8 +24,6 @@ export interface Act {
   shuts?(y: number, t: number, v: number): [number, number][];
   /** A racer has reached the end of the track. Return true to keep it away from the Egg. */
   arrive?(r: Racer): boolean;
-  /** Continue beyond the shell instead of finishing the race there. */
-  afterEgg?(r: Racer): void;
   /** The podium is full, but the player is about to finish: true to let them get there, however long it takes. */
   waits?(): boolean;
   /** True while the player is in a fight of the act's own (`race.duel` may be swapped for it): easy mode stops, as it does at the Egg. */

@@ -18,7 +18,7 @@ Lis la piste et l'`act` d'un ou deux autres niveaux avant de commencer.
 - `t.cut(loin, longueur, [chemins], virage)` : 2 à 5 chemins séparés, avec panneau. Un chemin = `{ k, h, f, n? }`, `n` remplace le mot du panneau. `shut(t, côté, nombre)` en ferme un derrière une peau que seule la vitesse perce.
 - `t.web(h, [{ len, veins: [{ w, f }, …] }, …], { gap, wall, bend })` : réseau de petits passages côte à côte, tous visibles, avec un carrefour après chaque rangée. Garde au moins 110 unités de large par passage.
 - `t.leap`, `t.tramps`, `t.cannon`, `t.lanes`, `t.gland`, `t.dance`, `t.walls`, `t.panes`, `t.valves`, `g.pipe`, `g.band('flow' | 'rail' | 'against' …)` : voir `src/tracks.ts`, avec des exemples dans les cinq circuits.
-- `t.zone(...)` : `mirror`, `flip`, `chase`, `belly`, `dark`, `tube`… `t.mood(1)` change les couleurs, `t.tune(n)` change de partie de la musique.
+- `t.zone(...)` : `mirror`, `flip`, `chase`, `belly`, `dark`, `tube`… `t.mood(1)` change les couleurs, `t.tune(n)` change de partie de la musique. Dans le chapitre, `tune` choisit la course et `score` le combat. Voir [les morceaux et les repères de montage](musiques.md).
 - `t.own(n, y0, y1)` marque une zone à toi, `mine(g, a, u, dy, r, b, ph)` pose un objet à toi (`kind: 'own'`) : à toi de dire ce qu'ils font (`act`) et à quoi ils ressemblent (`art`).
 - Finis par `t.done()`.
 
@@ -30,52 +30,56 @@ Tout ce qui bouge suit `race.t`. Les rivaux doivent savoir jouer ton niveau (`sc
 
 ## Le combat : `fight`
 
-L'Ovule a trois couches. Pour chacune, un temps calme pour frétiller, puis un **enchaînement** de coups. Vocabulaire (`MoveKind` dans `src/boss.ts`) :
+L’Ovule a trois couches. Contre l’Ovule nouveau-né, on frétille du début à la fin, avec le même cadran de cadence. Il utilise `plain` et `calm: true`, sans `fight`. Dès le niveau 2, chaque couche alterne entre un temps calme pour frétiller et un **enchaînement** de coups. Vocabulaire (`MoveKind` dans `src/boss.ts`) :
 
 | Coup | Le pouce doit |
 |---|---|
 | `pop` | taper les boutons |
-| `beat` | taper chaque cercle pendant qu’il est vert |
+| `beat` | taper les cibles numérotées dans l’ordre dès leur apparition |
 | `back` | reculer jusqu'à ce que les pics rentrent |
 | `charge` | reculer pour prendre son élan, puis lâcher |
-| `turn` | tourner pour dévisser |
+| `turn` | tracer le nombre de cercles indiqué, dans un sens ou dans l’autre |
 | `freeze` | ne plus bouger |
-| `up`, `upL`, `upR` | coup sec vers le haut, en haut à gauche, en haut à droite |
+| `up` | donner un coup de boule en glissant vers le haut |
 | `mash` | frétiller à fond |
 | `goL`, `goR` | glisser d'un côté pour éviter le gant |
 
-Pour `beat`, le jeu prévient 1 s avant le premier coup d’un enchaînement ou 0,8 s entre deux coups. La première cible arrive à son temps de référence après 1,15 s. Les suivantes sont espacées de 0,8 s, quelle que soit la couche. Le vert indique toute la fenêtre de frappe, de 0,35 s avant à 0,35 s après le temps de référence.
+Pour `beat`, l’annonce dure 1 s en début d’enchaînement et 0,8 s ensuite. La première cible apparaît dès la fin de l’annonce. Une nouvelle cible arrive toutes les 0,8 s et chacune reste disponible 1,5 s. Le numéro suivant à taper est en jaune. Quand deux cibles sont visibles, on peut les taper à la suite sans attendre. Une frappe dans le désordre est ignorée. Si une cible expire, la série échoue.
+
+Pour `turn`, le compteur indique les tours restants. Garde le même sens pendant toute la série. Les séries longues demandent de tourner plus vite.
 
 ```ts
 fight: { first: 1.6, layers: [
   { calm: [1.8, 2.4], combos: [['up', 'goL'], ['goR', 'up']] },
   { calm: [1.5, 2], combos: [['goL', 'goR', 'charge'], [['mash', 8], 'up']] },
-  { calm: [1.1, 1.6], pace: 0.85, combos: [['goL', 'goR', 'goL', 'upR', 'charge']] },
+  { calm: [1.1, 1.6], pace: 0.85, combos: [['goL', 'goR', 'goL', ['turn', 3], 'charge']] },
 ] }, how: ['…', '…'], shell: 1.4
 ```
 
-- **Chaque Ovule a son caractère et ses enchaînements**, jamais ceux d'un autre niveau. `words` change ce qu'il crie, `Art.move` dessine un coup à ta façon. `shell` règle ses points de vie.
-- Pour compter les gestes, regroupe les deux esquives et les trois directions de frappe. Le frétillement entre deux attaques est commun à tous les niveaux. Seul un `mash` demandé dans un enchaînement compte comme geste. L'immobilisation est réservée au niveau 7.
+- **Chaque Ovule a son caractère et ses enchaînements**. Le bandeau sous le joueur montre le geste, le temps restant et la suite de l'enchaînement. `words` personnalise l'annonce et `Art.badge` peut remplacer le pictogramme ou la consigne d'un geste. Laisse le visage libre.
+- `shell` règle la résistance aux frétillements. `hp` multiplie les points de vie face à tous les coups, y compris les cibles et les enchaînements. Le multiplicateur vaut 1,50 aux niveaux 1 et 2, 1,30 au niveau 3 et 1,35 aux niveaux 5 et 6. Les autres Ovules utilisent la valeur par défaut de 1,25 (`EGG_HP` dans `src/race.ts`), comme en course libre. L'entraînement applique les mêmes valeurs.
+- Pour compter les gestes, regroupe les deux directions d’esquive. Le frétillement est l’unique geste du niveau 1. Ensuite, il compte dans la liste des gestes seulement lorsqu’un enchaînement demande un `mash`. L'immobilisation est réservée au niveau 7.
 - La première couche présente les coups, la deuxième les enchaîne, la troisième accélère et surprend. Environ la moitié des dégâts vient des enchaînements réussis.
-- Durée visée pour le joueur « moyen » : niveau 1 : 12 à 15 s, 2 : 18 s, 3 : 20 à 22 s, 4 : 28 s, 5 : 30 s, 6 : 35 s, 7 : 40 s, 8 : 42 s, 9 : 48 s, 10 : 50 s, 11 : capote 35 s puis Ovule 45 s. Au niveau 12, le combat précède le vol plané. Seule la course bonus se termine sans Ovule.
-- Longueur des enchaînements : 1 ou 2 coups aux niveaux 1 et 2, 2 ou 3 aux niveaux 3 à 5, 3 ou 4 aux niveaux 6 à 8, 4 à 6 ensuite.
+- La durée dépend de la cadence et des séries réussies. Le combat collectif contre la capote au niveau 11 garde sa propre résistance. Seul le niveau 12 se termine sans Ovule. Dans la course bonus, le sprint mène à l’Ovule classique, qui souffle pour repousser les concurrents.
+- Longueur des enchaînements : 1 ou 2 coups au niveau 2, 2 ou 3 aux niveaux 3 à 5, 3 ou 4 aux niveaux 6 à 8, 4 à 6 ensuite.
 
 | Niveau | Scénario | Ovule | Nombre | Gestes demandés |
 |---|---|---|---:|---|
-| 1 | Le Petit Bain | L’Ovule Stagiaire | 1 | Frétillement |
-| 2 | Le Potager de Tante Odile | L’Ovule jardinier | 2 | Esquive, bourgeons à taper |
-| 3 | Le Goûter à Ressorts | L’Ovule gourmand | 3 | Esquive, frappe, frétillement |
-| 4 | Le Sous-bois des Grincheux | L’Ovule délégué | 3 | Esquive, frappe, charge |
-| 5 | Le Marais Mal Luné | L’Ovule Lunatique | 3 | Esquive, rythme, frétillement |
-| 6 | Le Glacier à Tiroirs | L’Ovule du guichet | 4 | Esquive, frappe, rythme, frétillement |
-| 7 | L’Orbite des Objets Perdus | Sa Majesté le Soleil | 4 | Esquive, rotation, frétillement, immobilisation |
-| 8 | L’Heure de Trompe | L’Ovule de pointe | 4 | Esquive, rythme, frétillement, charge |
-| 9 | Les Dents du Globule Blanc | L’Ovule hérisson | 5 | Esquive, frappe, recul, frétillement, charge |
-| 10 | La Foire aux Reflets | L’Ovule forain | 5 | Esquive, frappe, rotation, rythme, charge |
-| 11 | La Fournaise sans Frein | L’Ovule soleil | 5 | Esquive, frappe, recul, frétillement, charge |
-| 12 | Les Flèches de l’amour | L’Ovule Cupidon | 6 | Esquive, frappe, rotation, rythme, frétillement, charge |
+| 1 | La Pouponnière | L’Ovule nouveau-né | 1 | Frétillement |
+| 2 | La Flore intime | L’Ovule fleuri | 2 | Esquive, spores à taper |
+| 3 | Le Goûter à Ressorts | L’Ovule gourmand | 3 | Esquive, coup de boule, frétillement |
+| 4 | Le Sous-bois des Grincheux | L’Ovule délégué | 3 | Esquive, cercles (1 à 3 tours), charge |
+| 5 | Le Marais Mal Luné | L’Ovule Lunatique | 3 | Esquive, numéros à taper dans l’ordre, frétillement |
+| 6 | Le Glacier à Tiroirs | L’Ovule du guichet | 4 | Esquive, cercles (2 à 4 tours), numéros à taper dans l’ordre, frétillement |
+| 7 | L’Orbite des Objets Perdus | Sa Majesté le Soleil | 4 | Esquive, cercles (2 à 4 tours), frétillement, immobilisation |
+| 8 | L’Heure de Trompe | L’Ovule de pointe | 4 | Esquive, numéros à taper dans l’ordre, frétillement, charge |
+| 9 | Les Dents du Globule Blanc | L’Ovule hérisson | 5 | Esquive, cercles (3 à 6 tours), recul, frétillement, charge |
+| 10 | Le Laboratoire de clonage | L’Ovule généticien | 5 | Esquive, coup de boule, cercles (3 à 8 tours), numéros à taper dans l’ordre, charge |
+| 11 | La Fournaise sans Frein | L’Ovule soleil | 5 | Esquive, cercles (3 à 9 tours), recul, frétillement, charge |
+| 12 | Les Flèches de l’amour | Aucun | 0 | Frétiller en vol pour aller le plus loin possible |
+| Bonus | La Dernière Ligne Droite | L’Ovule | 1 | Frétiller plus vite quand il souffle |
 
-`bun scripts/story.ts plan` vérifie les gestes des trois couches de chaque Ovule. Au niveau 11, la capote reste un combat séparé. Au niveau 12, `act.afterEgg` déclenche le décollage de chaque concurrent et le classement se joue à la distance parcourue en vol.
+`bun scripts/story.ts plan` vérifie les gestes des trois couches de chaque Ovule. Au niveau 11, la capote reste un combat séparé. Au niveau 12, `act.arrive` déclenche le décollage à la sortie du sprint. Le classement se joue à la distance parcourue en vol. L’atterrissage du joueur déclenche la cinématique, quelle que soit sa place.
 
 ## Les nouveautés expliquées : `news`
 
@@ -98,6 +102,7 @@ bun scripts/story.ts plan
 JOBS=2 bun scripts/story.ts open 24 <niveau>
 JOBS=2 bun scripts/story.ts play 24 <niveau>          # podiums, durées, chocs, combat
 node scripts/level.mjs <niveau> http://localhost:$PORT/ card,race,egg,end   # planche d'images dans shots/level-<niveau>.png
+node scripts/level.mjs 12 http://localhost:$PORT/ glide   # du sprint aux résultats
 node scripts/level.mjs <niveau> http://localhost:$PORT/ race --y=8000,8600,9200 --out=essai
 ```
 

@@ -207,8 +207,9 @@ function lay(t: Tale) {
   // Scene 2. A feeler, sticking out of the floor. Then somebody is missing.
   t.part(470, 3500, (g) => { row(g, 'pillar', [-0.55, 0.5], 700, 700, 50); one(g, 'worm', 0, 2650, 27, 300, 0.85); letters(g, [0.86, 2150]); }); t.own(SNATCH, t.y - 2200, t.y - 1500);
   // Scene 3. There she is.
-  t.tune(2); a = t.y + 350; t.part(560, 5000, (g) => { one(g, 'pillar', 0, 620, 62); one(g, 'ring', -0.5, 620, 42); one(g, 'ring', 0.5, 620, 42); g.band('flow', 3300, 4950, 120, () => 0); });
-  holes(a, 430, [{ len: 1000, veins: [{ f: (g, len) => g.band('rail', 0, len, 22, () => 0) }, { f: (g, len) => { one(g, 'spike', -0.35, len * 0.3, 17); one(g, 'spike', 0.35, len * 0.8, 17); } }, { f: (g, len) => { one(g, 'ring', 0, len * 0.5, 34); } }, { f: (g, len) => { one(g, 'spike', 0.35, len * 0.3, 17); one(g, 'spike', -0.35, len * 0.8, 17); } }, { f: (g, len) => g.band('flow', 0, len, 44, () => 0) }] }], { h: 330, v: 500, x: 1.5 });
+  a = t.y + 350; t.tune(2, a); t.part(560, 5000, (g) => { one(g, 'pillar', 0, 620, 62); one(g, 'ring', -0.5, 620, 42); one(g, 'ring', 0.5, 620, 42); g.band('flow', 3300, 4950, 120, () => 0); });
+  const stuck = holes(a, 430, [{ len: 1000, veins: [{ f: (g, len) => g.band('rail', 0, len, 22, () => 0) }, { f: (g, len) => { one(g, 'spike', -0.35, len * 0.3, 17); one(g, 'spike', 0.35, len * 0.8, 17); } }, { f: (g, len) => { one(g, 'ring', 0, len * 0.5, 34); } }, { f: (g, len) => { one(g, 'spike', 0.35, len * 0.3, 17); one(g, 'spike', -0.35, len * 0.8, 17); } }, { f: (g, len) => g.band('flow', 0, len, 44, () => 0) }] }], { h: 330, v: 500, x: 1.5 });
+  t.tune(3, stuck);
   // Scene 4. A gut so narrow that nobody could follow. It was all a bad dream: flat out.
   t.curve(170, 82, 700); t.curve(-240, 78, 800, (g) => { one(g, 'ring', 0, 400, 34); }); t.curve(150, 82, 600);
   t.curve(-280, 230, 3300, (g) => { g.band('flow', 40, 3250, 84, weave(0.42, 1.4)); rings(g, [0.25, 0.1, -0.3, 0.2], 500, 740); });
@@ -219,13 +220,13 @@ function lay(t: Tale) {
     { len: 950, veins: [{ w: 1.2, f: (g, len) => needle(g, 0.1, len * 0.6, 126, 17) }, { w: 1.3, f: (g, len) => { cross(g, 'bact', len * 0.25, 0.5, 1.1, 2); one(g, 'ring', 0, len * 0.85, 34); } }, { w: 0.8, f: (g, len) => g.band('rail', 0, len, 22, () => 0) }, { w: 1.2, f: (g, len) => one(g, 'spike', 0, len * 0.5, 18) }] },
   ], { gap: 440, bend: 260 });
   // Scene 6. Lights out. White eyes, and teeth.
-  a = t.y; t.tune(3, a); t.part(330, 4850, (g) => { rings(g, [0.3, -0.45], 250, 2900); jaw(g, -1, 750, 0.53); jaw(g, 1, 1570, 0.53); breach(g, 0.5, 2400, 104); jaw(g, 1, 3270, 0.52); g.give('shield', -0.7, 3920); breach(g, 0.4, 3940, 108); breach(g, -0.4, 4520, 104); });
+  a = t.y; t.part(330, 4850, (g) => { rings(g, [0.3, -0.45], 250, 2900); jaw(g, -1, 750, 0.53); jaw(g, 1, 1570, 0.53); breach(g, 0.5, 2400, 104); jaw(g, 1, 3270, 0.52); g.give('shield', -0.7, 3920); breach(g, 0.4, 3940, 108); breach(g, -0.4, 4520, 104); });
   // …and now she is behind.
-  const b = t.y + 300; t.part(400, 4300, (g) => { rings(g, [0, 0.3], 900, 2300); letters(g, [-0.8, 2300]); });
+  const b = t.y + 300; t.tune(4, b); t.part(400, 4300, (g) => { rings(g, [0, 0.3], 900, 2300); letters(g, [-0.8, 2300]); });
   const y = holes(b, 330, [{ len: 900, veins: [{ f: (g, len) => one(g, 'spike', 0.3, len * 0.55, 17) }, { f: (g, len) => g.band('rail', 0, len, 22, () => 0) }, { f: (g, len) => one(g, 'spike', -0.3, len * 0.4, 17) }, { f: (g, len) => one(g, 'ring', 0, len * 0.7, 32) }] }], { h: 320, v: 520, x: 1.15 });
   t.zone('dark', a - 200, y + 500);
   // Scene 7. Daylight. Three ways on: a skin, a brawl, and a lamp that looks friendly.
-  t.mood(1, y + 520); t.tune(4 + 1, t.y);
+  t.tune(5, y); t.mood(1, y + 520);
   let exit = 0; t.cut(560, 2300, [
     { k: 'sealed', h: 160, f: (g, len) => { g.band('flow', 40, len - 40, 64, weave(0.3, 1)); needle(g, 0, len * 0.6, 128); } },
     { k: 'wrong', h: 178, f: (g, len) => { for (let i = 0; 260 + i * 560 < len - 100; i++) one(g, i % 2 ? 'spike' : 'pillar', i % 2 ? -0.4 : 0.4, 260 + i * 560, i % 2 ? 19 : 44); one(g, 'ring', -0.45, 260, 38); one(g, 'ring', 0.45, 820, 38); } },
@@ -237,7 +238,7 @@ function lay(t: Tale) {
   t.curve(300, 200, 2300, (g) => { g.band('rail', 60, 2250, 24, weave(0.5, 1.2)); one(g, 'spike', 0, 1200, 18); });
   t.curve(-160, 84, 700, (g) => one(g, 'ring', 0, 350, 34));
   // Last scene. All the way down with the whole jaw behind, and small holes will not stop her this time.
-  t.tune(6); a = t.y + 200; t.part(400, 4000, (g) => { g.isle(0, 1500, 240, 90); breach(g, 0, 2900, 112); });
+  a = t.y + 200; t.tune(6, a); t.part(400, 4000, (g) => { g.isle(0, 1500, 240, 90); breach(g, 0, 2900, 112); });
   const end = holes(a, 400, [{ len: 900, veins: [{ f: (g, len) => one(g, 'spike', -0.3, len * 0.5, 17) }, { f: (g, len) => g.band('rail', 0, len, 22, () => 0) }, { f: (g, len) => one(g, 'ring', 0, len * 0.4, 34) }, { f: (g, len) => { one(g, 'spike', 0.35, len * 0.3, 17); one(g, 'spike', -0.35, len * 0.75, 17); } }] }], { h: 300, v: 540, x: 1.1, r: 2 }, 1);
   a = end; t.part(330, 3600, (g) => { g.band('flow', 40, 3550, 100, weave(0.4, 1.2)); jaw(g, 1, 1900, 0.5); });
   t.own(HUNT, a, t.y, { h: 290, v: 560, x: 0.9, r: 2 }); a = t.y;
@@ -248,10 +249,10 @@ function lay(t: Tale) {
 // ------------------------------------------------------------------ the fight
 /** A hedgehog frightened out of its wits. Then she comes back, and it is her mouth that has to be dodged. */
 const fight: Fight = {
-  first: 1.8, gain: 0.6, words: {}, layers: [
-    { calm: [1.8, 2.3], combos: [['back', 'up', 'back', 'upL'], ['goL', 'back', 'up', 'goR'], [['mash', 7], 'back', 'upR', 'up']] },
-    { calm: [1.5, 2], pace: 0.94, combos: [['goL', 'goR', 'back', 'up', ['mash', 7]], ['back', 'upL', 'back', 'upR', 'charge'], ['goR', 'up', 'goL', 'back', 'charge']] },
-    { calm: [1.2, 1.7], pace: 0.88, combos: [['back', 'goL', 'goR', 'goL', 'up'], ['goR', 'goL', 'back', 'up', ['mash', 8], 'charge'], [['mash', 8], 'goR', 'upL', 'goL', 'upR', 'charge']] },
+  first: 1.8, gain: 0.6, layers: [
+    { calm: [1.8, 2.3], combos: [['back', ['turn', 3], 'back', 'goL'], ['goL', 'back', ['turn', 3], 'goR'], [['mash', 7], 'back', ['turn', 3], 'goR']] },
+    { calm: [1.5, 2], pace: 0.94, combos: [['goL', 'goR', 'back', ['turn', 4], ['mash', 7]], ['back', 'goR', 'back', ['turn', 5], 'charge'], ['goR', ['turn', 4], 'goL', 'back', 'charge']] },
+    { calm: [1.2, 1.7], pace: 0.88, combos: [[['turn', 6], 'goL', 'goR', 'goL', 'back'], ['goR', 'goL', 'back', ['turn', 5], ['mash', 8], 'charge'], [['mash', 8], 'goR', ['turn', 6], 'goL', 'back', 'charge']] },
   ],
 };
 /** What is shouted depends on who is in the picture. */
@@ -261,8 +262,8 @@ function WORDS(f: Fight, heat: number) {
 }
 
 export const node: Chapter = {
-  name: ['Les Dents du Globule Blanc', 'Jaws of the White Blood Cell'], line: ['Ici, le microbe, c’est toi.', 'In here, you are the germ.'], news: ['chase', 'dark', 'worm'],
-  theme: 7, dress: NODE, tune: 7, len: 80200, diff: 0.48, egg: 'urchin', shell: 3, fight, how: ['Il sursaute : recule.', 'When it jumps, back off.'],
+  name: ['Les Dents du Globule Blanc', 'Jaws of the White Blood Cell'], line: ['Ici, le microbe, c’est toi.', 'In here, you’re the germ.'], news: ['chase', 'dark', 'worm'],
+  theme: 7, dress: NODE, tune: 'cell', score: 'josiane', len: 80200, diff: 0.48, egg: 'urchin', shell: 3, fight, how: ['Il sursaute : recule.', 'Drag down when it jumps.'],
   foes: { n: 9, hard: 0.9, gap: [-1300, 2700], wrist: [9.2, 15], tie: 1, pace: 0.14 },
   poster: 'chase', toys: ['hoops', 'babies', 'strand', 'drift'], lay, act,
   where: (l: Level, k) => { if (k !== 'chase') return null; const z = l.zones.find((q) => q.k === 'own' && q.n === HUNT)!; return [l.cx(z.y0 + 1500), z.y0 + 1500]; },

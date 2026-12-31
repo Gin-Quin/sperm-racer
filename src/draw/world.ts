@@ -3,7 +3,7 @@ import { n2 } from '../../shared/rng';
 import { at, entX, entY, SKIN, thump, type Ent, type Hole, type Level } from '../level';
 import { BOT_KINDS, gust, resting, standing, waveY, wavesPast, type Race, type Racer } from '../race';
 import { egg, inYolk, siegeTags } from './egg';
-import { bi, type Bi } from '../i18n';
+import { bi, getLang, type Bi } from '../i18n';
 import { motifOf, type Look } from '../world';
 import { artOf } from './acts';
 import { drawSwimmer, excess, type Mood } from './swimmer';
@@ -88,9 +88,9 @@ function local(c: C2, v: View, race: Race, x: number, y: number, i: number, side
   const pulse = motif === 'pulse' ? thump(Math.max(0, race.t)) : null;
   const hop = (pulse ?? Math.abs(Math.sin(v.t * (4 + k + near * 7) + i))) * (3 + near * 13);
   const sway = pulse === null ? Math.sin(v.t * 12 + i) * near * 0.12 : (pulse - 0.3) * (i % 2 ? 0.4 : -0.4);
-  put(c, v, x, y + hop, s * (1 + near * 0.12), side * 0.2 + sway, () => sprite(c, `@loc.${k}`, 74, 76, v.boil + i, art.locals[k]));
-  if (!motif && near > 0.2 && race.t > 0 && n2(i, 91 + side) > 0.72) {
-    const word = bi(CHEERS[Math.floor(n2(i, 92 + side) * CHEERS.length)]); put(c, v, x - side * 8, y + 62 + hop, 1.1, 0, () => { c.font = `700 15px ${BODY}`; const w = c.measureText(word).width / 2 + 9; new Pen(c, i, v.boil).shape([[-w, -13], [0, -16], [w, -13], [w, 9], [6, 12], [0, 23], [-5, 12], [-w, 9]], { f: '#fff6e6', lw: 2.6 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(word, 0, -1); });
+  put(c, v, x, y + hop, s * (1 + near * 0.12), side * 0.2 + sway, () => sprite(c, `@loc.${k}.${getLang()}`, 74, 76, v.boil + i, art.locals[k]));
+  if (!motif && !art.hush && near > 0.2 && race.t > 0 && n2(i, 91 + side) > 0.72) {
+    const say = art.cheers ?? CHEERS, word = bi(say[Math.floor(n2(i, 92 + side) * say.length)]); put(c, v, x - side * 8, y + 62 + hop, 1.1, 0, () => { c.font = `700 15px ${BODY}`; const w = c.measureText(word).width / 2 + 9; new Pen(c, i, v.boil).shape([[-w, -13], [0, -16], [w, -13], [w, 9], [6, 12], [0, 23], [-5, 12], [-w, 9]], { f: '#fff6e6', lw: 2.6 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(word, 0, -1); });
   }
 }
 
@@ -221,8 +221,8 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   if (!L.empty) shoals(c, v, L, race);
   if (!L.world.story?.bare) egg(c, v, race);
   for (const q of bands) if (q.k === 'rail' && !art?.rail?.(c, v, race, q)) rail(c, v, b, q, me.rail === q, me.y);
-  if (S) for (const e of vis) if (e.k === 'bull') show.stunt(c, v, b, race, e, t);
-  for (const e of vis) if (!LATER.has(e.k) && !(S && e.k !== 'bull' && show.stunt(c, v, b, race, e, t)) && !art?.dress?.(c, v, b, race, e, t)) thing(c, v, b, race, e, t);
+  const stunt = (e: Ent) => art?.stunt?.(c, v, race, e, t, false) || show.stunt(c, v, b, race, e, t); if (S) for (const e of vis) if (e.k === 'bull') stunt(e);
+  for (const e of vis) if (!LATER.has(e.k) && !(S && e.k !== 'bull' && stunt(e)) && !art?.dress?.(c, v, b, race, e, t)) thing(c, v, b, race, e, t);
   if (art?.thing) for (const e of vis) if (e.k === 'own') art.thing(c, v, b, race, e, t);
   if (S) { tubes.folk(c, v, race, t); show.bars(c, v, race, b, t); }
   for (const e of vis) if (e.k === 'picket') picket(c, v, b, e, t);
@@ -235,7 +235,7 @@ export function renderRace(c: C2, race: Race, v: View, under?: () => void) {
   for (const q of bands) if (q.k === 'pipe') pipe(c, v, b, q, false);
   under?.(); art?.under?.(c, v, race, t);
   for (let i = race.order.length - 1; i >= 0; i--) { const r = race.order[i]; if (r !== me) racer(c, v, L, r, false, b.dark); }
-  if (S) show.double(c, v, race); racer(c, v, L, me, true, b.dark); siegeTags(c, v, race); if (S) { show.above(c, v, race, vis, t); show.maw(c, v, race, true); show.portals(c, v, race); }
+  if (S) show.double(c, v, race); racer(c, v, L, me, true, b.dark); siegeTags(c, v, race); if (S) { show.above(c, v, race, art?.stunt ? vis.filter((e) => !art.stunt!(c, v, race, e, t, true)) : vis, t); show.maw(c, v, race, true); show.portals(c, v, race); }
   for (const q of bands) if (q.k === 'pipe') pipe(c, v, b, q, true);
   // Names for friends only; a crown is enough to spot the leader.
   names.length = 0; for (const r of race.racers) if ((r.kind === 'net' && !r.bot) || r.star) tag(c, v, r, r === me);

@@ -3,13 +3,13 @@ import * as audio from '../../audio';
 import type { Art } from '../../draw/acts';
 import { BODY, DISPLAY, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
 import { highest, lowest, pipe, put, X, Y, type View } from '../../draw/things';
-import { EGG_OUT } from '../../race';
-import { tr } from '../../i18n';
-import { at, type Ent } from '../../level';
+import { EGG_OUT, standing } from '../../race';
+import { getLang, tr } from '../../i18n';
+import { at, BEAT, type Ent } from '../../level';
 import type { Race } from '../../race';
 import type { Stage } from '../../stage';
 import type { Look } from '../../world';
-import { CHUTE, DRAWER, HUSH, NUMBER, RUN, SLICK, SLIDE, THAW, TICKET, TUBE, turnOf, type Bank } from '../l06';
+import { CHUTE, DRAWER, HUSH, NUMBER, RUN, SLICK, SLIDE, THAW, TICKET, TUBE, slamEdge, turnOf, type Bank } from '../l06';
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v), smooth = (f: number) => { const q = clamp(f, 0, 1); return q * q * (3 - 2 * q); };
 /** The bank of this race. */
@@ -77,7 +77,7 @@ function drawer(c: C2, v: View, race: Race, e: Ent, t: number) {
       c.globalAlpha = 0.5; c.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const q = (v.t * 0.55 + i * 0.27 + id * 0.1) % 1; c.globalAlpha = 0.42 * (1 - q); c.beginPath(); c.arc(-24 - ((i * 61 + id * 23) % Math.max(30, w - 40)), r - 4 + q * 34, 8 + q * 13, 0, 7); c.fill(); } c.globalAlpha = 1; // cold air pours out
     }
     sprite(c, `l06front${left ? 'L' : 'R'}${r}`, 90, 2 * r + 50, v.boil, (p) => { p.shape([[8, -30], [26, -24], [26, 24], [8, 30]], { lw: 10 }); p.shape([[8, -30], [26, -24], [26, 24], [8, 30]], { s: '#fff6e6', lw: 4 }); p.poly([[-14, -r - 9], [14, -r - 9], [14, r + 9], [-14, r + 9]], { f: col, lw: 5 }); p.line([[-6, -r + 2], [-6, r - 22]], 4, 'rgba(255,255,255,.75)'); for (const y of [-r + 6, r - 6]) p.dot(6, y, 3.4); }); c.restore();
-    if (o > 0.25 && w > 120) { const [n, year] = LABELS[id], x = (left ? -1 : 1) * Math.min(w * 0.5, 104); c.save(); c.translate(x, r + 5); sprite(c, `l06tag${id}`, 140, 40, 0, (p, q) => { p.poly([[-62, -13], [62, -14], [61, 13], [-61, 14]], { f: PAPER, lw: 3 }); q.fillStyle = INK; q.font = `800 17px ${BODY}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(`N° ${digits(n)} · ${year}`, 0, 1); }, 1.3); c.restore(); }
+    if (o > 0.25 && w > 120) { const [n, year] = LABELS[id], x = (left ? -1 : 1) * Math.min(w * 0.5, 104); c.save(); c.translate(x, r + 5); sprite(c, `l06tag${id}.${getLang()}`, 140, 40, 0, (p, q) => { p.poly([[-62, -13], [62, -14], [61, 13], [-61, 14]], { f: PAPER, lw: 3 }); q.fillStyle = INK; q.font = `800 17px ${BODY}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(`${tr('N°', 'No.')} ${digits(n)} · ${year}`, 0, 1); }, 1.3); c.restore(); }
   });
 }
 /** Windows in the walls: more of them, as far as the eye can see. */
@@ -114,7 +114,7 @@ const places = (race: Race) => { let l = boards.get(race); if (!l) { const B = b
 function tickets(c: C2, v: View, race: Race, e: Ent, t: number) {
   const L = race.level, cut = bank(race).ticket, a = L.cx(e.y) - L.hw(e.y), b = L.cx(e.y) + L.hw(e.y), n = Math.floor((b - a) / 74), x0 = race.me.x; for (let i = 0; i < n; i++) {
     const x = a + ((i + 0.5) / n) * (b - a), d = x - x0, gone = cut ? clamp(1 - Math.abs(d) / 170, 0, 1) : 0, y = e.y + Math.sin(t * 3 + i * 0.7) * 6 + (cut ? 40 * smooth(1 - Math.abs(d) / 320) : 0); if (gone > 0.75) continue;
-    put(c, v, x, y, 1, Math.sin(t * 2.4 + i) * 0.05 + (cut ? Math.sign(d) * 0.5 * smooth(1 - Math.abs(d) / 320) : 0), () => sprite(c, `l06tick${i % 3}`, 84, 60, 0, (p, q) => { p.poly([[-37, -22], [37, -22], [37, 22], [-37, 22]], { f: ['#ffe45c', '#fff6e6', '#9be8dc'][i % 3], lw: 3 }); q.setLineDash([4, 5]); p.line([[-37, -20], [-37, 20]], 2.4); q.setLineDash([]); q.fillStyle = INK; q.font = `800 10px ${BODY}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('N°', 0, -10); q.font = `21px ${DISPLAY}`; q.fillText(String(NUMBER - 1 + (i % 3)), 0, 7); }));
+    put(c, v, x, y, 1, Math.sin(t * 2.4 + i) * 0.05 + (cut ? Math.sign(d) * 0.5 * smooth(1 - Math.abs(d) / 320) : 0), () => sprite(c, `l06tick${i % 3}.${getLang()}`, 84, 60, 0, (p, q) => { p.poly([[-37, -22], [37, -22], [37, 22], [-37, 22]], { f: ['#ffe45c', '#fff6e6', '#9be8dc'][i % 3], lw: 3 }); q.setLineDash([4, 5]); p.line([[-37, -20], [-37, 20]], 2.4); q.setLineDash([]); q.fillStyle = INK; q.font = `800 10px ${BODY}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(tr('N°', 'No.'), 0, -10); q.font = `21px ${DISPLAY}`; q.fillText(String(NUMBER - 1 + (i % 3)), 0, 7); }));
   }
 }
 /** Black ice: a mirror one should not brake on. */
@@ -128,7 +128,7 @@ function grooves(c: C2, v: View, race: Race, y0: number, y1: number) {
 }
 /** Saturday night: the floor lights up, tile by tile. */
 function floorLights(c: C2, v: View, race: Race, y0: number, y1: number, t: number, a: number) {
-  const L = race.level, st = 130, i0 = Math.floor(Math.max(y0, lowest(v)) / st), i1 = Math.ceil(Math.min(y1, highest(v)) / st), beat = Math.floor(t / 0.42); for (let i = i0; i < i1; i++) { const y = (i + 0.5) * st, cx = L.cx(y), h = L.hw(y), n = Math.round((2 * h) / st), w = (2 * h) / n; for (let k = 0; k < n; k++) { const q = (i * 3 + k * 5 + beat * 7) % 11; if (q > 5) continue; c.globalAlpha = a * (q < 2 ? 0.62 : 0.3); c.fillStyle = NEON[(i + k + beat) % 4]; c.fillRect(X(v, cx - h + k * w + 5), Y(v, y + st / 2 - 5), (w - 10) * v.S, (st - 10) * v.S); } } c.globalAlpha = 1;
+  const L = race.level, st = 130, i0 = Math.floor(Math.max(y0, lowest(v)) / st), i1 = Math.ceil(Math.min(y1, highest(v)) / st), beat = Math.floor(t / BEAT); for (let i = i0; i < i1; i++) { const y = (i + 0.5) * st, cx = L.cx(y), h = L.hw(y), n = Math.round((2 * h) / st), w = (2 * h) / n; for (let k = 0; k < n; k++) { const q = (i * 3 + k * 5 + beat * 7) % 11; if (q > 5) continue; c.globalAlpha = a * (q < 2 ? 0.62 : 0.3); c.fillStyle = NEON[(i + k + beat) % 4]; c.fillRect(X(v, cx - h + k * w + 5), Y(v, y + st / 2 - 5), (w - 10) * v.S, (st - 10) * v.S); } } c.globalAlpha = 1;
 }
 /** The mirror ball, and its beams. `k`: how far down it has come. */
 function ball(c: C2, v: View, k: number, x: number, y: number, s: number) {
@@ -180,7 +180,11 @@ function stomp(c: C2, v: View, race: Race) {
 /** Drawers slam across the cave, on one side or the other. */
 function slam(c: C2, v: View, race: Race): boolean {
   const D = race.duel, L = race.level, live = D.move === 'goL' || D.move === 'goR', back = !live && (D.was === 'goL' || D.was === 'goR') && D.since < 0.3; if (!live && !back) return true; const s = (live ? D.move : D.was) === 'goL' ? 1 : -1, cx = L.cx(L.len), S = v.S, up = live && D.phase === 'warn' ? smooth(D.t / 0.25) : 1, hit = !live ? 1 - D.since / 0.3 : D.phase === 'warn' ? 0 : clamp(1 - (D.len - D.t) / 0.16, 0, 1);
-  if (live) { const x0 = X(v, cx + s * 26), x1 = s > 0 ? v.W + 20 : -20, y0 = Y(v, L.len + 40); c.save(); c.globalAlpha = (0.2 + 0.14 * Math.sin(v.t * 26)) * up; c.fillStyle = '#ff2f55'; c.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), v.H - y0); c.globalAlpha = 0.55 * up; c.strokeStyle = '#ff2f55'; c.lineWidth = 8 * S; c.setLineDash([26 * S, 20 * S]); c.lineDashOffset = v.t * 90 * S; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, v.H); c.stroke(); c.restore(); }
+  if (live) {
+    const x0 = X(v, slamEdge(L, D.move)), x1 = s > 0 ? v.W + 20 : -20, y0 = Y(v, standing(L, race.me)[1] + 40);
+    c.save(); c.globalAlpha = (0.2 + 0.14 * Math.sin(v.t * 26)) * up; c.fillStyle = '#ff2f55'; c.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), v.H - y0);
+    c.globalAlpha = 0.55 * up; c.strokeStyle = '#ff2f55'; c.lineWidth = 8 * S; c.setLineDash([26 * S, 20 * S]); c.lineDashOffset = v.t * 90 * S; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, v.H); c.stroke(); c.restore();
+  }
   const wall = v.W / S / 2, out = wall - 90 * up - (wall - 66) * hit;
   if (bank(race).disco) return true; // that one comes down in front of everything else: see `stomp`
   put(c, v, cx + s * out, L.len - 74, 1, 0, () => { if (s < 0) c.scale(-1, 1); const w = wall, r = 118; c.fillStyle = INK; c.fillRect(0, -r - 6, w, 2 * r + 12); c.fillStyle = STEEL; c.fillRect(0, -r, w, 2 * r); c.fillStyle = '#35528f'; c.fillRect(0, -r + 18, w, 2 * r - 36); for (const i of [0, 1]) { c.save(); c.translate(96 + i * 150, 0); c.scale(s < 0 ? -1.4 : 1.4, 1.4); frozen(c, i * 3 + 1, v.boil); c.restore(); } sprite(c, 'l06big', 130, 300, v.boil, (p) => { p.shape([[-12, -54], [-44, -40], [-44, 40], [-12, 54]], { lw: 16 }); p.shape([[-12, -54], [-44, -40], [-44, 40], [-12, 54]], { s: '#fff6e6', lw: 7 }); p.poly([[-18, -132], [18, -132], [18, 132], [-18, 132]], { f: '#ff5f8a', lw: 7 }); p.line([[-6, -112], [-6, 80]], 6, '#ffc4d8'); }); }); return true;
@@ -217,7 +221,7 @@ export const art: Art = {
   over(c, v, race, t) {
     const B = bank(race), me = race.me, L = race.level; if (!B?.zones) return; const k = v.W / 400;
     B.tubes.forEach((q) => { if (q.y0 < highest(v) + 80 && q.y1 > lowest(v) - 80) pipe(c, v, L.world.look, q, true); }); B.balls.forEach((_, r) => snowball(c, v, r.x, r.y, t, false)); if (B.snow) snow(c, v, race, B.snow.y, t, true);
-    for (const y of places(race)) board(c, v, race, y); if (me.dig > 0) { const a = 0.62; c.save(); c.translate(88 * k, v.H - 74 * k); c.scale(k * a, k * a); panel(c, v, race); c.restore(); }
+    for (const y of places(race)) board(c, v, race, y); if (me.dig > 0 && !race.duel.move) { const a = 0.62; c.save(); c.translate(88 * k, v.H - 74 * k); c.scale(k * a, k * a); panel(c, v, race); c.restore(); }
     const party = B.thaw && !B.snow && me.y < L.len - 9000 ? smooth((t - B.thaw) / 0.7) : B.snow && !B.disco ? 1 - smooth((t - B.snow.t) / 0.6) : B.disco ? smooth((t - B.disco) / 0.7) : 0; if (party > 0.01) ball(c, v, party, B.disco ? v.W - 62 * k : v.W / 2, (B.disco ? 175 : 150) * k * party - 90 * k * (1 - party), 0.72 * k);
   },
   camera(race, q, dt) { // with that much snow behind, one wants to see it coming

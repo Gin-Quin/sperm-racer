@@ -1,6 +1,7 @@
 // Invents worlds: every seed gives a place, its colours, its name, its traps and its own rule.
 import { mulberry, pick, shuffle, type Rng } from '../shared/rng';
 import { toHex, toLch, turnHue } from './draw/colour';
+import type { Tune, BossTune } from './music/story';
 import type { Bi } from './i18n';
 import type { Level } from './level';
 import type { Act } from './acts';
@@ -29,7 +30,7 @@ export interface World {
   shape: Shape; twist: Twist; mix: Trap[]; letters: number; racers: number;
   /** Which of the hand-made circuits this is, if any. */ circuit?: number;
   /** A level of the story (see `levels/kit.ts`): draws its own track, always the same. */
-  story?: { id: number; line: Bi; lay(l: Level): void; shell: number; calm: boolean; fight?: Fight; how?: Bi; host?: { n: Bi }; act?(race: Race): Act; bare: boolean; tune?: number };
+  story?: { id: number; line: Bi; lay(l: Level): void; shell: number; hp?: number; calm: boolean; fight?: Fight; how?: Bi; host?: { n: Bi }; act?(race: Race): Act; bare: boolean; tune?: Tune; score?: BossTune | null };
 }
 
 const L = (dark: 0 | 1, ...c: string[]): Look => ({ id: '', dark: !!dark, bg: c[0], bg2: c[1], deco: c[2], deco2: c[3], wall: c[4], wall2: c[5], line: c[6], accent: c[7], danger: c[8], danger2: c[9], soft: c[10] });
@@ -71,8 +72,20 @@ const GARDEN_LOOKS = [
   L(0, '#ffdf9e', '#ffd17f', '#ffecc4', '#ffc264', '#7442c4', '#5a2f9e', '#20123f', '#2aa6e0', '#d8401f', '#ffd0b8', '#fff6dc'), L(0, '#c3f0f2', '#a9e4ea', '#dcfaf6', '#92d8e2', '#5c58dc', '#4541b8', '#20123f', '#ffc93c', '#e8561f', '#ffd6bc', '#ffffff'),
   L(1, '#261440', '#1c0e31', '#3c2160', '#573284', '#7292ff', '#5270e0', '#0b0518', '#ffe45c', '#ff6a2a', '#ffdcc0', '#b8c8ff'), L(0, '#fff4e4', '#ffead0', '#ffffff', '#fffaf0', '#ffd08a', '#f5b45e', '#20123f', '#4fc3ff', '#d8401f', '#ffd0b8', '#ffffff'),
 ];
+/** The nursery of level 1, in four shades: rose milk at the start, lilac for the hall, honey for the basin, peach before the Egg. */
+export const NURSERY = 20;
+const NURSERY_LOOKS = [
+  L(0, '#ffe9ed', '#ffdce3', '#ffd0d9', '#ffeeec', '#ffb3a1', '#f99a86', '#20123f', '#ffc93c', '#7a3ff2', '#c3a4ff', '#fff4ea'), L(0, '#ece2ff', '#dfd1ff', '#d3c1fb', '#f1e8ff', '#ff93b4', '#f1739a', '#20123f', '#ffc93c', '#7a3ff2', '#c3a4ff', '#fff4ea'),
+  L(0, '#ffefc4', '#ffe4a2', '#ffe0a2', '#ffeec6', '#ab8dea', '#906fd8', '#20123f', '#ffc93c', '#7a3ff2', '#c3a4ff', '#fff4ea'), L(0, '#ffe3d6', '#ffd2bf', '#ffc4af', '#ffeadd', '#d9689f', '#c04d86', '#20123f', '#ffc93c', '#7a3ff2', '#c3a4ff', '#fff4ea'),
+];
+/** The flora of level 2, in three shades: daylight, the bottom of a fold, and the golden hour. Its scenery comes with its other pictures, in `levels/art/l02.ts`. */
+export const FLORA = 22;
+const FLORA_LOOKS = [
+  L(0, '#d3f8ea', '#bcf0dd', '#a6e6cf', '#ffe2c2', '#c19bf2', '#ab82e4', '#20123f', '#ffe45c', '#ff4f79', '#ffc0cd', '#fff6e6'), L(0, '#f1e4ff', '#e5d2fe', '#d5bef8', '#ffd8ea', '#43bdaa', '#30a392', '#20123f', '#ffe45c', '#ff4f79', '#ffc0cd', '#fff6e6'),
+  L(0, '#fff1bf', '#ffe69c', '#f8d483', '#ffd2bd', '#b18aea', '#9b72d9', '#20123f', '#ffe45c', '#ff4f79', '#ffc0cd', '#fff6e6'),
+];
 /** The two sets of colours of any scenery. */
-export const looksAt = (scenery: number): Look[] => (scenery === NODE ? NODE_LOOKS : scenery === SHAFT ? SHAFT_LOOKS : scenery === GARDEN ? GARDEN_LOOKS : LOOKS[scenery]);
+export const looksAt = (scenery: number): Look[] => (scenery === NODE ? NODE_LOOKS : scenery === SHAFT ? SHAFT_LOOKS : scenery === GARDEN ? GARDEN_LOOKS : scenery === NURSERY ? NURSERY_LOOKS : scenery === FLORA ? FLORA_LOOKS : LOOKS[scenery]);
 /** Places drawn at random. The ones after them belong to the circuits. */
 export const THEMES = 12;
 /** Tune played in each theme: five recorded worlds for all places, then one per circuit (`SCENES` in audio.ts). */
@@ -97,26 +110,26 @@ export const PLACES: Bi[][] = [
   [['La Forêt', 'The Forest'], ['La Jungle', 'The Jungle'], ['Le Sous-bois', 'The Undergrowth'], ['Les Lianes', 'The Creepers'], ['Le Maquis', 'The Thicket']],
   [['Le Commissariat', 'The Police Station'], ['La Ruelle', 'The Back Alley'], ['Le Péage', 'The Toll Gate'], ['Le Quartier', 'The District'], ['La Patrouille', 'The Patrol']],
   [['Les Trompes', 'The Tubes'], ['La Galaxie', 'The Galaxy'], ['Le Trou Noir', 'The Black Hole'], ['La Nébuleuse', 'The Nebula'], ['L’Orbite', 'The Orbit']],
-  [['La Chambre Froide', 'The Cold Room'], ['La Banquise', 'The Ice Floe'], ['Le Congélateur', 'The Freezer'], ['Le Glacier', 'The Glacier'], ['L’Igloo', 'The Igloo']],
-  [['Le Fournil', 'The Bakehouse'], ['Le Buffet', 'The Buffet'], ['La Cantine', 'The Canteen'], ['La Pâtisserie', 'The Pastry Shop'], ['Le Goûter', 'The Afternoon Snack']],
+  [['La Chambre Froide', 'The Cold Store'], ['La Banquise', 'The Ice Floe'], ['Le Congélateur', 'The Freezer'], ['Le Glacier', 'The Glacier'], ['L’Igloo', 'The Igloo']],
+  [['Le Fournil', 'The Bakehouse'], ['Le Buffet', 'The Buffet'], ['La Cantine', 'The Canteen'], ['La Pâtisserie', 'The Pastry Shop'], ['Le Goûter', 'The Tea Party']],
   [['Les Abysses', 'The Abyss'], ['La Fosse', 'The Deep'], ['L’Aquarium', 'The Aquarium'], ['Le Récif', 'The Reef'], ['Le Grand Fond', 'The Seabed']],
-  [['La Grosse Fièvre', 'The High Fever'], ['Le Volcan', 'The Volcano'], ['Le Sauna', 'The Sauna'], ['La Fournaise', 'The Furnace'], ['Le Barbecue', 'The Barbecue']],
+  [['La Grosse Fièvre', 'The Fever'], ['Le Volcan', 'The Volcano'], ['Le Sauna', 'The Sauna'], ['La Fournaise', 'The Furnace'], ['Le Barbecue', 'The Barbecue']],
   [['Le Centre Nerveux', 'The Nerve Centre'], ['La Migraine', 'The Migraine'], ['Le Cerveau', 'The Brain'], ['Le Court-circuit', 'The Short Circuit'], ['Le Standard', 'The Switchboard']],
   [['La Flore Intestinale', 'The Gut Flora'], ['Le Potager', 'The Vegetable Patch'], ['La Serre', 'The Greenhouse'], ['Le Jardin', 'The Garden'], ['Les Plates-bandes', 'The Flowerbeds']],
   [['La Fête Foraine', 'The Funfair'], ['La Kermesse', 'The Village Fair'], ['Le Manège', 'The Carousel'], ['Le Carnaval', 'The Carnival'], ['Le Grand Huit', 'The Roller Coaster']],
-  [['Les Jeux olympiques du flagelle', 'The Flagellum Olympics']], [['La Grande Transhumance', 'The Great Migration']], [['Josiane a faim', 'Josiane Is Hungry']], [['La Montée des hormones', 'Hormone Surge']], [['Le Laboratoire de clonage', 'The Cloning Lab']],
+  [['Les Jeux olympiques du flagelle', 'The Flagellum Olympics']], [['La Grande Transhumance', 'The Great Migration']], [['Josiane a faim', 'Josie Is Hungry']], [['La Montée des hormones', 'Hormone Surge']], [['L’Incubateur', 'The Incubator']],
 ];
 /** Endings that fit any place, whatever its gender or number. */
 export const ENDINGS: Bi[] = [
   ['des Soupirs', 'of Sighs'], ['sans Retour', 'of No Return'], ['du Lundi Matin', 'of Monday Morning'], ['de Tonton Gérard', 'of Uncle Gerald'], ['à Ressorts', 'on Springs'], ['des Coudes Mous', 'of Soft Elbows'],
   ['de la Dernière Chance', 'of Last Resort'], ['en Pente', 'on a Slope'], ['du Genou Gauche', 'of the Left Knee'], ['à Moustaches', 'with Moustaches'], ['de la Grosse Flemme', 'of Utter Laziness'], ['sans Chaussettes', 'without Socks'],
-  ['des Voisins', 'of the Neighbours'], ['du Petit Doigt', 'of the Little Finger'], ['des Gens Pressés', 'of People in a Hurry'], ['en Travaux', 'under Construction'], ['à Volonté', 'at Will'], ['de Minuit Moins Dix', 'of Ten to Midnight'],
-  ['du Hoquet', 'of Hiccups'], ['des Mille Bidules', 'of a Thousand Gizmos'], ['de Tante Odile', 'of Aunt Odile'], ['à Roulettes', 'on Wheels'], ['du Fou Rire', 'of the Giggles'], ['sans Mode d’Emploi', 'without Instructions'],
-  ['des Courants d’Air', 'of Draughts'], ['du Troisième Sous-sol', 'of the Third Basement'], ['des Oreilles Sales', 'of Dirty Ears'], ['du Grand Frisson', 'of the Big Thrill'], ['des Objets Perdus', 'of Lost Property'], ['en Solde', 'on Sale'],
+  ['des Voisins', 'of the Neighbours'], ['du Petit Doigt', 'of the Little Finger'], ['des Gens Pressés', 'of Hasty Swimmers'], ['en Travaux', 'under Construction'], ['à Volonté', 'at Will'], ['de Minuit Moins Dix', 'of Ten to Midnight'],
+  ['du Hoquet', 'of Hiccups'], ['des Mille Bidules', 'of a Thousand Gizmos'], ['de Tante Odile', 'of Aunt Olive'], ['à Roulettes', 'on Wheels'], ['du Fou Rire', 'of the Giggles'], ['sans Mode d’Emploi', 'without Instructions'],
+  ['des Courants d’Air', 'of Draughts'], ['du Troisième Sous-sol', 'of Basement Level Three'], ['des Oreilles Sales', 'of Dirty Ears'], ['du Grand Frisson', 'of the Big Thrill'], ['des Objets Perdus', 'of Lost Property'], ['en Solde', 'on Sale'],
   ['du Colonel Panique', 'of Colonel Panic'], ['des Siestes Ratées', 'of Failed Naps'], ['sans Frein', 'without Brakes'], ['du Dimanche Soir', 'of Sunday Evening'], ['des Chatouilles', 'of Tickles'], ['à l’Envers', 'Upside Down'],
-  ['de la Raclette', 'of Melted Cheese'], ['des Six Orteils', 'of Six Toes'], ['en Pyjama', 'in Pyjamas'], ['du Nombril', 'of the Belly Button'], ['des Idées Floues', 'of Blurry Ideas'], ['sous Pression', 'under Pressure'],
-  ['des Grands Timides', 'of the Very Shy'], ['à Moitié Prix', 'at Half Price'], ['du Vieux Slip', 'of the Old Underpants'], ['du Fromage Oublié', 'of the Forgotten Cheese'], ['des Klaxons', 'of Honking'], ['à Réaction', 'with Jet Engines'],
-  ['du Bisou Baveux', 'of the Slobbery Kiss'], ['sans Fond', 'without a Bottom'], ['des Promesses', 'of Promises'], ['en Accordéon', 'in Accordion Folds'], ['du Mollet Droit', 'of the Right Calf'], ['des Pas Perdus', 'of Lost Steps'],
+  ['de la Raclette', 'of Melted Cheese'], ['des Six Orteils', 'of Six Toes'], ['en Pyjama', 'in Pyjamas'], ['du Nombril', 'of Belly Buttons'], ['des Idées Floues', 'of Fuzzy Thinking'], ['sous Pression', 'under Pressure'],
+  ['des Grands Timides', 'of the Very Shy'], ['à Moitié Prix', 'at Half Price'], ['du Vieux Slip', 'of Old Underpants'], ['du Fromage Oublié', 'of the Forgotten Cheese'], ['des Klaxons', 'of Honking Horns'], ['à Réaction', 'with Jet Engines'],
+  ['du Bisou Baveux', 'of the Slobbery Kiss'], ['sans Fond', 'without a Bottom'], ['des Promesses', 'of Promises'], ['en Accordéon', 'with Accordion Pleats'], ['du Mollet Droit', 'of the Right Calf'], ['des Pas Perdus', 'of Lost Steps'],
 ];
 
 // ------------------------------------------------------------------ recipes
@@ -154,12 +167,12 @@ export function blankWorld(theme: number, len: number): World {
 export interface Circuit { name: Bi; /** Circuits with their own colours on the cards and instruction-only commentary. */ motif?: 'stadium' | 'pulse' | 'lab'; /** What awaits there, in one breath. */ line: Bi; /** What is new. */ news: Bi; egg: EggKind; diff: number; len: number; letters: number; /** How brave you have to be. */ stars: 1 | 2 | 3 }
 export const CIRCUITS: Circuit[] = [
   { name: PLACES[12][0], motif: 'stadium', line: ['Vise les cibles à la réception.', 'Land on the targets.'], news: ['Tremplins et anneaux', 'Springboards and rings'], egg: 'jar', diff: 0.2, len: 70500, letters: 8, stars: 1 },
-  { name: PLACES[13][0], line: ['Tout le monde voyage, personne ne regarde.', 'Everybody travels, nobody looks.'], news: ['Des habitants et une grosse dormeuse', 'Locals and one big sleeper'], egg: 'guard', diff: 0.35, len: 70500, letters: 8, stars: 1 },
-  { name: PLACES[14][0], line: ['Et elle a senti quelque chose.', 'And she can smell something.'], news: ['Une bête te poursuit', 'Something is after you'], egg: 'urchin', diff: 0.45, len: 77000, letters: 8, stars: 2 },
+  { name: PLACES[13][0], line: ['Tout le monde voyage, personne ne regarde.', 'Everyone’s on the move. Nobody’s looking.'], news: ['Des habitants et une grosse dormeuse', 'Locals and one big sleeper'], egg: 'guard', diff: 0.35, len: 70500, letters: 8, stars: 1 },
+  { name: PLACES[14][0], line: ['Et elle a senti quelque chose.', 'She’s picked up a scent. Yours.'], news: ['Une bête te poursuit', 'Something is after you'], egg: 'urchin', diff: 0.45, len: 77000, letters: 8, stars: 2 },
   { name: PLACES[15][0], motif: 'pulse', line: ['Enchaîne les dalles allumées.', 'Follow the glowing tiles.'], news: ['Cellules en rythme', 'Pulsing cells'], egg: 'plain', diff: 0.55, len: 76000, letters: 8, stars: 2 },
-  { name: PLACES[16][0], motif: 'lab', line: ['Passe par les sas verts.', 'Swim through the green gates.'], news: ['Clone et image inversée', 'Clone and flipped view'], egg: 'spots', diff: 0.7, len: 66500, letters: 8, stars: 3 },
+  { name: PLACES[16][0], motif: 'lab', line: ['Passe par les sas verts.', 'Swim through the green gates.'], news: ['Clone et image inversée', 'Clones and flips'], egg: 'spots', diff: 0.7, len: 66500, letters: 8, stars: 3 },
 ];
-export const motifOf = (w: World) => w.circuit === undefined ? undefined : CIRCUITS[w.circuit].motif;
+export const motifOf = (w: World) => w.circuit === undefined ? (w.story && w.theme === 16 ? 'lab' : undefined) : CIRCUITS[w.circuit].motif;
 export const CIRCUIT_THEME = 12;
 /** Coins hidden in each circuit. They open its second habitat. */
 export const COINS = 3;

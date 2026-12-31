@@ -2,14 +2,14 @@
 import * as audio from '../../audio';
 import type { Duel } from '../../boss';
 import type { Art } from '../../draw/acts';
-import { INK, Pen, sprite, type C2, type P } from '../../draw/ink';
-import { dial, meter, pimples, shout, sign, streak, stripY, type Board } from '../../draw/siege';
+import { INK, Pen, sprite, type C2 } from '../../draw/ink';
+import type { Badge } from '../../draw/siege';
 import { eyesOn } from '../../draw/themes';
-import { highest, lowest, project, put, X, Y, type View } from '../../draw/things';
+import { highest, lowest, put, X, Y, type View } from '../../draw/things';
 import { someone } from '../../draw/tubes';
-import { bi, tr, type Bi } from '../../i18n';
+import { tr } from '../../i18n';
 import { at, type Ent, type Folk, type Level } from '../../level';
-import { standing, type Race } from '../../race';
+import type { Race } from '../../race';
 import { ahead, ALLEY, BACK, CARPET, gapSide, HOME, JAM, QUEEN, SHIFT, special, SURGE, SWING, type Rush } from '../l08';
 
 const GOLD = '#ffd45c', CREAM = '#fff6e6', VIOLET = '#8a5fd0', PINK = '#ff7dab', GREEN = '#8ee06a';
@@ -142,30 +142,21 @@ function mob(c: C2, v: View, race: Race) {
 }
 
 // ------------------------------------------------------------------ the fight, on the screen
-const DOORS: Bi = ['LES PORTES !', 'THE DOORS!'], OTHER: Bi = ['CHANGEMENT DE QUAI !', 'PLATFORM CHANGE!'];
-function badges(b: Board, d: Duel) {
-  const n = d.combo.length, { c, k, t } = b, y = stripY(b), gap = Math.min(46, 320 / n) * k, x0 = b.W / 2 - ((n - 1) * gap) / 2; if (n < 2) return; c.fillStyle = INK; c.globalAlpha = 0.6; c.beginPath(); c.roundRect(x0 - 24 * k, y - 20 * k, (n - 1) * gap + 48 * k, 40 * k, 20 * k); c.fill(); c.globalAlpha = 1;
-  d.combo.forEach((q, i) => {
-    const done = i < d.at || (i === d.at && d.phase === 'act' && !d.asks && d.result === 'won'), now = i === d.at && !done, bad = now && d.result === 'lost' && d.phase === 'act', kind = special(q), z = (now ? 1.3 + Math.sin(t * 16) * 0.05 : 0.92) * k; c.save(); c.translate(x0 + i * gap, y); c.scale(z, z); c.lineCap = c.lineJoin = 'round';
-    c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 18, 0, 7); c.fill(); c.fillStyle = bad ? '#ff4f6d' : done ? GREEN : now ? '#ffe45c' : '#cfc6e6'; c.beginPath(); c.arc(0, 0, 15, 0, 7); c.fill(); c.strokeStyle = c.fillStyle = INK; c.lineWidth = 3.4;
-    if (done) { c.beginPath(); c.moveTo(-6, 0); c.lineTo(-1.5, 5); c.lineTo(7, -5); c.stroke(); }
-    else if (kind === SHIFT) { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(-s * 9, s * 4.5); c.lineTo(s * 9, s * 4.5); c.moveTo(s * 4, s * 4.5 - 4.5); c.lineTo(s * 9, s * 4.5); c.lineTo(s * 4, s * 4.5 + 4.5); c.stroke(); } }
-    else if (kind) { const s = q.m === 'goL' ? -1 : 1; c.fillRect(s < 0 ? -1 : -11, -10, 12, 20); c.beginPath(); c.moveTo(s * 11, 0); c.lineTo(s * 3.5, 0); c.moveTo(s * 7.5, -4.4); c.lineTo(s * 11.5, 0); c.lineTo(s * 7.5, 4.4); c.stroke(); } else sign(c, q.m);
-    if (now && d.asks) { c.strokeStyle = '#ff4f6d'; c.lineWidth = 3.4; c.beginPath(); c.arc(0, 0, 18.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, 1 - d.t / d.len)); c.stroke(); } c.restore();
-  });
-}
-function move(b: Board, race: Race, d: Duel): boolean {
-  if (!d.on || !last || !d.combo.length) return false; const n = special(d.beat), me = race.me, m = d.move; if (!d.combo.some((q) => special(q))) return false; const { k, t } = b, [px, py] = project(last, ...(standing(race.level, { ...me, dig: 0.001, slip: 0 }).slice(0, 2) as P));
-  if (d.asks && m === 'mash') meter(b, d.count / d.beat!.n, px, py, tr('À fond !', 'Flat out!'), '#ff4fa0'); else if (m === 'charge') { const need = d.beat!.n, full = me.brake >= need; meter(b, me.brake / (need * 2), px, py, full ? tr('Lâche !', 'Let go!') : tr('Recule…', 'Pull back…'), full ? GREEN : '#ffb03c', 0.5); } else if (!n) dial(b, race, px, py);
-  pimples(b, d); if (n && (d.phase === 'warn' || d.asks)) {
-    const y = stripY(b) + 50 * k, late = n === SHIFT, jump = late && d.asks; b.text(bi(late ? OTHER : DOORS), b.W / 2, y, ((late ? 32 : 44) + Math.sin(t * 22) * 1.6) * k, { f: jump ? '#ff8fb5' : '#ffe45c', w: b.W - 30 * k });
-    if (d.asks) { const s = gapSide(d, d.beat!), x = b.W / 2 + s * 118 * last.S, yy = b.H * (squat(b) ? 0.6 : 0.63) + Math.sin(t * 14) * 5 * k; b.c.save(); b.c.translate(x, yy); b.c.scale(s * k * 0.8, k * 0.8); sprite(b.c, 'l08way', 150, 120, b.boil, (p) => p.poly([[-54, -17], [8, -17], [8, -42], [58, 0], [8, 42], [8, 17], [-54, 17]], { f: GREEN, lw: 7 })); b.c.restore(); }
-  } else if (!n) shout(b, d, me);
-  badges(b, d); streak(b, d); return true;
-}
+const badge: Badge = (d, i) => {
+  const q = d.combo[i], kind = special(q); if (!kind) return;
+  return { label: kind === SHIFT ? tr('Changement de quai !', 'Platform change!') : tr('Les portes !', 'The doors!'), draw(c) {
+    if (kind === SHIFT) { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(-s * 9, s * 4.5); c.lineTo(s * 9, s * 4.5); c.moveTo(s * 4, s * 4.5 - 4.5); c.lineTo(s * 9, s * 4.5); c.lineTo(s * 4, s * 4.5 + 4.5); c.stroke(); } }
+    else { const s = q.m === 'goL' ? -1 : 1; c.fillRect(s < 0 ? -1 : -11, -10, 12, 20); c.beginPath(); c.moveTo(s * 11, 0); c.lineTo(s * 3.5, 0); c.moveTo(s * 7.5, -4.4); c.lineTo(s * 11.5, 0); c.lineTo(s * 7.5, 4.4); c.stroke(); }
+  } };
+};
 
 export const art: Art = {
-  coy, floor, thing, move,
+  coy, floor, thing, badge,
+  hud(b, race) {
+    const d = race.duel, { k, t } = b;
+    if (!last || !d.asks || !special(d.beat)) return;
+    const s = gapSide(d, d.beat!), x = b.W / 2 + s * 118 * last.S, yy = b.H * (squat(b) ? 0.6 : 0.63) + Math.sin(t * 14) * 5 * k; b.c.save(); b.c.translate(x, yy); b.c.scale(s * k * 0.8, k * 0.8); sprite(b.c, 'l08way', 150, 120, b.boil, (p) => p.poly([[-54, -17], [8, -17], [8, -42], [58, 0], [8, 42], [8, 17], [-54, 17]], { f: GREEN, lw: 7 })); b.c.restore();
+  },
   under(c, v, race, t) { fresh(race); last = v; squeeze(c, v, race, t); uniform(c, v, race); },
   over(c, v, race, t) {
     const me = race.me, A = rush(race); washing(c, v, race, t);
@@ -190,7 +181,7 @@ export const art: Art = {
       case 'land': if (e.r === me && !e.a) { f.land(0); stage.shake = Math.max(stage.shake, 5); return true; } return false;
       case 'crash': if (e.r === me && t - lens.t > 5) { lens = { t, k: Math.floor(Math.random() * 3) }; f.slap(); } return false;
       case 'mine:enter':
-        if (e.a === JAM) { f.whistle(); stage.shake = 10; stage.pop(tr('PAR-DESSUS !', 'OVER THE TOP!'), '#ffe45c', true); } else if (e.a === SWING) { f.door(); stage.pop(tr('ÇA CHANGE DE SENS !', 'THEY KEEP TURNING ROUND!'), '#8fe3ff', true); }
+        if (e.a === JAM) { f.whistle(); stage.shake = 10; stage.pop(tr('PAR-DESSUS !', 'OVER THE TOP!'), '#ffe45c', true); } else if (e.a === SWING) { f.door(); stage.pop(tr('ÇA CHANGE DE SENS !', 'THEY KEEP TURNING BACK!'), '#8fe3ff', true); }
         else if (e.a === HOME) { f.whistle(); } else if (e.a === SURGE) { f.surf(); stage.shake = 14; stage.pop(tr('LA GRANDE POUSSÉE !', 'THE BIG SQUEEZE!'), '#ff9ab5', true); } return true;
       case 'mine:soon': { for (const [i, m] of [79, 75].entries()) window.setTimeout(() => note(m, 0.22, 0.1), i * 170); return true; }
       case 'mine:turn': turned = t; f.flip(); stage.shake = Math.max(stage.shake, 6); return true;

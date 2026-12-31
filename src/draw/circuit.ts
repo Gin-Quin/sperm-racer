@@ -3,7 +3,7 @@ import { n2 } from '../../shared/rng';
 import { ampOut, ampX, at, BEAT, EQ_BAR, eqOut, jugZ, lit, LOW, sway, thump, TILE, type Ent, type Zone } from '../level';
 import type { Race, Racer } from '../race';
 import { FUSE, WIND } from '../stunts';
-import type { Look } from '../world';
+import { motifOf, type Look } from '../world';
 import { pillar, ringway, string, timer, tube, valve } from './tubes';
 import { DISPLAY, INK, Pen, sprite, type C2, type P } from './ink';
 import { drawSwimmer } from './swimmer';
@@ -210,7 +210,7 @@ function amp(c: C2, v: View, race: Race, e: Ent, t: number) {
 /** A mirror shows your face. A doorway does not. */
 function pane(c: C2, v: View, b: Look, race: Race, e: Ent) {
   const S = v.S, w = e.r * S, x = X(v, e.x), y = Y(v, e.y), me = race.me, h = 58 * S, d = e.y - me.y; if (y < -90 || y > v.H + 90) return;
-  const lab = race.level.world.circuit === 4;
+  const lab = motifOf(race.level.world) === 'lab';
   if (lab && e.a) return airlock(c, v, x, y, w);
   c.save(); c.lineJoin = 'round'; const post = (px: number) => { c.fillStyle = '#ffd45c'; c.strokeStyle = INK; c.lineWidth = 3.6 * S; c.beginPath(); c.roundRect(px - 7 * S, y - h - 4 * S, 14 * S, h + 18 * S, 5 * S); c.fill(); c.stroke(); };
   if (e.a) { // the way out: curtains drawn aside, and a carpet
@@ -316,7 +316,7 @@ export function maw(c: C2, v: View, race: Race, front: boolean) {
 /** The double, on the other side of the mirror. */
 export function double(c: C2, v: View, race: Race) {
   const w = race.stunts!.twin, me = race.me, z = race.level.zone('mirror', me.y); if (!z || me.dig > 0) return;
-  const lab = race.level.world.circuit === 4, S = v.S;
+  const lab = motifOf(race.level.world) === 'lab', S = v.S;
   c.save(); c.strokeStyle = lab && !race.level.world.look.dark ? '#166579' : '#fff'; c.globalAlpha = 0.5; c.lineWidth = 3 * S; c.setLineDash([12 * S, 12 * S]); c.lineDashOffset = v.t * 40 * S; c.beginPath(); for (let y = me.y - 260; y <= me.y + 620; y += 40) { const x = X(v, race.level.cx(y)); if (y === me.y - 260) c.moveTo(x, Y(v, y)); else c.lineTo(x, Y(v, y)); } c.stroke(); c.restore();
   if (!w.on) return; const k = S * v.fat * 1.16 * Math.min(1, 0.4 + w.since * 2.4); c.save(); c.translate(X(v, w.x), Y(v, w.y));
   if (lab) cloneFrame(c, v, k);
@@ -327,7 +327,7 @@ export function double(c: C2, v: View, race: Race) {
 export function portals(c: C2, v: View, race: Race) {
   const L = race.level, S = v.S; for (const z of L.zones) { if (z.k !== 'flip' && z.k !== 'mirror') continue; for (const y of [z.y0, z.y1]) {
     if (y < lowest(v) - 40 || y > highest(v) + 40) continue; const a = X(v, at(L.lo, y)), b = X(v, at(L.hi, y)), yy = Y(v, y);
-    if (L.world.circuit === 4) { scanner(c, v, a, b, yy, z.k === 'flip'); continue; }
+    if (motifOf(L.world) === 'lab') { scanner(c, v, a, b, yy, z.k === 'flip'); continue; }
     const col = z.k === 'flip' ? ['#ff9ad0', '#fff'] : ['#7dffe0', '#fff']; c.save(); c.lineCap = 'round'; for (let k = 0; k < 3; k++) { c.globalAlpha = 0.85 - k * 0.22; c.strokeStyle = col[k % 2]; c.lineWidth = (13 - k * 3) * S; c.beginPath(); for (let i = 0; i <= 14; i++) { const x = a + ((b - a) * i) / 14, q = yy + (Math.sin(i * 1.3 + v.t * 7 + k * 2) * 8 - k * 15) * S; if (i) c.lineTo(x, q); else c.moveTo(x, q); } c.stroke(); } c.restore();
     put(c, v, L.cx(y), y + 6, 1.1 + Math.sin(v.t * 6) * 0.06, 0, () => sprite(c, 'gate' + z.k, 110, 80, v.boil, (p) => { p.blob(0, 0, 40, 30, { f: col[0], lw: 4 }); if (z.k === 'flip') for (const s of [-1, 1]) p.poly([[s * 28, 0], [s * 10, -14], [s * 10, 14]], { f: '#fff', lw: 2.8 }); else for (const s of [-1, 1]) { p.blob(s * 13, -2, 8.6, 10, { f: '#fff', lw: 2.6 }); p.dot(s * 13 - 2.6, -3, 1.6); p.dot(s * 13 + 2.6, -3, 1.6); } p.line([[0, -22], [0, 22]], 3.4); }));
   } }

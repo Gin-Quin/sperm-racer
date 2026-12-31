@@ -1,6 +1,6 @@
 // The Egg: a grumpy planet in two shells, and everybody trying to get in.
 import { hash, n2 } from '../../shared/rng';
-import { bi, type Bi } from '../i18n';
+import { bi, percent, type Bi } from '../i18n';
 import { live } from '../dom';
 import type { Level } from '../level';
 import { motifOf, type EggKind } from '../world';
@@ -92,7 +92,7 @@ function bristles(p: Pen, S: number, t: number, race: Race) {
 }
 /** Where a flick has to land: a crack in the shell that glows, straight ahead or to one side. */
 function weak(c: C2, S: number, race: Race, t: number) {
-  const d = race.duel, m = d.move; if (m !== 'up' && m !== 'upL' && m !== 'upR') return; const a = race.me.turn + (m === 'upL' ? -0.34 : m === 'upR' ? 0.34 : 0), R = (JELLY - 6) * S, z = Math.min(1, d.phase === 'warn' ? d.t * 7 : 1) * (1 + Math.sin(t * 18) * 0.08);
+  const d = race.duel, m = d.move; if (m !== 'up') return; const a = race.me.turn, R = (JELLY - 6) * S, z = Math.min(1, d.phase === 'warn' ? d.t * 7 : 1) * (1 + Math.sin(t * 18) * 0.08);
   c.save(); c.translate(Math.sin(a) * R, Math.cos(a) * R); c.rotate(-a); c.scale(S * 1.5 * z, S * 1.5 * z); sprite(c, 'weak', 120, 120, Math.floor(t * 9) % 3, (p) => { p.star(0, 0, 52, { f: '#ffe45c', n: 9, in: 0.62, lw: 4 }); p.star(0, 0, 30, { f: '#fff', n: 7, in: 0.6, lw: 3 }); p.line([[-20, -5], [-7, 6], [3, -8], [12, 7], [22, -3]], 4.4); }); c.restore();
 }
 /** A boxing glove on a spring: it winds up over one half of the cave, then strikes. The other half is safe. */
@@ -121,11 +121,11 @@ function cap(c: C2, S: number, race: Race | null) {
 function gaze(c: C2, v: View, x: number, y: number, t: number) {
   const k = Math.min(1, t * 9); c.save(); for (const s of [-1, 1]) { const a = Math.sin(v.t * 2.2 + s) * 0.12, L = v.H, ox = x + s * 90 * v.S; c.globalAlpha = 0.2 * k; c.fillStyle = '#ff3a4f'; c.beginPath(); c.moveTo(ox, y); c.lineTo(ox + (a - 0.42) * L, y + L); c.lineTo(ox + (a + 0.42) * L, y + L); c.closePath(); c.fill(); } c.restore();
 }
-/** A portrait, for menus. */
-export const eggView = (size: number, kind: EggKind) => live(size, size, (c, t, boil) => {
+/** A portrait, for menus. `soft`: a gentle one. */
+export const eggView = (size: number, kind: EggKind, soft = false) => live(size, size, (c, t, boil) => {
   const k = size / 1150, own = kind === 'plain' ? null : LOOK[kind], col = (own ? own.skin : SKIN)[0], p = new Pen(c, 8, boil, INK, 0.5); c.scale(1, 1); dress(p, kind, k, t, null);
   if (kind !== 'urchin' && kind !== 'guard') for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283, R = (JELLY + 18) * k; p.blob(Math.sin(a) * R, Math.cos(a) * R, 58 * k, 58 * k, { f: (own?.fluff ?? ['#ff9ec4', '#ffb3d0', '#ff86b4'])[i % 3], lw: 16 * k }); }
-  p.blob(0, 0, (JELLY + 12) * k, (JELLY + 12) * k, { f: col[0], dots: col[1], dr: 1, lw: 26 * k, w: 0.012, n: 18 }); if (kind === 'spots') marks(p, k * 3.1, t, 1); if (kind === 'jar') cap(c, k * 1.12, null); face(p, k * 4.1, -10 * k, kind === 'guard' ? 'stare' : kind === 'urchin' ? 'furious' : 'cross', null, t);
+  p.blob(0, 0, (JELLY + 12) * k, (JELLY + 12) * k, { f: col[0], dots: col[1], dr: 1, lw: 26 * k, w: 0.012, n: 18 }); if (kind === 'spots') marks(p, k * 3.1, t, 1); if (kind === 'jar') cap(c, k * 1.12, null); face(p, k * 4.1, -10 * k, kind === 'guard' ? 'stare' : kind === 'urchin' ? 'furious' : soft ? 'glad' : 'cross', null, t);
 }, true);
 
 /** Sunbeams turning behind the Egg: something big is going on. */
@@ -193,7 +193,7 @@ export function siegeTags(c: C2, v: View, race: Race) {
     const hot = r.dig > 0.85, [px, py] = standing(race.level, r), a = r.turn, d = 104, x = px + Math.sin(a) * d, y = py - Math.cos(a) * d, age = v.t - m.t, big = age < 1.5 ? 1 + Math.max(0, 0.25 - age) * 3 : 0, tint = hot ? '#ff4fa0' : r.dig > 0.6 ? '#ff8a3c' : r.dig > 0.3 ? '#ffe45c' : '#fff';
     put(c, v, x, y, v.fat * 1.05, hot ? Math.sin(v.t * 40) * 0.12 : 0, () => {
       c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 13, 0, 7); c.fill(); c.fillStyle = tint; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 9.5, -Math.PI / 2, -Math.PI / 2 + r.dig * 6.283); c.fill();
-      if (!top.includes(r) || (!big && !hot)) return; const s = hot && !big ? '!' : `${Math.floor(r.dig * 100)} %`; c.font = `${hot ? 26 : 24}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.scale(big || 1, big || 1); c.strokeText(s, 0, 30); c.fillStyle = tint; c.fillText(s, 0, 30);
+      if (!top.includes(r) || (!big && !hot)) return; const s = hot && !big ? '!' : percent(Math.floor(r.dig * 100)); c.font = `${hot ? 26 : 24}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.scale(big || 1, big || 1); c.strokeText(s, 0, 30); c.fillStyle = tint; c.fillText(s, 0, 30);
     });
   }
   const lead = race.order.find((r) => r.fin === null); if (!lead || lead.dig <= 0) return; const [x, y] = standing(race.level, lead);

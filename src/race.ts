@@ -13,6 +13,8 @@ export interface Stroke { amp: number; dt: number }
 export interface Input { dx: number; strokes: Stroke[]; moves: Move[]; /** Seconds spent reversing: thumb pulled back, or at rest. */ still: number; /** Dash direction, in radians from straight ahead. */ aim?: number; /** Reach of the thumb: grows when the camera pulls back. */ k?: number;
   /** Against the Egg: pimples touched (-1 for the next one), and circles drawn, in radians. */ pokes?: number[]; turn?: number;
   /** Easy mode, up to the Egg: the creature wiggles as long as the screen is pressed. `held`: the thumb is on the screen, `tap`: it has just landed. */ auto?: boolean; held?: boolean; tap?: boolean }
+/** Response to lateral input, independent of wiggle amplitude. */
+export const STEERING = 1.25;
 export const NO_INPUT: Input = { dx: 0, strokes: [], moves: [], still: 0 };
 
 export const BOT_KINDS = ['sprinter', 'clever', 'brute', 'sleeper', 'tourist', 'cheat'] as const;
@@ -63,8 +65,8 @@ export const BOT_TOP = 12.6;
 export const calm = (rate: number) => Math.min(14, rate);
 /** How far ahead the Egg makes itself heard. */
 export const WARN = 2400;
-/** Strokes needed at five per second, for a plain Egg and for a golden one. */
-const SHELL = 125, SHELL_GOLD = 155;
+/** Base strokes at five per second, before the health multiplier. */
+const SHELL = 125, SHELL_GOLD = 155, EGG_HP = 1.25;
 /** The Egg fills its lungs (up to 1), then blows everybody away (down to -1). `t`: seconds since it woke up. */
 export function breath(t: number): number {
   const c = t % 7.4; return c < 4.2 ? 0 : c < 5.6 ? (c - 4.2) / 1.4 : -Math.sin(((c - 5.6) / 1.8) * Math.PI);
@@ -119,7 +121,7 @@ export interface Mob { x: number; y: number; r: number; t: number; ph: number; g
 export interface Ev { k: string; x: number; y: number; r?: Racer; a?: number; s?: string }
 
 export function makeRacer(id: string, kind: Racer['kind'], name: string, skin: Skin, genome: Genome = {}): Racer {
-  const st = statsOf(genome);
+  const st = statsOf(genome); if (kind === 'me') st.handling *= STEERING;
   return {
     id, kind, bot: kind === 'bot', name, skin, genome, st,
     x: 0, y: 0, v: 0, tx: 0, px: 0, lean: 0, drive: 0, groove: 0, phase: Math.random() * 6, rush: 0, transe: false, brake: 0, twirl: 0,
@@ -165,7 +167,7 @@ export class Race {
   lost: { t: number; why: string } | null = null;
   /** Picket lines: the last one that saw the player coming, and how many were dodged. */
   private seen: Ent | null = null; slipped = 0;
-  private near = false; private shell: number; private gale = false; private swept = 0;
+  private near = false; private readonly shell: number; private readonly eggHp: number; private gale = false; private swept = 0;
   /** Seconds left of a very short stop, on big moments. */ freeze = 0; /** Seconds before rivals may shove the player again. */ grace = 0; private lastTouch = -9;
   private emit: (e: Ev) => void;
   private send: (e: GameEvent) => void;
@@ -173,9 +175,10 @@ export class Race {
   constructor(o: RaceOpts) {
     this.level = o.level; this.racers = o.racers; this.multi = !!o.multi; this.tuto = !!o.tuto; this.drill = !!o.drill;
     this.emit = o.emit ?? (() => {}); this.send = o.send ?? (() => {});
-    this.me = o.racers.find((r) => r.kind === 'me')!; this.shell = this.level.world.gold ? SHELL_GOLD : SHELL; this.hold = 4.2 + 2.6 * this.level.diff;
-    const tale = this.level.world.story;
-    this.duel = new Duel(this.level.world.egg, { me: this.me, racers: this.racers, bite: (r, a) => this.bite(r, a), ev: (k, r, a, s) => { const [x, y] = r ? standing(this.level, r) : [0, 0]; this.ev(k, r, a, s, x, y); } }, tale?.fight); if (this.duel.plan) this.shell *= THICK; this.shell *= tale?.shell ?? 1;
+    this.me = o.racers.find((r) => r.kind === 'me')!; this.hold = 4.2 + 2.6 * this.level.diff;
+    const tale = this.level.world.story; this.eggHp = tale?.hp ?? EGG_HP;
+    this.duel = new Duel(this.level.world.egg, { me: this.me, racers: this.racers, bite: (r, a) => this.bite(r, a), ev: (k, r, a, s) => { const [x, y] = r ? standing(this.level, r) : [0, 0]; this.ev(k, r, a, s, x, y); } }, tale?.fight);
+    this.shell = (this.level.world.gold ? SHELL_GOLD : SHELL) * (tale?.shell ?? 1) * (this.duel.plan ? THICK : 1);
     const n = o.racers.length, per = 5;
     o.racers.forEach((r, i) => {
       const row = Math.floor(i / per), cols = Math.min(per, n - row * per);
@@ -245,11 +248,7 @@ export class Race {
   private control(r: Racer, dt: number, inp: Input) {
     const t = this.t; if (this.lost || this.act?.control?.(r, dt, inp)) return; if (this.drill) inp = { ...inp, moves: [], still: 0 };
     if (inp.auto && r.dig <= 0) this.glide(r, dt, inp);
-    else for (const s of inp.strokes) {
-      const wasDigging = r.dig > 0;
-      this.stroke(r, s, t);
-      if (wasDigging && r.dig === 0) return; // the next gesture belongs to the flight
-    }
+    else for (const s of inp.strokes) this.stroke(r, s, t);
     if (t - r.lastStroke > 0.6) r.groove = Math.max(0, r.groove - 0.55 * dt);
     r.drive *= Math.exp(-0.85 * dt * (r.st.coast / 0.95));
     if (t < 0) { r.tx += inp.dx * 0.5; return; }
@@ -317,13 +316,13 @@ export class Race {
   /** Lungs of the Egg: see `breath`. */
   get air() { return this.duel.plan || this.woke === null || this.level.world.story?.calm ? 0 : breath(this.t - this.woke); }
 
-  /** The end of the track: the Egg, unless the level has something else in store. */
-  /** A rematch goes straight to the Egg, skipping the track and any flight after it. */
+  /** A rematch goes straight to the Egg, skipping the track. */
   eggPractice = false;
   practiceEgg() {
     this.eggPractice = this.near = this.started = this.stretch = true; this.t = 0.7;
     const r = this.me; r.x = r.tx = r.px = this.level.cx(this.level.len); this.dock(r);
   }
+  /** The end of the track: the Egg, unless the level has something else in store. */
   private arrive(r: Racer) { if (!this.act?.arrive?.(r)) this.dock(r); }
   /** Nose against the shell. The faster you come in, the deeper you go. */
   private dock(r: Racer) {
@@ -336,7 +335,7 @@ export class Race {
 
   /** Against the Egg, how fast you wiggle is what counts. The rest is up to `boss.ts`. */
   private siege(r: Racer, dt: number) {
-    const t = this.t, a = this.air, k = (q: number) => 1 - Math.exp(-q * dt), gale = a < 0 && t - r.docked > 1.5; r.turn += ((r === this.me ? this.duel.lean * 0.3 : r.spot) - r.turn) * k(6);
+    const t = this.t, a = this.air, k = (q: number) => 1 - Math.exp(-q * dt), gale = a < 0 && t - r.docked > 1.5; r.turn += ((r === this.me ? this.duel.lean * 0.3 : r.spot) - r.turn) * k(r === this.me ? 6 * STEERING : 6);
     if (r.kind === 'me') { r.rate = 1 / Math.max(r.beat, t - r.lastStroke); if (t - r.docked > 1.2) this.peak = Math.max(this.peak, r.rate); }
     else if (r.kind === 'net') r.dig += (r.net.dig - r.dig) * k(7);
     else if (r.trial > 0) { r.rate += (0.8 - r.rate) * k(9); if ((r.trial -= dt) <= 0) { this.duel.settle(r); if (!this.digging(r)) return; } }
@@ -355,12 +354,14 @@ export class Race {
   }
   /** Digs by a share of the whole Egg, or loses some ground, though never past a broken layer. */
   private bite(r: Racer, a: number) {
-    if (r.fin !== null) return; const was = layerOf(r.dig); if (a < 0) { r.dig = Math.max(Math.min(r.dig, was / LAYERS + 0.003), r.dig + a); return; }
+    if (r.fin !== null) return;
+    // Strokes, taps and whole combos all draw from the same amount of health.
+    a /= this.eggHp;
+    const was = layerOf(r.dig); if (a < 0) { r.dig = Math.max(Math.min(r.dig, was / LAYERS + 0.003), r.dig + a); return; }
     r.dig += a; const [x, y] = standing(this.level, r);
     if (r.dig >= 1) {
       r.slip = 0;
-      if (!this.eggPractice && this.act?.afterEgg) { r.dig = 0; this.act.afterEgg(r); return; }
-      r.dig = 1; r.fin = this.t; if (r.kind === 'me') this.freeze = 0.45; this.ev('finish', r, 0, '', x, y);
+      r.dig = 1; r.fin = this.t; this.ev('finish', r, 0, '', x, y);
     }
     else if (layerOf(r.dig) > was) { if (r.kind === 'me') this.freeze = 0.14; this.ev('layer', r, layerOf(r.dig), '', x, y); }
   }
@@ -511,7 +512,7 @@ export class Race {
     if (r.dash <= 0 && !r.strike) r.butt -= dt; if (r.brake <= 0) r.dodge -= dt;
     if (r.fin !== null) return;
     if (r.dig > 0) { this.siege(r, dt); return; }
-    if (this.t < 0) { r.x += (r.tx - r.x) * (1 - Math.exp(-6 * dt)); this.walls(r, dt); return; }
+    if (this.t < 0) { r.x += (r.tx - r.x) * (1 - Math.exp(-6 * (r === this.me ? STEERING : 1) * dt)); this.walls(r, dt); return; }
     const { skew } = r; r.skew = 0; if (this.act?.carry?.(r, dt, k)) { if (r.dig <= 0 && r.fin === null && r.y >= L.len) this.arrive(r); return; } // in a pipe, in the air or homing in, there is no such thing as a diagonal
     if (r.pipe) { this.ride(r, r.pipe, dt); return; }
     if (r.strike) { this.home(r, dt); return; }
@@ -551,7 +552,7 @@ export class Race {
     // The stream carries everyone along its banks. The faster you go, the more a bend throws you outwards. Braking grips.
     const dy = r.y - y0;
     if (dy > 0) {
-      const slip = r.bot ? 0 : clamp((r.rush - 0.5) * 0.24, 0, 0.5) * (r.brake > 0 ? 0.3 : 1) * (8 / Math.max(8, s.handling)) * (twist === 'soap' ? 1.5 : 1), flow = L.flow(r.x, y0) * dy, carry = flow - (L.bend(r.y) - L.bend(y0)) * slip; stream = flow;
+      const slip = r.bot ? 0 : clamp((r.rush - 0.5) * 0.24, 0, 0.5) * (r.brake > 0 ? 0.3 : 1) * (8 / Math.max(8, s.handling / STEERING)) * (twist === 'soap' ? 1.5 : 1), flow = L.flow(r.x, y0) * dy, carry = flow - (L.bend(r.y) - L.bend(y0)) * slip; stream = flow;
       r.tx += carry; r.x += carry; if (me && r.rail) r.rail.got += dy / (r.rail.y1 - r.rail.y0);
     }
     if (this.wind && Math.abs(this.wind) > 0.03) r.tx += this.wind * (r.bot ? 60 : 210) * (r.brake > 0 ? 0.3 : 1) * dt;

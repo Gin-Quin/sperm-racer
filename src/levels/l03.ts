@@ -169,10 +169,10 @@ export class Snack implements Act {
 const up = (t = 1.25): Step => ({ m: 'up', t, w: 0.55 }), dodge = (m: 'goL' | 'goR', t = 1.25): Step => ({ m, t, w: 0.75 });
 
 export const snack: Chapter = {
-  name: ['Le Goûter à Ressorts', 'The Bouncy Snack'], line: ['Même le flan rebondit.', 'Even the custard bounces.'], news: ['bubble', 'bumper', 'tramp'],
-  theme: 6, len: 67900, diff: 0, egg: 'plain', shell: 1.04, calm: true,
+  name: ['Le Goûter à Ressorts', 'The Bouncy Banquet'], line: ['Même le flan rebondit.', 'Even the custard bounces.'], news: ['bubble', 'bumper', 'tramp'],
+  theme: 6, tune: 'snack', score: 'circus', len: 67900, diff: 0, egg: 'plain', shell: 1.04, hp: 1.3, calm: true,
   host: { n: ['L’Ovule gourmand', 'The Greedy Egg'] },
-  how: ['Il saute : fais-le rebondir !', 'It jumps: bounce it back!'],
+  how: ['Il saute : fais-le rebondir !', 'When it jumps, knock it back!'],
   fight: { first: 1.5, gain: 1, layers: [
     { calm: [1.7, 2.2], combos: [['up', up()], [dodge('goL'), up()], [dodge('goR'), up()]] },
     { calm: [1.5, 2], combos: [[up(), up()], [dodge('goL'), dodge('goR'), up()], [['mash', 6], up()]] },

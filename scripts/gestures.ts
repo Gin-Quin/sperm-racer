@@ -33,3 +33,16 @@ for (const hz of [8, 12, 16, 20, 24]) {
   for (let f = 0; f < secs * 60; f++) { clock += 1000 / 60; const all = [3, 2, 1, 0].map((q) => at(clock - (q * 1000) / 240)); H.pointermove.forEach((g) => g({ ...all[3], getCoalescedEvents: () => all })); n += T.read(1 / 60).strokes.length; }
   const got = n / secs; console.log(`${hz} par seconde`.padEnd(16), `compté ${got.toFixed(1)}`); if (Math.abs(got / hz - 1) > 0.05) { console.log('RATÉ : des frétillements se perdent'); process.exitCode = 1; }
 }
+// A continuous spin begins and ends at the same point. Count the last circle before the thumb lifts.
+for (const turns of [1, 4, 8, 9, 10]) for (const dir of [-1, 1]) {
+  for (const k of Object.keys(H)) H[k] = [];
+  const T = new Thumb(el, () => ({ k: 1, left: 0, top: 0 })); T.enabled = true;
+  let angle = 0; fire('pointerdown', 250, 600);
+  for (let i = 1; i <= 30 * turns; i++) {
+    const a = dir * 2 * Math.PI * i / 30; clock += 1000 / 60;
+    fire('pointermove', 200 + 50 * Math.cos(a), 600 + 50 * Math.sin(a)); angle += T.read(1 / 60).turn!;
+  }
+  fire('pointerup', 250, 600);
+  if (Math.abs(angle - dir * turns * 2 * Math.PI) > 0.001) throw new Error(`${turns} tours, angle mesuré ${angle}`);
+}
+console.log('Cercles complets dans les deux sens à deux tours par seconde');

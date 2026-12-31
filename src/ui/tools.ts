@@ -26,7 +26,7 @@ export function shapes(now: number, col: number, set: (i: number) => void) {
 
 const toDeg = (r: number) => Math.round((Math.atan2(Math.sin(r), Math.cos(r)) * 180) / Math.PI), pct = (s: number) => Math.round((Math.log(s / S_MIN) / Math.log(S_MAX / S_MIN)) * 100), size = (v: number) => S_MIN * Math.exp((v / 100) * Math.log(S_MAX / S_MIN));
 export function tools(o: { body(): Body; layer(): Layer; /** `redraw`: the layer changed plane, not only its looks. */ changed(redraw?: boolean): void }): Tools {
-  let tab = 0; const pane = h('div', { class: 'pane' }), bar = h('div', { class: 'tabs t3' }), names = () => [tr('Couleur', 'Colour'), tr('Modèle', 'Model'), tr('Place', 'Place')];
+  let tab = 0; const pane = h('div', { class: 'pane' }), bar = h('div', { class: 'tabs t3' }), names = () => [tr('Couleur', 'Colour'), tr('Modèle', 'Style'), tr('Place', 'Adjust')];
   const slide = (label: string, lo: number, hi: number, get: () => number, set: (v: number) => void) => { const i = h('input', { type: 'range', min: String(lo), max: String(hi), value: String(get()), 'aria-label': label, oninput: () => { set(Number(i.value)); o.changed(); } }); return { i, get, row: h('label', { class: 'slide' }, h('span', null, label), i) }; };
   let sliders: ReturnType<typeof slide>[] = [];
   const flag = (label: string, on: boolean, tap: () => void) => h('button', { type: 'button', class: 'pill' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => { audio.fx.ui(); tap(); o.changed(true); draw(); } }, label);
@@ -36,8 +36,8 @@ export function tools(o: { body(): Body; layer(): Layer; /** `redraw`: the layer
     if (tab === 0) pane.replaceChildren(swatches(l.c, TINTS.length, (i) => { l.c = i; o.changed(); }));
     if (tab === 1) {
       const vs = variantsOf(p.id), list = vs.includes(l.v) ? vs : [l.v, ...vs];
-      pane.replaceChildren(h('div', { class: 'strip' }, list.map((v) => h('button', { type: 'button', class: 'chip big' + (v === l.v ? ' on' : ''), 'aria-label': tr(`Modèle ${v + 1}`, `Model ${v + 1}`), 'aria-pressed': String(v === l.v), onclick: () => { audio.fx.ui(); l.v = v; o.changed(); draw(); } }, partView(58, p, { v, c: l.c }, true)))),
-        h('div', { class: 'pills' }, flag(tr('Retourner', 'Flip'), l.flip, () => { l.flip = !l.flip; }), p.cat !== 'aura' && p.cat !== 'skin' && flag(tr('En double', 'Doubled'), l.pair, () => { l.pair = !l.pair; if (l.pair && Math.abs(l.x) < 12) l.x = 30; })));
+      pane.replaceChildren(h('div', { class: 'strip' }, list.map((v) => h('button', { type: 'button', class: 'chip big' + (v === l.v ? ' on' : ''), 'aria-label': tr(`Modèle ${v + 1}`, `Style ${v + 1}`), 'aria-pressed': String(v === l.v), onclick: () => { audio.fx.ui(); l.v = v; o.changed(); draw(); } }, partView(58, p, { v, c: l.c }, true)))),
+        h('div', { class: 'pills' }, flag(tr('Retourner', 'Flip'), l.flip, () => { l.flip = !l.flip; }), p.cat !== 'aura' && p.cat !== 'skin' && flag(tr('En double', 'Pair'), l.pair, () => { l.pair = !l.pair; if (l.pair && Math.abs(l.x) < 12) l.x = 30; })));
     }
     if (tab === 2) {
       sliders = [slide(tr('Taille', 'Size'), 0, 100, () => pct(l.s), (v) => { l.s = size(v); }), slide(tr('Angle', 'Angle'), -180, 180, () => toDeg(l.r), (v) => { l.r = (Math.abs(v) < 5 ? 0 : v) * (Math.PI / 180); })];

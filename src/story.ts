@@ -8,10 +8,10 @@ import { Tale } from './levels/kit';
 import type { Lesson } from './levels/lessons';
 import type { Kind, Level, ZoneKind } from './level';
 import { makeRacer, type Racer } from './race';
-import { NAMES, rivalGenes, train } from './solo';
+import { NAMES, rivalName, rivalGenes, train } from './solo';
 import { looksAt, type World } from './world';
 
-export { STORY } from './levels';
+export { CAPOTE_LEVEL, STORY } from './levels';
 export { LESSONS, type Lesson } from './levels/lessons';
 export type { Chapter, Foes } from './levels/kit';
 
@@ -23,13 +23,13 @@ export const playable = (i: number) => !!STORY[i] && !STORY[i].locked;
 /** `seed`: who turns up. The track itself never changes. */
 export function makeStory(i: number, seed: number): World {
   const c = STORY[i]; if (!playable(i)) throw new Error(`level ${i + 1} has no track yet`);
-  return { seed, theme: c.theme, dress: c.dress, look: { ...looksAt(c.dress ?? c.theme)[0], id: `s${i}.0` }, name: c.name, len: c.len, diff: c.diff, gold: false, egg: c.egg, shape: 'mixed', twist: 'none', mix: ['bubbles', 'pillars'], letters: 0, racers: c.foes.n + 1, story: { id: i, line: c.line, lay: (l) => c.lay(new Tale(l, c.toys, c.signs)), shell: c.shell, calm: !!c.calm, fight: c.fight, how: c.how, host: c.host, act: c.act, bare: !!c.bare, tune: c.tune } };
+  return { seed, theme: c.theme, dress: c.dress, look: { ...looksAt(c.dress ?? c.theme)[0], id: `s${i}.0` }, name: c.name, len: c.len, diff: c.diff, gold: false, egg: c.egg, shape: 'mixed', twist: 'none', mix: ['bubbles', 'pillars'], letters: 0, racers: c.foes.n + 1, story: { id: i, line: c.line, lay: (l) => c.lay(new Tale(l, c.toys, c.signs)), shell: c.shell, hp: c.hp, calm: !!c.calm, fight: c.fight, how: c.how, host: c.host, act: c.act, bare: !!c.bare, tune: c.tune, score: c.score } };
 }
 /** The rivals of a level: as strong as the level says, whatever the player has won or lost before. `looks`: how evolved they look. */
 export function storyBots(i: number, seed: number, looks = 2 + i * 3): Racer[] {
   const { foes: f, diff } = STORY[i], r = mulberry(seed ^ 0x57a9), at = (q: [number, number], s: number) => q[0] + (q[1] - q[0]) * s;
   return shuffle(r, NAMES).slice(0, f.n).map(([name, kind], k) => {
-    const s = strength(k, f.n), pack = rivalPack(name, rivalLevel(looks, s)), b = makeRacer('b' + k, 'bot', name, { pack, trail: 0 }, rivalGenes(r, levelOfPack(pack))), ai = train(b, kind, f.hard, s, r).ai;
+    const s = strength(k, f.n), pack = rivalPack(name, rivalLevel(looks, s)), b = makeRacer('b' + k, 'bot', rivalName(name), { pack, trail: 0 }, rivalGenes(r, levelOfPack(pack))), ai = train(b, kind, f.hard, s, r).ai;
     ai.gap = at(f.gap, s); ai.wrist = at(f.wrist, s); ai.tie = f.tie; ai.base *= 1 + f.pace; ai.skill = Math.min(0.95, ai.skill + diff * 0.1); return b;
   });
 }

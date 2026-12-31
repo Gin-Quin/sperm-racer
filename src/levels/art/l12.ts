@@ -1,4 +1,4 @@
-// Pictures, sounds and words of level 12: the pink arrows, the walls of doubt, the flowers, the crowd that turns into an arrow, the sprint and Cupid. What comes next is in `l12-flight.ts` and `l12-meadow.ts`.
+// Pictures, sounds and words of level 12: the pink arrows, the walls of doubt, the flowers, the crowd that turns into an arrow, and the sprint. What comes next is in `l12-flight.ts` and `l12-landing.ts`.
 import { n2 } from '../../../shared/rng';
 import * as audio from '../../audio';
 import type { Art } from '../../draw/acts';
@@ -11,12 +11,21 @@ import type { Race } from '../../race';
 import type { Stage } from '../../stage';
 import type { Look } from '../../world';
 import { green, loveOf, ROUND, STEP, trailX, trust, type Finale, type Heart } from '../l12';
-import { flight, flightEvent, flightSound, flightTick, launchSound, lines, prepare, rose } from './l12-flight';
-import { landing, landingSound, SHOW } from './l12-meadow';
+import { flight, flightHud, launchHaptics } from './l12-flight';
 
-const { min, max, abs, sin, cos, exp, PI, floor, atan2 } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (u: number) => u * u * (3 - 2 * u);
+const { min, max, abs, sin, cos, exp, PI, floor, hypot, atan2 } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (u: number) => u * u * (3 - 2 * u);
 const of = (r: Race) => r.act as Finale, away = (r: Race) => !!of(r)?.flights.has(r.me), dashing = (r: Race) => !!of(r)?.brawl && !away(r), mine = (r: Race): Heart | undefined => of(r)?.hearts.get(r.me);
-export const PINK = '#ff4fae', PALE = '#ffd0ec', DEEP = '#d9208a', SICK = '#7fbf2a';
+export const PINK = '#ff4fae', SICK = '#7fbf2a';
+
+/** Radial strokes of speed from (x, y). `q`: how many and how long. */
+function lines(c: C2, W: number, H: number, x: number, y: number, t: number, q: number, col: string) {
+  if (q <= 0.03) return; const R = hypot(W, H), n = floor(8 + 24 * q); c.fillStyle = col; c.globalAlpha = 0.2 + 0.4 * q; c.beginPath();
+  for (let i = 0; i < n; i++) { const s = t * (1.3 + n2(i, 5) * 1.1) + n2(i, 6), u = s % 1, a = n2(i, 7) * PI * 2 + floor(s) * 2.4, r0 = R * (0.26 + 0.75 * u * u), l = R * (0.05 + 0.22 * q) * (0.3 + u), w = (1 + 4.2 * u) * (W / 400) * (0.6 + 0.6 * q), p = cos(a), m = sin(a); c.moveTo(x + p * r0, y + m * r0); c.lineTo(x + p * (r0 + l) - m * w, y + m * (r0 + l) + p * w); c.lineTo(x + p * (r0 + l) + m * w, y + m * (r0 + l) - p * w); }
+  c.fill(); c.globalAlpha = 1;
+}
+
+/** The big flower: 0 well, 1 out of sorts. */
+const rose = (ill: number) => (p: Pen) => { const a = ill ? '#c98ad0' : '#ff9a5c', b = ill ? '#a45fb4' : '#ff7f3f'; for (let i = 0; i < 11; i++) { const q = (i / 11) * PI * 2; p.blob(cos(q) * 118, sin(q) * 118, 42, 34, { f: i % 2 ? a : b, lw: 4, rot: q }); } p.blob(0, 0, 104, 104, { f: '#ffe9a8', dots: '#ffd070', dr: 1.6, lw: 4 }); };
 
 // ------------------------------------------------------------------ the arrows
 /** One arrow, 70 units long, pointing up: its feathers are the two halves of a heart. `k`: 0 as usual, 1 underfoot, 2 somebody else's. */
@@ -116,32 +125,18 @@ function dashOver(c: C2, v: View, race: Race) {
 const HEAT = ['#ffc4e6', '#ff9ad8', '#ff6fc4', '#ff4fae', '#ffe45c'];
 
 // ------------------------------------------------------------------ what has already been said during this race
-interface Told { race: Race | null; drum: number; note: number; wall: number; step: number; turns: number }
-const told: Told = { race: null, drum: 0, note: 0, wall: -1, step: 0, turns: 0 };
+interface Told { race: Race | null; note: number; wall: number; step: number; turns: number }
+const told: Told = { race: null, note: 0, wall: -1, step: 0, turns: 0 };
 const SCALE = [0, 2, 4, 7, 9];
 const thumbFlick = (c: C2, W: number, H: number, t: number) => { const k = W / 400, u = (t * 1.4) % 1, f = u < 0.3 ? 0 : u < 0.5 ? (u - 0.3) / 0.2 : 1; c.save(); c.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1; c.translate(W / 2, H * 0.86 - 120 * k * f); c.scale(k, k); sprite(c, 'thumb', 90, 130, floor(t * 7) % 3, thumb); c.restore(); };
 /** The usual ghost thumb. */
 export const thumb = (p: Pen) => { p.shape([[-17, 58], [-20, 10], [-17, -18], [0, -30], [17, -18], [20, 10], [17, 58]], { f: '#ffd0b0', lw: 3.6 }); p.shape([[-10, -8], [-8, -20], [0, -23], [8, -20], [10, -8], [0, -3]], { f: '#fff0e4', lw: 2.4 }); p.line([[-9, 16], [0, 19], [9, 16]], 2.4); };
 
 export const art: Art = {
-  won: SHOW,
-  skin: [['#ffb3cf', '#ff84b4', '#ffe8f2'], ['#ff93b9', '#fb6897', '#ffdae8'], ['#ff789b', '#ef4f82', '#ffc9d4']],
-  // The wings frame the eyes, leaving the forehead clear for the combo.
-  wear(c, S, race, v) {
-    const beat = race.duel.move === 'beat', pulse = 1 + sin(v.t * (beat ? 14 : 6)) * (beat ? 0.12 : 0.04);
-    for (const s of [-1, 1]) {
-      c.save(); c.scale(S * s, S); c.translate(211, 157); c.rotate(-0.2 + sin(v.t * 6) * 0.12); c.scale(pulse, pulse);
-      sprite(c, 'l12wing', 174, 136, v.boil, (p) => {
-        p.shape([[6, -6], [36, -22], [74, -56], [76, -30], [65, -13], [50, -6], [70, -9], [60, 12], [33, 18], [50, 20], [28, 36], [7, 27]], { f: '#fffafc', lw: 5 });
-        p.shape([[0, -16], [14, -32], [34, -26], [38, -7], [28, 10], [0, 34], [-28, 10], [-38, -7], [-34, -26], [-14, -32]], { f: DEEP, lw: 5 });
-        p.blob(-20, -14, 8, 5, { f: PALE, s: false, rot: -0.5 });
-      });
-      c.restore();
-    }
-  },
+  won: 0,
   quiet: (r) => dashing(r) || away(r),
   hides: (r, race) => away(race) || !!of(race)?.flights.has(r),
-  scene: (c, v, race) => { if (!away(race)) return false; c.fillStyle = '#7fcf7a'; c.fillRect(-30, -30, v.W + 60, v.H + 60); return true; },
+  scene: (_c, _v, race) => away(race),
   floor(c, v, race) { trails(c, v, race); rush(c, v, race); },
   thing(c, v, _b: Look, race, e) { if (e.a === ROUND) roundArt(c, v, race, e); else wallArt(c, v, race, e); },
   under(c, v, race) {
@@ -150,7 +145,7 @@ export const art: Art = {
     const n = min(7, floor(h.elan * 1.7 + (h.on ? 1 : 0))); for (let i = n; i > 0; i--) { const s = h.spin; put(c, v, m.x - m.lean * i * 16, m.y - 34 - i * 27, (0.8 - i * 0.055) * v.fat, m.lean * 0.5, () => { c.globalAlpha = s ? 0 : 0.62 - i * 0.07; sprite(c, 'l12wake', 90, 60, 0, (p) => { p.jit = 0; p.poly([[0, -24], [36, 14], [22, 20], [0, -4], [-22, 20], [-36, 14]], { f: '#ff7cc8', s: false }); }); c.globalAlpha = 1; }); }
   },
   over(c, v, race) {
-    if (race.me.fin !== null || race.me.dig > 0) return; if (away(race)) return flight(c, v, race, of(race)); if (dashing(race)) return dashOver(c, v, race); const h = mine(race); if (!h) return;
+    const glide = of(race)?.flights.get(race.me); if (glide) return flight(c, v, race, glide); if (dashing(race)) return dashOver(c, v, race); const h = mine(race); if (!h) return;
     const g = clamp((h.elan - 0.6) / 3.4), sick = clamp(1 - (race.t - h.bit) / 0.9); if (g > 0.02) lines(c, v.W, v.H, v.W / 2, v.H * 0.2, v.t, 0.16 + 0.5 * g, race.level.world.look.dark ? '#ffc4e8' : '#ff5fb8');
     if (sick > 0 && h.bit > 0) { c.globalAlpha = 0.4 * sick; c.fillStyle = '#6fbf2a'; c.fillRect(-30, -30, v.W + 60, v.H + 60); c.globalAlpha = 1; } if (h.spin && h.spin.done > 0.5) thumbFlick(c, v.W, v.H, v.t);
   },
@@ -162,12 +157,12 @@ export const art: Art = {
     q.z += (z - q.z) * k(z < q.z ? 2.6 : 1.4); q.low += (low - q.low) * k(1.8); const y = s ? s.e.y + 60 : m.y + min(60, m.v * 0.06); q.y += (y - q.y) * k(s ? 5 : 15); if (!s) q.y = max(q.y, m.y - 40);
     const free = max(0, (hi - lo + 90 - 400 / q.z) / 2), mid = (lo + hi) / 2, off = m.x - mid, x = s ? s.e.x : mid + max(-free, min(free, off)) + max(-34, min(34, off * 0.18)); q.x += (x - q.x) * k(6); return true;
   },
-  cover: (b, race, age, how) => { if (how === 'won') landing(b, race, age); },
   hud(b, race) {
+    const g = of(race)?.flights.get(race.me); if (g) return flightHud(b, race, g);
     if (!dashing(race)) return; const { c, W, H, k, t } = b, a = of(race), m = race.me, q = clamp(a.rate / 10), v = Math.round(m.v / 4), j = q * 5 * k, x = W / 2 + (n2(floor(t * 30), 3) - 0.5) * j, y = b.top + 130 * k + (n2(floor(t * 30), 4) - 0.5) * j, col = HEAT[min(4, floor(q * 5))];
     b.text(String(v), x, y, (80 + 24 * q) * k, { f: '#fff', w: 200 * k }); b.text('km/h', x, y + 58 * k, 21 * k, { f: col }); b.text(ordinal(m.rank), 16 * k, b.top + 26 * k, 40 * k, { a: 'left', f: m.rank <= 3 ? '#ffe45c' : '#ffb0dc' });
     // Hearts that beat as fast as the thumb.
-    const beat = 1 + 0.1 * abs(sin(t * (7 + q * 9))), word = a.rate < 3.2 ? tr('FRÉTILLE !', 'WIGGLE!') : a.rate < 5.5 ? tr('PLUS VITE !', 'FASTER!') : a.rate < 8 ? tr('ENCORE !', 'MORE!') : tr('À LA FOLIE !', 'MADLY!'); b.text(word, W / 2, H * 0.82, 50 * k * beat, { f: a.rate < 3.2 ? '#fff' : col, w: W - 40 * k });
+    const beat = 1 + 0.1 * abs(sin(t * (7 + q * 9))), word = a.rate < 3.2 ? tr('FRÉTILLE !', 'WIGGLE!') : a.rate < 5.5 ? tr('PLUS VITE !', 'FASTER!') : a.rate < 8 ? tr('ENCORE !', 'MORE!') : tr('À LA FOLIE !', 'FLAT OUT!'); b.text(word, W / 2, H * 0.82, 50 * k * beat, { f: a.rate < 3.2 ? '#fff' : col, w: W - 40 * k });
     if (a.rate < 3.4) { const g = sin(t * 13) * 66 * k; c.save(); c.translate(W / 2 + g, H * 0.92); c.scale(k, k); c.rotate(g / k / 400); sprite(c, 'thumb', 90, 130, floor(t * 7) % 3, thumb); c.restore(); }
   },
   event(e, stage) {
@@ -185,20 +180,23 @@ export const art: Art = {
       case 'mine:turn': if (yours) { const n = e.a ?? 0; if (S) for (const [i, q] of [0, 4, 7].entries()) S.tone(S.hz((n < 2 ? 74 : 71 - n * 2) + q), 0.5, { type: n < 2 ? 'triangle' : 'sawtooth', g: n < 2 ? 0.13 : 0.06, at: S.ac.currentTime + i * 0.07 }); } return true;
       case 'mine:tear': if (yours) { const n = e.a ?? 0; f.shoot(); stage.shake = 11; stage.burst(e.x, e.y - 20, 26, n < 2 ? ['#ffb07a', '#ffe45c', '#fff'] : ['#c79ad8', '#fff'], 460, 8, 2); if (n === 0) { stage.flashIt('#fff', 0.35); f.perfect(); } } return true;
       case 'mine:giant': if (yours) { burst(stage, e.x, e.y); f.sequence(); f.crash(); stage.shake = 24; stage.flashIt('#fff', 0.9); for (let i = -4; i <= 4; i++) stage.burst(e.x + i * 60, e.y, 12, ['#c9c0ee', '#ff8fd0', '#ffe45c', '#fff'], 760, 11, i % 2 ? 2 : 1); } return true;
-      case 'mine:dash': f.stretch(); f.transe(); stage.shake = 10; stage.flashIt('#fff', 0.7); audio.fade(2.4); return true;
-      case 'stroke': if (!yours || !dashing(race)) return false; if (S) { const a = of(race), q = clamp(a.rate / 11); S.tone(120 + q * 60, 0.13, { to: 46, g: 0.34 + 0.2 * q }); S.noise(0.05, 1800 + 2600 * q, { g: 0.1 + 0.12 * q }); S.tone(S.hz(62 + SCALE[floor(a.dash * 24) % 5] + 12 * floor(a.dash * 2)), 0.14, { type: 'triangle', g: 0.1 + 0.08 * q }); } stage.shake = max(stage.shake, 3 + 7 * clamp(of(race).rate / 11)); stage.burst(m.x, m.y - 40, 2, ['#ff8fd0', '#fff'], 300, 7, 2); return true;
-      case 'mine:off': if (yours) { stage.flashIt('#fff', 1); stage.shake = 0; launchSound(e.a ?? 1); } else if (dashing(race)) f.gust(1); return true;
-      case 'mine:sky': flightEvent(e, stage, race); return true;
-      case 'finish': return away(race) || dashing(race);
+      case 'mine:dash': stage.shake = 10; stage.flashIt('#fff', 0.7); return true;
+      case 'stroke':
+        if (!yours || !dashing(race)) return false;
+        stage.shake = max(stage.shake, 3 + 7 * clamp(of(race).rate / 11));
+        stage.burst(m.x, m.y - 40, 2, ['#ff8fd0', '#fff'], 300, 7, 2); return true;
+      case 'mine:off': if (yours) { stage.flashIt('#fff', 1); stage.shake = 0; launchHaptics(); } return true;
+      case 'finish':
+        // A short release avoids a click and leaves just the splash.
+        if (yours) audio.fade(0.02);
+        return away(race) || dashing(race);
     } return e.k.startsWith('mine:');
   },
   tick(race, stage) {
-    const a = of(race); if (told.race !== race) { Object.assign(told, { race, drum: 0, note: 0, wall: -1, step: 0, turns: 0 } satisfies Told); prepare(); }
-    if (dashing(race)) {
-      const S = audio.studio(); if (race.t > told.drum) { told.drum = race.t + 0.27 - 0.17 * a.dash; if (S) { S.tone(88, 0.12, { to: 44, g: 0.2 + 0.3 * a.dash, out: S.music }); S.noise(0.07, 900 + 2600 * a.dash, { g: 0.06 + 0.2 * a.dash, out: S.music }); for (const m of [38, 45, 50]) S.tone(S.hz(m + a.dash * 24), 0.34, { type: 'sawtooth', g: 0.03 + 0.05 * a.dash, out: S.music, a: 0.04 }); } }
-      stage.shake = max(stage.shake, 1.5 + 5 * a.dash * clamp(a.rate / 7));
-    }
-    if (race.me.fin !== null && away(race)) landingSound(race); else if (away(race)) { flightTick(race, a, stage); flightSound(race, a); }
+    const a = of(race); if (told.race !== race) { Object.assign(told, { race, note: 0, wall: -1, step: 0, turns: 0 } satisfies Told); }
+    const glide = a.flights.get(race.me);
+    if (glide && !glide.down) audio.flightSpeed(glide.vx);
+    else if (dashing(race)) stage.shake = max(stage.shake, 1.5 + 5 * a.dash * clamp(a.rate / 7));
   },
 };
 /** A wall that gives way to somebody who never doubted it would. */

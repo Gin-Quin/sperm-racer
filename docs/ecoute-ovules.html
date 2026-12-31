@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les musiques du scénario · Sperm Racer</title>
+<style>
+@font-face{font-family:Grandstander;src:url(../node_modules/@fontsource-variable/grandstander/files/grandstander-latin-wght-normal.woff2)}
+:root{--ink:#281e3d;--mint:#8be8c7;--pink:#ff7798}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#fff7e5;font:16px/1.35 system-ui,sans-serif}
+main{width:min(980px,94%);margin:38px auto}
+h1,h2,strong,button{font-family:Grandstander,system-ui,sans-serif;font-weight:800}
+h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.05em;line-height:1.04;margin:14px 0}
+h2{font-size:22px;margin:6px 0 16px}
+p{margin:8px 0 22px;max-width:70ch}
+header{display:flex;align-items:center;gap:12px;font-weight:900;text-transform:uppercase;font-size:12px;letter-spacing:1.5px}
+header span{background:var(--pink);border:2px solid;border-radius:20px;padding:5px 13px;transform:rotate(-3deg)}
+.player{background:var(--ink);color:#fff7e5;border-radius:19px;padding:18px 20px;margin-bottom:24px;position:sticky;top:6px;z-index:2;box-shadow:0 4px 0 #170f2b}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#where{margin-right:auto;min-width:40%;font-weight:700}
+progress{width:100%;height:8px;display:block;margin:14px 0 0;accent-color:var(--mint)}
+button{cursor:pointer;background:#fff9f3;color:var(--ink);font-size:15px;border:0;border-radius:10px;padding:11px 15px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:4px solid #e24b74;outline-offset:3px}
+#end{background:#ffdf66}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.track{display:flex;width:100%;gap:12px;align-items:center;border:2px solid;box-shadow:0 3px 0 var(--ink);margin-bottom:13px;border-radius:14px;text-align:left;background:white}
+.track:hover{background:#eafff6}
+.track[aria-pressed=true]{background:var(--mint)}
+.track span:first-child{width:34px;height:34px;flex:none;border-radius:50%;background:var(--ink);color:white;display:grid;place-items:center;font-size:12px}
+.track small{display:block;color:#544566;font:500 13px/1.4 system-ui;margin-top:3px}
+.track b{margin-left:auto;font:700 14px/1.2 system-ui;white-space:nowrap}
+footer{font-size:14px;color:#564e66;border-top:1px solid #d6c9bf;margin-top:20px;padding-top:16px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}#where{width:100%}main{margin-top:20px}.player{padding:14px}h2{font-size:20px}}
+</style>
+<main>
+<header><span>Sperm Racer</span> Scénario · Écoute</header>
+<h1>Les musiques du scénario</h1>
+<p>Choisis une course ou un combat. <strong>Passage suivant</strong> avance jusqu’au prochain changement de la course. En combat, la durée correspond à un tour de boucle. <strong>Victoire</strong> lance les derniers accords.</p>
+<div class="player">
+  <div class="controls"><div id="where" role="status">Choisis un morceau</div><button id="end" disabled>Victoire</button><button id="stop" disabled>Arrêter</button></div>
+  <progress value="0" max="1" aria-label="Progression du passage"></progress>
+</div>
+<div class="grid">
+  <section id="courses"><h2>Les courses</h2></section>
+  <section id="bosses"><h2>Les combats</h2></section>
+</div>
+<footer>Les numéros sont ceux des niveaux. Le lecteur utilise les MP3 du projet, à vitesse fixe. Les raccords sont approximatifs. Dans le jeu, les changements suivent le joueur et les coups portés à l’Ovule.</footer>
+</main>
+<script>
+// Course, titre, fin de l’extrait, reprise, points d’entrée de la course.
+const courses = [
+  ['01','La Pouponnière','Starting Line Stampede'],
+  ['02','La Flore intime','The Beanstalk Sprint',60.87,19.075],
+  ['03','Le Goûter à Ressorts','Jelly Jump Racers',75.915,6.235],
+  ['04','Le Sous-bois des Grincheux','The Grand Chase',136.71,62.315,[0,25.955,78.16]],
+  ['05','Le Marais Mal Luné · A','Toxic Marsh Energy'],
+  ['05','Le Marais Mal Luné · B','Marsh Race Mayhem'],
+  ['06','Le Glacier à Tiroirs','Drum Machine',124.61,7.76,[7.76,22.88,54.875,60.62,105.86]],
+  ['07','L’Orbite des Objets Perdus','Orbital Velocity',123.945,65.36],
+  ['08','L’Heure de Trompe','Ring Road',152.702,132.332,[0,84.928]],
+  ['09','Le globule blanc · Répits','Phagocytosis Protocol',115.71,61.22,[0,26.24,80.125]],
+  ['09','Le globule blanc · Poursuites','Runaway Furnace',146.255,105.07,[14.275,63.985,106.815]],
+  ['10','Le Laboratoire de clonage','Infinite Mirror Madness',126.46,63.22],
+  ['11','La Fournaise sans Frein','Furnace Finish Line',154.68,108.52,[0,125.31]],
+  ['12','Les Flèches de l’amour','Flying Toward the Light',167.625,131.705,[0,115.96]],
+  ['★','Bonus · La Dernière Ligne Droite','1996 Seaside Racer 2',105.74,17.5]
+];
+// Combat, titre, début et fin de boucle, accord final.
+const bosses = [
+  ['01','Ovule nouveau-né','Final Boss',11.688,30.888,31.078],
+  ['02','Ovule fleuri','The Final Hour',37.136,55.595,55.785],
+  ['03','Ovule gourmand','Flying Circus',120.687,139.887,140.077],
+  ['04','Ovule délégué','The Final Lap',38.96,56.495,56.685],
+  ['05','Ovule Lunatique','Angry Egg Chase 2',20.902,41.75,41.94],
+  ['06','Ovule du guichet','Drum Machine',124.61,143.36,143.48],
+  ['07','Sa Majesté le Soleil','The Final Hour 2',20.294,33.555,33.745],
+  ['08','Ovule de pointe','Subway Station Master',43.54,65,65.19],
+  ['09','Ovule hérisson','Josiane',96.857,130.19,130.38],
+  ['10','Ovule généticien','Hall of Mirrors',118.537,131.153,131.343],
+  ['11','La capote','Angry Egg Chase',21.74,37.408,37.598],
+  ['11','Ovule soleil · Dernier combat','D Minor Final Boss',38.695,56.415,56.605],
+  ['★','Bonus · Ovule classique','Final Boss',11.688,30.888,31.078]
+];
+const byId=id=>document.getElementById(id), statusLine=byId('where'), bar=document.querySelector('progress');
+const finish=byId('end'), halt=byId('stop');
+let current=null;
+function reset(message='Choisis un morceau'){
+  if (current) { current.audio.pause(); current.button.setAttribute('aria-pressed','false'); current=null; }
+  finish.onclick=null; finish.disabled=halt.disabled=true; bar.value=0; statusLine.textContent=message;
+}
+halt.onclick=()=>reset();
+function track(group,[n,scene,title],points,loop,end,last){
+  const button=document.createElement('button'), fight=last!==undefined;
+  button.className='track'; button.setAttribute('aria-pressed','false');
+  const label=fight ? (end-loop).toLocaleString('fr-FR',{maximumFractionDigits:2})+' s' : points.length>1 ? points.length+' extraits' : '▶';
+  button.innerHTML='<span>'+n+'</span><span>'+title+'<small>'+scene+'</small></span><b>'+label+'</b>';
+  byId(group).append(button);
+  button.onclick=async()=>{
+    const same=current?.button===button;
+    reset(); if (same) return;
+    const audio=new Audio('../src/music/'+title.toLowerCase().replaceAll(' ','-')+'.mp3');
+    let index=0, start=points[0], victory=false;
+    current={audio,button}; button.setAttribute('aria-pressed','true');
+    statusLine.textContent=title+' · Chargement…'; halt.disabled=false;
+    finish.textContent=fight?'Victoire':'Passage suivant';
+    audio.loop=!end;
+    const failed=()=>{if(current?.audio===audio)reset('Lecture impossible. Vérifie le dossier src/music.')};
+    audio.onerror=failed;
+    audio.onended=()=>{if(current?.audio===audio)reset()};
+    audio.onloadedmetadata=()=>{if(current?.audio===audio)audio.currentTime=start};
+    try { await audio.play(); } catch { failed(); return; }
+    if(current?.audio!==audio)return;
+    const describe=()=>{ statusLine.textContent=title+' · '+(fight ? 'Combat' : points.length>1 ? (index+1)+' / '+points.length : 'Course'); };
+    describe();
+    finish.disabled=!fight && points.length===1;
+    finish.onclick=()=>{
+      if(fight){
+        victory=true; finish.disabled=true; statusLine.textContent=title+' · Victoire';
+        audio.currentTime=last;
+      } else {
+        index=(index+1)%points.length; start=points[index]; audio.currentTime=start; describe();
+      }
+    };
+    function tick(){
+      if(current?.audio!==audio)return;
+      if(!victory && end && audio.currentTime>=end){start=loop; audio.currentTime=loop;}
+      bar.value=victory?(audio.currentTime-last)/(audio.duration-last):(audio.currentTime-start)/((end??audio.duration)-start);
+      requestAnimationFrame(tick);
+    }
+    tick();
+  };
+}
+for(const row of courses)track('courses',row,row[5]??[0],row[4],row[3]);
+for(const row of bosses)track('bosses',row,[row[3]],row[3],row[4],row[5]);
+</script>
+</html>

@@ -3,7 +3,7 @@
 import type { Act } from '../acts';
 import type { Fight } from '../boss';
 import type { G } from '../generate';
-import { DS, type Band, type Ent, type Zone } from '../level';
+import { DS, type Band, type Ent, type Level, type Zone } from '../level';
 import type { Race, Racer } from '../race';
 import type { Look } from '../world';
 import { cross, door, letters, mine, needle, one, picket, rings, row, shut, weave, type Chapter, type Tale } from './kit';
@@ -24,7 +24,7 @@ const REACH = 480, BALL = 1.25, ROLLING = 640;
 export const NUMBER = 4812, SERVED = 37;
 
 /** How much rivals wait for the player at the Egg, how much they catch up, and the seconds an average player needs there. */
-const WAIT = 4, PULL = 8, PACE = 36;
+const HP = 1.35, WAIT = 4, PULL = 8, PACE = 36 * HP;
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v), soft = (f: number) => { const q = clamp(f, 0, 1); return q * q * (3 - 2 * q); };
 /** Seconds for a whole turn of a drawer. */
 export const turnOf = (e: Ent) => Math.floor(e.ph) / 10;
@@ -51,6 +51,10 @@ function act(race: Race): Bank {
     tubes.set(e.id, { id: 900 + e.id, k: 'pipe', y0: e.y, y1: e.y + e.b, r: 46, xs, got: 0 });
   }
   if (race.duel.plan) race.duel.plan.words = COLD;
+  race.duel.dodged = (move) => {
+    const edge = slamEdge(L, move);
+    return move === 'goL' ? me.x <= edge : me.x >= edge;
+  };
   // Some days the whole pack is in great shape, some days it has slept badly.
   const day = 0.66 + 0.8 * Math.random(); for (const r of race.racers) if (r.bot) { r.ai.wrist *= day; r.ai.gap += (day - 1.06) * 900; } const arm = new Map(race.racers.map((r) => [r, [r.ai.wrist, r.ai.skill]]));
   const at = (n: number, y: number) => zones.find((z) => z.n === n && y >= z.y0 && y < z.y1) ?? null;
@@ -181,7 +185,7 @@ function lay(t: Tale) {
     { k: 'sealed', h: 120, n: ['Réservé au personnel', 'Staff only'], f: (g, len) => { for (let i = 0; 200 + i * 560 < len; i++) slick(g, 0, 300 + i * 560, 70, 250); g.give('shield', 0, len * 0.6); } },
     { k: 'calm', h: 185, n: ['Public', 'Public'], f: (g, len) => { one(g, 'boulder', 0.4, len * 0.75, 46); door(g, len * 0.3, 84, 0.7, 1); } }], -160); shut(t, -1);
   // The frozen lake: huge, slippery, and rocks of ice rolling across.
-  mood(ARCHIVE, t.y + 200); y = t.y; t.part(600, 4500, (g) => {
+  t.tune(2, t.y + 200); mood(ARCHIVE, t.y + 200); y = t.y; t.part(600, 4500, (g) => {
     [[-0.4, 380], [0.05, 1000], [0.5, 1650], [0.1, 2350], [-0.45, 3000], [0.1, 3750]].forEach(([u, dy]) => slick(g, u, dy, 78, 270));
     g.isle(0.52, 900, 230, 105); g.isle(-0.5, 1700, 260, 120); g.isle(0.45, 2650, 230, 110); g.isle(-0.02, 3150, 200, 80); 
     [[-0.1, 1500], [-0.2, 2700], [-0.4, 3600]].forEach(([u, dy]) => one(g, 'boulder', u, dy, 56)); letters(g, [0.05, 1000], [-0.45, 3000], [0.1, 3700], [0, 4050], [0, 4350]);
@@ -204,32 +208,34 @@ function lay(t: Tale) {
   // The drawers again, faster, one wave after the other.
   dance(350, 8, 340, 0.5, 2.2, (g) => { letters(g, [0, 590], [0, 1950]); }, 1500);
   // Quiet, please. (They are asleep.)
-  mood(QUIET); y = t.y; t.part(215, 2700, (g) => { for (let i = 0; i < 3; i++) one(g, 'ring', 0, 500 + i * 700, 44); }); t.own(HUSH, y + 250, t.y);
+  t.tune(3); mood(QUIET); y = t.y; t.part(215, 2700, (g) => { for (let i = 0; i < 3; i++) one(g, 'ring', 0, 500 + i * 700, 44); }); t.own(HUSH, y + 250, t.y);
   // Too much noise.
-  mood(PARTY, t.y + 110); y = t.y; t.part(400, 4000, (g) => { for (let i = 0; i < 22; i++) drawer(g, i % 2 ? 1 : -1, 260 + i * 160, 0.13 + (i % 3) * 0.025, 0, 0, 58); letters(g, [-0.35, 1500], [0.35, 2300], [0, 3100]); }); t.own(THAW, y + 120, t.y);
+  t.tune(4, t.y + 110); mood(PARTY, t.y + 110); y = t.y; t.part(400, 4000, (g) => { for (let i = 0; i < 22; i++) drawer(g, i % 2 ? 1 : -1, 260 + i * 160, 0.13 + (i % 3) * 0.025, 0, 0, 58); letters(g, [-0.35, 1500], [0.35, 2300], [0, 3100]); }); t.own(THAW, y + 120, t.y);
   // And the whole glacier comes down.
-  y = t.y; mood(MORNING); t.curve(480, 270, 2100, (g) => { g.band('flow', 300, 2050, 110, weave(0.25, 1)); });
+  y = t.y; t.tune(6); mood(MORNING); t.curve(480, 270, 2100, (g) => { g.band('flow', 300, 2050, 110, weave(0.25, 1)); });
   t.part(320, 2300, (g) => { for (let i = 0; i < 5; i++) drawer(g, i % 2 ? 1 : -1, 300 + i * 420, 0.44, 0); }); t.curve(-560, 210, 2300, (g) => { g.band('flow', 0, 2280, 90, weave(0.3, 1)); }); t.bare(700, 220);
   t.own(SLIDE, y + 200, t.y); t.leap(2000, 230, 1350);
   t.done();
 }
 
 // ------------------------------------------------------------------ the fight
+/** The safe side starts at the dashed line, just past the middle of the Egg. */
+export const slamEdge = (level: Level, move: 'goL' | 'goR') => level.cx(level.len) + (move === 'goL' ? -26 : 26);
 /** A frozen clerk. Its shell freezes over again, it slams its drawers. Then it thaws, and it turns out it had been in there since 1978. */
-const COLD: Fight['words'] = { mash: ['IL REGÈLE ! FRÉTILLE !', 'FREEZING OVER! WIGGLE!'], beat: ['TAMPONNE !', 'STAMP IT!'], goL: ['TIROIR ! À GAUCHE !', 'DRAWER! GO LEFT!'], goR: ['TIROIR ! À DROITE !', 'DRAWER! GO RIGHT!'] };
-const DISCO: Fight['words'] = { mash: ['DANSE !!!', 'DANCE!!!'], beat: ['EN RYTHME !', 'FEEL THE BEAT!'], goL: ['PAS À GAUCHE !', 'STEP LEFT!'], goR: ['PAS À DROITE !', 'STEP RIGHT!'], up: ['DOIGT EN L’AIR !', 'POINT UP!'], upL: ['HAUT, À GAUCHE !', 'UP, TO THE LEFT!'], upR: ['HAUT, À DROITE !', 'UP, TO THE RIGHT!'] };
+const COLD: Fight['words'] = { mash: ['IL REGÈLE ! FRÉTILLE !', 'FREEZING OVER! WIGGLE!'], goL: ['TIROIR ! À GAUCHE !', 'DRAWER! GO LEFT!'], goR: ['TIROIR ! À DROITE !', 'DRAWER! GO RIGHT!'] };
+const DISCO: Fight['words'] = { mash: ['DANSE !!!', 'DANCE!!!'], goL: ['PAS À GAUCHE !', 'STEP LEFT!'], goR: ['PAS À DROITE !', 'STEP RIGHT!'] };
 const fight: Fight = {
   first: 1.8, gain: 0.9, words: COLD, layers: [
-    { calm: [2.2, 2.8], combos: [['goL', 'up', 'goR'], [['beat', 3], 'upL', 'upR'], ['goR', 'goL', ['mash', 7]]] },
-    { calm: [1.9, 2.5], pace: 0.95, combos: [[['mash', 7], 'goL', 'up'], ['goL', 'goR', ['beat', 3], 'up'], ['upR', 'upL', ['mash', 8]]] },
-    { calm: [1.6, 2.1], pace: 0.9, combos: [['goL', 'goR', 'goL', 'up'], [['beat', 4], 'goL', 'upR'], ['goR', 'upL', 'upR', ['mash', 7]], ['upL', 'upR', 'goL', ['beat', 3]]] },
+    { calm: [2.2, 2.8], combos: [['goL', ['turn', 2], 'goR'], [['beat', 5], 'goL', ['turn', 2]], ['goR', 'goL', ['mash', 7]]] },
+    { calm: [1.9, 2.5], pace: 0.95, combos: [[['mash', 7], 'goL', ['turn', 3]], ['goL', 'goR', ['beat', 5], ['turn', 2]], [['turn', 3], 'goR', ['mash', 8]]] },
+    { calm: [1.6, 2.1], pace: 0.9, combos: [['goL', 'goR', 'goL', ['turn', 4]], [['beat', 6], 'goL', ['turn', 3]], ['goR', ['turn', 4], 'goL', ['mash', 7]], [['turn', 3], 'goR', 'goL', ['beat', 6]]] },
   ],
 };
 
 export const glacier: Chapter = {
   name: ['Le Glacier à Tiroirs', 'The Sliding Glacier'], line: ['Prière de fermer la porte.', 'Kindly shut the door.'], news: ['gate', 'boulder', 'sealed'],
-  theme: 5, len: 74600, diff: 0.26, egg: 'jar', shell: 2.1, fight,
-  host: { n: ['L’Ovule du guichet', 'The Counter Egg'] },
+  theme: 5, tune: 8, score: null, len: 74600, diff: 0.26, egg: 'jar', shell: 2.1, hp: HP, fight,
+  host: { n: ['L’Ovule du guichet', 'The Ticket Clerk Egg'] },
   how: ['Brise la glace avant qu’elle ne regèle.', 'Break the ice before it freezes over.'],
   foes: { n: 9, hard: 0.6, gap: [-1300, 1500], wrist: [8, 13], tie: 1, pace: 0.08 },
   poster: 'gate', toys: [], lay, act,

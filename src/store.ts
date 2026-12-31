@@ -2,12 +2,15 @@ import { levelOfPack, MAX_LEVEL, newLife, packBody, type Body, type Life } from 
 import { BARE, carried, goodGenes, MILESTONES, mutationsAt, packGenome, peak, unpackGenome } from '../shared/genes';
 import { prefs } from './audio';
 import type { Todo } from './beast/deal';
+import { SAVE_KEY as KEY } from './save-key';
 import { getLang, setLang, type Lang } from './i18n';
 import type { Race } from './race';
 import { CIRCUIT_THEME, CIRCUITS, COINS, EGGS, type EggKind } from './world';
 
 /** What the player has done on a level of the story. `far`: how much of it was covered at best, out of 100. `place` and `time`: best ones, 0 before the first finish. */
-export interface Feat { met: boolean; far: number; place: number; time: number; /** Best time in a solo rematch. */ eggTime?: number; /** Paths explored so far, as bits (`Level.way`). */ ways?: number; /** Longest flight, in metres, for a level that ends in the air. */ fly?: number }
+export interface Feat { met: boolean; far: number; place: number; time: number; /** Best time in a solo rematch. */ eggTime?: number;
+  /** Hidden until first contact, then 0 until the first win in training. */ capoteTime?: number;
+  /** Paths explored so far, as bits (`Level.way`). */ ways?: number; /** Longest flight, in metres, for a level that ends in the air. */ fly?: number }
 /** One creature of the collection. Its level is the number of layers in `pack`: one per race won. */
 export interface Beast { id: string; name: string; born: number; races: number; wins: number; firsts: number; pack: string; /** Evolutions won but not placed yet. */ todo: Todo[]; /** Mutations it carries, for good (see genes.ts). */ genes: string; /** What it leaves behind: see `draw/trail.ts`. */ trail: number; /** Speed training: best speed (km/h), best acceleration (km/h per second), kilometres covered in all. */ speed: { top: number; acc: number; km: number }; /** Best speed in a real race, training left out (km/h), 0 before the first one. */ fast: number; life: Life }
 interface Save {
@@ -26,7 +29,7 @@ interface Save {
   /** `v3` to `v6`: knows the third version, the reverse gear, the five Eggs, the five circuits. */
   tuto: boolean; /** Has seen the opening film, or skipped it. */ intro: boolean; v3: boolean; v4: boolean; v5: boolean; v6: boolean; /** Address of the public showcase, empty while it stays private. */ shelf: string; /** Which tracks of the story the best times belong to: see `TRACKS`. */ tracks?: number;
 }
-const KEY = 'sperm-racer-1';
+
 /** Twelve levels and the bonus race. */
 export const LEVELS = 13;
 /** Goes up when the tracks of the story are laid again: places are kept, times are not, as they could no longer be compared. 2: 30 December 2026. */
@@ -49,6 +52,7 @@ export const crown = (b: Beast) => { if (levelOf(b) >= MAX_LEVEL) b.genes = pack
 /** Nobody is given a creature: every one of them hatches from an egg its player chose. Saves from the first two versions had species instead; those stay in the save, unused, and their player starts with an egg too. */
 function upgrade(j: Partial<Save> & { trail?: number }): Save {
   const s: Save = { ...fresh(), ...j };
+  if (s.lang !== 'fr' && s.lang !== 'en') s.lang = getLang();
   if (!j.beasts) { s.own = (j.own ?? []).filter((x) => x.startsWith('3:')); s.runs = 0; }
   s.laps = CIRCUITS.map((_, i) => s.laps[i] ?? null); s.coins = CIRCUITS.map((_, i) => s.coins[i] ?? 0); s.feats = Array.from({ length: LEVELS }, (_, i) => s.feats[i] ?? { met: false, far: 0, place: 0, time: 0 });
   if (j.tracks !== TRACKS) { for (const f of s.feats) f.time = 0; s.tracks = TRACKS; }

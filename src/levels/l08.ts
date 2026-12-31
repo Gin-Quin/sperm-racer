@@ -61,7 +61,7 @@ function lay(t: Tale) {
   { const y0 = t.y; t.part(420, 4300, (g) => { g.band('flow', 60, 4250, 150, weave(0.12, 1)); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) mine(g, TRUMPET, s * 0.79, 260 + i * 285, 30, s > 0 ? 99 : i); rings(g, [0, 0, 0, 0], 700, 1100); }); t.own(CARPET, y0 - 1900, t.y); }
 
   // Evening. Ding dong: this lane now goes the other way.
-  t.mood(1); a = crowd(350, 6000, [{ v: 260, gap: 1100, flip: TURN }, { v: 330, gap: 1250, flip: TURN }, { v: -260, gap: 1100, flip: TURN }, { v: -330, gap: 1250, flip: TURN }], (g) => { rings(g, [-0.45, 0.45, -0.45, 0.45], 900, 1300); letters(g, [0, 2850]); }); t.own(SWING, a, t.y);
+  t.tune(2); t.mood(1); a = crowd(350, 6000, [{ v: 260, gap: 1100, flip: TURN }, { v: 330, gap: 1250, flip: TURN }, { v: -260, gap: 1100, flip: TURN }, { v: -330, gap: 1250, flip: TURN }], (g) => { rings(g, [-0.45, 0.45, -0.45, 0.45], 900, 1300); letters(g, [0, 2850]); }); t.own(SWING, a, t.y);
   // The small galleries. Every one of them has something to say for itself.
   a = galleries(t); t.own(WEB, a, t.y);
   // Everybody goes home, and you do not live there.
@@ -204,15 +204,15 @@ export class Rush implements Act {
 const door = (m: 'goL' | 'goR', t = 1.1): Step => ({ m, n: DOOR, t, w: 0.6 }), shift = (m: 'goL' | 'goR', t = 1.45): Step => ({ m, n: SHIFT, t, w: 1.15 });
 
 export const tube: Chapter = {
-  name: ['L’Heure de Trompe', 'Rush Hour Tube'], line: ['Tout le monde est pressé. Pour aller où ?', 'Everybody is in a hurry. Where to?'], news: ['folk', 'giant', 'pipe'],
-  theme: 3, dress: 13, len: 86600, diff: 0.4, egg: 'plain', shell: 3,
+  name: ['L’Heure de Trompe', 'Rush Hour on the Tube'], line: ['Tout le monde est pressé. Pour aller où ?', 'Everyone’s in a rush. Where to?'], news: ['folk', 'giant', 'pipe'],
+  theme: 3, dress: 13, tune: 'rushHour', score: 'station', len: 86600, diff: 0.4, egg: 'plain', shell: 3,
   host: { n: ['L’Ovule de pointe', 'The Rush Hour Egg'] },
-  how: ['Ses portes se ferment : passe du côté ouvert.', 'Its doors are closing: go for the gap.'],
+  how: ['Ses portes se ferment : passe du côté ouvert.', 'Dash through the gap before the doors close!'],
   fight: { first: 1.6, gain: 0.7, layers: [
-    { calm: [1.8, 2.3], combos: [[door('goL'), door('goR'), ['mash', 7]], [['beat', 3], door('goL'), 'charge'], [door('goR'), ['mash', 7], 'charge']] },
-    { calm: [1.5, 1.9], combos: [[shift('goR'), ['beat', 3], door('goL')], [door('goR'), ['mash', 8], shift('goL'), 'charge'], [['beat', 3], shift('goL'), ['mash', 8]]] },
-    { calm: [1.2, 1.6], pace: 0.88, combos: [[['beat', 3], shift('goL'), ['mash', 9], 'charge'], [shift('goR'), shift('goL'), ['beat', 3], ['mash', 9]], [door('goL'), shift('goL'), ['beat', 4], 'charge']] },
-  ], words: { mash: ['POUSSEZ !!!', 'PUSH!!!'], beat: ['HO… HISSE !', 'HEAVE… HO!'], charge: ['Prends ton élan…', 'Wind up…'] } },
+    { calm: [1.8, 2.3], combos: [[door('goL'), door('goR'), ['mash', 7]], [['beat', 5], door('goL'), 'charge'], [door('goR'), ['mash', 7], 'charge']] },
+    { calm: [1.5, 1.9], combos: [[shift('goR'), ['beat', 6], door('goL')], [door('goR'), ['mash', 8], shift('goL'), 'charge'], [['beat', 5], shift('goL'), ['mash', 8]]] },
+    { calm: [1.2, 1.6], pace: 0.88, combos: [[['beat', 6], shift('goL'), ['mash', 9], 'charge'], [shift('goR'), shift('goL'), ['beat', 6], ['mash', 9]], [door('goL'), shift('goL'), ['beat', 6], 'charge']] },
+  ], words: { mash: ['POUSSEZ !!!', 'PUSH!!!'], charge: ['Prends ton élan…', 'Wind up…'] } },
   foes: { n: 9, hard: 0.62, gap: [-700, 2600], wrist: [6.5, 11], tie: 1, pace: 0.05 },
   poster: 'folk', where: (l, k) => (k === 'folk' ? [l.cx(4330), 4330] : null), toys: WILD, lay, act: (race) => new Rush(race),
 };

@@ -1,9 +1,9 @@
 // The bonus race, open once the last level is finished: The Home Straight. A whole level spent going up towards the light, faster and faster, past doormen who only step aside for those who charge at them.
-// Nobody waits at the end: the track runs into the open air. Everybody takes off, flies, and lands in the grass of the opening film. The pictures are in `art/bonus.ts`.
+// Sprint straight into the Egg and keep wiggling through its three layers. The pictures are in `art/bonus.ts`.
 import type { Act } from '../acts';
 import type { G } from '../generate';
 import type { Ent } from '../level';
-import type { Race, Racer } from '../race';
+import type { Race } from '../race';
 import { looksAt, SHAFT, type Look } from '../world';
 import { calm, cross, door, hedge, mine, needle, one, picket, rings, row, shut, weave, type Chapter, type Tale } from './kit';
 
@@ -31,51 +31,31 @@ export function barred(e: Ent, v: number, t: number): [number, number][] {
 /** A crew across the path. `r`: the least they leave, `drift`: how far they pace. */
 const crew = (g: G, u: number, dy: number, r = 34, drift = 0, ph = 0, a = ONE) => mine(g, a, u, dy, r, drift, ph);
 
-// ------------------------------------------------------------------ the sprint and the flight
-/** Length of the last dash, up to the edge. */
-export const DASH = 9000;
-/** Length of the flight on the track: only there to tell who is ahead. */
-export const AIR = 9000;
-/** Speed at the edge below which the take-off is worth nothing, and how much more is needed to do well. */
-const EDGE = 760, MORE = 900;
-/** One flight. `p`: how good the take-off was, from 0 up to 1, never quite there. `T`: how long it lasts. `x`, `tx`: sideways, in units, 0 is straight on. `roll`: turns left to do on oneself. */
-export interface Flight { t0: number; p: number; T: number; x: number; tx: number; lean: number; roll: number; seed: number; hop: number }
-export interface Finale extends Act {
+// ------------------------------------------------------------------ the sprint to the Egg
+const DASH = 9000;
+export interface Sprint extends Act {
   /** Speed of the player as the doormen see it: smoothed, so that what is on the screen is what counts. */ nerve: number;
-  flights: Map<Racer, Flight>;
-  /** Strokes per second of the thumb during the dash, smoothed, and how far into it the player is, from 0 to 1. */ rate: number; dash: number;
+  /** Progress through the sprint, from 0 to 1. */ dash: number;
   /** Crews passed in a row without a scratch. */ run: number;
-  /** Height of the edge on the track, and where the dash begins. */ edge: number; from: number;
 }
-/** How far along its flight a racer is, from 0 to 1. */
-export const along = (f: Flight, t: number) => clamp((t - f.t0) / f.T);
 
-function act(race: Race): Finale {
+function act(race: Race): Sprint {
   const L = race.level, me = race.me, from = L.len - DASH; let beat = 0;
   /** What the thumb is worth during the dash. It never stops growing. */
   const push = (rate: number) => 0.5 + 0.15 * max(0, rate) ** 0.8;
-  const launch = (r: Racer) => {
-    const p = 1 - exp(-max(0, r.v - EDGE) / MORE), f: Flight = { t0: race.t, p, T: 9.4 - 3 * p, x: clamp(r.x - L.cx(L.len), -150, 150), tx: 0, lean: 0, roll: 0, seed: r.bot ? r.ai.wob % 7 : 0, hop: 0 };
-    f.tx = f.x; a.flights.set(r, f); r.brake = r.dash = r.twirl = r.stun = r.inv = r.spin = r.boost = 0; r.strike = null; r.drive = 1; race.ev('mine:off', r, p);
-  };
-  const a: Finale = {
-    nerve: 0, flights: new Map(), rate: 0, dash: 0, run: 0, edge: L.len, from,
+  const a: Sprint = {
+    nerve: 0, dash: 0, run: 0,
+    get brawl() { return me.y > from && me.dig === 0 && me.fin === null && race.t > 0; },
     step(dt) {
-      a.nerve += (me.v - a.nerve) * (1 - exp(-dt / 0.12)); const on = me.y > from && me.fin === null && race.t > 0;
-      if (on && !a.brawl) { a.brawl = true; race.ev('mine:dash', me); } if (!on) a.brawl = false;
-      if (on && !a.flights.has(me)) { const now = 1 / max(me.beat, race.t - me.lastStroke); a.rate += (now - a.rate) * (1 - exp(-dt / 0.35)); a.dash = clamp((me.y - from) / DASH); race.peak = max(race.peak, a.rate); }
+      a.nerve += (me.v - a.nerve) * (1 - exp(-dt / 0.12));
+      if (!a.brawl) return;
+      if (!a.dash) race.ev('mine:dash', me);
+      const now = 1 / max(me.beat, race.t - me.lastStroke);
+      me.rate += (now - me.rate) * (1 - exp(-dt / 0.35)); a.dash = clamp((me.y - from) / DASH);
     },
-    control(r, dt, inp) {
-      const f = a.flights.get(r); if (!f) { if (a.brawl) { inp.moves = []; inp.still = 0; inp.dx = 0; } return false; }
-      f.tx = clamp(f.tx + inp.dx * 1.5, -230, 230); if (inp.moves.length && f.roll <= 0) { f.roll = 1; race.ev('mine:roll', r); }
-      if (inp.strokes.length) { r.drive = min(1.1, r.drive + 0.3); r.lastStroke = race.t; f.hop = 1; } r.drive = max(0.25, r.drive - 0.5 * dt); return true;
-    },
-    carry(r, dt) {
-      const f = a.flights.get(r); if (!f) return false; const u = along(f, race.t), was = f.x;
-      if (r.bot) f.tx = clamp(150 * sin(f.seed * 2.4) + 90 * sin(race.t * 0.7 + f.seed * 3), -230, 230);
-      f.x += (f.tx - f.x) * (1 - exp(-2.6 * dt)); f.lean += (clamp((f.x - was) / dt / 260, -1, 1) - f.lean) * (1 - exp(-6 * dt)); f.roll = max(0, f.roll - dt / 0.8); f.hop = max(0, f.hop - dt / 0.5);
-      r.y = L.len + AIR * u; r.x = r.tx = r.px = L.cx(L.len) + f.x; r.lean = f.lean; r.z = 200; r.rush = 1; r.v = 900 * abs(1 - 2 * u) ** 1.5;
-      if (u >= 1) { r.fin = race.t; r.z = 0; if (r === me) race.freeze = 0.1; race.ev('finish', r); } return true;
+    control(_r, _dt, inp) {
+      if (a.brawl) { inp.moves = []; inp.still = 0; inp.dx = 0; }
+      return false;
     },
     ground(r) {
       const q = clamp(r.y / from), up = 1 + 0.15 * q * q; if (r.y < from) return up; // the light pulls harder and harder
@@ -102,10 +82,9 @@ function act(race: Race): Finale {
       });
     },
     shuts(y, t, v) { const out: [number, number][] = []; L.near(y - 16, y + 16, (e) => { if (e.k === 'own') out.push(...barred(e, v, t)); }); return out; },
-    arrive(r) { if (!a.flights.has(r)) launch(r); return true; },
-    waits: () => me.y > from,
+    waits: () => !!a.brawl,
     hand(inp, sk, dt, rng) {
-      if (!a.brawl) return false; if (a.flights.has(me)) { inp.dx = 3 * sin(race.t); return true; }
+      if (!a.brawl) return false;
       if ((beat -= dt) <= 0) { inp.strokes.push({ amp: 60, dt: 0 }); beat = (1 / sk.sprint) * (1 + (rng() - 0.5) * 2 * sk.jitter); } return true;
     },
   };
@@ -181,7 +160,7 @@ function lay(t: Tale) {
 
 export const sprint: Chapter = {
   name: ['La Dernière Ligne Droite', 'The Home Straight'], line: ['« Droite », c’est vite dit.', '“Straight” is a strong word.'], news: ['crew'],
-  theme: 9, dress: SHAFT, len: 87400, diff: 0.9, egg: 'plain', shell: 1, bare: true, bonus: true, how: ['Fonce, et ne te retourne pas.', 'Charge, and do not look back.'],
+  theme: 9, dress: SHAFT, tune: 'bonus', len: 87400, diff: 0.9, egg: 'plain', shell: 1, bonus: true,
   foes: { n: 9, hard: 0.9, gap: [-600, 900], wrist: [8, 10.5], tie: 0, pace: 0.16 },
   poster: 'crew', toys: [], lay, act, where: (l, k) => { const e = k === 'crew' && l.ents.find((q) => q.k === 'own'); return e ? [e.x, e.y] : null; },
 };

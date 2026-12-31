@@ -133,7 +133,7 @@ export const art: Art = {
       case 'mine:rise': if (Math.abs(e.y - me.y) < 1400) { f.growl(); st.shake = Math.max(st.shake, 4); } return true;
       case 'mine:snap': f.crash(); f.clack(); st.shake = Math.max(st.shake, e.a ? 9 : 20); st.burst(e.x, e.y, e.a ? 12 : 30, [CELL.body, CELL.shine, '#fff'], 420, 9, 3); return true;
       case 'mine:gone': f.gulp(); return true;
-      case 'mine:hunt': f.roar(); st.shake = 18; st.flashIt('#3a1f80', 0.5); st.pop([tr('LE VOILÀ !', 'HERE IT COMES!'), tr('DERRIÈRE TOI !', 'BEHIND YOU!'), tr('IL REVIENT !', 'IT IS BACK!')][Math.min(2, e.a ?? 0)], '#ff5f8a', true); return true;
+      case 'mine:hunt': f.roar(); st.shake = 18; st.flashIt('#3a1f80', 0.5); st.pop([tr('LE VOILÀ !', 'HERE IT COMES!'), tr('DERRIÈRE TOI !', 'BEHIND YOU!'), tr('IL REVIENT !', 'IT’S BACK!')][Math.min(2, e.a ?? 0)], '#ff5f8a', true); return true;
       case 'mine:lost': f.twin(false); return true;
       case 'mine:pounce': f.gust(1); st.shake = Math.max(st.shake, 7); return true;
       case 'mine:missed': f.near(); if ((e.a ?? 0) < 2) st.pop(tr('Esquivé !', 'Dodged!'), '#8ee06a'); return true;
@@ -142,7 +142,7 @@ export const art: Art = {
       case 'mine:tooth': f.glass(); st.burst(e.x, e.y - 40, 9, [TOOTH], 380, 12, 1); return true;
       case 'mine:stuck': f.crash(); f.thud(); f.laugh(); st.shake = 24; st.burst(e.x, e.y, 34, [CELL.body, '#fff', CELL.shine], 560, 10, 3); return true;
       case 'mine:through': f.crash(); f.roar(); f.glass(); st.shake = 30; st.flashIt('#fff', 0.6); st.burst(e.x, e.y, 60, [CELL.body, '#fff', '#ffb0bb', CELL.shine], 760, 15, 3); st.pop(tr('IL PASSE !!!', 'IT FITS!!!'), '#ff5f8a', true); return true;
-      case 'mine:charge': f.roar(); st.shake = 12; if (e.a === 1) st.pop(tr('EN FACE !', 'HEAD ON!'), '#ff5f8a', true); return true;
+      case 'mine:charge': f.roar(); st.shake = 12; if (e.a === 1) st.pop(tr('EN FACE !', 'STRAIGHT AHEAD!'), '#ff5f8a', true); return true;
       case 'mine:set': f.growl(); return true;
       case 'mine:scared': f.squish(3); f.siren(); st.shake = 10; return true;
       case 'mine:punch': f.strike(6); f.burp(true); st.shake = 26; st.flashIt('#fff', 0.7); st.burst(e.x, e.y, 50, [TOOTH, '#ffe45c', '#fff'], 700, 11, 1); return true;

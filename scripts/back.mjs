@@ -3,12 +3,13 @@
 import { chromium } from 'playwright-core';
 import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { boot, finish, player, robot } from './lib.mjs';
+import { asApp, boot, finish, player, robot } from './lib.mjs';
 const url = process.argv[2] ?? 'http://localhost:8787/'; let bad = 0; const t0 = Date.now(), ok = (c, m) => { if (!c) bad++; console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5) + 's', c ? 'ok  ' : 'FAIL', m); };
 const root = homedir() + '/.cache/ms-playwright/', dir = readdirSync(root).filter((d) => /^chromium-\d+$/.test(d)).sort().pop(), tmp = mkdtempSync(tmpdir() + '/back-'), ext = tmp + '/ext'; mkdirSync(ext);
 writeFileSync(ext + '/manifest.json', JSON.stringify({ manifest_version: 3, name: 'back', version: '1', permissions: ['tabs'], background: { service_worker: 'sw.js' } })); writeFileSync(ext + '/sw.js', '');
 const exe = `${root}${dir}/chrome-linux64/chrome`;
 const open = async (n) => { const c = await chromium.launchPersistentContext(`${tmp}/${n}`, { executablePath: exe, headless: false, args: ['--headless=new', '--autoplay-policy=no-user-gesture-required', `--disable-extensions-except=${ext}`, `--load-extension=${ext}`], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'fr-FR' });
+  await asApp(c);
   const sw = c.serviceWorkers()[0] ?? await c.waitForEvent('serviceworker'), p = c.pages()[0]; p.errs = []; p.on('pageerror', (e) => { if (here(p)) p.errs.push(e.message); }); await p.goto('about:blank');
   p.back = async (wait = 500) => { const r = await sw.evaluate(async () => { const [t] = await chrome.tabs.query({ active: true }); try { await chrome.tabs.goBack(t.id); return true; } catch { return false; } }); await p.waitForTimeout(wait); return r; }; return p; };
 const tap = (p, n, exact = true) => p.getByRole('button', { name: n, exact }).first().tap({ timeout: 15000 }), here = (p) => p.url().startsWith(url), t = (p) => p.evaluate(() => G.stage.race.t), racing = (p) => p.evaluate(() => G.stage.mode === 'race' && !!history.state?.held);

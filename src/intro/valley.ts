@@ -1,6 +1,6 @@
 // The valley where the bizarre creatures live, its lake, and what the lake is made of.
 import { n2 } from '../../shared/rng';
-import { groundOf } from '../beast/draw';
+import { drawCreature, groundOf } from '../beast/draw';
 import { dots, Pen, sprite, type C2, type P } from '../draw/ink';
 import { heartShape } from '../draw/things';
 import { at, backdrop, clamp, creature, ease, gazeOn, guy, layer, lerp, local, pop, span, type Face, type Shot } from './cast';
@@ -137,26 +137,58 @@ export function goo(f: Shot, sink: number) {
 }
 
 // ------------------------------------------------------------------ a love story, told decently
-/** One of the two who meet, without eyes of its own. */
-function lover(f: Shot, who: 0 | 1, x: number, y: number, s: number, turn: number, face: Face, rot = 0) {
-  const b = local(who ? 77 : 23, who ? 8 : 6, true), g = groundOf(b), { c } = f; c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); c.translate(0, -g); c.save(); c.scale(turn, 1); creature(c, `love${who}`, b, f.boil + who, 1.1); c.restore(); gazeOn(new Pen(c, 4 + who, f.boil), face, f.t + who); c.restore();
+export const partner = (who: 0 | 1) => local(who ? 77 : 23, who ? 8 : 6, true);
+/** At close range draw the actual paths, with a steady hand until the face fits on screen. */
+export function lover(f: Shot, who: 0 | 1, x: number, y: number, s: number, turn: number, face: Face, rot = 0, zoom = 0) {
+  const b = partner(who), g = groundOf(b), { c } = f, boil = zoom > 4 ? 0 : f.boil;
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); c.translate(0, -g);
+  c.scale(turn, 1);
+  if (zoom) drawCreature(c, b, {
+    t: 1 + boil * 0.25, boil, calm: true, bare: true, skinInk: Math.min(1, 4 / zoom),
+    face: (p) => gazeOn(p, face, f.t + who),
+  });
+  else {
+    creature(c, `love${who}`, b, f.boil + who, 1.1);
+    c.scale(turn, 1); gazeOn(new Pen(c, 4 + who, boil), face, f.t + who);
+  }
+  c.restore();
 }
-const hearts = (f: Shot, n: number, a: number, y0: number) => { const p = new Pen(f.c, 9, f.boil); for (let i = 0; i < n; i++) { const u = (f.t * 0.55 + i / n) % 1; f.c.save(); f.c.globalAlpha = a * sin(u * PI); f.c.translate(sin(i * 2.4 + u * 3) * (30 + u * 74), y0 - u * 170); f.c.rotate(sin(i + u * 4) * 0.3); heartShape(p, 9 + (i % 3) * 5, i % 2 ? '#ff5d8f' : '#ff8fb5', 3); f.c.restore(); } };
+export const hearts = (f: Shot, n: number, a: number, y0: number) => { const p = new Pen(f.c, 9, f.boil); for (let i = 0; i < n; i++) { const u = (f.t * 0.55 + i / n) % 1; f.c.save(); f.c.globalAlpha = a * sin(u * PI); f.c.translate(sin(i * 2.4 + u * 3) * (30 + u * 74), y0 - u * 170); f.c.rotate(sin(i + u * 4) * 0.3); heartShape(p, 9 + (i % 3) * 5, i % 2 ? '#ff5d8f' : '#ff8fb5', 3); f.c.restore(); } };
 /** A heart that closes on the picture. `r` 1 is wide open. */
-function iris(f: Shot, r: number, colour: string) {
+export function iris(f: Shot, r: number, colour: string) {
   if (r >= 1) return; const { c, H } = f, k = max(0, r) * H * 0.075; c.save(); c.fillStyle = colour; c.beginPath(); c.rect(-1000, -H - 40, 2000, H * 2 + 80);
   c.moveTo(0, 14 * k + 70); c.bezierCurveTo(-26 * k, -4 * k + 70, -15 * k, -20 * k + 70, 0, -8 * k + 70); c.bezierCurveTo(15 * k, -20 * k + 70, 26 * k, -4 * k + 70, 0, 14 * k + 70); c.fill('evenodd'); c.restore();
 }
+/** The same clearing at dusk for the meeting and in daylight for the ending. */
+export function lakeside(f: Shot, dusk: number, milk = 0) {
+  const { c, H } = f;
+  c.save(); c.scale(1.25, 1.25); c.translate(-20, -62);
+  valley({ ...f, H: H + 60 }, dusk, false, { milk }); c.restore();
+}
+/** The couple stands at y=236. Paint the nearer trees from back to front,
+ * anchoring the trunk, its shadow and the undergrowth at the same point. */
+export function lakesideForeground(f: Shot) {
+  const { c, H, t, boil } = f, p = new Pen(c, 9, boil);
+  const tree = (x: number, y: number, paint: () => void) => at(c, x, y, 1, 0, () => {
+    c.fillStyle = 'rgba(32,18,63,.18)'; c.beginPath(); c.ellipse(0, 0, 46, 9, 0, 0, 7); c.fill();
+    paint();
+    at(c, 0, 2, 1, sin(t + x) * 0.04, () => fern(p, 46, '#4fb56a'));
+  });
+  tree(183, 334, () => at(c, 0, 0, 1.55, 0.15, () => puff(p, 80, 41, '#ff9ec4', '#ff7fb0')));
+  tree(-172, 438, () => at(c, 0, 0, 1.52, 0, () => palm(p, 149, -10, boil)));
+  for (const x of [-158, 177]) at(c, x, max(480, H + 135), 1.7, sin(t + x) * 0.03, () => fern(p, 72, '#3f9a5c'));
+}
 /** Out of the pool in one single movement: the lake, the valley around it, and the two who have just seen each other. The picture closes on a heart. */
 export function love(f: Shot) {
-  const { c, t, H } = f, out = span(t, M.love - 0.76, M.love + 1.05), z = Math.exp(lerp(Math.log(8.4), 0, 1 - (1 - out) ** 2.4)), k = clamp((z - 1) / 1.6), p = new Pen(c, 6, f.boil);
+  const { c, t } = f, out = span(t, M.love - 0.76, M.love + 1.05), z = Math.exp(lerp(Math.log(8.4), 0, 1 - (1 - out) ** 2.4)), k = clamp((z - 1) / 1.6), p = new Pen(c, 6, f.boil);
   // The lake sits here in this picture: the camera leaves from it.
   const X = 1.25 * (LX - 20), Y = 1.25 * (LY - 62); c.save(); c.scale(z, z); c.translate(-X * k, -Y * k);
-  c.save(); c.scale(1.25, 1.25); c.translate(-20, -62); valley({ ...f, H: H + 60 }, 0.8, false, { milk: clamp((z - 1.5) / 3) }); c.restore(); plant(f, 'palmL', -186, 214, 1.9, 240, 260, (q) => palm(q, 150, 44, q.boil)); plant(f, 'puffL', 186, 176, 1.7, 150, 210, (q) => puff(q, 80, 58, '#ff9ec4', '#ff7fb0'));
+  lakeside(f, 0.8, clamp((z - 1.5) / 3));
   const HIT = M.love + 1.1, u = ease(span(t, M.love + 0.25, HIT)), lean = ease(span(t, M.love + 1.7, M.go - 0.3)), hop = (i: number) => -abs(sin(t * 10 + i)) * 18 * sin(u * PI), gap = lerp(146, 92 - lean * 12, u), y = 236, met = t > HIT, face: Face = met ? 'stars' : 'gasp';
   for (const q of [-1, 1]) { c.fillStyle = 'rgba(32,18,63,.2)'; c.beginPath(); c.ellipse(q * gap, y, 66, 10, 0, 0, 7); c.fill(); }
   const jump = met ? sin(clamp((t - HIT) / 0.35) * PI) * 26 : 0; lover(f, 0, -gap, y + hop(0) - jump, 1.04, 1, face, lean * 0.09); lover(f, 1, gap, y + hop(1) - jump, 1.04, -1, face, -lean * 0.09);
   if (met) { hearts(f, 9, span(t, HIT, HIT + 0.55), 90); at(c, 0, -26, pop(span(t, HIT + 0.4, HIT + 0.8)) * (1 + sin(t * 9) * 0.07), 0, () => { if (t > HIT + 0.4) heartShape(p, 30, '#ff4f7f', 4); }); }
+  lakesideForeground(f);
   c.restore(); veil(f, CREAM, 1 - span(t, M.love - 0.76, M.love - 0.36)); iris(f, 1 - ease(span(t, M.go - 0.75, M.go - 0.28)), '#ff5d8f');
 }
 /** Both flat on their backs in the grass, seeing stars. */

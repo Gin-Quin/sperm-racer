@@ -267,7 +267,7 @@ function drums(t: Track) {
   t.end2(['babies', 'hoops', 'bumps', 'suds', 'strand', 'drift']);
 }
 
-// ==================================================================== 5. The Hall of Mirrors
+// ==================================================================== 5. The Incubator
 function mirrors(t: Track) {
   /** The same thing on both sides, so that the double and you share the same line. */
   const both = (g: G, kind: Kind, u: number, dy: number, r: number, a = 0, b = 0, ph = 0) => { k(g, kind, u, dy, r, a, b, ph); k(g, kind, -u, dy, r, a, -b, ph); };

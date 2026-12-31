@@ -3,16 +3,15 @@
 import { packBody } from '../../../shared/beast';
 import { n2 } from '../../../shared/rng';
 import * as audio from '../../audio';
-import type { MoveKind } from '../../boss';
 import type { Art } from '../../draw/acts';
 import { BODY, enterWorld, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
-import { alarm, dial, meter, pimples, shout, standings, streak, strip, stripY, type Board } from '../../draw/siege';
+import { alarm, standings, type Board } from '../../draw/siege';
 import { bodyOf } from '../../draw/swimmer';
 import { highest, lowest, project, X, Y, type View } from '../../draw/things';
 import { ordinal, tr } from '../../i18n';
 import { at } from '../../level';
 import { EGG_IN, EGG_OUT, type Race, type Racer } from '../../race';
-import type { Guide, Stage } from '../../stage';
+import type { Stage } from '../../stage';
 import type { Latex } from '../l11';
 
 const MINT = '#a9f0dc', PALE = '#e6fff6', SHADE = '#5fc4ae', DAY = '#fff3c4', DAY2 = '#ffe79c', BANK = '#ff7a4f', BANK2 = '#ea5a38', DOME = 230, TIP = { h: 96, w: 40 };
@@ -21,8 +20,8 @@ const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v), ease = (
 
 // ------------------------------------------------------------------ what is remembered from one picture to the next
 /** Everything here belongs to one race, and is forgotten with it. Times are those of the screen (`v.t`), for what must go on while the race holds its breath. */
-interface Memo { race: Race | null; t: number; W: number; H: number; seen: number; beat: number; next: number; lag: number; gone: boolean; pop: number; bang: number; low: number; known: Partial<Record<MoveKind, number>>; hid: boolean; slept: Set<Racer>; /** What is shouted between two combos. */ cry: { s: string; f: string; t: number } | null }
-const blank = (): Memo => ({ race: null, t: 0, W: 390, H: 844, seen: 1, beat: -9, next: 0, lag: 0, gone: false, pop: -1, bang: -1, low: 0, known: {}, hid: false, slept: new Set(), cry: null });
+interface Memo { race: Race | null; t: number; W: number; H: number; seen: number; beat: number; next: number; lag: number; gone: boolean; pop: number; bang: number; low: number; hid: boolean; slept: Set<Racer>; /** What is shouted between two combos. */ cry: { s: string; f: string; t: number } | null }
+const blank = (): Memo => ({ race: null, t: 0, W: 390, H: 844, seen: 1, beat: -9, next: 0, lag: 0, gone: false, pop: -1, bang: -1, low: 0, hid: false, slept: new Set(), cry: null });
 let M = blank(); const memo = (race: Race) => { if (M.race !== race) { M = { ...blank(), race, W: M.W, H: M.H, t: M.t }; } return M; };
 
 
@@ -134,13 +133,11 @@ function bars(b: Board, race: Race, a: Latex) {
   c.save(); c.translate(xh, y2); const z = k * (0.92 + 0.42 * beat); c.scale(z, z); sprite(c, 'l11heart' + (e > 0.25 ? 0 : 1), 44, 44, b.boil, (p) => p.shape([[0, 15], [-14, 2], [-15, -8], [-7, -15], [0, -7], [7, -15], [15, -8], [14, 2]], { f: e > 0.25 ? '#ff7aa8' : '#ff4f6d', lw: 3.4 })); c.restore();
   if (hot) b.text(String(Math.ceil(left)), W - x0 - 12 * k, y2 + 1 * k, (30 + 10 * beat) * k, { f: '#ff4f6d' });
 }
-const GUIDE: Partial<Record<MoveKind, Guide>> = { back: 'back', charge: 'back', up: 'dash', upL: 'dashL', upR: 'dashR', mash: 'wiggle', goL: 'goL', goR: 'goR' };
 function fight(b: Board, race: Race, stage: Stage, a: Latex) {
-  const d = race.duel, m = d.move, { k, W, H } = b, px = W / 2, py = Math.max(H * 0.6, stripY(b) + 176 * k), me = race.me, beat = d.beat; bars(b, race, a);
-  if (d.asks && m === 'mash') meter(b, d.count / beat!.n, px, py, tr('À fond !', 'Flat out!'), '#ff4fa0'); else if (d.on && m === 'charge') { const full = me.brake >= beat!.n; meter(b, me.brake / (beat!.n * (a.last ? 1.35 : 2)), px, py, full ? tr('Lâche !', 'Let go!') : tr('Recule…', 'Pull back…'), full ? '#8ee06a' : '#ffb03c', a.last ? 0.74 : 0.5); } else dial(b, race, px, py);
-  const q = M.cry, age = q ? b.t - q.t : 9; if (q && age < 1.3 && (d.phase === 'calm' || d.result === 'lost' && !d.asks && d.phase === 'act')) { b.c.globalAlpha = clamp((1.3 - age) * 4); b.text(q.s, W / 2, Math.max(H * 0.275, stripY(b) + 30 * k) - age * 10 * k, 38 * k * (1 + Math.max(0, 0.14 - age) * 3), { f: q.f, w: W - 36 * k }); b.c.globalAlpha = 1; }
-  pimples(b, d); shout(b, d, me); strip(b, d); if (!a.last) streak(b, d);
-  const g = m && GUIDE[m]; if (g && (M.known[m!] ?? 0) < 2 && (d.phase === 'warn' || d.asks) && me.brake <= 0) stage.ghost(g, W / 2, H * 0.86, k); else if (!m && d.on && me.rate < 1.8 && me.stun <= 0) stage.ghost('wiggle', W / 2, H * 0.88, k);
+  const d = race.duel, { k, W, H } = b;
+  bars(b, race, a);
+  stage.moves(b, race, W / 2, H * 0.6, a.last ? 1 / 1.35 : 0.5);
+  const q = M.cry, age = q ? b.t - q.t : 9; if (q && age < 1.3 && (d.phase === 'calm' || d.result === 'lost' && !d.asks && d.phase === 'act')) { b.c.globalAlpha = clamp((1.3 - age) * 4); b.text(q.s, W / 2, Math.max(H * 0.275, b.top + 180 * k) - age * 10 * k, 38 * k * (1 + Math.max(0, 0.14 - age) * 3), { f: q.f, w: W - 36 * k }); b.c.globalAlpha = 1; }
 }
 /** The biggest word of the game. */
 function boom(b: Board, age: number) {
@@ -180,7 +177,7 @@ export const art: Art = {
     // The dome sits right under the words, whatever the height of the screen; the camera only follows part of the stretch.
     const want = a.wall + DOME - (m.H * low - (Math.max(m.H * 0.232, 12 + 178 * w) + 160 * w)) / S, fast = a.scene === 'shock'; q.x += (a.mid - q.x) * k(5); q.z += (z - q.z) * k(4); q.low += (low - q.low) * k(4); q.y += (want + b.o * (fast ? 0.42 : 0.3) - q.y) * k(fast ? 6 : 7); return true;
   },
-  quiet: (race) => !!act(race)?.brawl || !!race.lost,
+  quiet: (race) => !!act(race)?.brawl || act(race)?.practiceStart !== undefined || !!race.lost,
   hud(b, race, stage) {
     const a = act(race); if (!a) return; const m = memo(race), age = race.t - a.since; if (m.bang === -2) m.bang = b.t; if (m.bang >= 0) boom(b, b.t - m.bang);
     if (a.scene === 'hush') alarm(b, age - 1.35, false, tr('LA CAPOTE', 'THE CONDOM'), tr('Pousse avant la fin du compte à rebours.', 'Push before time runs out.'));
@@ -192,23 +189,23 @@ export const art: Art = {
     const night = ease((age - 4.7) / 1.5); c.globalAlpha = night; c.fillStyle = '#0c0618'; c.fillRect(0, 0, W, H); c.globalAlpha = ease((age - 5.4) / 1.1) * (1 - ease((age - 8.5) / 0.6) * 0.4); c.font = `700 ${23 * k}px ${BODY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#efe7ff'; c.fillText(tr('Temps écoulé', 'Time’s up'), W / 2, H * 0.46); c.globalAlpha = 1;
   },
   lost: 9,
-  grief: { n: ['Ici s’arrête le voyage', 'Here the journey ends'], d: [['Tout ce chemin appris par cœur, et personne pour le raconter.', 'All that way learned by heart, and nobody to tell.'], ['La lumière était juste là, de l’autre côté.', 'The light was right there, on the other side.'], ['À trois centièmes de millimètre près.', 'Three hundredths of a millimetre short.'], ['Tous ensemble, jusqu’au bout.', 'All together, to the very end.']] },
+  grief: { n: ['Ici s’arrête le voyage', 'The journey ends here'], d: [['Tout ce chemin appris par cœur, et personne pour le raconter.', 'You memorised every turn. Now who’s going to hear about it?'], ['La lumière était juste là, de l’autre côté.', 'The light was right there, on the other side.'], ['À trois centièmes de millimètre près.', 'Three hundredths of a millimetre short.'], ['Tous ensemble, jusqu’au bout.', 'All together, to the very end.']] },
   // ---- what happens
   event(e, stage) {
     const race = stage.race!, a = act(race); if (!a) return false; const m = memo(race), me = race.me, mine = e.r === me;
     switch (e.k) {
-      case 'mood': { const z = race.stunts?.moods[e.a ?? 0], L = race.level; if (z?.look?.id === 's10.rub') { L.world.look = z.look; enterWorld(z.look.id); stage.flashIt('#1a0a26', 0.75); snd.rim(); audio.egg('urchin'); return true; } if (z?.look?.id === 's10.out') { L.world.look = z.look; enterWorld(z.look.id); return true; } return false; }
+      case 'mood': { const z = race.stunts?.moods[e.a ?? 0], L = race.level; if (z?.look?.id === 's10.rub') { L.world.look = z.look; enterWorld(z.look.id); stage.flashIt('#1a0a26', 0.75); snd.rim(); audio.prepareBoss('urchin'); return true; } if (z?.look?.id === 's10.out') { L.world.look = z.look; enterWorld(z.look.id); return true; } return false; }
       case 'stroke': if (mine && a.scene === 'road' && me.y > a.rim) snd.echo(); return false;
       case 'mine:bump': snd.bump(); stage.burst(e.x, e.y + 26, 5, ['#fff', MINT], 200, 5); return true;
       case 'mine:shock': snd.sink(); stage.shake = 16; audio.fade(1.2); stage.burst(me.x, me.y + 30, 18, ['#fff', MINT], 420, 7); return true;
       case 'mine:peak': stage.shake = 9; return true;
       case 'mine:hush': snd.twang(); stage.shake = 26; stage.flashIt('#fff', 0.55); audio.fade(0.08); stage.burst(me.x, me.y + 30, 26, ['#fff', MINT, '#ffe45c'], 640, 8, 1); return true;
-      case 'mine:fight': audio.boss(); cry(tr('TOUS ENSEMBLE !', 'ALL TOGETHER!'), '#8ee06a'); m.next = 0; return true;
+      case 'mine:fight': audio.boss('urchin'); cry(tr('TOUS ENSEMBLE !', 'ALL TOGETHER!'), '#8ee06a'); m.next = 0; return true;
       case 'mine:push': snd.push(e.a ?? 0); stage.shake = Math.max(stage.shake, 1.5 + Math.min(4, (e.a ?? 0) * 0.35)); if (Math.random() < 0.5) stage.burst(me.x, me.y + 28, 1, [PALE, '#fff'], 220, 5); return true;
       case 'mine:ram': { const p = e.a ?? 0; snd.ram(p); stage.shake = Math.max(stage.shake, 8 + 16 * p); stage.burst(me.x, me.y + 30, 8 + Math.round(18 * p), ['#fff', MINT, '#ffe45c'], 380 + 260 * p, 7, 1); return true; }
-      case 'mine:phase': { const n = e.a ?? 1; snd.tear(n); stage.shake = 24; stage.flashIt(n > 1 ? '#fff6cf' : MINT, 0.7); stage.burst(me.x, me.y + 40, 34, [MINT, '#fff', '#ff7aa8'], 640, 9, 3); cry(n > 1 ? tr('ÇA PERCE !', 'IT’S TEARING!') : tr('LA COUTURE CRAQUE !', 'THE SEAM IS GOING!'), n > 1 ? '#ffe45c' : MINT); return true; }
+      case 'mine:phase': { const n = e.a ?? 1; snd.tear(n); stage.shake = 24; stage.flashIt(n > 1 ? '#fff6cf' : MINT, 0.7); stage.burst(me.x, me.y + 40, 34, [MINT, '#fff', '#ff7aa8'], 640, 9, 3); cry(n > 1 ? tr('ÇA PERCE !', 'IT’S TEARING!') : tr('LA COUTURE CRAQUE !', 'THE SEAM’S SPLITTING!'), n > 1 ? '#ffe45c' : MINT); return true; }
       case 'mine:last': snd.creak(); stage.shake = 10; stage.flashIt('#ffe45c', 0.35); return true;
-      case 'mine:free': m.pop = m.bang = -2; snd.bang(); stage.shake = 34; stage.flashIt('#fff', 1); audio.fade(0.05); audio.egg('guard'); audio.boss(); for (let i = 0; i < 40; i++) stage.confetti(); stage.burst(me.x, me.y + 60, 60, [MINT, '#fff', '#ffe45c', '#ff7aa8'], 900, 11, 3); try { if (audio.prefs.haptics) navigator.vibrate?.([120, 40, 60, 30, 160]); } catch { /* not supported */ } return true;
+      case 'mine:free': m.pop = m.bang = -2; snd.bang(); stage.shake = 34; stage.flashIt('#fff', 1); if (a.practiceStart !== undefined) audio.bossEnd(true, true); else { audio.fade(0.05); audio.boss(); } for (let i = 0; i < 40; i++) stage.confetti(); stage.burst(me.x, me.y + 60, 60, [MINT, '#fff', '#ffe45c', '#ff7aa8'], 900, 11, 3); try { if (audio.prefs.haptics) navigator.vibrate?.([120, 40, 60, 30, 160]); } catch { /* not supported */ } return true;
       case 'mine:lost': case 'gameover': if (!m.gone) { m.gone = true; audio.fade(3.2); m.beat = m.t; m.next = 0.5; } return true;
       case 'stretch': audio.fx.stretch(); return true;
       case 'transe': return a.scene === 'free' && race.t - a.since < 3;
@@ -218,7 +215,7 @@ export const art: Art = {
       case 'bosswarn': if (mine && a.scene === 'free' && race.duel.combo.length === 5 && race.duel.heat === 2 && race.duel.combo[0].m === 'charge') { if (!e.a) { m.hid = true; snd.creak(); } } else if (m.hid) m.hid = false; return false;
       case 'bosslose': if (!mine) return a.brawl; if (m.hid) m.hid = false; if (!a.brawl) return false; snd.slap(); audio.fx.hit(0.4); stage.shake = 20; stage.flashIt('#ff4f6d', 0.5); stage.burst(me.x, me.y + 20, 20, [MINT, '#fff'], 480, 8); cry(e.s === 'back' ? tr('CLAC !', 'SNAP!') : e.s === 'goL' || e.s === 'goR' ? tr('LE PLI !', 'THE FOLD!') : tr('ELLE TIENT BON !', 'IT HOLDS!'), '#ff8fa3'); return true;
       case 'bossact': if (mine && a.brawl) { if (e.s === 'back' || e.s === 'goL' || e.s === 'goR') { snd.slap(); stage.shake = 13; } return true; } return false;
-      case 'bossstep': case 'bosswin': if (!mine) return a.brawl; if (a.brawl) m.known[e.s as MoveKind] = (m.known[e.s as MoveKind] ?? 0) + 1; if (e.k === 'bosswin' && m.hid) { m.hid = false; snd.bang(); stage.shake = 26; stage.flashIt('#fff', 0.7); stage.burst(me.x, race.level.len, 40, [MINT, '#fff'], 700, 9, 3); return true; } if (!a.brawl) return false;
+      case 'bossstep': case 'bosswin': if (!mine) return a.brawl; if (e.k === 'bosswin' && m.hid) { m.hid = false; snd.bang(); stage.shake = 26; stage.flashIt('#fff', 0.7); stage.burst(me.x, race.level.len, 40, [MINT, '#fff'], 700, 9, 3); return true; } if (!a.brawl) return false;
         if (e.k === 'bosswin') { const n = e.a ?? 1; audio.fx.bosswin(); stage.shake = Math.max(stage.shake, 14); stage.flashIt('#fff', 0.35); stage.burst(me.x, me.y + 20, 22, ['#8ee06a', '#ffe45c', '#fff'], 520, 8, 1); if (!a.last && (!M.cry || m.t - M.cry.t > 0.2)) cry(n > 1 ? tr(`ENCHAÎNÉ ×${n} !`, `COMBO ×${n}!`) : tr('BÉLIER !', 'BATTERING RAM!'), '#8ee06a'); return true; }
         audio.fx.step(e.a ?? 1); if (e.s === 'back' || e.s === 'goL' || e.s === 'goR') audio.fx.whoosh(); stage.burst(me.x, me.y, 12, ['#8ee06a', '#fff'], 340, 6, 1); return true;
       case 'finish': return false;

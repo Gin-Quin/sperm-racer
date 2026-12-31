@@ -9,7 +9,12 @@ import { TINTS } from './kit';
 
 /** Size of a body on the track, against the workshop. The flagellum and the mutations are drawn at the size of the track. */
 export const TRACK = 0.285;
-export interface Swim { /** Where the wave of the flagellum is. */ phase: number; /** Strength of the strokes, about 1 at full speed. */ drive: number; /** Leans to one side while turning. */ lean: number; /** Length of the flagellum, 1 on the track. */ long?: number }
+export interface Swim {
+  /** Where the wave of the flagellum is. */ phase: number;
+  /** Strength of the strokes, about 1 at full speed. */ drive: number;
+  /** Leans to one side while turning. */ lean: number;
+  /** Length of the flagellum, 1 on the track. */ long?: number;
+}
 /** How the body follows the flagellum, as an angle. */
 export const tilt = (lean: number) => lean * 0.35;
 /** How far each flagellum trails behind, tuft not included. */
@@ -86,7 +91,8 @@ export const idle = (t: number): Swim => ({ phase: t * 6.5, drive: 0.7, lean: Ma
 /** All that the sperm has and the creature has not, at the size of the workshop, to be drawn before the body. */
 export function drawOwn(c: C2, b: Body, g: Genome, o: Swim, boil: number) {
   const p = new Pen(c, 3, boil, INK, 0.5); p.lk = 0.6; /* as thin as the outline of the body, seen from this close */ c.save(); c.scale(1 / TRACK, 1 / TRACK);
-  flagellum(p, g, (TINTS[b.col] ?? TINTS[0]).a, o); c.rotate(tilt(o.lean)); c.scale(1.3, 1.3); mutations(p, g, o); c.restore();
+  flagellum(p, g, (TINTS[b.col] ?? TINTS[0]).a, o);
+  c.rotate(tilt(o.lean)); c.scale(1.3, 1.3); mutations(p, g, o); c.restore();
 }
 /** The whole sperm, around the middle of its body. */
 export function drawSperm(c: C2, b: Body, g: Genome, o: Look, swim = idle(o.t)) { drawOwn(c, b, g, swim, o.boil ?? 0); c.save(); c.rotate(tilt(swim.lean)); drawBody(c, b, 'sperm', o); c.restore(); }

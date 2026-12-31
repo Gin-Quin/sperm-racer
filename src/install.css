@@ -1,0 +1,69 @@
+.loading { position: absolute; inset: 0; display: grid; background: #2c1a54; color: var(--paper); }
+.loading .btn { margin-top: 20px; }
+.install {
+  justify-content: space-evenly;
+  padding-inline: 6cqw;
+  gap: 20px;
+}
+.install .logo { font-size: min(24cqw, 12cqh); }
+.install .badge {
+  position: relative;
+  width: min(42cqw, 21cqh);
+  margin: 3cqh 0;
+  transform: rotate(7deg);
+}
+.install .badge img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 24%;
+  border: 4px solid var(--ink);
+  box-shadow: 0 7px var(--ink), 0 3px 0 9px var(--paper), 0 9px 0 11px var(--ink);
+}
+.install .badge::before, .install .badge::after {
+  content: '✦';
+  position: absolute;
+  color: var(--teal);
+  font: 10cqw/1 Georgia, serif;
+  top: -8%;
+  left: -40%;
+  text-shadow: 3cqw 10cqw var(--paper);
+}
+.install .badge::after { left: auto; right: -40%; top: 76%; color: var(--pink); text-shadow: -2cqw -11cqw var(--yel); }
+.install-content { display: grid; width: 100%; gap: clamp(14px, 3cqh, 32px); }
+.install-content > p { font: 750 20px/1.3 var(--body); text-wrap: balance; }
+.install-content small { font-size: 15px; text-wrap: balance; }
+.install .invite { background: var(--teal); color: var(--ink); padding: 6px 16px; border-radius: 18px; }
+.install .invite b { letter-spacing: 2px; user-select: text; -webkit-user-select: text; }
+.install.guide .badge { display: none; }
+.install.guide .logo { font-size: min(18cqw, 9cqh); }
+.install.guide h2 { font-size: 27px; }
+.install ol { display: grid; padding: 0; gap: 16px; margin-block: 10px; text-align: left; }
+.install li { display: grid; gap: 13px; grid-template-columns: 32px 1fr; align-items: center; }
+.install li img, .install li b { width: 32px; border-radius: 8px; text-align: center; font: bold 30px/1 sans-serif; }
+.install li b { background: var(--teal); }
+.install.guide small { color: #694671; }
+@container (max-height: 640px) {
+  .install { gap: 14px; }
+  .install .logo { font-size: 10cqh; }
+  .install .badge { width: 17cqh; }
+  .install-content > p { font-size: 17px; }
+  .install.guide .logo { font-size: 7cqh; }
+}
+.install a.btn { text-decoration: none; }
+.safari-help { display: grid; justify-items: center; }
+.safari-help a { display: grid; align-items: center; min-height: 44px; color: #5321a2; font-weight: 800; text-underline-offset: 3px; }
+.safari-help input { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.install .spinner {
+  display: inline-block;
+  vertical-align: middle;
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: .55em;
+  border: 4px solid var(--yel);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: installing .8s linear infinite;
+}
+@keyframes installing { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .install .spinner { display: none; } }

@@ -5,8 +5,11 @@ import { homedir } from 'node:os';
 const chrome = () => { const root = homedir() + '/.cache/ms-playwright/', dir = readdirSync(root).filter((d) => d.startsWith('chromium_headless_shell')).sort().pop(); return `${root}${dir}/chrome-headless-shell-linux64/chrome-headless-shell`; };
 /** Sound is allowed from the start, except with `strict`, which behaves like a visitor's first visit. ENGINE=webkit is Safari's engine (see safari.sh). */
 export const launch = (strict = false) => process.env.ENGINE === 'webkit' ? webkit.launch() : chromium.launch({ args: [`--autoplay-policy=${strict ? 'document-user-activation-required' : 'no-user-gesture-required'}`], executablePath: chrome() });
+// Simulate an app launch for gameplay checks, including new tabs opened in the same context.
+export const asApp = c => c.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
 export async function phone(b, o = {}) {
   const c = await b.newContext({ viewport: { width: o.w ?? 390, height: o.h ?? 844 }, deviceScaleFactor: o.dpr ?? 2, hasTouch: true, isMobile: true, locale: o.lang ?? 'fr-FR', /* to listen in from a check */ bypassCSP: !!o.free });
+  if (!o.browser) await asApp(c);
   const p = await c.newPage(); p.errs = [];
   // Newcomers are shown the opening film: every check but its own skips it.
   if (!o.film) await p.addInitScript(() => new MutationObserver(() => document.querySelector('.cinema .skip')?.click()).observe(document, { childList: true, subtree: true }));
@@ -49,10 +52,10 @@ export const robot = (p) => p.evaluate(() => {
       // Thumb down: until the spikes are in, or until there is enough of a run-up.
       if ((k === 'back' && live && R.wait > 0.3) || (k === 'charge' && live && R.wait > 0.2 && G.stage.race.me.brake < D.combo[D.at].n * 1.35)) { R.pull = Math.min(1, (R.pull ?? 0) + dt / 0.12); send('pointermove', cx, R.y + R.pull * 110); return; }
       if (R.pull) { send('pointerup', cx, R.y + 110); down = false; R.pull = 0; return; }
-      if (k === 'turn' && D.asks && D.t > 0.25) { const a = now / 1000 * 11; send('pointermove', cx + Math.cos(a) * 42, R.y + Math.sin(a) * 42); return; }
+      if (k === 'turn' && D.asks && D.t > 0.25) { const a = now / 1000 * (D.beat.n > 4 ? 15 : 11); send('pointermove', cx + Math.cos(a) * 42, R.y + Math.sin(a) * 42); return; }
       if (k === 'freeze' && live && (R.wait > 0.4 || D.phase === 'act')) return;
-      if ((k === 'up' || k === 'upL' || k === 'upR') && D.asks && !R.flicked && R.wait > 0.25) { R.flick = (R.flick ?? 0) + dt; const f = Math.min(1, R.flick / 0.12); send('pointermove', cx + (k === 'up' ? 0 : k === 'upL' ? -95 : 95) * f, R.y - 110 * f); if (R.flick > 0.16) { R.flicked = true; R.flick = 0; up(); } return; }
-      if ((k === 'pop' || k === 'beat') && D.asks && D.t > 0.25) { const s = D.spots.find((x) => !x.hit); if (s && (k === 'beat' ? D.t >= s.at - 0.04 : now - (R.poked ?? 0) > 260)) { R.poked = now; const b = cv.getBoundingClientRect(); up(); send('pointerdown', b.left + s.u * b.width, b.top + s.v * b.height); send('pointerup', b.left + s.u * b.width, b.top + s.v * b.height); } return; }
+      if (k === 'up' && D.asks && !R.flicked && R.wait > 0.25) { R.flick = (R.flick ?? 0) + dt; const f = Math.min(1, R.flick / 0.12); send('pointermove', cx, R.y - 110 * f); if (R.flick > 0.16) { R.flicked = true; R.flick = 0; up(); } return; }
+      if ((k === 'pop' || k === 'beat') && D.asks && D.t > 0.25) { const s = D.spots.find((x) => !x.hit); if (s && (k === 'beat' ? D.t >= s.at + 0.12 : now - (R.poked ?? 0) > 260)) { R.poked = now; const b = cv.getBoundingClientRect(); up(); send('pointerdown', b.left + s.u * b.width, b.top + s.v * b.height); send('pointerup', b.left + s.u * b.width, b.top + s.v * b.height); } return; }
       if (k === 'mash') fast = 1.5; if (k === 'goL' || k === 'goR') push = k === 'goL' ? -1 : 1;
     }
     R.side = (R.side ?? 0) + Math.max(-420 * dt, Math.min(420 * dt, push * 95 - (R.side ?? 0)));

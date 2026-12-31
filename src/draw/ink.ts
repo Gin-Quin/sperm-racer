@@ -38,6 +38,7 @@ export class Pen {
   private n = 0;
   /** Thickens the ink of drawings that are going to be shrunk. */
   lk = 1;
+  offset = 1.3;
   constructor(public c: C2, public seed = 1, public boil = 0, public ink = INK, public jit = 0.7) {}
 
   private j(i: number, amp: number) { return (n2(this.seed * 131 + this.n * 37 + i, 7) - 0.5) * 2 * amp; }
@@ -68,7 +69,7 @@ export class Pen {
     return p;
   }
   paint(p: Path2D, o: Paint) {
-    const c = this.c, off = o.off ?? 1.3;
+    const c = this.c, off = o.off ?? this.offset;
     if (o.a !== undefined) { c.save(); c.globalAlpha *= o.a; }
     if (o.f || o.dots) {
       c.translate(off, off * 0.8);

@@ -1,6 +1,6 @@
 // Smoke test of the live site, through its buttons only: node scripts/prod.mjs [url]
 import { boot, enter, launch, phone, player, zoo } from './lib.mjs';
-const url = process.argv[2] ?? 'https://sperm-racer.loukoum.digital/', b = await launch(), t0 = Date.now(); let bad = 0;
+const url = process.argv[2] ?? 'https://sperm.run/', b = await launch(), t0 = Date.now(); let bad = 0;
 const ok = (c, m) => { if (!c) bad++; console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5) + 's', c ? 'ok  ' : 'FAIL', m); }, tap = (p, n, exact = false) => p.getByRole('button', { name: n, exact }).first().click({ timeout: 15000 });
 const story = async (name, n, fn) => { const P = await Promise.all(Array.from({ length: n }, () => phone(b))); try { await fn(...P); } catch (e) { ok(false, name + ': ' + e.message.split('\n')[0]); await Promise.all(P.map((p, i) => p.screenshot({ path: `shots/prod-fail-${name}${i}.png` }).catch(() => 0))); } const e = [...new Set(P.flatMap((p) => p.errs))]; ok(!e.length, name + ': no page errors ' + e.slice(0, 3).join(' | ')); await Promise.all(P.map((p) => p.context().close())); };
 await Promise.all([
@@ -29,7 +29,7 @@ await Promise.all([
   // A showcase is published, visited, then closed for good.
   story('showcase', 2, async (p, q) => {
     await p.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.copied = t; return Promise.resolve(); } } }); });
-    await boot(p, player({ name: 'Testeur 3', beasts: zoo().map((x) => ({ ...x, todo: [] })) }), url, false); await tap(p, 'Vitrine'); await p.locator('.case').nth(1).click(); await tap(p, 'Partager'); await tap(p, 'Envoyer un lien'); await p.waitForFunction(() => window.copied, null, { timeout: 15000 }); const link = await p.evaluate(() => window.copied); ok(link.startsWith(url + 'v/'), 'link made');
+    await boot(p, player({ name: 'Testeur 3', beasts: zoo().map((x) => ({ ...x, todo: [] })) }), url, false); await tap(p, 'Vitrine'); await p.locator('.case').nth(1).click(); await tap(p, 'Partager'); await tap(p, 'Envoyer un lien'); await p.waitForFunction(() => window.copied, null, { timeout: 15000 }); const link = await p.evaluate(() => window.copied); ok(link.startsWith((url === 'https://sperm-racer.loukoum.digital/' ? 'https://sperm.run/' : url) + 'v/'), 'link made');
     await q.goto(link); await q.getByRole('heading', { name: 'Monique du Placard' }).waitFor({ timeout: 15000 }); ok(await q.title() === 'Monique du Placard, niveau 50', 'a visitor sees the creature'); await q.waitForTimeout(700); await q.screenshot({ path: 'shots/prod-visit.png' });
     await tap(p, 'Fermer'); await tap(p, 'Partager'); await tap(p, 'Refermer'); await p.getByText('Vitrine refermée').waitFor({ timeout: 15000 }); ok((await p.request.get(url + 'api/shelf/' + link.split('/v/')[1].split('/')[0])).status() === 404, 'closed, the link is dead');
   }),

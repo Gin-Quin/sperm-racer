@@ -11,10 +11,11 @@ import { species, title } from '../beast/words';
 import { btn, h } from '../dom';
 import { habitat } from '../draw/habitat';
 import { INK, type C2 } from '../draw/ink';
-import { de, tr } from '../i18n';
+import { de, getLang, tr } from '../i18n';
 import { persist, save, type Beast } from '../store';
 
-const W = 1080, H = 1350, SITE = 'sperm-racer.loukoum.digital';
+const W = 1080, H = 1350, SITE = 'sperm.run';
+export const shareOrigin = () => location.hostname === 'sperm-racer.loukoum.digital' ? `https://${SITE}` : location.origin;
 const sheet = () => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; return [cv, cv.getContext('2d')!] as const; };
 function write(x: C2, t: string, y: number, z: number, fill: string, font = 'Shrikhand', wide = 960) { x.textAlign = 'center'; x.font = `${z}px ${font}`; const w = x.measureText(t).width; if (w > wide) { z *= wide / w; x.font = `${z}px ${font}`; } x.lineJoin = 'round'; x.lineWidth = z * 0.24; x.strokeStyle = INK; x.strokeText(t, W / 2, y); x.fillStyle = fill; x.fillText(t, W / 2, y); }
 function plaque(x: C2, y: number) { x.fillStyle = INK; x.beginPath(); x.roundRect(-30, y, W + 60, H, 60); x.fill(); x.fillStyle = '#fff3df'; x.beginPath(); x.roundRect(-30, y + 12, W + 60, H, 56); x.fill(); }
@@ -42,7 +43,7 @@ export function family(owner: string, list: Sitter[], form: Form = 'creature'): 
   for (let r = 0; r < rows; r++) all.slice(r * per, (r + 1) * per).forEach((b, k, row) => {
     x.save(); x.translate(W / 2 + (k - (row.length - 1) / 2) * cell - w / 2 + (r % 2 ? 12 : -12), line0 + r * hh * 0.68 - hh * 0.92); pose(x, b.body, b, form, w, hh, { pad: 6, floor: hh * 0.92 }, 1.3 + k, k % 3); x.restore();
   });
-  plaque(x, 1140); write(x, tr(`La famille ${de(owner)}`, `${owner}’s family`), 1244, 84, '#ffc93c'); const lv = all.reduce((a, b) => a + b.body.layers.length, 0); line(x, tr(`${n} créature${n > 1 ? 's' : ''}, ${lv} évolution${lv > 1 ? 's' : ''} · ${SITE}`, `${n} creature${n > 1 ? 's' : ''}, ${lv} evolution${lv > 1 ? 's' : ''} · ${SITE}`), 1310, 32, '#7a6a9a'); return cv;
+  plaque(x, 1140); write(x, tr(`La famille ${de(owner)}`, `${owner}’s family`), 1244, 84, '#ffc93c'); const lv = all.reduce((a, b) => a + b.body.layers.length, 0); line(x, tr(`${n} créature${n > 1 ? 's' : ''}, ${lv} évolution${lv > 1 ? 's' : ''} · ${SITE}`, `${n} creature${n === 1 ? '' : 's'}, ${lv} evolution${lv === 1 ? '' : 's'} · ${SITE}`), 1310, 32, '#7a6a9a'); return cv;
 }
 
 async function sendPicture(cv: HTMLCanvasElement, name: string, text: string) {
@@ -53,15 +54,15 @@ async function sendPicture(cv: HTMLCanvasElement, name: string, text: string) {
 }
 async function sendLink(url: string, text: string) {
   try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: 'Sperm Racer', text, url }); return; } await navigator.clipboard.writeText(url); toast(tr('Lien copié', 'Link copied')); }
-  catch (e) { if ((e as Error).name === 'AbortError') return; const box = dialog(h('h3', null, tr('Voici le lien', 'Here is the link')), h('input', { value: url, readOnly: true, onfocus: (e: Event) => (e.target as HTMLInputElement).select() }), btn('OK', () => box(), 'go')); }
+  catch (e) { if ((e as Error).name === 'AbortError') return; const box = dialog(h('h3', null, tr('Voici le lien', 'Here’s your link')), h('input', { value: url, readOnly: true, onfocus: (e: Event) => (e.target as HTMLInputElement).select() }), btn('OK', () => box(), 'go')); }
 }
 
 // ------------------------------------------------------------------ public showcase
 const exhibit = (b: Beast): Exhibit => ({ id: b.id, name: b.name, born: b.born, wins: b.wins, firsts: b.firsts, pack: b.pack, genes: b.genes, fast: b.fast, life: b.life });
-export const ownerName = () => save.name || tr('quelqu’un', 'somebody');
+export const ownerName = () => save.name || tr('quelqu’un', 'Someone');
 /** Sends the whole collection. Only ever called once the player has asked for a link. */
 export async function publish(): Promise<string> {
-  const put: ShelfPut = { key: save.key, name: save.name || tr('Quelqu’un', 'Somebody'), beasts: save.beasts.slice(0, MAX_EXHIBITS).map(exhibit) };
+  const put: ShelfPut = { key: save.key, name: save.name, beasts: save.beasts.slice(0, MAX_EXHIBITS).map(exhibit) };
   const send = () => fetch('/api/shelf', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(put) }); let r = await send();
   if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 2700)); r = await send(); } if (!r.ok) throw new Error(`shelf ${r.status}`);
   const { id } = (await r.json()) as { id: string }; if (save.shelf !== id) { save.shelf = id; persist(); } return id;
@@ -73,9 +74,9 @@ export async function withdraw() { clearTimeout(timer); const r = await fetch('/
 
 async function link(text: string, beast?: string) {
   clearTimeout(timer);
-  try { const id = await publish(); await sendLink(`${location.origin}/v/${id}${beast ? '/' + beast : ''}`, text); } catch { toast(tr('Le serveur ne répond pas. Réessaie dans un instant.', 'The server is not answering. Try again in a moment.')); }
+  try { const id = await publish(); await sendLink(`${shareOrigin()}/v/${id}${beast ? '/' + beast : ''}?lang=${getLang()}`, text); } catch { toast(tr('Le serveur ne répond pas. Réessaie dans un instant.', 'Can’t reach the server. Try again in a moment.')); }
 }
-const note = () => h('p', { class: 'sm dim' }, save.shelf ? tr('Ta vitrine est en ligne et se met à jour toute seule.', 'Your showcase is online and updates by itself.') : tr('Le lien montre ta vitrine à qui le reçoit. Tu peux la refermer quand tu veux.', 'The link shows your showcase to whoever gets it. You can close it whenever you like.'));
+const note = () => h('p', { class: 'sm dim' }, save.shelf ? tr('Ta vitrine est en ligne et se met à jour toute seule.', 'Your showcase is live and updates automatically.') : tr('Le lien montre ta vitrine à qui le reçoit. Tu peux la refermer quand tu veux.', 'Anyone with the link can see your showcase. You can stop sharing at any time.'));
 /** The picture shows the form that was on the screen. */
 export function shareBeast(b: Beast, form: Form = 'creature') {
   const n = b.pack.length / 8 - 1, text = tr(`Voici ${b.name}, niveau ${n}. Fais mieux !`, `Meet ${b.name}, level ${n}. Beat that!`);
@@ -83,6 +84,6 @@ export function shareBeast(b: Beast, form: Form = 'creature') {
 }
 export function shareShelf(again: () => void, form: Form) {
   const text = tr('Viens voir mes créatures !', 'Come and see my creatures!');
-  const shut = dialog(h('h2', null, tr('Partager la vitrine', 'Share the showcase')), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text).then(again); }, 'go'), btn(tr('Photo de famille', 'Family photo'), () => { shut(); void sendPicture(family(ownerName(), save.beasts, form), 'famille', text); }, 'teal'), note(),
-    save.shelf && btn(tr('Refermer la vitrine', 'Close the showcase'), () => { shut(); void withdraw().then(() => { toast(tr('Vitrine refermée : le lien ne mène plus nulle part', 'Showcase closed: the link leads nowhere now')); again(); }, () => toast(tr('Le serveur ne répond pas. Réessaie dans un instant.', 'The server is not answering. Try again in a moment.'))); }, 's'), btn(tr('Annuler', 'Cancel'), () => shut(), 's'));
+  const shut = dialog(h('h2', null, tr('Partager la vitrine', 'Share showcase')), btn(tr('Envoyer un lien', 'Send a link'), () => { shut(); void link(text).then(again); }, 'go'), btn(tr('Photo de famille', 'Family photo'), () => { shut(); void sendPicture(family(ownerName(), save.beasts, form), tr('famille', 'family'), text); }, 'teal'), note(),
+    save.shelf && btn(tr('Refermer la vitrine', 'Stop sharing'), () => { shut(); void withdraw().then(() => { toast(tr('Vitrine refermée : le lien ne mène plus nulle part', 'Sharing stopped. The link no longer works.')); again(); }, () => toast(tr('Le serveur ne répond pas. Réessaie dans un instant.', 'Can’t reach the server. Try again in a moment.'))); }, 's'), btn(tr('Annuler', 'Cancel'), () => shut(), 's'));
 }

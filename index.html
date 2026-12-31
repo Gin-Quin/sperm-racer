@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Sperm Racer</title>
-  <meta name="description" content="Frétille du pouce, monte sur le podium et fais évoluer ta créature, course après course, jusqu’à la plus absurde des espèces. En solo ou entre amis.">
+  <meta name="description" data-fr="Frétille du pouce, monte sur le podium et fais évoluer ta créature, course après course, jusqu’à la plus absurde des espèces. En solo ou entre amis." content="Wiggle your thumb, race for the podium and evolve your creature into something ridiculous. Play solo or with friends.">
   <meta name="theme-color" content="#20123f">
   <meta name="color-scheme" content="only light">
   <meta name="mobile-web-app-capable" content="yes">
@@ -12,12 +12,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Sperm Racer">
   <meta property="og:title" content="Sperm Racer">
-  <meta property="og:description" content="Gagne des courses, fais pousser des morceaux de créature absurdes, expose le résultat. En solo ou entre amis, sur téléphone.">
+  <meta property="og:description" data-fr="Gagne des courses, fais pousser des morceaux de créature absurdes, expose le résultat. En solo ou entre amis, sur téléphone." content="Win races, grow outrageous new body parts and show off your creature. Race solo or with friends on your phone.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://sperm-racer.loukoum.digital/og.jpg">
+  <meta property="og:image" content="https://sperm.run/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:url" content="https://sperm-racer.loukoum.digital/">
+  <meta property="og:url" content="https://sperm.run/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/racer-32.png" sizes="32x32" type="image/png">
@@ -25,8 +25,8 @@
 </head>
 <body>
   <div id="app"><canvas id="game" aria-label="Sperm Racer"></canvas><div id="ui"></div></div>
-  <div id="turn"><p>Tourne ton téléphone<br><small>Turn your phone upright</small></p></div>
-  <noscript>Ce jeu a besoin de JavaScript. / This game needs JavaScript.</noscript>
-  <script type="module" src="/src/main.ts"></script>
+  <div id="turn"><p>Turn your phone upright</p></div>
+  <noscript>This game needs JavaScript.</noscript>
+  <script type="module" src="/src/start.ts"></script>
 </body>
 </html>

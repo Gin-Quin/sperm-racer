@@ -6,9 +6,9 @@ import type { EggKind } from './world';
 import type { Input, Racer } from './race';
 
 /** What the thumb can be asked to do:
- *  `pop` tap the pimples, `beat` tap each ring as it closes, `back` thumb down until the spikes are in, `charge` thumb down, then let go to ram,
- *  `turn` draw circles, `freeze` do not wiggle, `up` `upL` `upR` flick up, up left, up right, `mash` wiggle flat out, `goL` `goR` slide to one side while wiggling. */
-export type MoveKind = 'pop' | 'beat' | 'back' | 'charge' | 'turn' | 'freeze' | 'up' | 'upL' | 'upR' | 'mash' | 'goL' | 'goR';
+ *  `pop` tap the pimples, `beat` tap numbered rings in order before they disappear, `back` thumb down until the spikes are in, `charge` thumb down, then let go to ram,
+ *  `turn` draw circles, `freeze` do not wiggle, `up` flick straight up, `mash` wiggle flat out, `goL` `goR` slide to one side while wiggling. */
+export type MoveKind = 'pop' | 'beat' | 'back' | 'charge' | 'turn' | 'freeze' | 'up' | 'mash' | 'goL' | 'goR';
 /** One move of a combo. `n`: how much of it (pimples, rings, turns, strokes; seconds for `back`, `freeze` and the shortest `charge`). `t`: seconds to answer, `w`: seconds of warning, both worked out from `n` if left out. */
 export type Step = MoveKind | readonly [MoveKind, number] | { m: MoveKind; n?: number; t?: number; w?: number };
 /** How the Egg fights as long as one of its three layers holds. */
@@ -19,7 +19,7 @@ export interface Layer {
 }
 export interface Fight { layers: [Layer, Layer, Layer]; /** What a combo is worth, 1 as usual. */ gain?: number; /** Seconds before the first combo. */ first?: number; /** What to shout for a move, instead of the usual words. */ words?: Partial<Record<MoveKind, Bi>> }
 
-/** A pimple to burst, or a ring to tap in time (`at`): where it sits on the screen, from 0 to 1, and when it was hit. */
+/** A pimple to burst, or a numbered ring (visible from `at`): where it sits on the screen, from 0 to 1, and when it was hit. */
 export interface Spot { u: number; v: number; hit: number; at?: number }
 export type Phase = 'calm' | 'warn' | 'act';
 /** What the fight needs from the race. `bite` digs by a share of the whole Egg. `in`: who is fighting (by default, whoever is digging). */
@@ -32,18 +32,20 @@ const OPEN = 1.7, SOFT = 1.6; export const STREAK = [1, 1.15, 1.3, 1.5];
 /** These Eggs take longer than the plain one, since a good part of the fight is not spent wiggling. */
 export const THICK = 1.5;
 const BLINK = 0.38, ASIDE = 0.34;
-/** Keep the same rhythm on every layer. The green ring lasts for the whole tap window. */
-export const BEAT_WINDOW = 0.35;
-const FIRST_BEAT = 1.15, BEAT_GAP = 0.8, TAIL = BEAT_WINDOW + 0.05;
+/** Numbered rings appear in quick succession, each with its own time to tap. */
+export const BEAT_LIFE = 1.5;
+const BEAT_GAP = 0.4;
+/** Longer spins demand a faster pace, with time to start tracing the first circle. */
+const spinTime = (n: number) => 1.15 + 0.62 * Math.min(n, 4) + 0.46 * Math.max(0, n - 4);
 /** How far back racers stand while the spikes are out, and while the lid is on. */
 export const AWAY = 2, LID = 1.1;
 
 /** Usual amount, warning and time to answer, and the shortest warning in the middle of a combo. */
 const USUAL: Record<MoveKind, { n: number; w: number; min: number; t(n: number): number }> = {
-  pop: { n: 2, w: 0.5, min: 0.22, t: (n) => 0.7 + 0.55 * n }, beat: { n: 3, w: 1, min: 0.8, t: (n) => FIRST_BEAT + BEAT_GAP * (n - 1) + TAIL },
+  pop: { n: 2, w: 0.5, min: 0.22, t: (n) => 0.7 + 0.55 * n }, beat: { n: 3, w: 1, min: 0.8, t: (n) => BEAT_GAP * (n - 1) + BEAT_LIFE },
   back: { n: 0.6, w: 0.95, min: 0.62, t: (n) => n }, charge: { n: 0.5, w: 0.45, min: 0.3, t: () => 2.3 },
-  turn: { n: 1.5, w: 0.45, min: 0.28, t: (n) => 1.3 + 0.95 * n }, freeze: { n: 1.1, w: 0.8, min: 0.5, t: (n) => n },
-  up: { n: 1, w: 0.4, min: 0.24, t: () => 1 }, upL: { n: 1, w: 0.4, min: 0.24, t: () => 1 }, upR: { n: 1, w: 0.4, min: 0.24, t: () => 1 },
+  turn: { n: 2, w: 0.85, min: 0.6, t: spinTime }, freeze: { n: 1.1, w: 0.8, min: 0.5, t: (n) => n },
+  up: { n: 1, w: 0.4, min: 0.24, t: () => 1 },
   mash: { n: 8, w: 0.35, min: 0.22, t: (n) => 0.45 + n / 6.2 }, goL: { n: 1, w: 0.4, min: 0.28, t: () => 0.95 }, goR: { n: 1, w: 0.4, min: 0.28, t: () => 0.95 },
 };
 const one = (calm: [number, number], s: (q: number) => Step): Fight => ({ layers: [0, 1, 2].map((q) => ({ calm: [calm[0] - 0.25 * q, calm[1] - 0.25 * q], combos: [[s(q)]] })) as unknown as Fight['layers'], first: 2.6 });
@@ -67,14 +69,18 @@ export class Duel {
   /** Combos in a row without a slip. */ streak = 0;
   spots: Spot[] = []; /** The lid: how far it has been turned, and what it takes, in radians. */ turned = 0; need = 1; /** Strokes given so far in a `mash`. */ count = 0;
   /** Where the player has slid to, from -1 to 1: right now, and evened out. */ side = 0; lean = 0; /** How hard the last ram was, from 0 to 1. */ power = 0;
+  /** A level with a marked danger zone can judge the head's position at impact. */
+  dodged = (move: 'goL' | 'goR') => move === 'goL' ? this.lean < -ASIDE : this.lean > ASIDE;
   /** How the player answered the last attack, and how long ago. */
   result: '' | 'won' | 'lost' = ''; since = 9; /** Which move that was. */ was: MoveKind | null = null;
-  readonly plan: Fight | null; /** One of the usual habits, one move at a time, as opposed to the fight of a level. */ readonly old: boolean; private done = true; private seq = 0; private last = -1; private early = 0;
+  readonly plan: Fight | null; /** One of the usual habits, one move at a time, as opposed to the fight of a level. */ readonly old: boolean; private done = true; private seq = 0; private last = -1;
   constructor(readonly kind: EggKind, private h: Host, fight?: Fight) { this.plan = fight ?? (kind === 'plain' ? null : HABITS[kind]); this.old = !fight; }
 
   /** The move being announced or asked for. */
   get beat(): Beat | null { return this.phase === 'calm' ? null : this.combo[this.at] ?? null; }
   get move(): MoveKind | null { return this.beat?.m ?? null; }
+  /** Allow for rounding in touch coordinates when a circle closes. */
+  get turnsLeft() { return Math.max(0, Math.ceil((this.need - Math.abs(this.turned) - 0.001) / (2 * Math.PI))); }
   private inside(r: Racer) { return r.fin === null && (this.h.in ? this.h.in(r) : r.dig > 0); }
   /** Is the player in the fight? */
   get on() { return !!this.plan && this.inside(this.h.me); }
@@ -93,11 +99,11 @@ export class Duel {
     const b = this.combo[this.at];
     if (this.asks) { // the spikes catch whoever is not backing away, or comes back too soon; a ring that closes on nobody is a ring missed
       if (b.m === 'back' && this.t > 0.1 && me.brake <= 0) return this.fail(me);
-      if (b.m === 'beat' && this.spots.some((s) => !s.hit && this.t > s.at! + BEAT_WINDOW)) return this.fail(me);
+      if (b.m === 'beat' && this.spots.some((s) => !s.hit && this.t >= s.at! + BEAT_LIFE)) return this.fail(me);
     }
     if (this.t < this.len) return;
     if (this.asks) {
-      const ok = b.m === 'back' || b.m === 'freeze' || (b.m === 'goL' && this.lean < -ASIDE) || (b.m === 'goR' && this.lean > ASIDE);
+      const ok = b.m === 'back' || b.m === 'freeze' || ((b.m === 'goL' || b.m === 'goR') && this.dodged(b.m));
       if (ok) return this.pass(me); if (this.old && b.m === 'turn') { this.h.ev('bossoff', me, 0, b.m); this.done = true; return this.rest(); }
       return this.fail(me);
     }
@@ -109,15 +115,12 @@ export class Duel {
     const l = this.layer.combos; let i = this.seq++; if (i >= l.length) { i = Math.floor(Math.random() * l.length); if (i === this.last && l.length > 1) i = (i + 1) % l.length; } this.last = i;
     const pace = this.layer.pace ?? 1; this.combo = l[i].map((s, k) => beatOf(s, pace, k === 0)); this.at = -1; this.result = ''; this.next();
   }
-  private next() { this.at++; const b = this.combo[this.at]; this.spots = []; this.count = this.early = 0; this.done = false; this.go('warn', b.w); this.h.ev('bosswarn', this.h.me, this.at, b.m); }
+  private next() { this.at++; const b = this.combo[this.at]; this.spots = []; this.count = 0; this.done = false; this.go('warn', b.w); this.h.ev('bosswarn', this.h.me, this.at, b.m); }
 
   private attack() {
     const b = this.combo[this.at], q = this.heat; this.n++; this.done = false; this.go('act', b.t * (b.m === 'freeze' ? this.rr(0.86, 1.14) : 1));
     if (b.m === 'pop' || b.m === 'beat') this.scatter(b.n);
-    if (b.m === 'beat') {
-      const gap = (b.t - FIRST_BEAT - TAIL) / Math.max(1, b.n - 1);
-      this.spots.forEach((s, i) => { s.at = FIRST_BEAT + i * gap; });
-    }
+    if (b.m === 'beat') this.spots.forEach((s, i) => { s.at = i * BEAT_GAP; });
     if (b.m === 'turn') { this.turned = 0; this.need = Math.PI * 2 * b.n; }
     this.h.ev('bossact', this.h.me, this.at, b.m); if (this.at) return;
     // Rivals answer the whole combo in one go: the better ones are rarely caught, and quicker to finish.
@@ -126,12 +129,17 @@ export class Duel {
       const s = r.ai.skill; r.pass = Math.random() < 0.42 + 0.45 * s; r.trial = !this.old ? all * (r.pass ? 1.02 - 0.3 * s : this.rr(0.2, 0.7)) : b.m === 'pop' ? (r.pass ? (2 + q) * (0.62 - 0.28 * s) + 0.3 : this.len) : b.m === 'turn' ? (2 + q) * (1 - 0.35 * s) + 0.4 : r.pass ? this.len + 0.2 + 0.3 * (1 - s) : this.rr(0.12, 0.5);
     }
   }
-  /** Shuffle the four corners below the face, keeping even the last target within reach. */
+  /** Keep long series in two rows below the face. Only reuse a cell once its ring has expired. */
   private scatter(n: number) {
-    const rows = Math.max(2, Math.ceil(n / 2)), cells = Array.from({ length: 2 * rows }, (_, i) => i); this.spots = [];
+    const wide = this.move === 'beat' && n > 4, cols = wide ? 3 : 2, rows = wide ? 2 : Math.max(2, Math.ceil(n / 2));
+    const cells = Array.from({ length: cols * rows }, (_, i) => i), recent: number[] = [];
+    this.spots = [];
     for (let i = 0; i < n; i++) {
+      if (wide && recent.length >= Math.ceil(BEAT_LIFE / BEAT_GAP)) cells.push(recent.shift()!);
       const [cell] = cells.splice(Math.floor(Math.random() * cells.length), 1);
-      const u = (cell % 2 ? 0.75 : 0.25) + this.rr(-0.04, 0.04), v = 0.63 + 0.22 * Math.floor(cell / 2) / (rows - 1) + this.rr(-0.015, 0.015);
+      if (wide) recent.push(cell);
+      const u = wide ? (cell % cols + 0.5) / cols + this.rr(-0.01, 0.01) : (cell % 2 ? 0.75 : 0.25) + this.rr(-0.04, 0.04);
+      const v = 0.61 + 0.18 * Math.floor(cell / cols) / (rows - 1) + this.rr(-0.01, 0.01);
       this.spots.push({ u, v, hit: 0 });
     }
   }
@@ -139,24 +147,24 @@ export class Duel {
   /** What the player's thumb is up to, besides wiggling. */
   answer(r: Racer, dt: number, inp: Input) {
     if (!this.plan) return; const b = this.beat, m = b?.m, aside = m === 'goL' || m === 'goR';
-    this.side = clamp(this.side + inp.dx / 95, -1.3, 1.3); if (!aside) this.side *= Math.exp(-1.8 * dt); this.lean += (this.side - this.lean) * (1 - Math.exp(-7 * dt));
+    this.side = clamp(this.side + inp.dx / 95, -1.3, 1.3); if (!aside) this.side *= Math.exp(-1.8 * dt); this.lean += (this.side - this.lean) * (1 - Math.exp(-9 * dt));
     if ((m === 'back' || m === 'charge' || (this.old && this.kind === 'urchin')) && inp.still > 0.22 && r.stun <= 0) { if (r.brake === 0) this.h.ev('reverse', r); r.brake += dt; r.spin = 0.22; }
     else if (r.brake > 0) { const held = r.brake; r.brake = 0; this.h.ev('relaunch', r, Math.min(1, held / 0.6)); if (m === 'charge' && this.asks && held >= b!.n) { this.power = Math.min(1, held / (b!.n * 2)); return this.pass(r); } }
     if (!b || !this.on) return;
-    if (m === 'up' || m === 'upL' || m === 'upR') { // a flick may come a touch early: it was seen coming
-      if (!inp.moves.length || this.done || (this.phase === 'warn' && this.t < 0.1)) return; const a = inp.aim ?? 0, ok = m === 'up' ? Math.abs(a) < 0.62 : m === 'upL' ? a < -0.2 : a > 0.2;
+    if (m === 'up') { // a flick may come a touch early: it was seen coming
+      if (!inp.moves.length || this.done || (this.phase === 'warn' && this.t < 0.1)) return; const ok = Math.abs(inp.aim ?? 0) < 0.62;
       if (ok) { if (this.phase === 'warn') this.attack(); this.pass(r); } else if (this.asks) this.fail(r); return;
     }
     if (!this.asks) return;
-    if (m === 'pop') for (const p of inp.pokes ?? []) {
-      const i = p < 0 ? this.spots.findIndex((s) => !s.hit) : p, s = this.spots[i]; if (!s || s.hit) continue; s.hit = this.t; this.h.ev('bosspop', r, i); this.h.bite(r, POP);
-      if (this.on && this.spots.every((x) => x.hit)) return this.pass(r);
+    if (m === 'pop' || m === 'beat') for (const p of inp.pokes ?? []) {
+      const first = this.spots.findIndex((s) => !s.hit), i = p < 0 ? first : p, s = this.spots[i];
+      if (!s || s.hit || (m === 'beat' && (i !== first || this.t < s.at!))) continue;
+      // Zero means untouched, even on the first frame of the move.
+      s.hit = this.t || Number.EPSILON; this.h.ev('bosspop', r, i); this.h.bite(r, POP);
+      if (!this.on) return;
+      if (this.spots.every((x) => x.hit)) return this.pass(r);
     }
-    if (m === 'beat') for (const p of inp.pokes ?? []) {
-      const i = p < 0 ? this.spots.findIndex((s) => !s.hit) : p, s = this.spots[i]; if (!s || s.hit) continue; if (Math.abs(this.t - s.at!) > BEAT_WINDOW) { if (++this.early > b.n) return this.fail(r); continue; }
-      s.hit = this.t; this.h.ev('bosspop', r, i); this.h.bite(r, POP); if (this.on && this.spots.every((x) => x.hit)) return this.pass(r);
-    }
-    if (m === 'turn') { this.turned += inp.turn ?? 0; if (Math.abs(this.turned) >= this.need) this.pass(r); }
+    if (m === 'turn') { this.turned += inp.turn ?? 0; if (!this.turnsLeft) this.pass(r); }
   }
   /** A stroke of the player. Under the gaze of the Egg, it is one too many. */
   moved(r: Racer) {
@@ -172,7 +180,7 @@ export class Duel {
   /** How much a blow of the head is worth right now. */
   worth(r: Racer): number {
     if (!this.plan) return 1; if (r.stun > 0) return 0.25; if (r.brake > 0) return 0; if (r.open > 0) return SOFT; if (r !== this.h.me || !this.asks) return 1;
-    switch (this.move) { case 'turn': return 0.12; case 'pop': case 'beat': case 'charge': case 'up': case 'upL': case 'upR': return 0.5; case 'mash': return 1.3; default: return 1; }
+    switch (this.move) { case 'turn': return 0.12; case 'pop': case 'beat': case 'charge': case 'up': return 0.5; case 'mash': return 1.3; default: return 1; }
   }
   /** Where a racer is pushed to, away from the shell. */
   push(r: Racer): number {

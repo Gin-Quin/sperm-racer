@@ -217,14 +217,14 @@ function lay(t: Tale) {
 
 const nap = (w = 1.35): Step => ({ m: 'mash', n: NAP, t: 2, w }), sun = (n = 1.15, w = 1.35): Step => ({ m: 'freeze', n, w }), eclipse: Step = { m: 'mash', n: ECLIPSE, t: 3.9, w: 1.5 };
 export const orbit: Chapter = {
-  name: ['L’Orbite des Objets Perdus', 'The Lost Property Orbit'], line: ['Ce qui monte redescend ailleurs.', 'What goes up comes down elsewhere.'], news: ['whirl', 'rotor', 'cannon'],
-  theme: 4, len: 83400, diff: 0.33, egg: 'guard', shell: 1.58,
+  name: ['L’Orbite des Objets Perdus', 'Lost and Found in Orbit'], line: ['Ce qui monte redescend ailleurs.', 'What goes up comes down elsewhere.'], news: ['whirl', 'rotor', 'cannon'],
+  theme: 4, tune: 'orbit', len: 83400, diff: 0.33, egg: 'guard', shell: 1.58,
   host: { n: ['Sa Majesté le Soleil', 'His Majesty the Sun'] },
-  how: ['Bouge tant qu’il compte. Plus un geste quand il regarde.', 'Move while it counts. Not a twitch when it looks.'],
+  how: ['Bouge tant qu’il compte. Plus un geste quand il regarde.', 'Move while the Sun counts. Freeze when it looks your way!'],
   fight: { first: 1.7, gain: 0.6, layers: [
-    { calm: [1.7, 2.2], combos: [['goL', 'goR', sun()], [['turn', 1.6], 'goL', sun()], ['goR', nap(), sun(1)]] },
-    { calm: [1.5, 1.9], combos: [[nap(), 'goL', 'goR'], [['turn', 1.6], 'goL', 'goR', sun(1.2)], ['goR', 'goL', sun(0.9), nap()], [sun(0.9), nap(), 'goL', ['turn', 1.4]]] },
-    { calm: [1.3, 1.7], pace: 0.92, combos: [[eclipse, sun(1), 'goR'], ['goL', 'goR', 'goL', sun(1.1)], [['turn', 1.5], 'goR', nap(), sun(1)], [eclipse, 'goR', sun(1), ['turn', 1.3]]] },
+    { calm: [1.7, 2.2], combos: [['goL', 'goR', sun()], [['turn', 2], 'goL', sun()], ['goR', nap(), sun(1)]] },
+    { calm: [1.5, 1.9], combos: [[nap(), 'goL', 'goR'], [['turn', 3], 'goL', 'goR', sun(1.2)], ['goR', 'goL', sun(0.9), nap()], [sun(0.9), nap(), 'goL', ['turn', 3]]] },
+    { calm: [1.3, 1.7], pace: 0.92, combos: [[eclipse, sun(1), 'goR'], ['goL', 'goR', 'goL', sun(1.1)], [['turn', 4], 'goR', nap(), sun(1)], [eclipse, 'goR', sun(1), ['turn', 4]]] },
   ], words: { turn: ['EN ORBITE !', 'INTO ORBIT!'] } },
   foes: { n: 9, hard: 0.35, gap: [-1200, 1900], wrist: [10.8, 15], tie: 1, pace: 0 },
   poster: 'whirl', toys: WILD, lay, act: (race) => new Orbit(race), where: (l, k) => { const e = k === 'cannon' && l.ents.find((q) => q.k === 'cannon'); return e ? [e.x, e.y] : null; },

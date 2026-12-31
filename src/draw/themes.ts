@@ -1,12 +1,13 @@
 // Scenery of the twelve places and of the five circuits: far silhouettes, locals living in the walls, litter on the floor, shape of the banks.
 import { n2 } from '../../shared/rng';
+import { tr, type Bi } from '../i18n';
 import { DISPLAY, INK, type Pen, type P } from './ink';
 
 const TAU = Math.PI * 2;
 const flat = (f: string) => ({ f, s: false as const });
 type Flat = (p: Pen, a: string, d: string) => void;
 type Local = (p: Pen) => void;
-export interface Scenery { /** Far silhouettes, no ink, so that they stay behind the action. */ deco: Flat[]; /** Small things scattered on the floor. */ litter: Flat[]; locals: Local[]; /** Relief of the banks, in units. */ wave: (q: number) => number }
+export interface Scenery { /** Far silhouettes, no ink, so that they stay behind the action. */ deco: Flat[]; /** Small things scattered on the floor. */ litter: Flat[]; locals: Local[]; /** Relief of the banks, in units. */ wave: (q: number) => number; /** What the locals shout, instead of the usual cheers. */ cheers?: Bi[]; /** The locals watch without a word. */ hush?: boolean }
 
 export function eyesOn(p: Pen, x: number, y: number, d: number, r = 4, look = 0) { for (const s of [-1, 1]) { p.blob(x + s * d, y, r, r * 1.1, { f: '#fff', lw: Math.max(1.2, r * 0.45) }); p.dot(x + s * d + look * r * 0.4, y, r * 0.45); } }
 const smile = (p: Pen, x: number, y: number, w: number, lw = 2.2) => p.line([[x - w, y], [x, y + w * 0.55], [x + w, y]], lw);
@@ -299,7 +300,7 @@ export const SCENERY: Scenery[] = [
       // A hormone with a letter to deliver
       (p) => { p.blob(0, 0, 18, 19, { f: '#4fc9b0', lw: 2.6 }); p.shape([[-17, -8], [-13, -21], [13, -21], [17, -8], [0, -12]], { f: '#ffc93c', lw: 2.4 }); eyesOn(p, 0, -2, 6.4, 4); p.poly([[-15, 8], [15, 8], [15, 27], [-15, 27]], { f: '#fff6e6', lw: 2.4 }); p.line([[-14, 9], [0, 19], [14, 9]], 2.2); p.dot(0, 20, 3.4, '#ff5d6c'); },
       // Somebody who gave up swimming, and now hitches
-      (p) => { p.line([[4, 16], [14, 24], [6, 32]], 3); p.blob(4, 4, 14, 16, { f: '#fff6e6', lw: 2.6 }); eyesOn(p, 4, 0, 5.4, 3.6); p.line([[0, 9], [8, 9]], 2.2); p.line([[-14, 28], [-16, -4]], 3); p.poly([[-34, -28], [4, -31], [4, -13], [-34, -10]], { f: '#ffe45c', lw: 2.4 }); p.c.fillStyle = INK; p.c.font = `11px ${DISPLAY}`; p.c.textAlign = 'center'; p.c.fillText('OVULE', -15, -16); },
+      (p) => { p.line([[4, 16], [14, 24], [6, 32]], 3); p.blob(4, 4, 14, 16, { f: '#fff6e6', lw: 2.6 }); eyesOn(p, 4, 0, 5.4, 3.6); p.line([[0, 9], [8, 9]], 2.2); p.line([[-14, 28], [-16, -4]], 3); p.poly([[-34, -28], [4, -31], [4, -13], [-34, -10]], { f: '#ffe45c', lw: 2.4 }); p.c.fillStyle = INK; p.c.font = `11px ${DISPLAY}`; p.c.textAlign = 'center'; p.c.fillText(tr('OVULE', 'EGG'), -15, -16); },
     ],
   },
   { // 14 — Josiane’s place: a blood vessel at night
@@ -378,7 +379,7 @@ export const SCENERY: Scenery[] = [
       }
     }),
   },
-  { // 16 — cloning lab
+  { // 16 — the incubator
     wave: (q) => 4 + 8 * Math.pow(Math.cos(q / 40), 6),
     deco: [
       (p, a, d) => { // Two incubation tanks on the same feed
@@ -492,6 +493,25 @@ export const SCENERY: Scenery[] = [
       (p) => { for (const s of [-1, 1]) p.shape([[s * 4, -10], [s * 5, -36], [s * 13, -37], [s * 14, -9]], { f: '#e9e2ff', lw: 2.6 }); p.blob(0, 6, 18, 20, { f: '#e9e2ff', lw: 2.6 }); p.line([[-11, -1], [-5, 0]], 2.6); p.line([[4, 0], [10, -1]], 2.6); p.line([[-5, 9], [0, 7], [5, 9]], 2.4); p.limb([[16, 12], [25, 8], [27, -2]], 6, '#e9e2ff', 2.2); p.blob(28, -7, 9, 9, { f: '#ffe45c', lw: 2.4 }); p.line([[28, -12], [28, -7], [32, -6]], 2); }, // the rabbit somebody was meant to meet, and a watch
       (p) => { p.blob(0, 4, 17, 25, { f: '#7fd06a', lw: 2.6 }); for (const s of [-1, 1]) p.limb([[s * 15, 8], [s * 27, 4], [s * 28, -10]], 9, '#7fd06a', 2.4); for (const [x, y] of [[-10, -12], [9, -14], [-11, 17], [11, 18], [0, -19]]) p.line([[x - 3, y - 3], [x + 3, y + 3]], 2); eyesOn(p, 0, -3, 6.5, 4.6); smile(p, 0, 8, 6); p.blob(0, -25, 7, 5, { f: '#ffb52e', lw: 2 }); }, // free hugs, no takers
       (p) => { p.blob(-4, 8, 17, 18, { f: '#8fd6ff', lw: 2.6 }); eyesOn(p, -3, 2, 6, 4.2); p.blob(-3, 13, 3.4, 4, { f: '#2c1763', lw: 1.6 }); p.line([[19, 30], [20, -4]], 3); for (const [i, on] of [1, 1, 0, 1, 0, 1].entries()) if (on) { const q = (i / 6) * 6.283; p.blob(20 + Math.cos(q) * 9, -10 + Math.sin(q) * 9, 6, 4, { f: '#fff', lw: 1.8, rot: q }); } p.blob(20, -10, 5, 5, { f: '#ffc93c', lw: 1.8 }); p.blob(6, 32, 6, 3.6, { f: '#fff', lw: 1.6 }); }, // a little, a lot, madly…
+    ],
+  },
+  { // 20 — the nursery, level 1 of the story: rows of cradle cells, thin vessels, and those who look after the newborns
+    wave: (q) => 25 * Math.pow(1 - Math.abs(Math.sin(q / 68)), 1.5),
+    cheers: [['Bonne route !', 'Safe trip!'], ['Allez !', 'Go go go!'], ['Bravo !', 'Bravo!'], ['Plus vite !', 'Faster!'], ['Courage !', 'You can do it!'], ['On est avec toi !', 'We are with you!']],
+    deco: [
+      (p, a, d) => { p.blob(0, 0, 58, 53, { ...flat(a), n: 14, w: 0.02 }); p.blob(6, 9, 27, 23, flat(d)); p.blob(-26, -23, 12, 8, { ...flat(d), rot: -0.6 }); }, // a cradle cell
+      (p, a, d) => { for (const [x, y, r] of [[-30, 26, 32], [31, 20, 28], [0, -28, 34]]) { p.blob(x, y, r, r * 0.95, flat(a)); p.blob(x + 3, y + 4, r * 0.42, r * 0.38, flat(d)); } },
+      (p, a, d) => { p.line([[-30, 98], [22, 62], [26, 24], [-22, -8], [-24, -46], [24, -96]], 11, a); for (const [x, y, r] of [[-12, 42, 23], [14, -28, 25], [-26, 78, 9], [34, -66, 10]]) { p.blob(x, y, r, r * 0.95, flat(d)); p.blob(x + 1, y + 2, r * 0.45, r * 0.4, flat(a)); } }, // a thin vessel, and cells asleep in its bends
+      (p, a, d) => { p.line([[-84, -58], [-36, -74], [28, -56], [84, -72]], 7, a); for (const [x, y, r] of [[-48, 4, 21], [2, 34, 25], [50, -6, 19]]) { p.line([[x, -64], [x + 2, y - r]], 4, a); p.blob(x, y, r, r, flat(d)); p.blob(x, y, r * 0.5, r * 0.46, flat(a)); } }, // hung in a row, rocking
+    ],
+    litter: [
+      (p, a, d) => { for (const [x, y, r] of [[-12, 10, 9], [10, -6, 12], [14, 18, 5]]) { p.blob(x, y, r, r, flat(a)); p.blob(x - r * 0.3, y - r * 0.3, r * 0.34, r * 0.28, flat(d)); } },
+      (p, a, d) => { p.line([[-20, 4], [0, -9], [20, 4]], 6, a); p.line([[-13, 17], [0, 8], [13, 17]], 5, d); },
+    ],
+    locals: [
+      (p) => { for (const s of [-1, 1]) p.limb([[s * 14, 8], [s * 23, 2], [s * 25, -11]], 5, '#ffe3ee', 2.2); p.blob(0, 6, 19, 19, { f: '#ffe3ee', lw: 2.6, n: 14, w: 0.02 }); p.shape([[-16, -4], [-14, -17], [0, -23], [14, -17], [16, -4], [0, -9]], { f: '#fffaf0', lw: 2.4 }); eyesOn(p, 0, 4, 6, 3.8); smile(p, 0, 12, 5); }, // one of the nurses
+      (p) => { p.blob(0, 6, 21, 19, { f: '#fff0c4', lw: 2.6, n: 14, w: 0.02 }); p.blob(2, 4, 11, 10, { f: '#fff9ef', lw: 2.2 }); p.line([[-4, 3], [-1, 5], [2, 3]], 1.9); p.line([[5, 3], [8, 5], [10, 3]], 1.9); p.line([[-7, 11], [-3, 18], [6, 18], [13, 13]], 2.4); }, // asleep in a cradle
+      (p) => { p.blob(-9, 9, 13, 14, { f: '#dcc8ff', lw: 2.6 }); p.blob(12, 12, 11, 12, { f: '#ffc79a', lw: 2.6 }); eyesOn(p, -9, 6, 4.6, 3.2); eyesOn(p, 12, 9, 4.4, 3.1); smile(p, -9, 13, 4, 2); smile(p, 12, 16, 3.6, 2); },
     ],
   },
 ];

@@ -3,21 +3,19 @@ import * as audio from '../../audio';
 import type { Art } from '../../draw/acts';
 import { LIFT, soar } from '../../draw/circuit';
 import { BODY, DISPLAY, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
-import type { Board } from '../../draw/siege';
-import { spermSprite } from '../../draw/swimmer';
 import { eyesOn } from '../../draw/themes';
 import { highest, lowest, put, X, Y, type View } from '../../draw/things';
 import { getLang, tr } from '../../i18n';
 import { at, type Ent, type Level, type Zone } from '../../level';
-import type { Race, Racer } from '../../race';
+import type { Race } from '../../race';
 import { ALMOND, BUFFET, CARD, CLOTH, CREAM, DECK, FINE, FLAN, LAST, LOFT, STRAW, TABLE, treatX, type Snack } from '../l03';
 
 const CARAMEL = '#c4742a', CUSTARD = '#ffdc85', MILK = '#fff9ec', PINK = '#ffb3d0', MINT = '#a8ecd0', SKYB = '#a9dcff', LEMON = '#ffe98f', LILAC = '#d9c2ff', GOLD = '#ffc93c';
 const PASTEL = [PINK, MINT, SKYB, LEMON, LILAC];
 const snack = (race: Race) => race.act as Snack;
-/** The Egg on its spring, what the picture remembers, and the tally of the moment. */
-let owner: Race | null = null, egg = { y: 0, v: 0, t: 0, down: -9, flat: -9, tickle: 0 }, count = { n: 0, t: -9, fine: false }, seen = -1, bump = -9;
-const fresh = (race: Race) => { if (owner === race) return; owner = race; egg = { y: 0, v: 0, t: race.t, down: -9, flat: -9, tickle: 0 }; count = { n: 0, t: -9, fine: false }; seen = -1; bump = -9; };
+/** The Egg on its spring and the tally of the moment. */
+let owner: Race | null = null, egg = { y: 0, v: 0, t: 0, down: -9, flat: -9, tickle: 0 }, count = { n: 0, t: -9, fine: false }, bump = -9;
+const fresh = (race: Race) => { if (owner === race) return; owner = race; egg = { y: 0, v: 0, t: race.t, down: -9, flat: -9, tickle: 0 }; count = { n: 0, t: -9, fine: false }; bump = -9; };
 /** Jelly after a shock: from 1 down to nothing, back and forth. */
 const jelly = (q: number, slow = 1) => (q < 0 || q > 2.4 * slow ? 0 : Math.exp((-q * 3.4) / slow) * Math.cos((q * 17) / slow));
 
@@ -39,7 +37,7 @@ function beads(c: C2, v: View, L: Level, y0: number, y1: number, r: number, f: s
 function invitation(p: Pen, c: C2) {
   p.poly([[-205, -330], [205, -330], [205, 330], [-205, 330]], { f: MILK, lw: 7 }); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { p.blob(-180 + i * 45, s * 318, 20, 16, { f: i % 2 ? PINK : MINT, lw: 3.4 }); }
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; const say = (s: string, y: number, z: number, f = DISPLAY) => { c.font = `${f === BODY ? '700 ' : ''}${z}px ${f}`; c.fillText(s, 0, y, 370); };
-  say(tr('GRAND GOÛTER', 'BIG BIRTHDAY TEA'), -236, 46);
+  say(tr('GRAND GOÛTER', 'BIRTHDAY PARTY'), -236, 46);
   p.shape([[-92, 20], [92, 20], [74, 104], [-74, 104]], { f: SKYB, lw: 6 }); p.shape([[-92, 24], [-96, -56], [-40, -104], [6, -76], [10, 22]], { f: '#7cc4f5', lw: 6 }); p.line([[-96, 128], [-40, 112], [40, 112], [96, 128]], 8); for (let i = 0; i < 5; i++) p.blob(-66 + i * 33, 24, 18, 12, { f: '#fff', lw: 3.4 });
   c.font = `64px ${DISPLAY}`; c.fillStyle = MILK; c.strokeStyle = INK; c.lineWidth = 9; c.lineJoin = 'round'; c.strokeText('?', 0, 68); c.fillText('?', 0, 68); c.fillStyle = INK;
   say(tr('Prévue dans', 'Due in'), 178, 30, BODY); say(tr('NEUF MOIS', 'NINE MONTHS'), 224, 50);
@@ -203,16 +201,6 @@ function glove(c: C2, v: View, race: Race): boolean {
   const hx = cx + s * (215 - 70 * f), hy = L.len + 250 - 285 * f + (1 - up) * 420 + (live && d.phase === 'act' ? Math.sin(v.t * 26) * 8 : 0);
   put(c, v, hx, hy, 1.35 + 0.35 * f, -s * (0.5 - 0.5 * f), () => sprite(c, 'l03spoon', 180, 560, v.boil, (p) => { p.limb([[0, -262], [0, 60]], 24, '#d5dcea', 6); p.shape([[-40, 60], [0, 40], [40, 60], [68, 128], [56, 208], [0, 246], [-56, 208], [-68, 128]], { f: '#eef3fb', lw: 7 }); p.shape([[-38, 100], [0, 84], [38, 100], [46, 150], [0, 214], [-46, 150]], { f: '#c3cde0', s: false }); p.shape([[-40, 128], [-20, 92], [16, 88], [42, 122], [36, 172], [0, 196], [-36, 172]], { f: CUSTARD, lw: 5 }); p.shape([[-26, 124], [0, 102], [28, 122], [16, 140], [0, 132], [-14, 144]], { f: CARAMEL, lw: 4 }); })); return true;
 }
-/** The souvenir: everybody around the Egg. */
-function souvenir(b: Board, race: Race) {
-  const age = race.me.fin === null ? -1 : race.t - race.me.fin - 0.9; if (age < 0) return; const { c, k, W, H } = b, q = Math.min(1, age * 2.6), z = k * (1.12 + (1 - q) * (1 - q) * 1.1), pals = [race.me, ...race.order.filter((r) => r !== race.me)].slice(0, 5); if (seen < 1) { seen = 1; audio.fx.near(); }
-  c.save(); c.globalAlpha = Math.min(1, age * 5); c.translate(W / 2, H * 0.79 + (1 - q) * 130 * k); c.rotate(-0.07 + (1 - q) * 0.5); c.scale(z, z); c.fillStyle = 'rgba(32,18,63,.35)'; c.fillRect(-92, -84, 196, 190); sprite(c, `l03pola${getLang()}`, 210, 200, 0, (p, x) => {
-    p.poly([[-98, -92], [98, -92], [98, 92], [-98, 92]], { f: '#fff', lw: 4 }); x.save(); x.beginPath(); x.rect(-86, -80, 172, 124); x.clip(); x.fillStyle = '#bfe9ff'; x.fillRect(-86, -80, 172, 124); for (let i = 0; i < 9; i++) { x.fillStyle = PASTEL[i % 5]; x.beginPath(); x.moveTo(-86 + i * 20, -80); x.lineTo(-68 + i * 20, -80); x.lineTo(-77 + i * 20, -60); x.fill(); }
-    p.blob(0, -8, 52, 48, { f: '#ffe08a', lw: 4 }); p.shape([[-44, -26], [-24, -54], [0, -60], [24, -54], [44, -26], [22, -34], [8, -22], [-10, -36], [-26, -24]], { f: CARAMEL, lw: 3.4 }); for (const s of [-1, 1]) p.line([[s * 18 - 7, -7], [s * 18, -14], [s * 18 + 7, -7]], 3.6); p.shape([[-16, 4], [0, 8], [16, 4], [8, 20], [-8, 20]], { f: '#8a2f55', lw: 3 }); x.restore(); p.poly([[-86, -80], [86, -80], [86, 44], [-86, 44]], { lw: 3.4 });
-  });
-  c.save(); c.beginPath(); c.rect(-85, -79, 170, 122); c.clip(); pals.forEach((r: Racer, i) => { const x = [0, -48, 48, -74, 74][i], y = [34, 30, 30, 16, 16][i]; c.save(); c.translate(x, y); c.rotate([0, 0.2, -0.2, 0.4, -0.4][i]); c.scale(i ? 0.62 : 0.8, i ? 0.62 : 0.8); spermSprite(c, r.skin.pack, b.boil, !i); c.restore(); }); c.restore(); if (age < 0.25) { c.globalAlpha = 1 - age * 4; c.fillStyle = '#fff'; c.fillRect(-86, -80, 172, 124); } c.restore();
-}
-
 // ------------------------------------------------------------------ what it sounds like
 const SCALE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
 const ding = (n: number, g = 0.16, type: OscillatorType = 'triangle') => { const s = audio.studio(); if (s) { const m = SCALE[Math.max(0, Math.min(SCALE.length - 1, n))]; s.tone(s.hz(m), 0.28, { type, g }); s.tone(s.hz(m + 12), 0.2, { type: 'sine', g: g * 0.5 }); } };
@@ -222,14 +210,13 @@ const flop = (n: number) => { const s = audio.studio(); if (!s) return; s.tone(1
 const whee = (len: number, top: number) => { const s = audio.studio(); if (s) { s.tone(260, len, { type: 'sine', to: top, g: 0.16 }); s.tone(390, len, { type: 'triangle', to: top * 1.5, g: 0.07 }); } };
 
 export const art: Art = {
-  floor, thing, under, camera, pose, wear, glove, won: 4.2,
+  floor, thing, under, camera, pose, wear, glove,
   // Nobody is cross at a birthday tea. A new flavour for each layer: vanilla, strawberry, pistachio
   mood: (g, race) => (g === 'cross' && race.me.fin === null || g === 'furious' ? (race.duel.move === 'goL' || race.duel.move === 'goR' ? 'in' : 'glad') : g === 'stare' ? 'laugh' : g === 'panic' && race.duel.result !== 'won' ? 'glad' : g),
   skin: [['#ffe39a', '#ffc95c', '#fff6d2'], ['#ffc2da', '#ff9cc2', '#ffe9f3'], ['#cdeea0', '#a8d870', '#f0ffd8']],
   size: (r, race) => (r.mega > 0 && race.me === r ? 1.25 : 1) * (r.hop && r.dig <= 0 ? 1 + r.z / (r === race.me ? (r.hop.k === 'fly' ? 1500 : 950) : 1500) : 1),
   // Up there, nothing but the view
   quiet: (race) => { const A = snack(race); return A.deck.has(race.me) || (A.flown > 0 && race.t - A.flown < 2.4 && !!race.me.hop); },
-  hud(b, race) { souvenir(b, race); },
   over(c, v, race, t) {
     // The tally of the bounces, right next to the head
     const me = race.me, age = t - count.t; if (count.n > 1 && me.hop && me.dig <= 0 && age < 1.6 && !snack(race).deck.has(me)) { const n = count.n, side = X(v, me.x) > v.W * 0.7 ? -1 : 1, z = v.fat * (1 + Math.max(0, 0.18 - age) * 4) * (0.95 + n * 0.09); put(c, v, me.x + side * 92 * v.fat * soar(me.z * 0.6), me.y + me.z * LIFT + 20, z, Math.sin(v.t * 18) * 0.03, () => { c.font = `34px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = INK; c.strokeText(`×${n}`, 0, 0); c.fillStyle = count.fine ? '#8ee06a' : n > 5 ? '#ff9ad0' : GOLD; c.fillText(`×${n}`, 0, 0); }); }

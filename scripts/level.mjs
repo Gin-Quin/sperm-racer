@@ -1,13 +1,13 @@
 // One level of the story on a simulated phone, to look at it: its card, its lessons, moments of the race, its Egg, and the result.
 // node scripts/level.mjs <level, from 1> [baseUrl] [what,what] [--n=12] [--y=8000,8600] [--w=360 --h=640]
-//   what: card, race, egg, end, loss, moves, fly, glide (the first four by default). `glide`: a level that ends in a glide, from its dash to its result, a pilot at the controls; --at=d0.5,1,x300,+0.4 chooses shares of the dash, seconds in the air, metres and seconds after landing; --q=0.8 how good the pilot is, --best=900 a record to beat. `fly`: a level without an Egg, from its dash to its result; --at=0.1,0.5,+0.4,+3 chooses shares of the flight and seconds after it. `loss`: everybody loses; `moves`: this Egg, asked to make every move there is. --y: these heights rather than even steps. Sheet in shots/level-<n>.png, --out=name to change it.
+//   what: card, race, egg, end, loss, moves, glide (the first four by default, card,race,glide for 12). `glide`: a level that ends in a glide, from its dash to its result, a pilot at the controls; --at=d0.5,1,x300,+0.4 chooses shares of the dash, seconds in the air, metres and seconds after landing; --q=0.8 how good the pilot is, --best=900 a record to beat. `loss`: everybody loses; `moves`: this Egg, asked to make every move there is. --y: these heights rather than even steps. Sheet in shots/level-<n>.png, --out=name to change it.
 //   --from=76000 --for=40: a fight that starts at that height rather than at the Egg, watched for that many seconds.
 import { mkdirSync } from 'node:fs';
 import { boot, finishedLevels, launch, phone, player, robot, zoo } from './lib.mjs';
-const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('='))), [lv, url = 'http://localhost:5210/', what = 'card,race,egg,end'] = args.filter((a) => !a.startsWith('--'));
+const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('='))), [lv, url = 'http://localhost:5210/', what = lv === '12' ? 'card,race,glide' : 'card,race,egg,end'] = args.filter((a) => !a.startsWith('--'));
 const n = Number(lv), want = what.split(','), b = await launch(), size = { w: Number(opt.w ?? 390), h: Number(opt.h ?? 844) }, pics = []; let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m); };
 const part = async (name, k, fn) => {
-  if (!want.includes(name)) return; const p = await phone(b, { dpr: 1.5, ...size }), row = pics[k] = [], snap = async (l) => { row.push([l, (await p.screenshot()).toString('base64')]); };
+  if (!want.includes(name)) return; const p = await phone(b, { dpr: 1.5, film: name === 'glide', ...size }), row = pics[k] = [], snap = async (l) => { row.push([l, (await p.screenshot()).toString('base64')]); };
   try { await boot(p, player({ music: false, lang: opt.lang ?? 'fr', beasts: zoo(), feats: finishedLevels(12) }), url); await fn(p, snap); } catch (e) { ok(false, `${name}: ${e.message.split('\n')[0]}`); await snap(name + ' FAILED').catch(() => 0); }
   ok(!p.errs.length, `${name}: no page errors ${p.errs.slice(0, 3)}`); await p.context().close();
 };
@@ -20,23 +20,52 @@ await Promise.all([
     for (const y of ys) { await drop(p, Math.max(60, y - 900)); await p.waitForFunction((y) => R.me.y >= y || R.lost || R.me.fin !== null, y, { timeout: 20000, polling: 20 }).catch(() => 0); await snap(`y ${Math.round(await p.evaluate(() => R.me.y))} of ${len}`); await p.evaluate(() => window.robot.stop()); }
   }),
   ...['egg', 'moves'].map((name, i) => part(name, 2 + i * 3, async (p, snap) => {
-    await drop(p, Number(opt.from ?? -1300)); if (name === 'moves') await p.evaluate(() => { const l = (...combos) => ({ calm: [0.7, 0.9], combos }); R.duel.plan = { first: 1, layers: [l(['goL', 'goR', 'up'], ['charge'], ['pop', 'upL', 'upR']), l(['beat', 'mash'], ['back', 'charge', 'up']), l(['turn', 'freeze'], ['goR', 'goL', ['mash', 6], 'up'])] }; R.duel.old = false; R.shell *= 1.8; }); const seen = new Set(); await p.evaluate(() => { window.robot.hz = 3.6; R.racers.forEach((x) => { if (x !== R.me) x.ai.wrist *= 0.6; }); window.moves = {}; const h = G.stage.handle; R.emit = (e) => { if (e.r === R.me && /^boss(step|win|lose)$/.test(e.k)) { const q = moves[e.s] ??= [0, 0]; q[e.k === 'bosslose' ? 1 : 0]++; } h(e); }; });
-    await p.waitForFunction(() => R.me.dig > 0 || R.act?.brawl || R.me.fin !== null, null, { timeout: 40000 }); const t0 = await p.evaluate(() => R.t); await p.waitForTimeout(900); await snap('at the Egg'); const until = Date.now() + 1000 * Number(opt.for ?? 150);
+    await drop(p, Number(opt.from ?? -1300)); if (name === 'moves') await p.evaluate(() => { const l = (...combos) => ({ calm: [0.7, 0.9], combos }); R.duel.plan = { first: 1, layers: [l(['goL', 'goR', 'up'], ['charge'], ['pop', ['turn', 3], 'up']), l(['beat', 'mash'], ['back', 'charge', 'up']), l(['turn', 'freeze'], ['goR', 'goL', ['mash', 6], 'up'])] }; R.duel.old = false; R.shell *= 1.8; }); const seen = new Set(); await p.evaluate(() => { window.robot.hz = 3.6; R.racers.forEach((x) => { if (x !== R.me) x.ai.wrist *= 0.6; }); window.moves = {}; const h = G.stage.handle; R.emit = (e) => { if (e.r === R.me && /^boss(step|win|lose)$/.test(e.k)) { const q = moves[e.s] ??= [0, 0]; q[e.k === 'bosslose' ? 1 : 0]++; } h(e); }; });
+    await p.waitForFunction(() => R.me.dig > 0 || (R.act?.brawl && R.duel.on) || R.me.fin !== null, null, { timeout: 40000 }); const t0 = await p.evaluate(() => R.t); await p.waitForTimeout(900); await snap('at the Egg'); const until = Date.now() + 1000 * Number(opt.for ?? 150);
     for (;;) { const s = await p.evaluate(() => { const d = R.duel; return { fin: R.me.fin !== null || !!R.lost, k: d.on && d.phase !== 'calm' ? `${d.heat}:${d.move}` : '', asks: d.asks }; }); if (s.fin) break; if (s.asks && !seen.has(s.k)) { seen.add(s.k); await p.waitForTimeout(160); await snap(s.k); } await p.waitForTimeout(40); if (Date.now() > until) break; }
     const r = await p.evaluate((t0) => ({ t: R.t - t0, fin: R.me.fin !== null, moves: Object.entries(moves).map(([k, [a, b]]) => `${k} ${a}/${a + b}`).join(', ') }), t0); ok(r.fin, `the fight ends (${r.t.toFixed(0)} s; answered: ${r.moves})`); await p.waitForTimeout(500); await snap('beaten');
   })),
   part('end', 3, async (p, snap) => { await drop(p, -900); await p.evaluate(() => { const t = setInterval(() => { if (R.me.fin !== null || R.lost) return clearInterval(t); if (R.me.dig > 0) { R.me.dig = Math.max(R.me.dig, 0.995); R.headbutt(R.me); } }, 60); }); await p.waitForFunction(() => R.me.fin !== null || R.lost, null, { timeout: 60000 }); for (let i = 0; i < Number(opt.end ?? 3); i++) { await p.waitForTimeout(700); await snap(`finish +${((i + 1) * 0.7).toFixed(1)} s`); } await p.locator('.veil').waitFor({ timeout: 40000 }); await p.waitForTimeout(500); await snap('result'); }),
-  part('fly', 5, async (p, snap) => {
-    const still = async (l, test, arg) => { const ok = await p.waitForFunction(({ test, arg }) => { if (!new Function('arg', 'return ' + test)(arg)) return false; G.stage.paused = true; return true; }, { test, arg }, { timeout: 40000, polling: 'raf' }).then(() => 1, () => 0); await p.waitForTimeout(90); await snap(ok ? l : l + ' MISSED'); await p.evaluate(() => { G.stage.paused = false; }); };
-    await drop(p, -10200); await p.evaluate((hz) => { window.robot.hz = hz; }, Number(opt.hz ?? 6)); const at = opt.at?.split(',') ?? ['d0.1', 'd0.5', 'd0.95', '0.02', '0.08', '0.15', '0.22', '0.3', '0.38', '0.46', '0.54', '0.62', '0.7', '0.78', '0.86', '0.93', '0.98', '+0.05', '+0.25', '+0.6', '+1.2', '+2', '+2.8', '+3.6', '+4.4', '+5.2', '+6', '+7', '+8', '+9.4', '+11'];
-    for (const s of at) { if (s[0] === 'd') await still(`dash ${s.slice(1)}`, 'R.act.dash >= arg && R.act.brawl', Number(s.slice(1))); else if (s[0] === '+') await still(`landed ${s} s`, 'R.me.fin !== null && R.t - R.me.fin >= arg', Number(s.slice(1))); else await still(`flight ${s}`, '(() => { const f = R.act.flights.get(R.me); return f && (R.t - f.t0) / f.T >= arg; })()', Number(s)); }
-    if (!opt.at) { await p.locator('.veil').waitFor({ timeout: 40000 }); await p.waitForTimeout(500); await snap('result'); }
-  }),
   part('glide', 6, async (p, snap) => {
-    const still = async (l, test, arg) => { const ok = await p.waitForFunction(({ test, arg }) => { if (!new Function('arg', 'const f = R.act.flights.get(R.me); return ' + test)(arg)) return false; G.stage.paused = true; return true; }, { test, arg }, { timeout: 60000, polling: 'raf' }).then(() => 1, () => 0); await p.waitForTimeout(90); await snap(`${l}${ok ? '' : ' MISSED'} ${await p.evaluate(() => { const f = R.act.flights.get(R.me); return f ? `(${f.t.toFixed(1)} s, ${Math.round(f.x)} m, ${Math.round(f.h)} high)` : ''; })}`); await p.evaluate(() => { G.stage.paused = false; }); };
-    await drop(p, -12700); await p.evaluate(({ hz, q, best }) => { window.robot.hz = hz; if (best) R.farthest = G.save.feats[R.level.world.story.id].fly = best; const a = R.act, old = a.control; a.control = (r, dt, inp) => { if (r === R.me && a.flights.has(r)) { inp.strokes.length = 0; a.hand(inp, { sprint: 4 + 5.2 * q }, dt, Math.random); } return old(r, dt, inp); }; }, { hz: Number(opt.hz ?? 7), q: Number(opt.q ?? 0.8), best: Number(opt.best ?? 0) });
-    for (const s of opt.at?.split(',') ?? ['d0.1', 'd0.6', 'd0.97', '0.15', '0.6', '1.2', '2', '2.8', '3.6', '4.5', '5.5', '6.5', '7.5', '8.5', '9.5', '11', '12.5', '14', '16', '18', '+0.05', '+0.3', '+0.8', '+1.6', '+2.6', '+3.6']) { const n = Number(s.replace(/^[dx+]/, '')); if (s[0] === 'd') await still(`dash ${n}`, 'R.act.dash >= arg && R.act.brawl', n); else if (s[0] === '+') await still(`landed ${s} s`, 'R.me.fin !== null && R.t - R.me.fin >= arg', n); else if (s[0] === 'x') await still(`${n} m`, 'f && (f.x >= arg || f.down)', n); else await still(`air ${s} s`, 'f && (f.t >= arg || f.down)', n); }
-    if (!opt.at) { await p.locator('.veil').waitFor({ timeout: 40000 }); await p.waitForTimeout(500); await snap('result'); }
+    await drop(p, -12700);
+    await p.evaluate(({ hz, q, best }) => {
+      window.robot.hz = hz;
+      if (best) R.farthest = G.save.feats[R.level.world.story.id].fly = best;
+      const a = R.act, old = a.control;
+      a.control = (r, dt, inp) => {
+        if (r === R.me && a.flights.has(r)) {
+          inp.strokes.length = 0;
+          a.hand(inp, { sprint: 4 + 5.2 * q, jitter: 0.05 }, dt, Math.random);
+        }
+        return old(r, dt, inp);
+      };
+    }, { hz: Number(opt.hz ?? 7), q: Number(opt.q ?? 0.8), best: Number(opt.best ?? 0) });
+    let landed;
+    for (const mark of opt.at?.split(',') ?? ['d0.1', 'd0.6', 'd0.97', '0.25', '1.1', '2.4', '3.8', '5.3', '6.8', '+0.2', '+2', '+5', '+8']) {
+      const n = Number(mark.replace(/^[dx+]/, ''));
+      if (mark.startsWith('+')) {
+        await p.locator('.cinema').waitFor();
+        landed ??= Date.now();
+        await p.waitForTimeout(Math.max(0, n * 1000 - (Date.now() - landed)));
+        await snap(`film ${n} s`);
+        continue;
+      }
+      const frame = await p.waitForFunction(({ k, n }) => {
+        const f = R.act.flights.get(R.me);
+        if (f?.down) return 'landed';
+        if (k === 'd' ? R.act.dash >= n : f && (k === 'x' ? f.x : f.t) >= n) {
+          G.stage.paused = true;
+          return f ? `air ${f.t.toFixed(1)} s, ${Math.round(f.x)} m` : `dash ${n}`;
+        }
+      }, { k: mark[0], n }, { timeout: 60000 });
+      const label = await frame.jsonValue();
+      if (label === 'landed') continue;
+      await snap(label); await p.evaluate(() => { G.stage.paused = false; });
+    }
+    if (!opt.at) {
+      ok(await p.evaluate(() => R.woke === null && R.flown > 0 && G.save.feats[11].fly === Math.max(R.farthest, R.flown)), 'flight saved before the film, without an Egg');
+      await p.click('.cinema .skip'); await p.locator('.veil').waitFor(); await p.waitForTimeout(500); await snap('result');
+    }
   }),
   part('loss', 4, async (p, snap) => { await drop(p, -2500); await p.evaluate(() => { window.robot.stop(); R.lose('check'); }); for (let i = 0; i < 5; i++) { await snap(`lost +${i} s`); await p.waitForTimeout(1000); } await p.locator('.veil').waitFor({ timeout: 40000 }); await p.waitForTimeout(500); await snap('result'); }),
 ]);

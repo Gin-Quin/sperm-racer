@@ -5,3 +5,74 @@
 .review .deck b { white-space: pre; } .review input { width: 100%; height: 26px; display: block; }
 .review .key { width: 48px; height: 48px; flex: none; font-size: 18px; color: #fff; background: rgba(255, 255, 255, .16); border: 0; border-radius: 14px; cursor: pointer; } .review .hint { position: absolute; top: calc(100% + 10px); left: 0; right: 0; text-align: center; color: #fff; pointer-events: none; font: 20px var(--show); paint-order: stroke; -webkit-text-stroke: 6px var(--ink); } .review .hint[hidden] { display: none; }
 .review .grow { min-width: 0; } .review .deck b { display: block; overflow: hidden; text-overflow: ellipsis; }
+
+/* Each recording starts the same line of dialogue. Keep the subtitles clear. */
+.audition .deck {
+  padding: 10px 12px 9px;
+  background: #21123ff2;
+  border: 2px solid #fff3da;
+  box-shadow: 0 3px 0 var(--ink);
+  gap: 7px;
+  font: 800 14px/1.1 var(--body);
+}
+.audition strong { font: 20px/1.15 var(--show); color: #fff3da; }
+.audition a { color: #ffacd1; text-decoration: none; padding: 4px; }
+.audition .row { gap: 8px; }
+.audition button {
+  min-height: 36px;
+  padding: 3px 4px 1px;
+  border-radius: 14px 12px 15px 11px;
+  color: #fff;
+  background: #493268;
+  border: 2px solid #775a95;
+  font: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.audition button[aria-pressed=true] { background: var(--yel); color: var(--ink); border-color: #fff3da; }
+.audition .choices button { flex: 1; font-size: clamp(14px, 4vw, 17px); white-space: nowrap; box-shadow: 0 2px 0 #120627; }
+.audition .effects { background: #140c2c; padding: 3px; border-radius: 14px; gap: 2px; }
+.audition .effects button { background: transparent; border-color: transparent; color: #e8d8ff; flex: 1; min-height: 32px; }
+.audition .effects button[aria-pressed=true] { color: var(--ink); background: #74ebce; }
+.audition .openings { gap: 5px; }
+.audition .openings span { color: #fff3da; margin-right: auto; white-space: nowrap; }
+.audition .openings button { width: 36px; font-size: 23px; line-height: 1; }
+.audition .openings select {
+  flex: 1; min-width: 0; max-width: 155px; min-height: 36px;
+  color: #fff; background: #372050; border: 2px solid #977bb7; border-radius: 11px;
+  padding: 3px 4px; font: inherit; text-align: center; cursor: pointer;
+}
+.audition :is(button, select):focus-visible { outline: 2px solid white; outline-offset: 1px; }
+.audition .key { width: 42px; height: 42px; color: var(--ink); background: #ff94bc; font-size: 18px; }
+.audition .options button { flex: 1; min-height: 33px; }
+.audition .options button:first-child { flex: 1.55; }
+.audition .options button[aria-pressed=true] { background: #74ebce; }
+.audition .deck b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.audition .deck input { margin: 0; }
+.soundtrack .tracks { gap: 5px; }
+.soundtrack .tracks button {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: clamp(12px, 3.6vw, 15px);
+  padding: 5px 0;
+  white-space: nowrap;
+}
+.soundtrack .tracks span { font: 20px/1 var(--show); }
+.soundtrack .between button { padding-inline: 9px; }
+.soundtrack .between button[aria-pressed=true] { background: #74ebce; }
+.soundtrack .effects button { padding-inline: 0; font-size: clamp(11px, 3.5vw, 14px); }
+.soundtrack .deck input { accent-color: #ff94bc; }
+@media (max-height: 640px) {
+  .audition .deck { padding: 6px 9px; gap: 4px; }
+  .audition strong { font-size: 17px; }
+  .audition .deck button { min-height: 31px; }
+  .audition .openings select { min-height: 31px; }
+}
+@media (max-width: 359px) {
+  .audition .choices { gap: 4px; }
+  .audition .openings, .audition .effects { font-size: 12px; }
+  .audition .openings button { width: 30px; }
+}

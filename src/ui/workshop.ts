@@ -46,19 +46,19 @@ export function evolve(then: () => void, leave = then) {
   const choose = () => {
     const c = cards[sel]; panel.replaceChildren(
       h('div', { class: 'cards' }, cards.map((x, i) => h('button', { type: 'button', class: `mini r${x.part.rare}` + (i === sel ? ' on' : ''), 'aria-pressed': String(i === sel), 'aria-label': bi(x.part.n), onclick: () => { audio.unlock(); audio.fx.ui(); pick(i); choose(); } }, partView(cards.length > 4 ? 50 : 58, x.part, x.layer, true), !fresh.has(x.part.id) && h('i', null, tr('neuf', 'new'))))),
-      h('div', { class: 'about' }, h('h3', null, bi(c.part.n), ' ', starsOf(c.part)), h('p', { class: 'sm' }, bi(c.part.d)), isLeg(c.part) && h('p', { class: 'sm dim' }, tr('Sur la créature seulement, pas en course.', 'On the creature only, not in races.'))),
-      h('div', { class: 'row' }, btn([tr('Autres cartes', 'Other cards'), h('small', null, tr(`${REROLL} nucléotides`, `${REROLL} nucleotides`))], () => { save.nuc -= REROLL; meet(cards.map((x) => x.part.id)); todo.roll = (todo.roll ?? 0) + 1; persist(); audio.fx.shuffle(); roll(); draw(); }, 's', { disabled: save.nuc < REROLL }), btn(tr('Je la veux', 'I want it'), () => { step = 1; drawers.refresh(); draw(); }, 'go')));
+      h('div', { class: 'about' }, h('h3', null, bi(c.part.n), ' ', starsOf(c.part)), h('p', { class: 'sm' }, bi(c.part.d)), isLeg(c.part) && h('p', { class: 'sm dim' }, tr('Sur la créature seulement, pas en course.', 'Only visible in creature form.'))),
+      h('div', { class: 'row' }, btn([tr('Autres cartes', 'Redraw'), h('small', null, tr(`${REROLL} nucléotides`, `${REROLL} nucleotides`))], () => { save.nuc -= REROLL; meet(cards.map((x) => x.part.id)); todo.roll = (todo.roll ?? 0) + 1; persist(); audio.fx.shuffle(); roll(); draw(); }, 's', { disabled: save.nuc < REROLL }), btn(tr('Je la veux', 'Pick this one'), () => { step = 1; drawers.refresh(); draw(); }, 'go')));
   };
-  const why = todo.egg ? tr('Ovule en or : cartes chanceuses', 'Golden egg: lucky cards') : todo.first && todo.gift ? tr('Victoire et capsule : deux cartes de plus', 'Win and capsule: two more cards') : todo.first ? tr('Victoire : une carte de plus', 'You won: one more card') : todo.gift ? tr('Capsule : une carte rare en plus', 'Capsule: one extra rare card') : tr(`Que va-t-il pousser sur ${b.name} ?`, `What will ${b.name} grow?`);
+  const why = todo.egg ? tr('Ovule en or : cartes chanceuses', 'Golden Egg bonus') : todo.first && todo.gift ? tr('Victoire et capsule : deux cartes de plus', 'Win + capsule! Two extra cards') : todo.first ? tr('Victoire : une carte de plus', 'You won an extra card!') : todo.gift ? tr('Capsule : une carte rare en plus', 'Capsule bonus! Extra rare card') : tr(`Que va-t-il pousser sur ${b.name} ?`, `What will ${b.name} grow?`);
   const draw = () => {
-    top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, tr(`Évolution n° ${level}`, `Evolution no. ${level}`)), h('p', { class: 'sm' }, step ? tr('Glisse, pince et tourne avec deux doigts.', 'Drag, pinch and turn with two fingers.') : why)), step ? '' : coin(save.nuc), close(leave));
+    top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, tr(`Évolution n° ${level}`, `Evolution #${level}`)), h('p', { class: 'sm' }, step ? tr('Glisse, pince et tourne avec deux doigts.', 'Drag to move. Pinch or twist with two fingers.') : why)), step ? '' : coin(save.nuc), close(leave));
     if (step) panel.replaceChildren(drawers.el, h('div', { class: 'row' }, btn(tr('← Cartes', '← Cards'), () => { step = 0; draw(); }, 's back'), btn(tr('C’est parfait !', 'It’s perfect!'), done, 'go'))); else choose();
   };
   const done = () => {
     const c = cards[sel], was = title(level - 1), now = title(level), next = nextTitle(level); b.pack = packBody(body); b.todo.shift(); crown(b); meet(cards.map((x) => x.part.id)); persist(); syncShelf(); if (level === 3) keepSafe();
     bench.set(unpackBody(b.pack), -1); bench.pop(); audio.fx.graft(); party(level % 10 ? 50 : 110);
     top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, b.name)));
-    panel.replaceChildren(h('div', { class: 'about center' }, h('div', { class: 'big pop' }, tr(`Niveau ${level}`, `Level ${level}`)), h('p', null, h('b', null, bi(c.part.n)), '. ', bi(c.part.d)), now !== was ? h('p', null, h('span', { class: 'tag y' }, tr(`Nouveau rang : ${now}`, `New rank: ${now}`))) : next && h('p', { class: 'sm dim' }, tr(`Prochain rang au niveau ${next.at} : ${next.n}`, `Next rank at level ${next.at}: ${next.n}`)), level >= MAX_LEVEL ? h('p', null, h('span', { class: 'tag p' }, tr('Niveau maximum !', 'Top level!')), h('br', null), topGift()) : mutationsDue(b) ? h('p', null, h('span', { class: 'tag p' }, tr('Mutation gagnée !', 'You won a mutation!'))) : h('p', { class: 'sm dim' }, mutationsAt(level) < MILESTONES.length ? tr(`Prochaine mutation au niveau ${MILESTONES[mutationsAt(level)]}`, `Next mutation at level ${MILESTONES[mutationsAt(level)]}`) : lastGift())),
+    panel.replaceChildren(h('div', { class: 'about center' }, h('div', { class: 'big pop' }, tr(`Niveau ${level}`, `Level ${level}`)), h('p', null, h('b', null, bi(c.part.n)), '. ', bi(c.part.d)), now !== was ? h('p', null, h('span', { class: 'tag y' }, tr(`Nouveau rang : ${now}`, `New rank: ${now}`))) : next && h('p', { class: 'sm dim' }, tr(`Prochain rang au niveau ${next.at} : ${next.n}`, `Next rank at level ${next.at}: ${next.n}`)), level >= MAX_LEVEL ? h('p', null, h('span', { class: 'tag p' }, tr('Niveau maximum !', 'Max level!')), h('br', null), topGift()) : mutationsDue(b) ? h('p', null, h('span', { class: 'tag p' }, tr('Mutation gagnée !', 'Mutation unlocked!'))) : h('p', { class: 'sm dim' }, mutationsAt(level) < MILESTONES.length ? tr(`Prochaine mutation au niveau ${MILESTONES[mutationsAt(level)]}`, `Next mutation at level ${MILESTONES[mutationsAt(level)]}`) : lastGift())),
       b.todo.length ? btn([tr('Évolution suivante', 'Next evolution'), h('small', null, tr(`Encore ${b.todo.length} à poser`, `${b.todo.length} more to place`))], () => evolve(then, leave), 'go') : mutationsDue(b) ? btn(tr('Choisir une mutation', 'Choose a mutation'), () => mutate(b, then, leave), 'go') : btn(tr('Continuer', 'Continue'), then, 'go'));
   };
   draw(); show(screen('solid workshop', h('div', { class: 'stand' }, bench.cv, top, turn.el), panel));
@@ -68,7 +68,7 @@ export function evolve(then: () => void, leave = then) {
 /** Genes that work together: what a family awakens from two of them, and more from three. */
 export const instincts = (g: Genome) => CLADES.map((c) => ({ c, n: SLOTS.filter((s) => g[s]?.c === c).length })).filter((x) => x.n > 1).map((x) => ({ c: x.c, name: bi(CLADE_NAME[x.c]), text: bi(INSTINCT[x.c][x.n > 2 ? 1 : 0]) }));
 /** What waits at the last level, and what it did once reached. */
-export const lastGift = () => tr(`Au niveau ${MAX_LEVEL}, le dernier, toutes ses mutations passeront à ★★★`, `At level ${MAX_LEVEL}, the last one, all its mutations will rise to ★★★`);
+export const lastGift = () => tr(`Au niveau ${MAX_LEVEL}, le dernier, toutes ses mutations passeront à ★★★`, `At max level (${MAX_LEVEL}), all mutations reach ★★★`);
 export const topGift = () => tr('Toutes ses mutations sont à leur puissance maximale.', 'All its mutations are at full strength.');
 export const geneStars = (lv: number) => lv > 1 && h('span', { class: 'stars r2', 'aria-label': tr(`niveau ${lv}`, `level ${lv}`) }, ' ', '★'.repeat(lv));
 /** At levels 10, 20, 30 and 40 a creature wins a mutation, for itself alone and for good. Only the sperm is changed by it: that is the form shown here. */
@@ -86,7 +86,7 @@ export function mutate(b: Beast, then: () => void, leave = then) {
   }), stand = stage.safeTop / 2 + 12;
   const top = h('div', { class: 'row between over-bench' }), panel = h('div', { class: 'panel' }), pop = () => { popped = -1; };
   const draw = () => {
-    top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, tr(`Mutation du niveau ${level}`, `Level ${level} mutation`)), h('p', { class: 'sm' }, tr('Elle change le spermatozoïde, pour toujours.', 'It changes the sperm, for good.'))), close(leave));
+    top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, tr(`Mutation du niveau ${level}`, `Level ${level} mutation`)), h('p', { class: 'sm' }, tr('Elle change le spermatozoïde, pour toujours.', 'Permanently changes your sperm cell.'))), close(leave));
     const o = offers[sel], has = instincts(had).length, wakes = instincts(shown());
     panel.replaceChildren(
       h('div', { class: 'cards genes' }, offers.map((x, i) => h('button', { type: 'button', class: 'mini' + (i === sel ? ' on' : ''), 'aria-label': geneName(x.c, x.slot), 'aria-pressed': String(i === sel), onclick: () => { audio.unlock(); audio.fx.ui(); sel = i; pop(); draw(); } }, emblemView(48, x.c), h('i', null, bi(SLOT_NAME[x.slot]))))),
@@ -96,7 +96,7 @@ export function mutate(b: Beast, then: () => void, leave = then) {
   const graft = () => {
     if (done) return; const o = offers[sel]; b.genes = packGenome(shown()); crown(b); done = true; persist(); syncShelf(); pop(); audio.fx.graft(); party(80); const left = mutationsDue(b), n = carried(shown());
     top.replaceChildren(h('div', { class: 'grow' }, h('h2', null, b.name)));
-    panel.replaceChildren(h('div', { class: 'about center' }, h('div', { class: 'big pop' }, geneName(o.c, o.slot)), h('p', null, h('b', null, geneShort(o.c, o.slot)), tr(', dès la prochaine course.', ', from the next race on.')), !left && levelOf(b) < MAX_LEVEL && h('p', { class: 'sm dim' }, n < MILESTONES.length ? tr(`Prochaine mutation au niveau ${MILESTONES[n]}`, `Next mutation at level ${MILESTONES[n]}`) : lastGift())),
+    panel.replaceChildren(h('div', { class: 'about center' }, h('div', { class: 'big pop' }, geneName(o.c, o.slot)), h('p', null, h('b', null, geneShort(o.c, o.slot)), tr(', dès la prochaine course.', ', starting next race.')), !left && levelOf(b) < MAX_LEVEL && h('p', { class: 'sm dim' }, n < MILESTONES.length ? tr(`Prochaine mutation au niveau ${MILESTONES[n]}`, `Next mutation at level ${MILESTONES[n]}`) : lastGift())),
       left ? btn([tr('Mutation suivante', 'Next mutation'), h('small', null, tr(`Encore ${left} à choisir`, `${left} more to choose`))], () => mutate(b, then, leave), 'go') : btn(tr('Continuer', 'Continue'), then, 'go'));
   };
   draw(); show(screen('solid workshop splice', h('div', { class: 'stand' }, cv, top), panel));
@@ -110,8 +110,8 @@ export function create(then: () => void, back?: () => void, egg = newEgg()) {
   const tall = ui.clientHeight - stage.safeTop - stage.safeBot, body = (): Body => ({ ...egg, layers: [] });
   const name = h('input', { value: diceName(), maxLength: NAME_MAX, 'aria-label': tr('Nom de la créature', 'Creature’s name'), autocomplete: 'off', spellcheck: false }), forms = h('div', { class: 'tools' }), fill = () => forms.replaceChildren(shapes(egg.shape, egg.col, (i) => { egg.shape = i; }), swatches(egg.col, TINTS.length, (i) => { egg.col = i; forms.firstElementChild?.replaceWith(shapes(egg.shape, i, (k) => { egg.shape = k; })); }));
   fill(); const w = Math.min(ui.clientWidth - 36, 420), hh = Math.max(150, Math.min(300, tall - 500));
-  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Un œuf tout neuf', 'A brand new egg')), back && close(back)),
-    h('p', { class: 'sm' }, tr('Il part de zéro. Chaque podium lui ajoutera une évolution, et c’est toi qui la poses.', 'It starts from nothing. Every podium adds one evolution, and you are the one placing it.')),
+  show(screen('solid', h('div', { class: 'row between' }, h('h2', null, tr('Un œuf tout neuf', 'A brand-new egg')), back && close(back)),
+    h('p', { class: 'sm' }, tr('Il part de zéro. Chaque podium lui ajoutera une évolution, et c’est toi qui la poses.', 'Start with an egg. Each podium finish earns you a new part. You decide where it goes.')),
     framed(w, hh, () => packBody(body()), undefined, 14),
     h('div', { class: 'row' }, name, btn(diceView(), () => { name.value = diceName(); }, 'round s', { 'aria-label': tr('Un autre nom', 'Another name') })), forms, h('div', { class: 'grow' }),
     btn(tr('Éclosion !', 'Hatch it!'), () => { const b = newBeast(name.value.trim().slice(0, NAME_MAX) || diceName(), body()); save.beasts.unshift(b); save.cur = b.id; persist(); syncShelf(); audio.fx.gene(); then(); }, 'go')));
@@ -126,7 +126,7 @@ export function retouch(b: Beast, back: () => void) {
   const strip = h('div', { class: 'strip layers' }), panel = h('div', { class: 'panel' }), row = h('div', { class: 'pills' }), touched = () => { changed = true; reveal(); bench.touch(); };
   let drawers: ReturnType<typeof tools> | null = null;
   const group = (l: Layer) => (partOf(l.p).cat === 'skin' ? 1 : l.back ? 0 : 2);
-  const move = (d: 1 | -1) => { const l = body.layers[at]; let j = at + d; while (body.layers[j] && group(body.layers[j]) !== group(l)) j += d; if (!body.layers[j]) return toast(d > 0 ? tr('C’est déjà tout devant', 'Already in front') : tr('C’est déjà tout au fond', 'Already at the back')); body.layers.splice(at, 1); body.layers.splice(j, 0, l); at = j; changed = true; list(); choose(at); };
+  const move = (d: 1 | -1) => { const l = body.layers[at]; let j = at + d; while (body.layers[j] && group(body.layers[j]) !== group(l)) j += d; if (!body.layers[j]) return toast(d > 0 ? tr('C’est déjà tout devant', 'Already at the front') : tr('C’est déjà tout au fond', 'Already at the back')); body.layers.splice(at, 1); body.layers.splice(j, 0, l); at = j; changed = true; list(); choose(at); };
   const thumb = (l: Layer, i: number) => h('button', { type: 'button', class: 'chip' + (l.hide ? ' off' : ''), 'aria-label': `${i + 1}. ${bi(partOf(l.p).n)}`, onclick: () => { audio.fx.ui(); choose(i); } }, partView(42, partOf(l.p), l, true), h('i', null, i + 1));
   const list = () => strip.replaceChildren(h('button', { type: 'button', class: 'chip', 'aria-label': tr('L’œuf', 'The egg'), onclick: () => { audio.fx.ui(); choose(-1); } }, beastView(42, 42, () => packBody({ ...body, layers: [] }), { still: true, pad: 2 }), h('i', null, '0')), ...body.layers.map(thumb));
   function choose(i: number) {
@@ -139,7 +139,7 @@ export function retouch(b: Beast, back: () => void) {
   }
   const keep = () => { b.pack = packBody(body); persist(); syncShelf(); back(); };
   list(); choose(at);
-  show(screen('solid workshop', h('div', { class: 'stand' }, bench.cv, h('div', { class: 'row between over-bench' }, h('div', { class: 'grow' }, h('h2', null, tr('Retouches', 'Touch-up')), h('p', { class: 'sm' }, tr('Touche un morceau pour le choisir.', 'Tap a part to select it.'))), btn(tr('Garder', 'Keep'), keep, 's teal'), close(() => (changed ? ask(tr('Jeter les retouches ?', 'Discard the changes?'), tr(`${b.name} retrouvera son allure d’avant.`, `${b.name} will look the way it did before.`), tr('Jeter', 'Discard'), back) : back()))), turn.el), panel));
+  show(screen('solid workshop', h('div', { class: 'stand' }, bench.cv, h('div', { class: 'row between over-bench' }, h('div', { class: 'grow' }, h('h2', null, tr('Retouches', 'Edit creature')), h('p', { class: 'sm' }, tr('Touche un morceau pour le choisir.', 'Tap a part to select it.'))), btn(tr('Garder', 'Save'), keep, 's teal'), close(() => (changed ? ask(tr('Jeter les retouches ?', 'Discard the changes?'), tr(`${b.name} retrouvera son allure d’avant.`, `${b.name} will look the way it did before.`), tr('Jeter', 'Discard'), back) : back()))), turn.el), panel));
 }
 
 // ------------------------------------------------------------------ family film
@@ -148,7 +148,7 @@ export function replay(b: { name: string; pack: string; genes?: string }, back: 
   const body = unpackBody(b.pack), n = body.layers.length, W = ui.clientWidth, H = Math.max(220, ui.clientHeight - 250), gap = Math.max(0.12, Math.min(0.7, 13 / Math.max(1, n)));
   let k = 0, next = 0, seen = 0, born = -9, auto = true, buf: HTMLCanvasElement | null = null, was = -1, drawn = 0; const box = { pad: 12, floor: H * 0.82, top: stage.safeTop }, full = unpackGenome(b.genes ?? ''), frames = { creature: frameOf(body, W, H, box), sperm: frameOf(body, W, H, { ...box, form: 'sperm', genome: full }) }, view: View = { form: onShow.form }, turn = formSwitch(view, () => { was = -1; born = seen; }), label = h('h3', { class: 'center' }), sub = h('p', { class: 'sm center' });
   const bar = h('input', { type: 'range', min: '0', max: String(n), value: '0', 'aria-label': tr('Niveau', 'Level'), oninput: () => { auto = false; again.replaceChildren(tr('Rejouer', 'Replay')); go(Number(bar.value)); } });
-  const go = (i: number) => { k = i; bar.value = String(i); label.textContent = tr(`Niveau ${i}`, `Level ${i}`); sub.textContent = i ? bi(partOf(body.layers[i - 1].p).n) : tr('Un œuf, et beaucoup d’espoir', 'An egg, and high hopes'); };
+  const go = (i: number) => { k = i; bar.value = String(i); label.textContent = tr(`Niveau ${i}`, `Level ${i}`); sub.textContent = i ? bi(partOf(body.layers[i - 1].p).n) : tr('Un œuf, et beaucoup d’espoir', 'An egg and high hopes'); };
   // Mutations show up one by one, at the levels where a creature wins them.
   const own = SLOTS.filter((s) => full[s]), genomeAt = (i: number): Genome => Object.fromEntries(own.filter((_, j) => i >= Math.min(n, MILESTONES[Math.min(j, MILESTONES.length - 1)])).map((s) => [s, full[s]]));
   const cv = live(W, H, (c, t) => {

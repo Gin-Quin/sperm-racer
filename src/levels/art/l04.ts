@@ -1,15 +1,14 @@
 // What level 4 draws, plays and says by itself (see `Art` in draw/acts.ts): a wood that snores, an alarm clock, the Great March and its paper banners, and a shop steward who signs, then changes its mind.
 import * as audio from '../../audio';
-import type { Duel } from '../../boss';
 import type { Art } from '../../draw/acts';
 import { BODY, DISPLAY, INK, sprite, type C2, type P } from '../../draw/ink';
-import { dial, meter, shout, sign, streak, stripY, type Board } from '../../draw/siege';
+import type { Badge } from '../../draw/siege';
 import { spermSprite } from '../../draw/swimmer';
 import { eyesOn } from '../../draw/themes';
-import { highest, lowest, project, put, X, Y, type View } from '../../draw/things';
+import { highest, lowest, put, X, Y, type View } from '../../draw/things';
 import { tr } from '../../i18n';
 import { at, type Ent } from '../../level';
-import { standing, type Race } from '../../race';
+import type { Race } from '../../race';
 import type { Look } from '../../world';
 import { CLOCK, COURSE, GLADE, HUSH, MARCH, PAPER, RANKS, small, SNORER, type Strike } from '../l04';
 
@@ -19,7 +18,7 @@ const act = (race: Race) => race.act as Strike;
 const LULLABY = [0, 2, 4, 0, 0, 2, 4, 0, 4, 5, 7, 4, 5, 7, 7, 9, 7, 5, 4, 0, 7, 9, 7, 5, 4, 0], UPWARDS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 interface Flung { x: number; y: number; vx: number; t: number; k: number }
 interface Ink { s: number; t: number; a: number }
-let owner: Race | null = null, flung: Flung[] = [], stamps: Ink[] = [], poked = { x: 0, y: 0, t: -9 }, bars = 0, last: View | null = null, found = -9;
+let owner: Race | null = null, flung: Flung[] = [], stamps: Ink[] = [], poked = { x: 0, y: 0, t: -9 }, bars = 0, found = -9;
 const fresh = (race: Race) => { if (owner === race) return; owner = race; flung = []; stamps = []; poked = { x: 0, y: 0, t: -9 }; found = -9; bars = 0; };
 const label = (c: C2, s: string, x: number, y: number, size: number, f = INK, font = DISPLAY, w?: number) => { c.fillStyle = f; c.font = `${font === BODY ? '800 ' : ''}${size}px ${font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y, w); };
 
@@ -127,30 +126,22 @@ function steward(c: C2, v: View, race: Race) {
 const mark = (c: C2) => { const w = tr('REFUSÉ', 'DENIED'); sprite(c, 'l04mark' + w, 330, 150, 0, (p, x) => { p.poly([[-146, -54], [146, -54], [146, 54], [-146, 54]], { s: '#e0305a', lw: 12 }); label(x, w, 0, 4, 66, '#e0305a', DISPLAY, 262); }); };
 /** A rubber stamp as big as half the cave, in place of the usual glove. The other half is safe. */
 function stamp(c: C2, v: View, race: Race, top = false): boolean {
-  const d = race.duel, L = race.level, cx = L.cx(L.len), S = v.S, live = d.move === 'goL' || d.move === 'goR', back = !live && (d.was === 'goL' || d.was === 'goR') && d.since < 0.34; last = v;
+  const d = race.duel, L = race.level, cx = L.cx(L.len), S = v.S, live = d.move === 'goL' || d.move === 'goR', back = !live && (d.was === 'goL' || d.was === 'goR') && d.since < 0.34;
   if (!top) for (const q of stamps) { const age = race.t - q.t; if (age > 4 || age < 0) continue; put(c, v, cx + q.s * 165, L.len - 250, 0.86 + Math.max(0, 0.12 - age), q.a, () => { c.globalAlpha = Math.min(0.8, (4 - age) * 0.6); mark(c); c.globalAlpha = 1; }); }
   if (!live && !back) return true; const s = (live ? d.move : d.was) === 'goL' ? 1 : -1, warn = d.phase === 'warn', fall = !live ? 1 - d.since / 0.34 : warn ? 0 : Math.max(0, 1 - (d.len - d.t) / 0.13), up = live && warn ? Math.min(1, d.t / 0.2) : 1;
   if (live && !top) { const x0 = X(v, cx - s * 26), x1 = s > 0 ? v.W + 20 : -20, y0 = Y(v, L.len + 40), k = warn ? 0.5 : 1; c.save(); c.globalAlpha = (0.2 + 0.14 * Math.sin(v.t * 26)) * k * up; c.fillStyle = '#ff2f55'; c.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), v.H - y0); c.globalAlpha = 0.5 * k * up; c.strokeStyle = '#ff2f55'; c.lineWidth = 8 * S; c.setLineDash([26 * S, 20 * S]); c.lineDashOffset = v.t * 90 * S; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, v.H); c.stroke(); c.restore(); }
   const y = L.len + 190 * up + (1 - up) * 420 - fall * 330; if (!top) { c.fillStyle = 'rgba(32,18,63,.28)'; c.beginPath(); c.ellipse(X(v, cx + s * 165), Y(v, L.len - 250), (90 + 60 * fall) * S, (30 + 26 * fall) * S, 0, 0, 7); c.fill(); return true; }
   put(c, v, cx + s * (178 - 10 * fall), y, 1.1 + 0.22 * fall, s * 0.1 * (1 - fall) + (live && !warn ? Math.sin(v.t * 34) * 0.03 : 0), () => sprite(c, 'l04stamp', 320, 330, v.boil, (p, x) => { p.blob(0, -112, 44, 38, { f: '#c98a4a', lw: 7 }); p.shape([[-24, -84], [24, -84], [30, -10], [62, 24], [-62, 24], [-30, -10]], { f: '#b0713a', lw: 7 }); p.poly([[-138, 18], [138, 18], [138, 74], [-138, 74]], { f: '#5b4a86', lw: 7 }); p.poly([[-130, 74], [130, 74], [126, 118], [-126, 118]], { f: '#ff4f6d', lw: 7 }); label(x, tr('REFUSÉ', 'DENIED'), 0, 47, 42, '#fff', DISPLAY, 240); })); return true;
 }
-/** The usual badges, except that the small print stays small. */
-function badges(b: Board, d: Duel) {
-  const n = d.combo.length, { c, k, t } = b, y = stripY(b), gap = 46 * k, x0 = b.W / 2 - ((n - 1) * gap) / 2; if (n < 2) return; c.fillStyle = INK; c.globalAlpha = 0.6; c.beginPath(); c.roundRect(x0 - 24 * k, y - 20 * k, (n - 1) * gap + 48 * k, 40 * k, 20 * k); c.fill(); c.globalAlpha = 1;
-  d.combo.forEach((q, i) => {
-    const done = i < d.at || (i === d.at && d.phase === 'act' && !d.asks && d.result === 'won'), now = i === d.at && !done, bad = now && d.result === 'lost' && d.phase === 'act', star = small(d, i) && i > d.at, z = (now ? 1.3 + Math.sin(t * 16) * 0.05 : 0.92) * k; c.save(); c.translate(x0 + i * gap, y); c.scale(z, z); c.lineCap = c.lineJoin = 'round';
-    c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 18, 0, 7); c.fill(); c.fillStyle = bad ? '#ff4f6d' : done ? GREEN : now ? YELLOW : star ? '#ffb7e0' : '#cfc6e6'; c.beginPath(); c.arc(0, 0, 15, 0, 7); c.fill(); c.strokeStyle = c.fillStyle = INK; c.lineWidth = 3.4;
-    if (done) { c.beginPath(); c.moveTo(-6, 0); c.lineTo(-1.5, 5); c.lineTo(7, -5); c.stroke(); } else if (star) { c.beginPath(); for (let j = 0; j < 3; j++) { const a = (j / 3) * 3.1416 + 0.52; c.moveTo(-Math.cos(a) * 8, -Math.sin(a) * 8); c.lineTo(Math.cos(a) * 8, Math.sin(a) * 8); } c.stroke(); }
-    else sign(c, q.m);
-    if (now && d.asks) { c.strokeStyle = '#ff4f6d'; c.lineWidth = 3.4; c.beginPath(); c.arc(0, 0, 18.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, 1 - d.t / d.len)); c.stroke(); } c.restore();
-  });
-}
-function move(b: Board, race: Race, d: Duel): boolean {
-  if (!d.on || !last || !d.combo.length) return false; const me = race.me, m = d.move, { k, t } = b, [px, py] = project(last, ...(standing(race.level, { ...me, dig: 0.001, slip: 0 }).slice(0, 2) as P));
-  if (m === 'charge') { const need = d.beat!.n, full = me.brake >= need; meter(b, me.brake / (need * 2), px, py, full ? tr('Lâche !', 'Let go!') : tr('Recule…', 'Pull back…'), full ? GREEN : '#ffb03c', 0.5); } else dial(b, race, px, py);
-  if (small(d, d.at) && d.phase === 'warn' && d.t < d.len * 0.5) b.text(tr('ATTENTION !', 'WATCH OUT!'), b.W / 2, stripY(b) + 50 * k, (50 + Math.sin(t * 22) * 2) * k, { f: '#ff9ad5', w: b.W - 36 * k }); else shout(b, d, me);
-  badges(b, d); streak(b, d); return true;
-}
+/** Keep the small print hidden until halfway through the warning. */
+const badge: Badge = (d, i) => {
+  if (!small(d, i) || i < d.at || (i === d.at && (d.phase !== 'warn' || d.t >= d.len * 0.5))) return;
+  return { color: '#ffb7e0', label: tr('Attention !', 'Watch out!'), draw(c) {
+    c.beginPath();
+    for (let j = 0; j < 3; j++) { const a = (j / 3) * Math.PI + 0.52; c.moveTo(-Math.cos(a) * 8, -Math.sin(a) * 8); c.lineTo(Math.cos(a) * 8, Math.sin(a) * 8); }
+    c.stroke();
+  } };
+};
 
 // ------------------------------------------------------------------ sounds
 /** The music steps back for a moment, and comes back by itself, whatever happens to the race. */
@@ -160,8 +151,8 @@ const drum = (g: number, low: boolean) => { const s = audio.studio(); if (!s || 
 const bell = (m: number, when = 0, g = 0.2) => { const s = audio.studio(); if (!s) return; const at = s.ac.currentTime + when; s.tone(s.hz(m), 0.7, { type: 'triangle', g, at }); s.tone(s.hz(m + 12), 0.5, { g: g * 0.5, at }); s.tone(s.hz(m) * 2.76, 0.2, { g: g * 0.2, at }); };
 
 export const art: Art = {
-  dress, thing, move, glove: (c, v, race) => stamp(c, v, race),
-  under(c, v, race, t) { fresh(race); last = v; boards(c, v, race, t); march(c, v, race, t); fans(c, v, race, t); steward(c, v, race); },
+  dress, thing, badge, glove: (c, v, race) => stamp(c, v, race),
+  under(c, v, race, t) { fresh(race); boards(c, v, race, t); march(c, v, race, t); fans(c, v, race, t); steward(c, v, race); },
   over(c, v, race, t) {
     const me = race.me, L = race.level; bush(c, v, race, t); if (race.duel.on) stamp(c, v, race, true);
     flung = flung.filter((q) => t - q.t < 1.1 && t >= q.t); for (const q of flung) { const f = (t - q.t) / 1.1; put(c, v, q.x + q.vx * f, q.y + 620 * f + Math.sin(f * 3.14) * 170, 1.1 + Math.sin(f * 3.14) * 1.3, f * 11 * Math.sign(q.vx), () => grump(c, L.world.look, v.boil, q.k, 3)); }

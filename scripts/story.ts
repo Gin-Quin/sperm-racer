@@ -1,12 +1,13 @@
 // Checks the levels of the story: bun scripts/story.ts [plan|open|play|all] [races each] [level, from 1]
 //   plan: length, content, and that nothing shows up before it has been explained   open: there is always a way through   play: synthetic players
-import { TAUGHT, LESSONS, STORY, makeStory, playable, sight, storyBots, type Lesson } from '../src/story';
+import { FINALE, TAUGHT, LESSONS, STORY, makeStory, playable, sight, storyBots, type Lesson } from '../src/story';
 import { Level, bandX, type Ent } from '../src/level';
 import { Track } from '../src/tracks';
-import { Duel, type Layer, type Step } from '../src/boss';
+import { BEAT_LIFE, Duel, type Layer, type Step } from '../src/boss';
 import type { Marsh } from '../src/levels/l05';
+import { slamEdge } from '../src/levels/l06';
 import { PODIUM } from '../src/solo';
-import { makeRacer, Race } from '../src/race';
+import { makeRacer, Race, standing } from '../src/race';
 import { EGG, play, SKILLS, type Skill } from './balance';
 import { faults } from './open';
 const what = process.argv[2] ?? 'all', N = Number(process.argv[3] ?? 24), only = Number(process.argv[4] ?? 0) - 1, shard = process.argv[5], of = Number(process.env.JOBS ?? 8);
@@ -35,14 +36,33 @@ let wrong = 0; const oops = (s: string) => { wrong++; console.log('   ✗ ' + s)
 // Directions vary within one gesture. Only the moves requested in a combo count.
 function gesture(s: Step) {
   const m = typeof s === 'string' ? s : 'm' in s ? s.m : s[0];
-  return m === 'goL' || m === 'goR' ? 'dodge' : m === 'upL' || m === 'upR' ? 'up' : m;
+  return m === 'goL' || m === 'goR' ? 'dodge' : m;
 }
 const expected = [
-  'mash', 'dodge pop', 'dodge mash up', 'charge dodge up', 'beat dodge mash',
-  'beat dodge mash up', 'dodge freeze mash turn', 'beat charge dodge mash',
-  'back charge dodge mash up', 'beat charge dodge turn up', 'back charge dodge mash up',
-  'beat charge dodge mash turn up',
+  'wiggle', 'dodge pop', 'dodge mash up', 'charge dodge turn', 'beat dodge mash',
+  'beat dodge mash turn', 'dodge freeze mash turn', 'beat charge dodge mash',
+  'back charge dodge mash turn', 'beat charge dodge turn up', 'back charge dodge mash turn',
 ];
+
+// A plain stroke and a correct combo must scale together, exactly once.
+function checkHealth(i: number) {
+  const hp = [1.5, 1.5, 1.3, 1.25, 1.35, 1.35][i] ?? 1.25;
+  const damage = (base: boolean) => {
+    const world = makeStory(i, 1), layer: Layer = { calm: [1, 1], combos: [['up']] };
+    if (base) world.story!.hp = 1;
+    world.story!.fight = { layers: [layer, layer, layer] };
+    const me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {});
+    const race = new Race({ level: new Level(world), racers: [me] }), d = race.duel;
+    race.practiceEgg(); const start = me.dig;
+    race.step(0.02, { dx: 0, still: 0, moves: [], strokes: [{ amp: 60, dt: 0.15 }] });
+    const after = me.dig;
+    d.step(d.len, 0); d.step(d.len, 0);
+    d.answer(me, 0.02, { dx: 0, still: 0, moves: ['dash'], strokes: [] });
+    return [after - start, me.dig - after];
+  };
+  const base = damage(true), actual = damage(false);
+  if (base.some((v, j) => v <= 0 || Math.abs(actual[j] * hp - v) > 1e-8)) oops(name(i) + ' · résistance de l’Ovule incorrecte');
+}
 
 // A leader, the player and a late rival enter in three different surf windows.
 function checkSurf() {
@@ -66,48 +86,118 @@ function checkSurf() {
   if (lifted.join() !== '1,3,5' || thrown.length !== 3 || thrown.some((t, i) => Math.abs(t - thrown[0] - 2 * i) > 0.03) || breaks.length !== 1 || breaks[0] !== thrown[1] || a.rides.size) oops('Marais · départs et arrivées toutes les deux secondes, une seule secousse pour le joueur');
 }
 
-// A late tap and an early one still count on the fastest layer, while a missed ring ends the combo.
+// Taps count from the first frame, in order, even when two arrive in one frame.
 function checkBeat() {
   const me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {}); me.dig = 0.8;
-  const layer: Layer = { pace: 0.85, calm: [1, 1], combos: [[['beat', 2], ['beat', 4]]] };
+  const lengths = [2, 4, 5, 6, 8, 9];
+  const layer: Layer = { pace: 0.85, calm: [1, 1], combos: [lengths.map((n) => ['beat', n])] };
   const d = new Duel('plain', { me, racers: [me], bite() {}, ev() {} }, { layers: [layer, layer, layer] });
+  const tap = (...pokes: number[]) => d.answer(me, 0, { dx: 0, still: 0, moves: [], strokes: [], pokes });
   d.reset(); d.step(d.len, 2);
-  for (const n of [2, 4]) {
-    if (d.phase !== 'warn' || d.len < (n === 2 ? 1 : 0.8)) return oops('Annonce du rythme trop courte');
+  for (const n of lengths) {
+    if (d.phase !== 'warn' || d.len < (n === 2 ? 1 : 0.8)) return oops('Annonce des numéros trop courte');
     d.step(d.len, 2);
     const spots = d.spots;
-    if (spots.length !== n || spots[0].at! < 1 || spots.some((s, i) => s.v < 0.6 || (i && s.at! - spots[i - 1].at! < 0.79))) return oops('Cercles trop rapides ou sur le visage');
+    if (spots.length !== n || spots.some((s, i) => s.v < 0.6 || s.v > 0.8 || Math.abs(s.at! - 0.4 * i) > 1e-6)) return oops('Apparition ou position des numéros incorrecte');
     for (const [i, s] of spots.entries()) {
-      d.step(s.at! + (i % 2 ? 0.32 : -0.32) - d.t, 2);
-      d.answer(me, 0.02, { dx: 0, still: 0, moves: [], strokes: [], pokes: [i] });
-      if (!s.hit) return oops('Frappe dans la fenêtre verte refusée');
+      if (spots.slice(0, i).some((q) => s.at! - q.at! < BEAT_LIFE && Math.hypot((s.u - q.u) * 400, (s.v - q.v) * 720) < 113)) return oops('Deux numéros visibles se chevauchent');
+    }
+    if (n === 2) {
+      tap(0, 1, -1);
+      if (!spots[0].hit || spots[1].hit) return oops('Seul le premier numéro est disponible dès le début');
+      d.step(spots[1].at!, 2); tap(1);
+    } else {
+      d.step(spots[1].at!, 2); tap(1);
+      if (spots.some((s) => s.hit)) return oops('Numéro validé dans le désordre');
+      tap(0, 1, 1);
+      if (!spots[0].hit || !spots[1].hit || spots[2].hit) return oops('Deux frappes consécutives refusées');
+      for (let i = 2; i < n; i++) { d.step(spots[i].at! + BEAT_LIFE - 0.02 - d.t, 2); tap(i); }
     }
   }
-  if (d.streak !== 1) return oops('Enchaînement en rythme refusé');
-  d.step(d.len, 2); d.step(d.len, 2); d.step(d.spots[0].at! + 0.4, 2);
-  if (d.result !== 'lost') oops('Un cercle manqué doit interrompre la série');
+  if (d.streak !== 1) return oops('Série de numéros refusée');
+  d.step(d.len, 2); d.step(d.len, 2); d.step(BEAT_LIFE + 0.01, 2);
+  if (d.result !== 'lost') oops('Un numéro manqué doit interrompre la série');
 }
 
-// At the last Egg, a burst that breaks the shell must produce one launch and no premature finish.
-function checkFlight() {
-  const level = new Level(makeStory(11, 1)), me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {});
+// The clerk's drawers and disco boots use the same line, even as the head gets closer to the yolk.
+function checkSlam() {
+  for (const move of ['goL', 'goR'] as const) {
+    const world = makeStory(5, 1), layer: Layer = { calm: [1, 1], combos: [[move]] };
+    world.story!.fight = { layers: [layer, layer, layer] };
+    const level = new Level(world), dir = move === 'goL' ? -1 : 1, edge = slamEdge(level, move);
+    if (dir * (edge - level.cx(level.len)) <= 0) return oops('Guichet · le centre doit rester dans la zone rouge');
+    for (const dig of [0.02, 0.5, 0.85]) for (const slide of [-60, 0, 15, 20, 25, 30]) {
+      const me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {}), race = new Race({ level, racers: [me] }), d = race.duel;
+      race.practiceEgg(); me.dig = dig;
+      let gap = 0;
+      for (let i = 0; i < 250 && !d.result; i++) {
+        gap = dir * (standing(level, me)[0] - edge);
+        const dx = d.phase === 'warn' && d.t === 0 ? dir * slide : 0;
+        race.step(0.02, { dx, still: 0, moves: [], strokes: [] });
+      }
+      if (slide === 30 && gap <= 0) return oops('Guichet · le geste doit permettre de franchir le trait');
+      if (d.result !== (gap >= 0 ? 'won' : 'lost')) oops(`Guichet · ${move} à ${dig * 100} % : esquive mal jugée à ${gap.toFixed(1)} du trait`);
+    }
+  }
+}
+
+function checkTurns() {
+  const me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {}); me.dig = 0.8;
+  const layer: Layer = { pace: 0.86, calm: [1, 1], combos: [[['turn', 10]]] };
+  const d = new Duel('plain', { me, racers: [me], bite() {}, ev() {} }, { layers: [layer, layer, layer] });
+  const spin = (turns: number) => d.answer(me, 0, { dx: 0, still: 0, moves: [], strokes: [], turn: turns * Math.PI * 2 });
+  d.reset();
+  for (const dir of [-1, 1]) {
+    d.step(d.len, 2); d.step(d.len, 2);
+    d.step(4.5, 2); spin(9 * dir);
+    if (!d.asks) return oops('Il faut dix tours entiers');
+    d.step(0.5, 2); spin(dir);
+    if (d.result !== 'won') return oops('Dix tours en cinq secondes doivent suffire dans les deux sens');
+  }
+  d.step(d.len, 2); d.step(d.len, 2); spin(9); d.step(d.len, 2);
+  if (d.result !== 'lost') oops('Une rotation inachevée doit expirer');
+}
+
+// The bonus sprint ends at the shell, even at full speed.
+function checkBonus(i: number) {
+  const level = new Level(makeStory(i, 1)), me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {});
   const events: string[] = [];
   const race = new Race({ level, racers: [me], emit: (e) => {
-    if (e.k === 'egg' || e.k === 'mine:off' || e.k === 'finish') events.push(e.k);
+    if (['mine:dash', 'warn', 'egg', 'layer', 'mine:off', 'finish'].includes(e.k)) events.push(e.k);
   } });
-  race.t = 10; me.y = level.len - 1; me.x = me.tx = level.cx(me.y); me.v = 1600;
-  const tick = (n = 0) => race.step(0.02, { dx: 0, still: 0, moves: [], strokes: Array.from({ length: n }, () => ({ amp: 60, dt: 0.15 })) });
-  tick();
-  if (!race.duel.on || events.join() !== 'egg') return oops('Niveau 12 · le sprint doit mener à l’Ovule');
-  me.dig = 0.9999; tick(2);
-  if (race.duel.on || me.fin !== null || events.join() !== 'egg,mine:off') return oops('Niveau 12 · décollage incorrect');
-  for (let i = 0; i < 3000 && me.fin === null; i++) tick();
-  if (me.fin === null || !(race.flown > 0) || events.join() !== 'egg,mine:off,finish') oops('Niveau 12 · arrivée incorrecte après le vol');
+  race.t = 10; me.y = level.len - 3000; me.x = me.tx = me.px = level.cx(me.y); me.v = 1600;
+  const tick = (i: number) => race.step(0.02, { dx: 0, still: 0, moves: [], strokes: i % 5 ? [] : [{ amp: 60, dt: 0.1 }] });
+  for (let k = 0; k < 500 && !me.dig; k++) tick(k);
+  if (!me.dig || me.fin !== null || race.act?.brawl || events.join() !== 'mine:dash,warn,egg') return oops('Bonus · le sprint doit mener à l’Ovule');
+  for (let k = 0; k < 1500 && me.fin === null; k++) tick(k);
+  if (me.fin === null || me.dig !== 1 || race.flown || events.join() !== 'mine:dash,warn,egg,layer,layer,finish') oops('Bonus · il faut percer les trois couches pour finir');
+}
+
+// The final sprint launches directly into a single, playable jump.
+function checkFlight() {
+  const jump = (active: boolean) => {
+    const level = new Level(makeStory(FINALE, 1)), me = makeRacer('me', 'me', 'me', { pack: EGG, trail: 0 }, {});
+    const events: string[] = [];
+    const race = new Race({ level, racers: [me], emit: (e) => {
+      if (['warn', 'egg', 'mine:off', 'finish'].includes(e.k)) events.push(e.k);
+    } });
+    race.t = 10; me.y = level.len - 1; me.x = me.tx = level.cx(me.y); me.v = 1600;
+    const tick = (stroke = false) => race.step(0.02, { dx: 0, still: 0, moves: [], strokes: stroke ? [{ amp: 60, dt: 0.14 }] : [] });
+    tick();
+    if (race.duel.on || me.fin !== null || events.join() !== 'mine:off') oops('Niveau 12 · le sprint doit mener directement au vol');
+    for (let i = 0; i < 1000 && me.fin === null; i++) tick(active && i % 7 === 0);
+    if (race.woke !== null || me.fin === null || !(race.flown > 0) || events.join() !== 'mine:off,finish') oops('Niveau 12 · arrivée incorrecte après le vol');
+    return race.flown;
+  };
+  if (!(jump(true) > jump(false))) oops('Niveau 12 · frétiller doit permettre d’aller plus loin');
 }
 
 if (what === 'plan' || what === 'all') {
+  for (const i of list) if (!STORY[i].bare) checkHealth(i);
   if (list.includes(4)) { checkSurf(); checkBeat(); }
-  if (list.includes(11)) checkFlight();
+  if (list.includes(5)) checkSlam();
+  if (list.includes(10)) checkTurns();
+  if (list.includes(FINALE)) checkFlight();
   const known = new Set<Lesson>();
   for (const i of STORY.map((_, i) => i).filter(playable)) {
     for (const k of STORY[i].news) { if (known.has(k)) oops(`${k} expliqué deux fois`); known.add(k); } if (!list.includes(i)) continue;
@@ -115,11 +205,16 @@ if (what === 'plan' || what === 'all') {
     // How much there is to look at: things within the height of a screen, on average and at worst.
     let sum = 0, top = 0, c = 0; for (let y = 1000; y < l.len - 1000; y += 200) { let k = l.bands.filter((b) => b.y0 < y + 900 && b.y1 > y).length; l.near(y, y + 900, () => { k++; }); sum += k; top = Math.max(top, k); c++; }
     console.log(`\n${name(i)} : ${l.len} de long, reste ${Track.left.toFixed(0)}, ${(sum / c).toFixed(1)} choses à l’écran (${top} au plus)\n   ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
-    const { fight, bare, bonus } = STORY[i];
-    if (bonus) {
-      if (!bare || fight) oops('La course bonus doit rester sans Ovule');
+    const { fight, bare, bonus, egg, calm } = STORY[i];
+    if (i === FINALE) {
+      if (!bare || fight || STORY[i].host) oops('Le dernier chapitre se joue sans Ovule');
+    } else if (bonus) {
+      checkBonus(i);
     } else {
-      const moves = new Set(fight?.layers.flatMap((layer) => layer.combos.flat().map(gesture)));
+      const steps = fight?.layers.flatMap((layer) => layer.combos.flat()) ?? [];
+      const moves = new Set(fight ? steps.map(gesture) : egg === 'plain' && calm ? ['wiggle'] : []);
+      const turns = steps.filter((s) => gesture(s) === 'turn').map((s) => typeof s === 'string' ? 2 : 'm' in s ? s.n ?? 2 : s[1]);
+      if (turns.some((n) => !Number.isInteger(n) || n < 1) || Math.max(0, ...turns) !== [0, 0, 0, 3, 0, 4, 4, 0, 6, 8, 9][i]) oops('Nombre de tours incorrect');
       const actual = [...moves].sort().join(' ');
       if (bare || actual !== expected[i]) oops(`Gestes attendus « ${expected[i]} », obtenus « ${actual} »`);
       console.log(`   Ovule · ${moves.size} geste${moves.size > 1 ? 's' : ''} · ${actual}`);

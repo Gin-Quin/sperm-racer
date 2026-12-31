@@ -2,21 +2,9 @@ import { emblem } from './draw/clades';
 import { Pen, type C2 } from './draw/ink';
 import type { Clade } from '../shared/genes';
 import * as audio from './audio';
+import { h, type Kid, type Props } from './html';
+export { h };
 
-type Kid = Node | string | number | null | undefined | false | Kid[];
-type Props = { class?: string; onclick?: (e: MouseEvent) => void; [k: string]: unknown };
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props | null, ...kids: Kid[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props ?? {})) {
-    if (v === undefined || v === false || v === null) continue;
-    if (k === 'class') e.className = String(v);
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v as EventListener);
-    else if (k in e && k !== 'list' && !k.startsWith('data') && !k.startsWith('aria')) (e as unknown as Record<string, unknown>)[k] = v;
-    else e.setAttribute(k, v === true ? '' : String(v));
-  }
-  const put = (k: Kid) => { if (Array.isArray(k)) k.forEach(put); else if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k)); };
-  kids.forEach(put); return e;
-}
 export function btn(label: Kid, on: () => void, cls = '', props: Props = {}) {
   return h('button', { type: 'button', class: 'btn ' + cls, ...props, onclick: () => { audio.unlock(); audio.fx.ui(); on(); } }, label);
 }

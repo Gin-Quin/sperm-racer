@@ -9,7 +9,7 @@ import { btn, h, live } from '../dom';
 import { eggView } from '../draw/egg';
 import { enterWorld, Pen } from '../draw/ink';
 import { renderRace } from '../draw/world';
-import { bi, ordinal, tr } from '../i18n';
+import { bi, percent, ordinal, tr } from '../i18n';
 import { Level } from '../level';
 import { makeRacer, Race } from '../race';
 import type { Trip } from '../solo';
@@ -83,17 +83,17 @@ const face = (g: number, size: number) => live(size, size, (c) => {
   for (const s of [-1, 1]) { p.blob(s * 6, -2, 4.2, 4.8, { f: W, lw: 2 }); p.dot(s * 5.4, -1.4, 1.9); if (g > 0) p.line([[s * 11, g === 1 ? -8 : -10], [s * 2.5, g === 1 ? -7.5 : -5.5]], 2.8); }
   if (g === 0) p.line([[-6, 7], [0, 11], [6, 7]], 2.6); else if (g === 1) p.line([[-5, 9], [1, 9.5], [6, 7]], 2.6); else { p.poly([[-7, 6], [7, 6], [6, 12], [-6, 12]], { f: W, lw: 2.2 }); for (const x of [-2.4, 2.4]) p.line([[x, 6.4], [x, 11.6]], 1.6); }
 }, true);
-const stars = (n: number) => h('span', { class: 'medals', role: 'img', 'aria-label': tr(`${n} étoiles sur 3`, `${n} stars out of 3`) }, [0, 1, 2].map((k) => h('i', { class: k < n ? 'on' : '' }, '★')));
+const stars = (n: number) => h('span', { class: 'medals', role: 'img', 'aria-label': tr(`${n} étoiles sur 3`, `${n} ${n === 1 ? 'star' : 'stars'} out of 3`) }, [0, 1, 2].map((k) => h('i', { class: k < n ? 'on' : '' }, '★')));
 const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 
 /** Paths of the forks: how many have been explored, out of how many. Counted once per level. */
 const total: number[] = [];
-function pathsOf(i: number) { const n = total[i] ??= new Level(makeStory(i, 1)).ways; let k = 0; for (let b = save.feats[i].ways ?? 0; b; b >>>= 1) k += b & 1; return n > 0 && h('small', null, tr(`${k}/${n} chemins`, `${k}/${n} paths`)); }
+function pathsOf(i: number) { const n = total[i] ??= new Level(makeStory(i, 1)).ways; let k = 0; for (let b = save.feats[i].ways ?? 0; b; b >>>= 1) k += b & 1; return n > 0 && h('small', null, tr(`${k}/${n} chemins`, `${k}/${n} ${n === 1 ? 'path' : 'paths'}`)); }
 export function chapters() {
   stage.onTick = stage.onEvent = null; stage.banner = ''; stage.paused = false; void keepAwake(false); audio.play(-1);
   const last = lastOpen(), rewards = storyPrizes(last);
   if (page < 0) page = last;
-  const w = ui.clientWidth - 78, drawn = new Set<number>(); let at = -1, hh = 0, dragged = false;
+  const drawn = new Set<number>(); let at = -1, w = 0, hh = 0, dragged = false;
   const slots = STORY.map(() => h('div', { class: 'view' })), pages = STORY.map((c, i) => {
     const f = save.feats[i], prize = rewards[i], ok = i <= last, g = GRADES[grade(i)];
     const status = c.locked ? tr('Bientôt', 'Coming soon') : tr('Verrouillé', 'Locked');
@@ -101,9 +101,9 @@ export function chapters() {
     return h('div', { class: 'page', 'data-level': i + 1 }, h('button', { type: 'button', class: 'level' + (ok ? '' : ' shut'), 'aria-disabled': !ok && 'true', onclick: () => { if (dragged) return; if (i !== at) return turn(i); launch(); } },
       h('span', { class: 'num' }, c.bonus ? '★' : i + 1), slots[i], h('span', { class: 'grade', style: `background:${ok ? g.f : '#cfc6d8'}` }, ok && face(grade(i), 34), ok ? bi(g.n) : status),
       h('b', { class: 'name' }, ok ? bi(c.name) : hint), ok && h('span', { class: 'line' }, bi(c.line)),
-      ok && h('span', { class: 'bar', role: 'img', 'aria-label': tr(`${f.far} % parcourus`, `${f.far}% covered`) }, h('i', { style: `width:${f.far}%` }), h('em', null, `${f.far} %`)),
+      ok && h('span', { class: 'bar', role: 'img', 'aria-label': tr(`${f.far} % parcourus`, `${f.far}% covered`) }, h('i', { style: `width:${f.far}%` }), h('em', null, percent(f.far))),
       ok && h('span', { class: 'done' }, stars(f.place ? Math.max(0, 4 - f.place) : 0), h('small', null, f.place ? [ordinal(f.place), f.fly ? `${Math.round(f.fly)} m` : f.time ? clock(f.time) : ''].filter(Boolean).join(', ') : f.met ? tr('Pas encore fini', 'Not finished yet') : tr('Jamais couru', 'Never raced')), f.met && pathsOf(i)),
-      ok && h('span', { class: 'loot' }, c.bare ? h('span', null, h('b', null, '???'), tr('Arrivée inconnue', 'Unknown finish')) : h('span', null, eggView(34, c.egg), bi(hostOf({ egg: c.egg, story: c }).n)), !maxed(current()!) && h('span', null, catView(34, prize), bi(CAT_TXT[prize].n)))));
+      ok && h('span', { class: 'loot' }, c.bare ? h('span', null, h('b', null, '???'), tr('Arrivée inconnue', 'Unknown finish')) : h('span', null, eggView(34, c.egg, c.host?.soft), bi(hostOf({ egg: c.egg, story: c }).n)), !maxed(current()!) && h('span', null, catView(34, prize), bi(CAT_TXT[prize].n)))));
   });
   const track = h('div', { class: 'track' }, pages), reel = h('div', { class: 'reel' }, track);
   const dots = STORY.map((_, i) => {
@@ -112,10 +112,10 @@ export function chapters() {
     return h('button', { type: 'button', class: 'dot' + state, 'aria-label': label, onclick: () => turn(i) });
   });
   const prev = btn(icon('back', 24), () => turn(at - 1), 'round s', { 'aria-label': tr('Niveau précédent', 'Previous level') }), next = btn(icon('next', 24), () => turn(at + 1), 'round s', { 'aria-label': tr('Niveau suivant', 'Next level') });
-  const go = btn(tr('En piste !', 'Let’s race!'), () => launch(), 'go'), learn = btn(tr('Les nouveautés', 'What is new'), () => briefing(at), 's');
+  const go = btn(tr('En piste !', 'Let’s race!'), () => launch(), 'go'), learn = btn(tr('Les nouveautés', 'What’s new'), () => briefing(at), 's');
   const box = screen('levels', h('div', { class: 'row between' }, h('h2', null, tr('Scénario', 'Story')), close(nav.home)), reel, h('div', { class: 'row between flip' }, prev, h('div', { class: 'dots' }, dots), next), go, h('div', { class: 'row' }, learn, btn(tr('Courses libres', 'Free races'), () => play([], true), 's')));
   const launch = () => { audio.unlock(); if (at > last) return audio.fx.bump(); audio.fx.ui(); enter(at); };
-  const turn = (i: number) => { settle(Math.max(0, Math.min(STORY.length - 1, i))); place(0); }, place = (dx: number) => { track.style.transform = `translateX(${dx - at * (reel.clientWidth - 44)}px)`; };
+  const turn = (i: number) => { settle(Math.max(0, Math.min(STORY.length - 1, i))); place(0); }, place = (dx: number) => { track.style.transform = `translateX(calc(${-100 * at}% + ${dx - at * 12}px))`; };
   /** The place takes the colours of the level in front, and only the pages about to be seen get their picture. */
   const settle = (i: number) => {
     if (i === at) return; const first = at < 0; at = page = i; const ok = i <= last, { theme, dress = theme } = STORY[i], l = looksAt(dress)[0]; if (!first) audio.fx.ui();
@@ -123,6 +123,9 @@ export function chapters() {
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
     pages.forEach((p, k) => { p.classList.toggle('front', k === i); (p.firstChild as HTMLButtonElement).tabIndex = k === i ? 0 : -1; });
     prev.disabled = i === 0; next.disabled = i === STORY.length - 1; go.disabled = learn.disabled = !ok;
+    preview(i);
+  };
+  const preview = (i: number) => {
     for (const k of [i, i + 1, i - 1]) if (slots[k] && k <= last && !drawn.has(k)) { drawn.add(k); slots[k].append(closeUp(w, hh, k, STORY[k].poster, w / 118 > 2 ? 0.62 : 0.8)); }
   };
   // The cards follow the finger, and a short flick is enough to turn one page.
@@ -138,9 +141,20 @@ export function chapters() {
   };
   reel.addEventListener('pointerup', drop); reel.addEventListener('pointercancel', drop);
   box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); turn(at + (e.key === 'ArrowLeft' ? -1 : 1)); } });
-  // The picture takes whatever height the tallest page leaves free.
-  const start = page; show(box); hh = Math.max(70, Math.min(300, reel.clientHeight - 20 - Math.max(...pages.map((p) => p.offsetHeight))));
-  slots.forEach((s, i) => { s.style.height = `${hh + 6}px`; if (i > last) s.append(h('b', { class: 'big' }, '?')); }); turn(start);
+  // Leave the tallest caption enough room, even after rotating the phone.
+  const fit = () => {
+    const labels = Math.max(...pages.map((p, i) => p.offsetHeight - slots[i].offsetHeight));
+    reel.style.minHeight = `${labels + 56}px`;
+    const width = ui.clientWidth - 78, height = Math.min(300, reel.clientHeight - labels - 20);
+    if (w === width && hh === height) return;
+    w = width; hh = height; drawn.clear();
+    slots.forEach((s, i) => { s.style.height = `${hh + 6}px`; if (i <= last) s.replaceChildren(); });
+    if (at >= 0) preview(at);
+  };
+  const start = page; show(box); fit(); turn(start);
+  slots.forEach((s, i) => { if (i > last) s.append(h('b', { class: 'big' }, '?')); });
+  const observer = new ResizeObserver(() => box.isConnected ? fit() : observer.disconnect());
+  observer.observe(box);
 }
 /** The first time, the level is explained. After that, straight to the start line. */
 const enter = (i: number) => { if (lessonsFor(i, save.feats[i].met).length) briefing(i); else start(i); };
@@ -152,6 +166,6 @@ export function briefing(i: number) {
   const c = STORY[i], w = Math.min(132, ui.clientWidth * 0.32), hh = Math.min(132, Math.max(78, (ui.clientHeight - 410) / 3.3)); void keepAwake(false);
   show(screen('solid', h('div', { class: 'row between' }, h('h2', null, bi(c.name)), close(chapters)), h('p', { class: 'sm' }, h('span', { class: 'tag y' }, nameOf(i)), ' ', bi(c.line)),
     h('div', { class: 'trips' }, c.news.map((k) => h('div', { class: 'trip', style: 'cursor:default', 'data-lesson': k }, h('div', { class: 'peek' }, closeUp(w, hh, i, k)), h('div', { class: 'grow' }, h('b', null, bi(LESSONS[k].n)), h('p', { style: 'font-size:15px' }, bi(LESSONS[k].d)))))),
-    h('div', { class: 'row', style: 'text-align:left' }, c.bare ? h('b', { class: 'big' }, '?') : eggView(58, c.egg), h('p', { class: 'sm' }, h('b', null, c.bare ? tr('Pas d’Ovule en vue', 'No Egg in sight') : bi(hostOf({ egg: c.egg, story: c }).n)), h('br', null), howOf(makeStory(i, 1)))),
+    h('div', { class: 'row', style: 'text-align:left' }, c.bare ? h('b', { class: 'big' }, '?') : eggView(58, c.egg, c.host?.soft), h('p', { class: 'sm' }, h('b', null, c.bare ? tr('Pas d’Ovule en vue', 'No Egg in sight') : bi(hostOf({ egg: c.egg, story: c }).n)), h('br', null), howOf(makeStory(i, 1)))),
     h('div', { class: 'grow' }), btn(tr('En piste !', 'Let’s race!'), () => start(i), 'go')));
 }

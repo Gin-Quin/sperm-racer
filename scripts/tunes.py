@@ -1,5 +1,5 @@
-# Prepares the tunes of the Eggs and of the circuits from the original recordings: python scripts/tunes.py <folder of .wav files> <output folder>
-# Needs numpy, scipy and ffmpeg (FFMPEG=path if it is not installed). Prints the seconds to copy into SCORES, SCENES and FINALES, src/audio.ts, into REEL, src/beat.ts, and into scripts/music.mjs.
+# Prepares the story, Eggs and circuits from the original recordings: python scripts/tunes.py <folder of .wav files> <output folder>
+# Needs numpy, scipy and ffmpeg (FFMPEG=path if it is not installed). Prints the seconds to copy into the soundtrack, REEL in src/beat.ts and the music tests.
 # In the recording: `head` silence to cut; `at` strong beats to leap to (shell, first layer, second layer); `loop` the bars that come round again, a whole number of them;
 # `pre` how much of the sound before the loop is faded in before its end, so that the seam falls on a strong beat; `end` and `stop` the last chords.
 import json, os, re, subprocess, sys, unicodedata, warnings
@@ -8,6 +8,21 @@ from scipy.interpolate import CubicSpline
 from scipy.signal import resample_poly
 warnings.filterwarnings('ignore'); FF = os.environ.get('FFMPEG', 'ffmpeg'); src, dst = sys.argv[1:3]
 TUNES = {
+    # Story races. The first play starts at zero. A slow racer gets the loop without replaying the opening.
+    'the-beanstalk-sprint': dict(head=0, at=[0], loop=[19.075, 60.870], pre=.12),
+    'jelly-jump-racers': dict(head=0, at=[0], loop=[6.235, 75.915], pre=.15),
+    'the-grand-chase': dict(head=.14, at=[.14, 26.095, 78.30], loop=[62.455, 136.85], pre=.10),
+    'orital-velocity': dict(to='orbital-velocity', head=.06, at=[.06], loop=[65.42, 124.005], pre=.12),
+    'phagocytosis-protocol': dict(head=.07, at=[.07, 26.31, 80.195], loop=[61.29, 115.78], pre=.10),
+    'runaway-furnace': dict(head=.02, at=[14.295, 64.005, 106.835], loop=[105.09, 146.275], pre=.10),
+    'infinite-mirror-madness': dict(head=0, at=[0], loop=[63.22, 126.46], pre=.09),
+    'furnace-finish-line': dict(head=.12, at=[.12, 125.43], loop=[108.64, 154.80], pre=.10),
+    'flying-toward-the-light': dict(head=.10, at=[.10, 116.06], loop=[131.805, 167.725], pre=.14),
+    '1996-seaside-racer-2': dict(head=.15, at=[.15], loop=[17.65, 105.89], pre=.08),
+    # Story fights: keep the actual last chord away from the repeating section.
+    'the-final-lap': dict(head=0, at=[6.075, 20.685, 44.075], loop=[38.96, 56.495], pre=.10, end=65.945, stop=68.96),
+    'subway-station-master': dict(head=0, at=[5.785, 26.095, 45.26], loop=[43.54, 65.00], pre=.10, end=69.785, stop=74.4),
+    'd-minor-final-boss': dict(head=0, at=[12.75, 24.255, 50.505], loop=[38.695, 56.415], pre=.12, end=62.305, stop=66.52),
     'final-boss': dict(head=0, at=[11.688, 18.09, 24.488], loop=[11.688, 30.888], pre=.10, end=32.478, stop=36.4),
     'angry-egg-chase': dict(head=.19, at=[6.37, 21.9, 34.412], loop=[21.93, 37.598], pre=.20, end=37.596, stop=39.5),
     'angry-egg-chase-2': dict(head=0, at=[5.247, 20.902, 31.331], loop=[20.902, 41.750], pre=.10, end=43.364, stop=44.5),

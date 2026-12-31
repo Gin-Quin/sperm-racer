@@ -36,7 +36,7 @@ export default {
       return CODE.test(code) ? env.ROOM.get(env.ROOM.idFromName(code)).fetch(req) : none('bad code', 400);
     }
     if (path.startsWith('/api/') || path.startsWith('/ws/')) return none();
-    if (path.startsWith('/v/')) return visit(url, env);
+    if ((path === '/' || path.startsWith('/v/')) && (req.method === 'GET' || req.method === 'HEAD')) return visit(url, req, env);
     return env.ASSETS.fetch(req);
   },
 } satisfies ExportedHandler<Env>;
@@ -66,15 +66,61 @@ async function shelfApi(req: Request, env: Env): Promise<Response> {
     beasts.push({ id: x.id, name: clean(x.name, 22, '?'), born: Math.floor(num(x.born, 0, 4e12)), wins: Math.floor(num(x.wins, 0, 99999)), firsts: Math.floor(num(x.firsts, 0, 99999)), pack: x.pack, genes: goodGenes(x.genes) ? x.genes : BARE, ...(typeof x.fast === 'number' && { fast: Math.floor(num(x.fast, 0, 99999)) }), ...(x.life && typeof x.life === 'object' && { life: lifeOf(x.life) }) });
   }
   if (!beasts.length) return none('empty', 400);
-  return (await shelf.write({ owner: clean(j.name, 14, '?'), at: Date.now(), beasts })) ? Response.json({ id }) : none('slow down', 429);
+  return (await shelf.write({ owner: clean(j.name, 14, ''), at: Date.now(), beasts })) ? Response.json({ id }) : none('slow down', 429);
 }
-/** The page of a showcase is the game itself, with a title of its own for link previews. */
-async function visit(url: URL, env: Env): Promise<Response> {
-  const page = await env.ASSETS.fetch(new Request(new URL('/', url))), m = url.pathname.match(/^\/v\/([a-z2-7]{10})(?:\/([a-z0-9]{4,24}))?\/?$/), shelf = m ? await env.SHELF.get(env.SHELF.idFromName(m[1])).read() : null, one = shelf?.beasts.find((b) => b.id === m![2]);
-  const n = shelf?.beasts.length ?? 0, title = one ? `${one.name}, niveau ${levelOfPack(one.pack)}` : shelf ? `${shelf.owner} : ${n} créature${n > 1 ? 's' : ''} en vitrine` : 'Sperm Racer', text = one ? `Une créature signée ${shelf!.owner}. Viens la défier, ou élève la tienne.` : 'Viens les voir, les défier, et élever les tiennes.';
-  const set = (v: string) => ({ element(e: Element) { e.setAttribute('content', v); } });
-  const out = new HTMLRewriter().on('title', { element(e) { e.setInnerContent(title); } }).on('meta[property="og:title"]', set(title)).on('meta[property="og:description"]', set(text)).on('meta[name="description"]', set(text)).on('head', { element(e) { e.append('<meta name="robots" content="noindex">', { html: true }); } }).transform(page);
-  const head = new Headers(out.headers); head.set('cache-control', 'no-store'); head.delete('etag'); return new Response(out.body, { status: out.status, headers: head });
+/** Link previews have no JavaScript or saved settings. Shared URLs carry the sender’s
+ * language. Ordinary visits use the browser’s first choice, just like the game. */
+async function visit(url: URL, req: Request, env: Env): Promise<Response> {
+  const hint = url.searchParams.get('lang');
+  const lang = hint === 'fr' || hint === 'en' ? hint : /^fr\b/i.test(req.headers.get('Accept-Language') ?? '') ? 'fr' : 'en';
+  const page = await env.ASSETS.fetch(new Request(new URL('/', url)));
+  if (!page.ok) return page;
+  const preview = new URL(url.pathname, url), room = url.searchParams.get('r');
+  if (room && /^[a-z]{4}$/i.test(room)) preview.searchParams.set('r', room);
+  preview.searchParams.set('lang', lang);
+  const html = new HTMLRewriter()
+    .on('html', { element(e) { e.setAttribute('lang', lang); } })
+    .on('noscript', { element(e) { if (lang === 'fr') e.setInnerContent('Ce jeu a besoin de JavaScript.'); } })
+    .on('#turn p', { element(e) { if (lang === 'fr') e.setInnerContent('Tourne ton téléphone'); } })
+    .on('meta[property="og:url"]', { element(e) { e.setAttribute('content', preview.href); } });
+  type Copy = { fr: string; en: string };
+  const set = (copy?: Copy) => ({ element(e: Element) {
+    const values = copy ?? { fr: e.getAttribute('data-fr')!, en: e.getAttribute('content')! };
+    e.setAttribute('data-fr', values.fr);
+    e.setAttribute('data-en', values.en);
+    e.setAttribute('content', values[lang]);
+  } });
+  let description: Copy | undefined;
+  if (url.pathname.startsWith('/v/')) {
+    const m = url.pathname.match(/^\/v\/([a-z2-7]{10})(?:\/([a-z0-9]{4,24}))?\/?$/);
+    const shelf = m ? await env.SHELF.get(env.SHELF.idFromName(m[1])).read() : null;
+    const one = shelf?.beasts.find(b => b.id === m![2]);
+    if (shelf) {
+      const n = shelf.beasts.length;
+      const title = one ? {
+        fr: `${one.name}, niveau ${levelOfPack(one.pack)}`, en: `${one.name}, level ${levelOfPack(one.pack)}`,
+      } : {
+        fr: `${shelf.owner || 'Quelqu’un'} : ${n} créature${n > 1 ? 's' : ''} en vitrine`,
+        en: `${shelf.owner || 'Someone'}’s showcase · ${n} creature${n === 1 ? '' : 's'}`,
+      };
+      description = one ? {
+        fr: `Une créature signée ${shelf.owner || 'quelqu’un'}. Viens la défier, ou élève la tienne.`,
+        en: `Meet ${shelf.owner || 'someone'}’s creature. Challenge it to a race or raise your own!`,
+      } : {
+        fr: 'Viens les voir, les défier, et élever les tiennes.',
+        en: 'Meet the creatures, challenge them to a race and raise your own!',
+      };
+      html.on('title', { element(e) { e.setInnerContent(title[lang]); } }).on('meta[property="og:title"]', set(title));
+    }
+    html.on('head', { element(e) { e.append('<meta name="robots" content="noindex">', { html: true }); } });
+  }
+  const out = html.on('meta[property="og:description"]', set(description)).on('meta[name="description"]', set(description)).transform(page);
+  const head = new Headers(out.headers);
+  head.set('cache-control', 'no-store');
+  head.set('content-language', lang);
+  head.append('vary', 'Accept-Language');
+  head.delete('etag');
+  return new Response(req.method === 'HEAD' ? null : out.body, { status: out.status, headers: head });
 }
 
 export class Showcase extends DurableObject<Env> {
@@ -96,7 +142,7 @@ interface State {
 }
 /** Places drawn at random, then the five circuits with the Egg of each: `THEMES` and `CIRCUITS` in src/world.ts. */
 const THEMES = 12, HOSTS = [3, 4, 2, 0, 1], NAKED = 'AQALAAEA';
-const look = (m: Partial<Me>) => ({ name: clean(m.name, 14, 'Anonyme'), beast: clean(m.beast, 22, '?'), pack: goodPack(m.pack) ? m.pack : NAKED, genes: goodGenes(m.genes) ? m.genes : BARE, trail: Math.floor(num(m.trail, 0, 511)) });
+const look = (m: Partial<Me>) => ({ name: clean(m.name, 14, ''), beast: clean(m.beast, 22, '?'), pack: goodPack(m.pack) ? m.pack : NAKED, genes: goodGenes(m.genes) ? m.genes : BARE, trail: Math.floor(num(m.trail, 0, 511)) });
 
 export class Room extends DurableObject<Env> {
   private s: State | null = null;

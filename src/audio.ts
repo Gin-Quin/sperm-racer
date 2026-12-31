@@ -18,7 +18,7 @@ import josiane from './music/josiane.mp3';
 import belly from './music/josiane-belly.mp3';
 import drumMachine from './music/drum-machine.mp3';
 import hallOfMirrors from './music/hall-of-mirrors.mp3';
-import type { EggKind } from './world';
+import { STORY_SCENES, STORY_SCORES, type Tune, type BossTune, type Scene, type Finale, type Score } from './music/story';
 
 let ac: AudioContext | null = null, master: GainNode, music: GainNode, veil: BiquadFilterNode, sfx: GainNode, noiseBuf: AudioBuffer;
 let wind: GainNode, windF: BiquadFilterNode;
@@ -61,26 +61,24 @@ function noise(dur: number, f: number, o: { q?: number; g?: number; to?: number;
 /** For whoever writes a score of its own (the opening film): the two buses and the two instruments. Null before the first touch. */
 export interface Studio { ac: AudioContext; music: GainNode; sfx: AudioNode; hz: typeof hz; tone: typeof tone; noise: typeof noise }
 export const studio = (): Studio | null => ac && { ac, music, sfx, hz, tone, noise };
-/** The tune of the very first races. */
 
 // ------------------------------------------------------------------ music
 /** Tunes of each world, in stage order. A world with several plays them in turn. */
 const TUNES = [[stampede], [toxicMarsh, marshRace], [underwood], [midnight], [takeoff]];
 /** The tune of a circuit leaps along with the track (`tune` in tracks.ts): for each part, where to in the file. Then it plays on, into the finale. `loop`: bars that come round again instead. `soft`: without a crash of cymbals. */
-interface Scene { url: string; at: number; loop?: [number, number]; soft?: boolean }
 const scenes = (url: string, ...at: number[]): Scene[] => at.map((a) => ({ url, at: a }));
 /** Josiane: something stirs, she hunts, lights out, inside her, the burp, and the last hunt. */
 const [stir, hunt, dark, burp, last] = scenes(josiane, 6.857, 20.19, 80.19, 46.857, 53.523);
 /** The world played by the drum machine: that tune alone keeps in time with the race. Its parts are in beat.ts. */
 const DRUMS = 8;
-const SCENES: Record<number, Scene[]> = {
+const SCENES: Record<Tune, Scene[]> = {
+  ...STORY_SCENES,
   5: scenes(flyingCircus, 0, 58.365),
   6: scenes(ringRoad, 0, 84.928),
   7: [stir, hunt, { ...dark, soft: true }, { url: belly, at: 0.177, loop: [0.177, 26.657], soft: true }, burp, last],
   9: scenes(hallOfMirrors, 0, 65.84, 87.85),
 };
 /** How the tune of a circuit ends: no Egg has a theme of its own there. `loop`: the last section, played from the moment somebody reaches the Egg, unless the tune got there first; it comes round again for as long as the fight takes. `end`: the last chords, kept for the finish. `key` as below. */
-interface Finale { url: string; loop: [number, number]; end: number; key: number }
 const FINALES: Record<number, Finale> = {
   5: { url: flyingCircus, loop: [120.687, 139.887], end: 140.077, key: -2 },
   6: { url: ringRoad, loop: [132.332, 152.702], end: 152.892, key: -6 },
@@ -90,10 +88,13 @@ const FINALES: Record<number, Finale> = {
 };
 /** Less than this many seconds before the finale, the tune is left to get there by itself. */
 const CLOSE = 1.2;
-let groove = 0, world: number | null = null, wanted = '', turn = Math.floor(Math.random() * 2);
+let groove = 0, world: Tune | null = null, wanted = '', turn = Math.floor(Math.random() * 2);
 /** The tune of one Egg. Times are seconds in the file: where the music leaps to when the nose hits the shell, then when the first and the second layer give way; the bars that come round again for as long as it takes; the last chords, kept for the finish. `key` is in semitones from B, for the jingles played on top. */
-interface Score { url: string; at: [number, number, number]; loop: [number, number]; end: number; key: number }
-const SCORES: Record<EggKind, Score> = {
+const SCORES: Record<BossTune, Score> = {
+  ...STORY_SCORES,
+  circus: FINALES[5],
+  josiane: FINALES[7],
+  mirrors: { ...FINALES[9], start: SCENES[9][2].at },
   plain: { url: finalBoss, at: [11.688, 18.09, 24.488], loop: [11.688, 30.888], end: 31.078, key: 5 },
   spots: { url: angryChase2, at: [5.247, 20.902, 31.331], loop: [20.902, 41.75], end: 41.94, key: 0 },
   urchin: { url: angryChase, at: [6.18, 21.71, 34.222], loop: [21.74, 37.408], end: 37.598, key: 5 },
@@ -101,20 +102,20 @@ const SCORES: Record<EggKind, Score> = {
   guard: { url: finalHour2, at: [6.905, 20.294, 26.915], loop: [20.294, 33.555], end: 33.745, key: -4 },
 };
 /** The Egg waiting at the end of this race. `act`: how far the fight has gone, 0 on the way, then one act per layer, and the finish; on a circuit, the part being played, or 0, then `FINALE` and `CHORDS`. `push`: how much faster the band of a circuit plays during the fight, or 0. */
-let score: Score | null = null, act = 0, tempo = 1, pace = 1, push = 0, won = true, hushed = false;
+let planned: Score | null = null, score: Score | null = null, act = 0, tempo = 1, pace = 1, push = 0, won = true, hushed = false;
 const EGG = -9, FINISH = 4, CLEAR = 20000, MUFFLED = 260, FAINT = 0.35;
 let drum: Reel | null = null;
 /** `pos`: where the tune is in its file, at the time `seen`, playing at `rate`. */
 let deck: { url: string; act: number; src: AudioBufferSourceNode; out: GainNode; loop?: [number, number]; pos: number; seen: number; rate: number } | null = null;
-/** The last chords of a circuit are ringing: nothing else starts before they are over, then `next` does. */
+/** The last chords of a circuit or chapter are ringing: nothing else starts before they are over, then `next` does. */
 let ringing = false, next: (() => void) | null = null;
 function rung() { ringing = false; const f = next; next = null; f?.(); }
-const shelf = new Map<string, Promise<AudioBuffer>>(), here = (): Scene[] | undefined => SCENES[world ?? -1], finale = (): Finale | undefined => FINALES[world ?? -1];
+const shelf = new Map<string, Promise<AudioBuffer>>(), here = (): Scene[] | undefined => SCENES[world ?? -1], finale = (): Finale | undefined => typeof world === 'number' ? FINALES[world] : undefined;
 
 function load(url: string): Promise<AudioBuffer> {
   let b = shelf.get(url); if (b) return b;
   // Decoded audio is heavy on phones: 32 kHz is plenty for them, and only the menu, the latest world and its Egg are kept.
-  for (const k of shelf.keys()) if (k !== menuTune && k !== wanted && k !== score?.url && !here()?.some((s) => s.url === k)) shelf.delete(k);
+  for (const k of shelf.keys()) if (k !== menuTune && k !== wanted && k !== planned?.url && !here()?.some((s) => s.url === k)) shelf.delete(k);
   b = fetch(url).then((r) => { if (!r.ok) throw new Error(`music ${r.status}`); return r.arrayBuffer(); }).then((d) => new OfflineAudioContext(2, 1, 32000).decodeAudioData(d));
   shelf.set(url, b); b.catch(() => shelf.delete(url)); return b;
 }
@@ -122,38 +123,68 @@ function lift(fade: number) { if (!ac || !deck) return; const { src, out } = dec
 function silence() { drum?.stop(); drum = null; }
 /** Puts a tune on, from the top. The Egg's starts wherever the fight is, a circuit's wherever the race is, and they go round their own bars. */
 function drop(buffer: AudioBuffer) {
-  if (!ac) return; if (world === DRUMS) { lift(0.12); silence(); drum = reel(ac, music, buffer, rung); return; }
-  const S = world === EGG ? score : null, F = finale(), C = F && spot(F), src = ac.createBufferSource(), out = ac.createGain(), t = ac.currentTime, late = act === CHORDS && !won; lift((S && act) || (C && act > 1 && !C.soft) ? 0.015 : 0.12); src.buffer = buffer; src.loop = S ? act < FINISH : !C || !!C.loop; src.connect(out); out.connect(S || C ? veil : music);
-  if ((S || C) && hushed) out.gain.value = FAINT;
-  if (S) { src.loopStart = S.loop[0]; src.loopEnd = S.loop[1]; src.playbackRate.value = tempo; if (act === FINISH) src.playbackRate.setTargetAtTime(won ? 1 : 0.7, t, won ? 0.2 : 0.9); /* the band runs out of breath */ }
-  if (C) { if (C.loop) { src.loopStart = C.loop[0]; src.loopEnd = C.loop[1]; } src.playbackRate.value = pace; if (act === CHORDS) { src.playbackRate.setTargetAtTime(late ? 0.7 : 1, t, late ? 0.9 : 0.2); src.onended = () => { if (deck?.src !== src) return; deck = null; rung(); }; } }
-  const at = S ? [0, ...S.at, S.end][act] : C ? C.at : 0; src.start(t, at); deck = { url: wanted, act, src, out, loop: C?.loop, pos: at, seen: t, rate: pace };
+  if (!ac) return;
+  if (world === DRUMS) { lift(0.12); silence(); drum = reel(ac, veil, buffer, rung); return; }
+  const S = world === EGG ? score : null, C = spot(), src = ac.createBufferSource(), out = ac.createGain(), t = ac.currentTime;
+  const ending = S ? act === FINISH : C && act === CHORDS, loop = S?.loop ?? C?.loop;
+  lift((S && act) || (C && act > 1 && !C.soft) ? 0.015 : 0.12);
+  src.buffer = buffer; src.loop = !ending && (!!loop || !C);
+  if (loop) [src.loopStart, src.loopEnd] = loop;
+  src.connect(out); out.connect(S || C ? veil : music);
+  const gain = (S || C) && hushed ? FAINT : 1;
+  let at = C?.at ?? 0;
+  if (S) at = ending ? S.end : S.at ? [0, ...S.at][act] : S.start ?? S.loop[0];
+  if (at) { // ease in jumps into the middle of a recording
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(gain, t + (C?.soft ? 0.12 : 0.006));
+  } else out.gain.value = gain;
+  if (S || C) src.playbackRate.value = S ? tempo : pace;
+  if (ending) {
+    src.playbackRate.setTargetAtTime(won ? 1 : 0.7, t, won ? 0.2 : 0.9);
+    src.onended = () => { if (deck?.src !== src) return; deck = null; rung(); };
+  }
+  src.start(t, at); deck = { url: wanted, act, src, out, loop: C?.loop, pos: at, seen: t, rate: pace };
 }
-/** Where the tune of a circuit is to be played from. */
-function spot(F: Finale): Scene { if (act === CHORDS) return { url: F.url, at: F.end }; if (act === FINALE) return { url: F.url, at: F.loop[0], loop: F.loop }; const s = here()![Math.max(1, act) - 1]; return { ...s, loop: s.loop ?? F.loop }; }
+/** Story parts carry their own loop. On a circuit they lead into its finale. */
+function spot(): Scene | undefined {
+  const F = finale();
+  if (F && act === CHORDS) return { url: F.url, at: F.end };
+  if (F && act === FINALE) return { url: F.url, at: F.loop[0], loop: F.loop };
+  const s = here()?.[Math.max(1, act) - 1];
+  return s && F && !s.loop ? { ...s, loop: F.loop } : s;
+}
 /** Puts the wanted tune on, once it is loaded and the browser allows sound. With `hold`, the one before goes on until then. */
 function cue(hold = false) {
-  const url = prefs.music ? wanted : ''; if (deck && deck.url !== url && !hold) lift(0.12); if (!url) silence();
-  /** Something else is on, and a circuit knows where it is. */
-  const idle = () => prefs.music && wanted === url && deck?.url !== url && !drum && (!here() || (act > 0 && act < CHORDS));
-  if (url && deck?.url !== url) load(url).then((buffer) => { if (idle()) drop(buffer); }, () => { /* offline: the race goes on without music */ });
+  const url = prefs.music ? wanted : '';
+  // A menu fetch started before a quick rematch can resolve during its victory chord.
+  const waiting = () => world === -1 && ringing;
+  if (url && waiting()) return;
+  if (deck && deck.url !== url && !hold) lift(0.12);
+  if (!url) { silence(); if (ringing) rung(); return; }
+  const idle = () => prefs.music && !waiting() && wanted === url && deck?.url !== url && !drum && (!here() || (act > 0 && act < CHORDS));
+  if (deck?.url !== url) load(url).then((buffer) => { if (idle()) drop(buffer); }, () => { /* offline: the race goes on without music */ });
 }
 /** -1 is the menu tune, null stops the music. */
-export function play(biome: number | null) {
+export function play(biome: Tune | null) {
   if (biome === world) { // back to a circuit where others are still fighting, once the last chords are over
     const again = () => { if (world === biome && act === CHORDS) skip(FINALE); }; if (act === CHORDS && !next) { if (ringing) next = again; else again(); } return;
   }
   const wait = biome === -1 && ringing; world = biome; act = 0; push = 0; if (wait) { const f = next = () => { silence(); cue(); }; setTimeout(() => { if (next === f) rung(); }, 11000); } else { ringing = false; next = null; silence(); } hush(false);
-  const c = here(), l = biome === null ? [] : biome === DRUMS ? [drumMachine] : c ? [c[0].url] : TUNES[biome] ?? [menuTune]; wanted = l.length > 1 ? l[turn++ % l.length] : l[0] ?? '';
+  const c = here(), tracks = typeof biome === 'number' ? TUNES[biome] : undefined;
+  if (biome === null) wanted = '';
+  else if (biome === DRUMS) wanted = drumMachine;
+  else if (tracks) wanted = tracks.length > 1 ? tracks[turn++ % tracks.length] : tracks[0];
+  else wanted = c?.[0].url ?? menuTune;
   setGroove(0); if (!wait) cue(); if (c && prefs.music) load(wanted).then(() => { if (here() === c) for (const s of c) load(s.url).catch(() => { /* asked for again in time */ }); }, () => { /* offline */ });
 }
 /** The music dies away over `s` seconds, and nothing comes after it until somebody asks for a tune. */
 export function fade(s = 2) { world = null; wanted = ''; act = 0; push = 0; ringing = false; next = null; lift(s / 4); silence(); }
 /** To be called with every picture: `t` is the clock of the race, `part` the one its track has reached, `reached` whether somebody is already at the Egg. */
 export function beat(t: number, part: number, reached: boolean) {
-  const F = finale(); if (!F) return; if (act < FINALE) { if (reached) arrive(F); else if (part !== act) skip(part); }
+  const F = finale();
+  if (!F && !here()) return;
+  if (act < FINALE) { if (F && reached) arrive(F); else if (part !== act) skip(part); }
   if (ac?.state === 'running') drum?.tick(t, act); if (!ac || !deck || deck.act === CHORDS) return;
-  // Every part but the belly runs into the finale, so the tune has to know where it is.
+  // Track the playhead so that arriving near the finale lets the recording play on.
   const d = deck, now = ac.currentTime, dt = now - d.seen; d.seen = now; d.pos += dt * d.rate; if (d.loop) while (d.pos >= d.loop[1]) d.pos -= d.loop[1] - d.loop[0];
   d.rate += (pace - d.rate) * (1 - Math.exp(-dt / 0.35)); d.src.playbackRate.value = d.rate;
 }
@@ -161,35 +192,71 @@ export function beat(t: number, part: number, reached: boolean) {
 function arrive(F: Finale) { if (deck && deck.url === F.url && deck.pos > F.loop[0] - CLOSE) { act = deck.act = FINALE; return; } skip(FINALE); }
 /** On the very spot: the tune of a circuit leaps to the bars that go with what happens there. */
 function skip(to: number) {
-  const first = !act, mine = world, F = finale()!; act = to; if (world === DRUMS) { ringing = to === CHORDS && !!drum; return; } const c = spot(F); wanted = c.url; if (!prefs.music) return; if (!first && !c.soft) crash(); ringing = to === CHORDS && !!deck;
+  const first = !act, mine = world; act = to;
+  if (world === DRUMS) { ringing = to === CHORDS && !!drum; return; }
+  const c = spot(); if (!c) return;
+  wanted = c.url; if (!prefs.music) return;
+  if (!first && !c.soft) crash();
+  ringing = to === CHORDS && !!deck;
   load(c.url).then((buffer) => { if (prefs.music && world === mine && act === to && (deck?.url !== c.url || deck.act !== to)) drop(buffer); }, () => { if (ringing) rung(); /* offline */ });
 }
-/** Which Egg waits at the finish, if its theme is to be played (never on a circuit): its tune is fetched during the race, after that of the world. */
-export function egg(kind: EggKind | null) {
-  const mine = score = kind && SCORES[kind]; if (mine) setTimeout(() => { if (score !== mine || !prefs.music) return; const next = () => { if (score === mine) load(mine.url).catch(() => { /* asked for again at the alarm */ }); }; if (wanted) load(wanted).then(next, next); else next(); });
+/** Load a mid-course fight without displacing the final Egg from the cache. */
+export function prepareBoss(kind: BossTune) {
+  if (prefs.music) load(SCORES[kind].url).catch(() => { /* asked for again at the alarm */ });
 }
-/** The alarm: the world's tune gives way to the Egg's. */
-export function boss() { if (world === EGG || !score) return; world = EGG; act = 0; tempo = 1; silence(); hush(false); wanted = score.url; cue(true); }
+/** Fetch the Egg's theme after the race music. */
+export function egg(kind: BossTune | null) {
+  planned = kind && SCORES[kind];
+  if (!kind) return;
+  const mine = planned;
+  setTimeout(() => {
+    if (planned !== mine || !prefs.music) return;
+    const ready = () => { if (planned === mine) prepareBoss(kind); };
+    if (wanted) load(wanted).then(ready, ready); else ready();
+  });
+}
+/** The alarm: the world's tune gives way to the Egg's, or a mid-course fight. */
+export function boss(kind?: BossTune) {
+  if (world === EGG) return;
+  score = kind ? SCORES[kind] : planned;
+  if (!score) return;
+  world = EGG; act = 0; tempo = 1; silence(); hush(false); wanted = score.url; cue(true);
+}
 const crash = () => noise(1.3, 3600, { type: 'highpass', g: 0.3, out: music });
 /** The fight has moved on: the tune leaps straight to the bars that go with it, on the very blow. */
 function leap(to: number) {
-  act = to; if (!prefs.music || !score) return; crash(); const { url } = score;
-  load(url).then((buffer) => { if (prefs.music && world === EGG && wanted === url && act === to) drop(buffer); }, () => { /* offline */ });
+  act = to;
+  // A borrowed circuit ending runs continuously across all three layers.
+  if (!prefs.music || !score || (!score.at && to !== FINISH)) return;
+  crash(); const { url } = score;
+  load(url).then((buffer) => { if (prefs.music && world === EGG && wanted === url && act === to && (deck?.url !== url || deck.act !== to)) drop(buffer); }, () => { if (world === EGG && act === FINISH && wanted === url) rung(); });
 }
 export function hush(on: boolean) { if (on === hushed || !ac) return; hushed = on; const t = ac.currentTime, k = on ? 0.03 : 0.05; veil.frequency.setTargetAtTime(on ? MUFFLED : CLEAR, t, k); deck?.out.gain.setTargetAtTime(on ? FAINT : 1, t, k); }
 /** To be called with every picture of the fight. `layer`: -1 on the way, then 0 to 2. `rate`: strokes per second. `quiet`: everybody holds their breath. */
 export function siege(layer: number, rate: number, quiet: boolean) {
-  if (finale() && act < CHORDS) { push = layer < 0 ? 0 : 1.02 + 0.005 * Math.min(12, rate); hush(layer >= 0 && quiet); return; } // a circuit plays its finale to the end
-  if (world !== EGG || !ac) return; if (layer + 1 > act) leap(layer + 1); hush(quiet);
+  if (finale() && act < CHORDS) { if (layer >= 0 || push) hush(layer >= 0 && quiet); push = layer < 0 ? 0 : 1.02 + 0.005 * Math.min(12, rate); return; } // a circuit plays its finale to the end
+  if (world !== EGG || !ac || act === FINISH) return; if (layer + 1 > act) leap(layer + 1); hush(quiet);
   if (act) deck?.src.playbackRate.setTargetAtTime(tempo = 1 + 0.025 * (act - 1) + 0.005 * Math.min(12, rate), ac.currentTime, 0.4);
 }
 /** Through the shell: the last chords, slowing down for whoever comes too late. */
-export function bossEnd(podium: boolean) { won = podium; if (finale()) { push = 0; hush(false); skip(CHORDS); } if (world !== EGG) return; hush(false); leap(FINISH); }
+export function bossEnd(podium: boolean, story = false) {
+  won = podium;
+  if (finale()) { push = 0; hush(false); skip(CHORDS); }
+  if (world !== EGG) return;
+  hush(false); ringing = story && prefs.music && deck?.url === wanted; leap(FINISH);
+}
 export function setGroove(g: number, rush = 0, speed = 0) {
-  groove = g; if (!ac) return; const t = ac.currentTime, air = Math.max(0, Math.min(1, (speed - 380) / 650));
+  groove = g; if (!ac) return; const t = ac.currentTime;
+  const air = world === 'arrows' ? 0 : Math.max(0, Math.min(1, (speed - 380) / 650));
   wind.gain.setTargetAtTime(air * air * 0.3, t, 0.15); windF.frequency.setTargetAtTime(350 + air * 1700, t, 0.15);
   // The band gets carried away too: up to 12% faster, and back to earth after a crash.
-  pace = push || 1 + 0.035 * Math.min(3.5, rush); if (world !== EGG && !finale() && !ringing) deck?.src.playbackRate.setTargetAtTime(pace, t, 0.35);
+  pace = push || 1 + 0.035 * Math.min(3.5, rush); if (world !== EGG && !here() && !finale() && !ringing) deck?.src.playbackRate.setTargetAtTime(pace, t, 0.35);
+}
+
+/** In the white sky the swimmer's actual airspeed replaces the ground rush.
+ * beat() smooths the playback rate, so pitch and tempo rise together. */
+export function flightSpeed(metresPerSecond: number) {
+  if (world === 'arrows') pace = 1.14 + 0.22 * Math.max(0, Math.min(1, (metresPerSecond - 95) / 125));
 }
 
 // ------------------------------------------------------------------ effects

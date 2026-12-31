@@ -1,14 +1,13 @@
 // What level 7 draws, plays and says by itself (see `Art` in draw/acts.ts): planets that are lost things, a copper T as big as a station, and a sun with a temper.
 import * as audio from '../../audio';
-import type { Duel } from '../../boss';
 import type { Art } from '../../draw/acts';
 import { BODY, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
-import { dial, lid, meter, pimples, shout, streak, strip, stripY, type Board } from '../../draw/siege';
+import { sign, type Badge } from '../../draw/siege';
 import { eyesOn } from '../../draw/themes';
-import { highest, lowest, project, put, X, Y, type View } from '../../draw/things';
+import { highest, lowest, put, X, Y, type View } from '../../draw/things';
 import { tr } from '../../i18n';
 import { at, type Ent, type Level } from '../../level';
-import { standing, type Race } from '../../race';
+import type { Race } from '../../race';
 import { ARMS, armAt, BALL, ECLIPSE, FALL, FLOAT, HALL, NAP, SAT, TAPE, WELL, type Orbit } from '../l07';
 
 const GOLD = '#ffe45c', COPPER = '#e8894a', SHINE = '#ffd0a0', RUST = '#a94f2c', TEAL = '#7dffe0', { sin, cos, min, max, abs, PI } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v)), ease = (f: number) => { const q = clamp(f); return q * q * (3 - 2 * q); };
@@ -110,22 +109,19 @@ function flare(c: C2, v: View, race: Race): boolean {
 
 // ------------------------------------------------------------------ the fight, on the screen
 /** One, two, three… and nobody knows what comes after three. */
-function move(b: Board, race: Race, d: Duel): boolean {
-  if (!d.on || !last) return false; const q = d.beat, me = race.me, { k, W, t } = b, [px, py] = project(last, ...(standing(race.level, { ...me, dig: 0.001, slip: 0 }).slice(0, 2) as P)), y = b.H < W * 1.9 ? b.H * 0.665 : stripY(b) + 54 * k /* on a short phone, below everybody: the face has to be seen */, napping = q?.m === 'mash' && q.n === NAP, dark = q?.m === 'mash' && q.n === ECLIPSE, counts = d.phase === 'warn' && (napping || q?.m === 'freeze');
-  if (!d.combo.some((s) => s.n === NAP || s.n === ECLIPSE || s.m === 'freeze')) return false;
-  if (d.asks && q?.m === 'turn') lid(b, d, px, py); else if (d.asks && q?.m === 'mash') meter(b, d.count / q.n, px, py, dark ? tr('Personne ne voit !', 'Nobody can see!') : tr('Vite !', 'Quick!'), dark ? '#7a5cff' : '#8ee06a'); else dial(b, race, px, py);
-  pimples(b, d); const big = (s: string, f: string, z: number) => b.text(s, W / 2, y, (z + sin(t * 22) * 1.6) * k, { f, w: W - 36 * k });
-  if (counts) { const n = min(2, Math.floor((d.t / d.len) * 3)), u = (d.t / d.len) * 3 - n; b.text([tr('UN…', 'ONE…'), tr('DEUX…', 'TWO…'), tr('TROIS…', 'THREE…')][n], W / 2, y, (44 + 12 * n + 30 * max(0, 0.3 - u)) * k, { f: ['#fff', GOLD, '#ffb03c'][n], w: W - 36 * k }); }
-  else if (d.asks && q?.m === 'freeze') { big(tr('SOLEIL !', 'SUN!'), '#ff4f6d', 62); b.text(tr('Ne bouge plus !', 'Do not move!'), W / 2, y + 42 * k, 21 * k, {}); }
-  else if (d.asks && napping) { big(tr('SIESTE !', 'NAP TIME!'), '#8ee06a', 58); b.text(tr('Frétille, il dort !', 'Wiggle, it is asleep!'), W / 2, y + 42 * k, 21 * k, {}); }
-  else if (dark && (d.asks || d.phase === 'warn')) { big(tr('ÉCLIPSE !', 'ECLIPSE!'), '#c9b8ff', 58); if (d.asks) b.text(tr('À fond, il ne voit rien !', 'Flat out, it cannot see!'), W / 2, y + 42 * k, 21 * k, {}); }
-  else if (!counts && q?.m !== 'freeze' && !napping && !dark) shout(b, d, me);
-  // After three, the badge does not say what is coming either.
-  strip(b, Object.create(d, { combo: { value: d.combo.map((s, i) => (s.m === 'mash' && s.n === NAP && !(i < d.at || (i === d.at && d.phase === 'act')) ? { ...s, m: 'freeze' } : s)) } }) as Duel); streak(b, d); return true;
-}
+const badge: Badge = (d, i) => {
+  const q = d.combo[i], nap = q.m === 'mash' && q.n === NAP, dark = q.m === 'mash' && q.n === ECLIPSE;
+  if (dark) return { label: tr('Éclipse ! Frétille !', 'Eclipse! Wiggle!'), color: '#c9b8ff' };
+  if (!nap && q.m !== 'freeze') return;
+  if (i > d.at || (i === d.at && d.phase === 'warn')) {
+    const n = Math.min(2, Math.floor(3 * d.t / d.len));
+    return { draw: (c) => sign(c, 'freeze'), label: [tr('Un…', 'One…'), tr('Deux…', 'Two…'), tr('Trois…', 'Three…')][n] };
+  }
+  return nap ? { label: tr('Sieste ! Frétille !', 'Nap time! Wiggle!'), color: '#8ee06a' } : { label: tr('Ne bouge plus !', 'Hold still!'), color: '#ff636a' };
+};
 
 export const art: Art = {
-  floor, thing: thing as Art['thing'], move, glove: flare,
+  floor, thing: thing as Art['thing'], badge, glove: flare,
   coy: (race) => { const d = race.duel; return !!d.on && d.beat?.m === 'mash' && d.beat.n === ECLIPSE; },
   under(c, v, race) {
     const o = orbit(race), e = o.sat; if (e && abs(e.y - v.camY) < 700 + v.H / v.S) { const j = v.t - jolt < 0.5 ? sin(v.t * 70) * 12 * (1 - (v.t - jolt) / 0.5) : 0; satellite(c, v, e.x + j, e.y, (i) => armAt(race.t, i), 1, clamp((race.me.x - e.x) / 260, -1, 1), true); }

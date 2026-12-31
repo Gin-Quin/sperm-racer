@@ -1,4 +1,4 @@
-// The cloning lab. Only the casings stretch to fit a lane. The arrows and swimmers keep their proportions.
+// The incubator, circuit 5: tanks, airlocks and scanners. Only the casings stretch to fit a lane. The arrows and swimmers keep their proportions.
 import { INK, sprite, type C2 } from './ink';
 import type { View } from './things';
 

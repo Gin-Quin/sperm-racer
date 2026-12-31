@@ -6,6 +6,7 @@ import { levelOfPack, rivalLevel, strength, unpackBody } from '../shared/beast';
 import { prizes, type Todo } from './beast/deal';
 import type { Cat } from './beast/kit';
 import { rivalPack } from './beast/wild';
+import { tr } from './i18n';
 import { Level } from './level';
 import { BOT_KINDS, makeRacer, type Racer } from './race';
 import { CIRCUITS, EGGS, makeCircuit, makeWorld, THEMES, type World } from './world';
@@ -14,14 +15,19 @@ export { PODIUM } from '../shared/protocol';
 /** Every race ends at the Egg. One in five ends at a golden one. */
 export const GOLD_EVERY = 5;
 
-export const NAMES: [string, number][] = [
-  ['Jean-Michel', 0], ['Turbo Dédé', 0], ['Fusée Molle', 0], ['Zigouigoui', 0],
-  ['Professeur Zigzag', 1], ['Mme Trajectoire', 1], ['Gépéesse', 1],
-  ['Gros Robert', 2], ['La Boule', 2], ['Tonton Buffle', 2],
-  ['Mamie Sieste', 3], ['Morphée', 3], ['Cinq Minutes', 3],
-  ['Gérard Selfie', 4], ['Tata Valise', 4], ['Le Perdu', 4], ['Bob Tongs', 4],
-  ['Kévin Triche', 5], ['Maître Filou', 5], ['Lady Magouille', 5],
+// The original names seed the rivals’ looks and travel over the network.
+// Translate only the display name, never a player or a guest from a showcase.
+export const NAMES: [string, number, string][] = [
+  ['Jean-Michel', 0, 'Johnny Dash'], ['Turbo Dédé', 0, 'Turbo Ted'], ['Fusée Molle', 0, 'Floppy Rocket'], ['Zigouigoui', 0, 'Wiggleton'],
+  ['Professeur Zigzag', 1, 'Professor Zigzag'], ['Mme Trajectoire', 1, 'Miss Direction'], ['Gépéesse', 1, 'Sat Nav'],
+  ['Gros Robert', 2, 'Big Bob'], ['La Boule', 2, 'Wrecking Ball'], ['Tonton Buffle', 2, 'Uncle Buffalo'],
+  ['Mamie Sieste', 3, 'Granny Snooze'], ['Morphée', 3, 'Morpheus'], ['Cinq Minutes', 3, 'Five More Minutes'],
+  ['Gérard Selfie', 4, 'Sid Selfie'], ['Tata Valise', 4, 'Auntie Carry-On'], ['Le Perdu', 4, 'Lost Larry'], ['Bob Tongs', 4, 'Bob Flip-Flops'],
+  ['Kévin Triche', 5, 'Kevin Cheats'], ['Maître Filou', 5, 'Sir Sneaky'], ['Lady Magouille', 5, 'Lady Shifty'],
 ];
+export function rivalName(key: string) {
+  return tr(key, NAMES.find(([fr]) => fr === key)?.[2] ?? key);
+}
 
 /** One race on offer. `stars`: how brave you have to be, and how good the reward is. `level`: how evolved rivals look. */
 export interface Trip { world: World; hard: number; stars: 1 | 2 | 3; prize: Cat; level: number }
@@ -67,7 +73,7 @@ export function train(b: Racer, kind: number, hard: number, f: number, r: Rng) {
 export function soloBots(t: { world: World; hard: number; level?: number }, guests: Guest[] = []): Racer[] {
   const { hard, world } = t, r = mulberry(world.seed ^ 0xb075), n = world.racers - 1;
   return shuffle(r, NAMES).slice(0, n).map(([name, kind], i) => {
-    const guest = guests[n - 1 - i], pack = guest?.pack ?? rivalPack(name, rivalLevel(t.level ?? 6, strength(i, n))), genes = rivalGenes(r, levelOfPack(pack)), b = makeRacer('b' + i, 'bot', guest?.name ?? name, { pack, trail: 0 }, guest ? unpackGenome(guest.genes ?? '') : genes); b.star = !!guest && n - 1 - i < 3;
+    const guest = guests[n - 1 - i], pack = guest?.pack ?? rivalPack(name, rivalLevel(t.level ?? 6, strength(i, n))), genes = rivalGenes(r, levelOfPack(pack)), b = makeRacer('b' + i, 'bot', guest?.name ?? rivalName(name), { pack, trail: 0 }, guest ? unpackGenome(guest.genes ?? '') : genes); b.star = !!guest && n - 1 - i < 3;
     return train(b, kind, hard, strength(i, n), r);
   });
 }

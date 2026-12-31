@@ -1,4 +1,4 @@
-// Pictures, sounds and words of the bonus race: the doormen, the dash towards the light, then what comes after (`bonus-flight.ts` and `bonus-meadow.ts`).
+// The bonus race: the doormen and the sprint up to the Egg.
 import { n2 } from '../../../shared/rng';
 import * as audio from '../../audio';
 import type { Art } from '../../draw/acts';
@@ -6,15 +6,15 @@ import { BODY, INK, Pen, sprite, type C2, type P } from '../../draw/ink';
 import { put, X, Y, type View } from '../../draw/things';
 import { bi, ordinal, tr, type Bi } from '../../i18n';
 import type { Ent } from '../../level';
-import type { Race, Racer } from '../../race';
+import { WARN, type Race, type Racer } from '../../race';
 import type { Stage } from '../../stage';
 import type { Look } from '../../world';
-import { barred, BOSS, bossOf, type Finale } from '../bonus';
-import { flight, flightSound, launchSound, lines, prepare } from './bonus-flight';
-import { landing, landingSound, SHOW } from './bonus-meadow';
+import { barred, BOSS, bossOf, type Sprint } from '../bonus';
 
-const { min, max, abs, sin, cos, PI, floor } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
-const of = (r: Race) => r.act as Finale, away = (r: Race) => r.me.fin !== null || !!of(r)?.flights.has(r.me), dashing = (r: Race) => !!of(r)?.brawl && !away(r);
+const { min, max, abs, sin, cos, PI, floor, hypot } = Math, clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
+const of = (r: Race) => r.act as Sprint;
+// Make room for the warning and the Egg as soon as the alarm sounds.
+const dashing = (r: Race) => !!of(r)?.brawl && r.me.y <= r.level.len - WARN;
 
 // ------------------------------------------------------------------ the doormen
 const SKIN = ['#8fd6ff', '#ffc08a', '#b9e88f', '#f0b2ee'];
@@ -30,8 +30,8 @@ function guard(p: Pen, col: string, mood: number) {
   else { p.blob(0, -6, 7, 7.5, { f: '#9c2a48', lw: 2.8 }); for (const s of [-1, 1]) { p.limb([[s * 30, 10], [s * 44, -12], [s * 38, -38]], 9, '#3b3270', 2.8); p.dot(s * 38, -41, 6.6, INK); p.dot(s * 38, -41, 4.4, col); } }
 }
 const glasses = (p: Pen) => { for (const s of [-1, 1]) p.shape([[s * 2, -6], [s * 21, -7], [s * 20, 5], [s * 10, 8], [s * 3, 4]], { f: '#120b2c', lw: 2.8 }); p.line([[-4, -5], [4, -5]], 4); };
-const RUDE: Bi[] = [['T’es pas sur la liste.', 'You’re not on the list.'], ['Pas de baskets.', 'No sneakers.'], ['C’est complet.', 'We’re full.'], ['Soirée privée.', 'Private party.']];
-const MEEK: Bi[] = [['Par ici !', 'This way!'], ['Entrez, entrez !', 'Come in, come in!'], ['Il freine PAS !', 'NOT slowing down!'], ['Maman !', 'Mummy!']];
+const RUDE: Bi[] = [['T’es pas sur la liste.', 'You’re not on the list.'], ['Pas de baskets.', 'No trainers.'], ['C’est complet.', 'We’re full.'], ['Soirée privée.', 'Private party.']];
+const MEEK: Bi[] = [['Par ici !', 'This way!'], ['Entrez, entrez !', 'Come in, come in!'], ['Il freine PAS !', 'NOT STOPPING!'], ['Maman !', 'Mummy!']];
 function speak(c: C2, v: View, x: number, y: number, s: string, a: number) {
   put(c, v, x, y, 1.15 * a, 0, () => { c.font = `700 15px ${BODY}`; const w = c.measureText(s).width / 2 + 10; new Pen(c, 7, v.boil).shape([[-w, -14], [0, -17], [w, -14], [w, 9], [6, 12], [0, 23], [-5, 12], [-w, 9]], { f: '#fff6e6', lw: 2.8 }); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, -2); });
 }
@@ -61,20 +61,17 @@ function boss(c: C2, v: View, race: Race, e: Ent, near: number) {
   const w = bossOf(e, of(race).nerve) / e.r, run = w <= 0 && near > 0, left = race.me.x > e.x ? -1 : 1, mood = w < 0.12 ? 2 : w < 0.6 ? 1 : 0;
   put(c, v, e.x + (run ? left * -(e.hi - e.lo) * 0.44 : 0), e.y + (run ? 30 + abs(sin(v.t * 15)) * 26 : 0), 1, run ? left * -0.5 : sin(v.t * 30) * 0.03 * (1 - w), () => { c.scale(run ? 1.9 : max(1, (2 * w * e.r + 24) / 68), (run ? 0.55 : 1 + (1 - w) * 0.22) * 4); c.translate(0, -6); sprite(c, `bonusboss${mood}`, 104, 116, v.boil, (g) => { g.lk = 0.6; guard(g, '#ffb3c8', mood); }, 2.6); });
   if (mood === 2) put(c, v, e.x + sin(v.t * 7) * 14, e.y + 190, 3.6, sin(v.t * 6) * 0.5, () => sprite(c, 'bonusglasses', 60, 30, 0, glasses));
-  const d = e.y - race.me.y; if (!v.hush && d > 200 && d < 900) speak(c, v, e.x, e.y + 230, mood ? tr('Je… je rentre le ventre !', 'I’m… I’m breathing in!') : tr('Personne. Ne. Passe.', 'Nobody. Gets. Past.'), clamp((900 - d) / 120) * 1.25);
+  const d = e.y - race.me.y; if (!v.hush && d > 200 && d < 900) speak(c, v, e.x, e.y + 230, mood ? tr('Je… je rentre le ventre !', 'I’m… sucking my tummy in!') : tr('Personne. Ne. Passe.', 'Nobody. Gets. Past.'), clamp((900 - d) / 120) * 1.25);
 }
 
 // ------------------------------------------------------------------ the dash
-let halo: HTMLCanvasElement | null = null;
-/** The light at the end: painted once, then only stretched. */
-export function glow(): HTMLCanvasElement { if (halo) return halo; halo = document.createElement('canvas'); halo.width = halo.height = 256; const c = halo.getContext('2d')!, g = c.createRadialGradient(128, 128, 6, 128, 128, 128); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.34, 'rgba(255,255,255,.93)'); g.addColorStop(0.62, 'rgba(255,253,232,.5)'); g.addColorStop(1, 'rgba(255,250,215,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 256); return halo; }
-/** Everything fades but the speed. */
-function dashOver(c: C2, v: View, race: Race) {
-  const a = of(race), { W, H } = v, d = a.dash, q = clamp(a.rate / 11), y0 = Y(v, a.edge), r = W * (0.35 + 1.5 * d * d + 0.1 * q) * (1 + sin(v.t * 21) * 0.018 * (1 + q * 2));
-  c.fillStyle = '#fffdf0'; c.globalAlpha = 0.5 * d; c.fillRect(-30, -30, W + 60, H + 60); c.globalAlpha = 1; if (y0 > -40) c.fillRect(-30, -30, W + 60, y0 + 30);
-  const cy = max(y0, -H * 0.03 * (1 - d)); c.save(); c.translate(W / 2, cy); c.globalAlpha = 0.35 + 0.35 * d; c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 11; i++) { const g = v.t * 0.25 + (i / 11) * PI * 2, w = 0.07 + 0.05 * sin(i * 3 + v.t * 3), R = H * (0.5 + 0.9 * d + 0.12 * sin(i * 5)); c.moveTo(0, 0); c.lineTo(cos(g - w) * R, sin(g - w) * R); c.lineTo(cos(g + w) * R, sin(g + w) * R); } c.fill(); c.globalAlpha = 1; c.drawImage(glow(), -r, -r, r * 2, r * 2); c.restore();
-  lines(c, W, H, W / 2, cy, v.t, 0.25 + 0.75 * q, race.level.world.look.dark ? '#fff' : '#ff8f45');
+/** Radial strokes of speed from (x, y). `q`: how many and how long. */
+function lines(c: C2, W: number, H: number, x: number, y: number, t: number, q: number, col: string) {
+  if (q <= 0.03) return; const R = hypot(W, H), n = floor(10 + 26 * q); c.fillStyle = col; c.globalAlpha = 0.25 + 0.4 * q; c.beginPath();
+  for (let i = 0; i < n; i++) { const u = (t * (1.3 + n2(i, 5) * 1.1) + n2(i, 6)) % 1, a = n2(i, 7) * PI * 2 + floor(t * (1.3 + n2(i, 5) * 1.1) + n2(i, 6)) * 2.4, r0 = R * (0.2 + 0.8 * u * u), l = R * (0.05 + 0.24 * q) * (0.3 + u), w = (1 + 4.5 * u) * (W / 400) * (0.6 + 0.6 * q), cx = cos(a), sy = sin(a); c.moveTo(x + cx * r0, y + sy * r0); c.lineTo(x + cx * (r0 + l) - sy * w, y + sy * (r0 + l) + cx * w); c.lineTo(x + cx * (r0 + l) + sy * w, y + sy * (r0 + l) - cx * w); }
+  c.fill(); c.globalAlpha = 1;
 }
+
 const RAGE = ['#5fd3f3', '#8ee06a', '#ffe45c', '#ff8a3c', '#ff4fa0'];
 
 // ------------------------------------------------------------------ what has already been said during this race
@@ -83,46 +80,42 @@ const told: Told = { race: null, wall: -1, drum: 0 };
 const RUNS: Record<number, Bi> = { 5: ['VIP !', 'VIP!'], 12: ['SUPER VIP !', 'SUPER VIP!'], 20: ['ILS TE CONNAISSENT !', 'THEY KNOW YOU NOW!'], 30: ['LA TERREUR DES VIDEURS !', 'TERROR OF THE DOORMEN!'] };
 
 export const art: Art = {
-  won: SHOW,
-  quiet: (r) => dashing(r) || away(r),
-  hides: (_, r) => away(r),
-  scene: (c, v, race) => { if (!away(race)) return false; c.fillStyle = '#7fcf7a'; c.fillRect(-30, -30, v.W + 60, v.H + 60); return true; },
+  quiet: dashing,
   thing: crew,
-  over(c, v, race) { if (race.me.fin !== null) return; if (away(race)) flight(c, v, race, of(race)); else if (dashing(race)) dashOver(c, v, race); },
-  cover: (b, race, age, how) => { if (how === 'won') landing(b, race, age); },
+  over(c, v, race) {
+    if (!dashing(race)) return;
+    const q = clamp(race.me.rate / 11);
+    lines(c, v.W, v.H, v.W / 2, 0, v.t, 0.25 + 0.75 * q, race.level.world.look.dark ? '#fff' : '#ff8f45');
+  },
   hud(b, race) {
-    if (!dashing(race)) return; const { c, W, H, k, t } = b, a = of(race), me = race.me, q = clamp(a.rate / 10), v = Math.round(me.v / 4), j = q * 5 * k, x = W / 2 + (n2(floor(t * 30), 3) - 0.5) * j, y = b.top + 150 * k + (n2(floor(t * 30), 4) - 0.5) * j, col = RAGE[min(4, floor(q * 5))];
+    if (!dashing(race)) return; const { c, W, H, k, t } = b, me = race.me, q = clamp(me.rate / 10), v = Math.round(me.v / 4), j = q * 5 * k, x = W / 2 + (n2(floor(t * 30), 3) - 0.5) * j, y = b.top + 150 * k + (n2(floor(t * 30), 4) - 0.5) * j, col = RAGE[min(4, floor(q * 5))];
     // The faster the thumb, the hotter the arc.
     const R = 104 * k, a0 = PI * 0.86, a1 = PI * 2.14; c.lineCap = 'round'; for (const [lw, s, to] of [[25, INK, 1], [15, 'rgba(255,255,255,.35)', 1], [15, col, q]] as const) { c.strokeStyle = s; c.lineWidth = lw * k; c.beginPath(); c.arc(W / 2, y + 12 * k, R, a0, a0 + (a1 - a0) * max(0.001, to)); c.stroke(); }
     b.text(String(v), x, y, (74 + 20 * q) * k, { f: '#fff', w: 176 * k }); b.text('km/h', x, y + 54 * k, 20 * k, { f: col });
     b.text(ordinal(me.rank), 16 * k, b.top + 26 * k, 40 * k, { a: 'left', f: me.rank <= 3 ? '#ffe45c' : '#ff8fa3' });
-    const beat = 1 + 0.09 * abs(sin(t * (7 + q * 9))), word = a.rate < 3.2 ? tr('FRÉTILLE !', 'WIGGLE!') : a.rate < 5.5 ? tr('PLUS VITE !', 'FASTER!') : a.rate < 8 ? tr('ENCORE !', 'MORE!') : tr('À FOND !', 'FLAT OUT!'); b.text(word, W / 2, H * 0.8, 50 * k * beat, { f: a.rate < 3.2 ? '#fff' : col, w: W - 40 * k });
+    const beat = 1 + 0.09 * abs(sin(t * (7 + q * 9))), word = me.rate < 3.2 ? tr('FRÉTILLE !', 'WIGGLE!') : me.rate < 5.5 ? tr('PLUS VITE !', 'FASTER!') : me.rate < 8 ? tr('ENCORE !', 'MORE!') : tr('À FOND !', 'FLAT OUT!'); b.text(word, W / 2, H * 0.8, 50 * k * beat, { f: me.rate < 3.2 ? '#fff' : col, w: W - 40 * k });
     const boom = race.t - told.wall; if (told.wall >= 0 && boom < 1.3) { c.globalAlpha = clamp((1.3 - boom) * 4); b.text(tr('MUR DU SON !', 'SOUND BARRIER!'), W / 2, H * 0.46, (46 + 40 * max(0, 0.2 - boom) * 5) * k, { f: '#ffe45c', w: W - 30 * k }); c.globalAlpha = 1; }
-    if (a.rate < 3.4) { const g = sin(t * 13) * 66 * k; c.save(); c.translate(W / 2 + g, H * 0.9); c.scale(k, k); c.rotate(g / k / 400); sprite(c, 'thumb', 90, 130, floor(t * 7) % 3, (p) => { p.shape([[-17, 58], [-20, 10], [-17, -18], [0, -30], [17, -18], [20, 10], [17, 58]], { f: '#ffd0b0', lw: 3.6 }); p.shape([[-10, -8], [-8, -20], [0, -23], [8, -20], [10, -8], [0, -3]], { f: '#fff0e4', lw: 2.4 }); p.line([[-9, 16], [0, 19], [9, 16]], 2.4); }); c.restore(); }
+    if (me.rate < 3.4) { const g = sin(t * 13) * 66 * k; c.save(); c.translate(W / 2 + g, H * 0.9); c.scale(k, k); c.rotate(g / k / 400); sprite(c, 'thumb', 90, 130, floor(t * 7) % 3, (p) => { p.shape([[-17, 58], [-20, 10], [-17, -18], [0, -30], [17, -18], [20, 10], [17, 58]], { f: '#ffd0b0', lw: 3.6 }); p.shape([[-10, -8], [-8, -20], [0, -23], [8, -20], [10, -8], [0, -3]], { f: '#fff0e4', lw: 2.4 }); p.line([[-9, 16], [0, 19], [9, 16]], 2.4); }); c.restore(); }
   },
   event(e, stage) {
-    const race = stage.race!, me = race.me, mine = e.r === me, S = audio.studio(), f = audio.fx; if (away(race) && e.k !== 'mine:off' && e.k !== 'mine:roll' && e.k !== 'finish') return e.k !== 'mood';
+    const race = stage.race!, me = race.me, mine = e.r === me, S = audio.studio(), f = audio.fx;
     switch (e.k) {
       case 'stretch': return true; case 'transe': return dashing(race); // the dash speaks for itself
       case 'hit': if (!mine || e.s !== 'crew') return false; f.hit(e.a ?? 0); f.thud(); stage.shake = 12; stage.flashIt('#ff4f6d', 0.4); stage.burst(e.x, e.y, 12, ['#ffe45c', '#fff'], 300, 6); stage.pop(tr('Refoulé !', 'Not tonight!'), '#ff8fa3'); return true;
       case 'mine:through': if (mine) through(stage, e.a ?? 1, e.s ?? '', me); return true;
       case 'mine:boss': f.crash(); f.sequence(); stage.shake = 15; stage.flashIt('#ffe45c', 0.5); stage.burst(e.x, e.y, 40, ['#ffe45c', '#fff', '#ff9ad0'], 560, 9, 1); stage.pop(tr('IL A FUI !', 'HE RAN FOR IT!'), '#ffe45c', true); return true;
       case 'mine:dash': f.stretch(); f.transe(); stage.shake = 10; stage.flashIt('#fff', 0.6); audio.fade(2.4); return true;
-      case 'stroke': if (!mine || !dashing(race)) return false; if (S) { const q = clamp(of(race).rate / 11); S.tone(120 + q * 60, 0.13, { to: 46, g: 0.34 + 0.2 * q }); S.noise(0.05, 1800 + 2600 * q, { g: 0.1 + 0.12 * q }); S.tone(S.hz(50 + Math.round(of(race).dash * 24)), 0.12, { type: 'sawtooth', g: 0.05 + 0.05 * q }); } stage.shake = max(stage.shake, 3 + 7 * clamp(of(race).rate / 11)); return true;
-      case 'mine:off': if (mine) { stage.flashIt('#fff', 1); stage.shake = 0; launchSound(e.a ?? 0); } else if (dashing(race)) f.gust(1); return true;
-      case 'mine:roll': f.spin(); return true;
-      case 'finish': return away(race) || dashing(race);
+      case 'stroke': if (!mine || !dashing(race)) return false; if (S) { const q = clamp(race.me.rate / 11); S.tone(120 + q * 60, 0.13, { to: 46, g: 0.34 + 0.2 * q }); S.noise(0.05, 1800 + 2600 * q, { g: 0.1 + 0.12 * q }); S.tone(S.hz(50 + Math.round(of(race).dash * 24)), 0.12, { type: 'sawtooth', g: 0.05 + 0.05 * q }); } stage.shake = max(stage.shake, 3 + 7 * clamp(race.me.rate / 11)); return true;
     } return false;
   },
   tick(race, stage) {
-    const a = of(race); if (told.race !== race) { Object.assign(told, { race, wall: -1, drum: 0 } satisfies Told); prepare(); }
+    const a = of(race); if (told.race !== race) { Object.assign(told, { race, wall: -1, drum: 0 } satisfies Told); }
     if (dashing(race)) {
       // Rolling drums, closer and closer, and a sound barrier on the way.
       const S = audio.studio(); if (race.t > told.drum) { told.drum = race.t + 0.27 - 0.17 * a.dash; if (S) { S.tone(88, 0.12, { to: 44, g: 0.2 + 0.3 * a.dash, out: S.music }); S.noise(0.07, 900 + 2600 * a.dash, { g: 0.06 + 0.2 * a.dash, out: S.music }); S.tone(S.hz(38 + a.dash * 24), 0.34, { type: 'sawtooth', g: 0.05 + 0.08 * a.dash, out: S.music, a: 0.04 }); S.tone(S.hz(45 + a.dash * 24), 0.34, { type: 'sawtooth', g: 0.04 + 0.07 * a.dash, out: S.music, a: 0.04 }); } }
-      stage.shake = max(stage.shake, 1.5 + 5 * a.dash * clamp(a.rate / 7));
+      stage.shake = max(stage.shake, 1.5 + 5 * a.dash * clamp(race.me.rate / 7));
       if (told.wall < 0 && race.me.v > 1240) { told.wall = race.t; audio.fx.shoot(); stage.shake = 24; stage.flashIt('#fff', 0.85); stage.burst(race.me.x, race.me.y, 40, ['#fff', '#8fe3ff'], 900, 9); }
     }
-    if (race.me.fin !== null) landingSound(race); else if (away(race)) { flightSound(race, a); if (a.flights.get(race.me)!.T - (race.t - a.flights.get(race.me)!.t0) < 0.35) stage.shake = 5; }
   },
 };
 /** One crew after the other: a scale that goes up for as long as nobody gets touched. */

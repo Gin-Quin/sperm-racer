@@ -58,6 +58,7 @@ function lay(t: Tale) {
     { len: 1000, veins: [{ w: 0.8, f: (g, len) => flow(g, len, () => 0, 50) }, { w: 1.3, f: (g, len) => cross(g, 'spike', len * 0.5, 0.5, 1.2) }, { w: 1.1, f: (g, len) => g.band('against', 40, len - 40, 66, () => 0) }, { w: 0.8, f: (g, len) => rail(g, len) }] },
   ], { bend: -280 });
   // Everybody is fleeing. From what? No time to ask.
+  t.tune(2);
   t.lanes(330, 2700, [{ v: -330, gap: 1250 }, { v: -280, gap: 1500 }, { v: -330, gap: 1250 }, { v: -280, gap: 1500 }], (g) => rings(g, [-0.22, 0.22, -0.22], 600, 800));
   dare(1, 440, 1700, (g, len) => flow(g, len, weave(0.15, 1), 56), (g, len) => { for (let i = 0; 260 + i * 600 < len; i++) { door(g, 260 + i * 600, 76, 0.9, i * 2); cross(g, 'bact', 560 + i * 600, 0.5, 1.2, i * 2.3); } }, -240, 100);
   // The banks turn smooth, the light goes down, and nothing is in the way any more. It pulls, harder and harder.
@@ -88,11 +89,11 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
 const CAPOTE: Fight = {
   gain: 1, first: 1.7,
-  words: { mash: ['ÉTIRE-LA !', 'STRETCH IT!'], back: ['ELLE REVIENT ! RECULE !', 'SNAPBACK! BACK OFF!'], beat: ['HO… HISSE !', 'HEAVE… HO!'], charge: ['Tout le monde recule…', 'Everybody back…'], goL: ['LE PLI ! À GAUCHE !', 'THE FOLD! GO LEFT!'], goR: ['LE PLI ! À DROITE !', 'THE FOLD! GO RIGHT!'], up: ['COUP SEC !', 'SHARP JAB!'] },
+  words: { mash: ['ÉTIRE-LA !', 'STRETCH IT!'], back: ['ELLE REVIENT ! RECULE !', 'SNAPBACK! BACK OFF!'], charge: ['Tout le monde recule…', 'Everybody back…'], goL: ['LE PLI ! À GAUCHE !', 'FOLD! GO LEFT!'], goR: ['LE PLI ! À DROITE !', 'FOLD! GO RIGHT!'], up: ['COUP SEC !', 'SHARP JAB!'] },
   layers: [
     { calm: [1.5, 2.1], combos: [['charge'], [['mash', 7], 'charge'], ['up', 'charge']] },
-    { calm: [1.3, 1.8], combos: [['back', 'charge'], ['goL', 'charge'], [['beat', 3], 'charge'], ['goR', 'up', 'charge']] },
-    { calm: [1, 1.5], pace: 0.9, combos: [['goL', 'goR', 'charge'], ['back', ['mash', 7], 'charge'], ['up', 'upL', 'upR', 'charge'], [['beat', 4], 'charge']] },
+    { calm: [1.3, 1.8], combos: [['back', 'charge'], ['goL', 'charge'], [['beat', 8], 'charge'], ['goR', 'up', 'charge']] },
+    { calm: [1, 1.5], pace: 0.9, combos: [['goL', 'goR', 'charge'], ['back', ['mash', 7], 'charge'], ['up', ['turn', 3], 'charge'], [['beat', 9], 'charge']] },
   ],
 };
 const FINAL: Fight = (() => { const l = { calm: [0.5, 0.7] as [number, number], combos: [[{ m: 'charge' as const, n: 1, t: 4.2, w: 1 }]] }; return { gain: 1, first: 0.5, words: { charge: ['TOUS EN ARRIÈRE !', 'EVERYBODY BACK!'] }, layers: [l, l, l] }; })();
@@ -118,6 +119,18 @@ export class Latex implements Act {
   /** Who is there, pushing or getting back to it. */
   get crew() { return this.race.racers.filter((r) => this.body(r).mode !== 'run'); }
 
+  /** Only timed in training, from the end of the opening bounce. */
+  practiceStart?: number;
+  /** In training the whole pack arrives together, just as the latex catches them. */
+  practice() {
+    const race = this.race; this.practiceStart = 0; race.t = 0.7; race.started = true;
+    let i = 0;
+    for (const r of race.racers) {
+      r.x = r.tx = r.px = this.mid + (r === race.me ? 0 : SPOTS[i++]);
+      r.y = this.touchY(r); r.v = 800; r.drive = 1;
+    }
+  }
+
   // ---------------------------------------------------------------- the shape
   /** The latex at rest, `x` units from the middle. */
   rest(x: number) { const q = clamp(x / this.half, -1, 1); return this.wall + DOME * Math.sqrt(1 - q * q) + this.sag * (1 - q * q); }
@@ -139,8 +152,10 @@ export class Latex implements Act {
     let pull = 0, n = 0; for (const r of race.racers) { const b = this.body(r); if (r.bot && b.mode !== 'run') { r.ai.cd = 9; r.ai.think = 1; r.ai.back = 0; } if (b.mode !== 'run' && b.o > 0) { pull += b.o; n++; } }
     this.sag += (Math.min(60, n ? (pull / n) * 0.3 + (1 - this.hp) * 26 : 0) - this.sag) * (1 - Math.exp(-4 * dt)); const age = t - this.since;
     if (this.scene === 'shock' && this.peaked && race.freeze <= 0) this.fling();
-    else if (this.scene === 'hush' && this.body(me).mode === 'push') { this.go('fight'); race.duel.reset(); }
-    else if (this.scene === 'fight') {
+    else if (this.scene === 'hush' && this.body(me).mode === 'push') {
+      this.go('fight'); race.duel.reset();
+      if (this.practiceStart !== undefined) this.practiceStart = this.since;
+    } else if (this.scene === 'fight') {
       this.energy -= (dt / LIMIT) * (this.last ? 0.35 : 1); const work = (HELP / LIMIT) * dt * (this.crew.length - 1) / Math.max(1, race.racers.length - 1); if (!this.last) this.wear(work);
       race.duel.step(dt, this.phase);
       if (this.energy <= 0 && !this.boom) { this.energy = 0; this.brawl = false; this.sleepers = [...this.crew.filter((r) => r !== me).sort((a, b) => a.ai.nerve - b.ai.nerve), me]; for (const r of race.racers) { r.brake = r.stun = r.trial = r.slip = 0; } race.lose('capote'); this.go('lost'); }
@@ -170,7 +185,7 @@ export class Latex implements Act {
     const { race } = this, me = race.me; if (r !== me) return; const b = this.body(me), all = (w: number) => { for (const x of race.racers) { const q = this.body(x); if (q.mode === 'push' && x !== me && x.stun <= 0) q.w = Math.max(q.w, w * (0.75 + 0.25 * x.ai.nerve)); } };
     if (k === 'bossact' && m === 'back') { this.snapX = 0; this.snapV = -2300; } if (k === 'bossact' && (m === 'goL' || m === 'goR')) { this.snapX = m === 'goL' ? 1 : -1; this.snapV = -2100; }
     if (k === 'relaunch') { const p = race.duel.asks && race.duel.move === 'charge' ? clamp(-b.o / BACK, 0, 1) : 0.2; b.w = 1000 + 900 * p; b.ram = true; this.power = p; all(900 + 800 * p); for (const x of race.racers) if (x !== me) this.body(x).ram = true; }
-    if (k === 'bosspop') { b.w += 520; all(620); this.jab(26); } if ((k === 'bossstep' || k === 'bosswin') && (m === 'up' || m === 'upL' || m === 'upR')) { b.w += 950; all(500); this.jab(34); }
+    if (k === 'bosspop') { b.w += 520; all(620); this.jab(26); } if ((k === 'bossstep' || k === 'bosswin') && (m === 'up' || m === 'turn')) { b.w += 950; all(500); this.jab(34); }
     if (k === 'bosslose') { b.w = -1500; b.o = Math.min(b.o, -10); b.ram = false; }
     if (k === 'bosswin' && this.last) { this.boom = true; b.w = 2400; all(2300); }
   }
@@ -247,17 +262,17 @@ export class Latex implements Act {
 const FURNACE: Fight = {
   gain: 0.48, first: 2.2, words: { back: ['ÇA BRÛLE ! RECULE !', 'IT BURNS! BACK OFF!'] },
   layers: [
-    { calm: [1.7, 2.2], combos: [['goL', 'up', 'goR', 'up'], ['goR', ['mash', 7], 'back', 'charge']] },
-    { calm: [1.4, 1.9], combos: [[['mash', 8], 'up', 'upL', 'upR'], ['goR', 'goL', 'back', 'charge', 'up'], ['upL', 'back', 'up', 'charge']] },
-    { calm: [1.1, 1.5], pace: 0.85, combos: [['charge', ['mash', 8], 'charge', 'up', 'charge'], ['up', 'goL', 'goR', 'back', 'upL', 'upR'], [['mash', 9], 'goR', 'goL', 'upR', 'up', 'charge']] },
+    { calm: [1.7, 2.2], combos: [['goL', ['turn', 3], 'goR', 'back'], ['goR', ['mash', 7], 'back', 'charge']] },
+    { calm: [1.4, 1.9], combos: [[['mash', 8], 'goL', ['turn', 5], 'goR'], ['goR', 'goL', 'back', 'charge', ['turn', 6]], [['turn', 5], 'back', 'goL', 'charge']] },
+    { calm: [1.1, 1.5], pace: 0.85, combos: [['charge', ['mash', 8], 'charge', ['turn', 9], 'charge'], [['turn', 8], 'goL', 'goR', 'back', ['mash', 8], 'charge'], [['mash', 9], 'goR', 'goL', ['turn', 9], 'back', 'charge']] },
   ],
 };
 /** Is it hiding behind its piece of latex? */
 export const hiding = (d: Duel) => d.heat === 2 && d.combo.length === 5 && d.combo[0].m === 'charge' && d.combo[2].m === 'charge';
 
 export const furnace: Chapter = {
-  name: ['La Fournaise sans Frein', 'The Brakeless Furnace'], line: ['Apprends-la par cœur, ou apprends à perdre.', 'Learn it by heart, or learn to lose.'], news: ['drift', 'against', 'timer'],
-  theme: 8, len: 90500, diff: 0.8, egg: 'guard', shell: 1.9, fight: FURNACE, how: ['Réagis vite à chaque attaque.', 'React quickly to each attack.'],
+  name: ['La Fournaise sans Frein', 'Full Throttle Furnace'], line: ['Apprends-la par cœur, ou apprends à perdre.', 'Learn the track by heart or learn to lose.'], news: ['drift', 'against', 'timer'],
+  theme: 8, tune: 'furnace', score: 'last', len: 90500, diff: 0.8, egg: 'guard', shell: 1.9, fight: FURNACE, how: ['Réagis vite à chaque attaque.', 'React quickly to each attack.'],
   foes: { n: 9, hard: 0.9, gap: [-600, 900], wrist: [11.5, 17], tie: 0, pace: 0.09 },
   poster: 'against', toys: [], lay, act: (race) => new Latex(race),
 };

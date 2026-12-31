@@ -31,13 +31,14 @@ export function rim(shape: number, a: number): number {
 export function outline(shape: number, k = 1, n = 22): P[] { const o: P[] = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU, r = rim(shape, a) * k; o.push([cos(a) * r, sin(a) * r]); } return o; }
 
 const seedOf = (l: Layer, i: number) => (l.p * 31 + i * 7) % 997;
-function layer(c: C2, l: Layer, i: number, boil: number, t: number) {
+function layer(c: C2, l: Layer, i: number, boil: number, t: number, skinInk = 1) {
   if (l.hide) return;
   const p = partOf(l.p), q = TINTS[l.c] ?? TINTS[0];
   for (const side of l.pair ? [1, -1] : [1]) {
     c.save(); c.translate(l.x * side, l.y); if (side < 0) c.scale(-1, 1);
     c.rotate(l.r); c.scale(l.flip ? -l.s : l.s, l.s);
     const pen = new Pen(c, seedOf(l, i), boil, INK, 0.7); pen.lk = min(1.7, l.s ** -0.55); // small parts keep a readable outline
+    pen.lk *= skinInk; pen.offset *= skinInk;
     p.draw(pen, q, l.v, t + (side < 0 ? 0.4 : 0) + i * 0.37);
     c.restore();
   }
@@ -45,6 +46,8 @@ function layer(c: C2, l: Layer, i: number, boil: number, t: number) {
 
 export interface Look {
   t: number; boil?: number; /** Leaves out what surrounds the creature. */ bare?: boolean; /** Stands still. */ calm?: boolean;
+  /** Film expression for heads without custom eyes or a custom mouth. */ face?: (p: Pen) => void;
+  /** Reduce ink and print offset on the skin for extreme close-ups. */ skinInk?: number;
   /** Only the first layers, to replay an evolution. */ upTo?: number;
   /** Splits the drawing around one layer, for the workshop: what lies under it, the layer itself, or what covers it. */ cut?: { at: number; part: 'under' | 'self' | 'over' };
 }
@@ -67,9 +70,10 @@ export function drawBody(c: C2, b: Body, form: Form, o: Look) {
       p.shape(sh.map(([x, y]) => [x * 0.93 - 5, y * 0.93 - 6] as P), { f: q.a, s: false, a: 0.86 });
     });
   }]);
-  for (const e of on) if (e.cat === 'skin' && !e.l.back) ops.push([e.i, () => p.clip(body, () => layer(c, e.l, e.i, boil, t))]);
+  for (const e of on) if (e.cat === 'skin' && !e.l.back) ops.push([e.i, () => p.clip(body, () => layer(c, e.l, e.i, boil, t, o.skinInk))]);
   ops.push([-1, () => {
     p.clip(body, () => { c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(-34, -34, 7, 14, 0.75, 0, 7); c.fill(); }); p.paint(body, { lw: 4 });
+    if (o.face && !has('eyes') && !has('mouth')) return o.face(p);
     if (!has('eyes')) for (const s of [-1, 1]) { if (sin(t * 1.1) > 0.985) p.line([[s * 17 - 6, -10], [s * 17 + 6, -10]], 3.4); else { p.dot(s * 17, -10, 5.4); p.dot(s * 17 - 1.8, -12, 1.8, '#fff'); } }
     if (!has('mouth')) p.line([[-9, 7], [0, 13], [9, 7]], 3.4);
   }]);

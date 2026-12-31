@@ -31,16 +31,23 @@ export function layer(f: Shot, a: number, paint: (f: Shot) => void, night = 0) {
 /** Once the film is over. */
 export const strike = () => { sets.clear(); sheet = null; };
 
-export type Face = 'calm' | 'smile' | 'effort' | 'sly' | 'stars' | 'shout' | 'stern' | 'asleep' | 'gasp' | 'proud' | 'dizzy' | 'bliss';
+export type Face = 'calm' | 'smile' | 'effort' | 'sly' | 'stars' | 'shout' | 'stern' | 'worried' | 'asleep' | 'gasp' | 'proud' | 'dizzy' | 'bliss';
 export type Wear = 'cap' | 'grad' | 'band' | 'beard' | 'tache' | 'whistle' | 'specs' | 'brows' | 'medal' | 'topknot';
-export interface Guy { col?: number; face?: Face; look?: P; /** Standing on a curled tail, swimming, or no tail at all. */ tail?: 'stand' | 'swim' | 'none'; phase?: number; drive?: number; wear?: Wear[]; sweat?: boolean; /** Arms, as points from the shoulder. */ arms?: P[][]; blush?: boolean; /** Seen from behind. */ back?: boolean }
+export interface Guy { col?: number; face?: Face; look?: P; /** Keep the face upright even when diving head first. */ tail?: 'stand' | 'swim' | 'dive' | 'none'; phase?: number; drive?: number; wear?: Wear[]; sweat?: boolean; /** Arms, as points from the shoulder. */ arms?: P[][]; blush?: boolean; /** Seen from behind. */ back?: boolean }
 export const PINK = 11;
 
 /** A plain one, 62 units of radius like the creatures of the workshop. */
 export function guy(p: Pen, o: Guy, t: number) {
   const c = p.c, q = TINTS[o.col ?? PINK], ph = o.phase ?? t * 5, has = (w: Wear) => o.wear?.includes(w), sh = outline(0);
   if (o.tail !== 'none') {
-    const pts: P[] = []; if (o.tail === 'swim') { const a = 8 + 26 * (o.drive ?? 0.5); for (let i = 0; i < 12; i++) { const f = i / 11; pts.push([sin(ph - f * 5.4) * a * f ** 0.7, 44 + f * 225]); } }
+    const pts: P[] = [];
+    if (o.tail === 'swim' || o.tail === 'dive') {
+      const a = 8 + 26 * (o.drive ?? 0.5), direction = o.tail === 'dive' ? -1 : 1;
+      for (let i = 0; i < 12; i++) {
+        const f = i / 11;
+        pts.push([sin(ph - f * 5.4) * a * f ** 0.7, direction * (44 + f * 225)]);
+      }
+    }
     else { const w = sin(t * 3) * 4; pts.push([0, 46], [-7 + w * 0.4, 74], [4 + w * 0.5, 98], [24, 112], [52, 114], [78, 104 + w], [94, 88 + w * 1.6]); }
     p.ribbon(pts, (f) => 27 * (1 - f) ** 0.8 + 4, { f: q.a, lw: 4 });
   }
@@ -76,13 +83,17 @@ function face(p: Pen, o: Guy, t: number) {
       p.line(s > 0 ? [[x - 13, -34], [x, -43], [x + 15, -36]] : [[x - 14, -27], [x, -30], [x + 13, -27]], 6); continue;
     }
     if (sin(t * 1.1 + (o.col ?? 0)) > 0.985) { p.line([[x - 6, y], [x + 6, y]], 3.6); continue; }
+    if (f === 'worried') {
+      p.line([[x - s * 10, -28], [x, -23], [x + s * 10, -22]], 4);
+      p.dot(x, y + 3, 6); p.dot(x - 2, y + 1, 2, '#fff'); continue;
+    }
     if (f === 'stern') { p.dot(x + lx * 3, y + 2, 5.6); p.line([[x - s * 13, -15], [x + s * 13, -27]], 7.5); continue; }
     p.dot(x + lx * 2, y, 6.2); p.dot(x + lx * 2 - 2, y - 2.4, 2.1, '#fff'); if (f === 'proud') p.line([[x - 8, -26], [x, -29], [x + 8, -26]], 4);
   }
   if (o.wear?.includes('beard')) { p.c.restore(); return; } // the mouth comes with the beard
   if (f === 'effort') { p.shape([[-13, 13], [0, 10], [13, 13], [12, 25], [0, 27], [-12, 25]], { f: '#fff', lw: 3.4 }); for (const x of [-6, 0, 6]) p.line([[x, 12], [x, 25]], 2.2); }
   else if (f === 'shout') { const w = abs(sin(t * 17)) * 6; p.shape([[-17, 10], [0, 6], [17, 10], [15, 28 + w], [0, 34 + w], [-15, 28 + w]], { f: '#9c2a48', lw: 3.8 }); p.blob(0, 27 + w, 8, 4, { f: '#ff7a94', s: false }); }
-  else if (f === 'gasp') p.blob(0, 20, 8, 10, { f: '#9c2a48', lw: 3.4 }); else if (f === 'stern') p.line([[-13, 21], [0, 15], [13, 21]], 4.6);
+  else if (f === 'gasp') p.blob(0, 20, 8, 10, { f: '#9c2a48', lw: 3.4 }); else if (f === 'stern' || f === 'worried') p.line([[-13, 21], [0, 15], [13, 21]], 4.6);
   else if (f === 'sly') p.line([[-12, 15], [2, 21], [15, 16], [24, 5]], 5); else if (f === 'proud' || f === 'stars' || f === 'smile') p.shape([[-15, 8], [0, 12], [15, 8], [10, 23], [0, 26], [-10, 23]], { f: '#9c2a48', lw: 3.4 });
   else if (f === 'dizzy') { p.line([[-14, 16], [-5, 11], [4, 17], [13, 12]], 4); p.shape([[2, 15], [12, 14], [12, 27], [7, 31], [2, 27]], { f: '#ff7a94', lw: 3 }); } else if (f === 'asleep') p.blob(0, 16, 5 + sin(t * 2) * 1.5, 5, { f: '#9c2a48', lw: 3 });
   else p.line([[-9, 7], [0, 13], [9, 7]], 3.8, ink);
@@ -125,4 +136,4 @@ export function local(seed: number, level: number, blind = false): Body { const 
 export const creature = (c: C2, key: string, b: Body, boil: number, hi = 1) => sprite(c, '@who' + key, 540, 540, boil, (p, x) => drawCreature(x, b, { t: 1 + p.boil * 0.25, boil: p.boil, calm: true, bare: true }), hi);
 export const packed = (seed: number, level: number) => packBody(wild(seed, level));
 /** Eyes of the film on a creature that has none. */
-export const gazeOn = (p: Pen, f: Face, t: number) => face(p, { face: f }, t);
+export const gazeOn = (p: Pen, f: Face, t: number, look?: P) => face(p, { face: f, look }, t);
